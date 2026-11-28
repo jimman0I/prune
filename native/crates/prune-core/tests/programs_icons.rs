@@ -6,6 +6,8 @@
 
 use prune_core::programs::icons::*;
 use prune_core::programs::model::Program;
+use prune_core::programs::model::Source;
+use prune_core::programs::package_icons::*;
 use prune_core::programs::paths::IconSource;
 use serde_json::json;
 use std::collections::HashMap;
@@ -250,6 +252,140 @@ fn the_ladder_is_display_icon_then_the_binary_then_the_uninstaller_then_windows_
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A solid-colour PNG of the given size, written with the `png` crate.
+fn write_png(path: &std::path::Path, width: u32, height: u32) {
+    let file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+    let mut encoder = png::Encoder::new(file, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().unwrap();
+    let pixels: Vec<u8> = (0..width * height).flat_map(|_| [200u8, 40, 40, 255]).collect();
+    writer.write_image_data(&pixels).unwrap();
+}
+
+#[test]
+fn a_manifests_logo_is_read_the_way_3xs_two_regexes_read_it() {
+    let logo = |xml: &str| declared_store_logo(xml);
+    assert_eq!(logo(r#"<uap:VisualElements Square44x44Logo="Assets\A.png" x="1"/>"#).as_deref(), Some(r"Assets\A.png"));
+    assert_eq!(logo(r#"<V square44x44logo = "a.png"/>"#).as_deref(), Some("a.png"));
+    // Only a double quote opens a value, as in 3.x.
+    assert_eq!(logo("<V Square44x44Logo='a.png'/>"), None);
+    // An occurrence that does not fit is skipped for the next one, not the end of the search.
+    assert_eq!(
+        logo(r#"<!-- Square44x44Logo is the list icon --><V Square44x44Logo="b.png"/>"#).as_deref(),
+        Some("b.png")
+    );
+    // An empty value does not fit `[^"]+` either; the element form is the fallback.
+    assert_eq!(
+        logo(r#"<V Square44x44Logo="" /><P><Logo>Assets/Store.png</Logo></P>"#).as_deref(),
+        Some("Assets/Store.png")
+    );
+    // Its text is not trimmed.
+    assert_eq!(logo("<Logo> s.png </Logo>").as_deref(), Some(" s.png "));
+    assert_eq!(logo("<Logo></Logo>"), None);
+    assert_eq!(logo("<Logo>unclosed"), None);
+    assert_eq!(logo("<Logo>a<b</Logo><Logo>c.png</Logo>").as_deref(), Some("c.png"));
+    assert_eq!(logo(""), None);
+    // Non-ASCII text whose lowercase is a different length must not shift anything.
+    assert_eq!(logo("\u{130}\u{130}<V Square44x44Logo=\"z.png\"/>").as_deref(), Some("z.png"));
+}
+
+#[test]
+fn the_logo_is_read_from_the_manifest() {
+    let dir = scratch("logo");
+    let assets = dir.join("Assets");
+    std::fs::create_dir_all(&assets).unwrap();
+    std::fs::write(
+        dir.join("AppxManifest.xml"),
+        r#"<Package><Applications><Application><uap:VisualElements Square44x44Logo="Assets\PaintAppList.png"/></Application></Applications></Package>"#,
+    )
+    .unwrap();
+    // The declared file is absent: only variants exist, and the unplated one is preferred.
+    write_png(&assets.join("PaintAppList.scale-200.png"), 88, 88);
+    write_png(&assets.join("PaintAppList.targetsize-32_altform-unplated.png"), 32, 32);
+    let icon = store_icon(&dir.to_string_lossy());
+    #[cfg(windows)]
+    match icon {
+        Some(RowIcon::Raster(image)) => assert_eq!((image.width, image.height), (32, 32)),
+        other => panic!("expected the 32 px unplated variant, got {other:?}"),
+    }
+    #[cfg(not(windows))]
+    assert!(icon.is_none());
+    assert!(store_icon(&dir.join("nowhere").to_string_lossy()).is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_svg_is_kept_as_svg_and_an_oversized_or_unknown_file_is_not_an_icon() {
+    let dir = scratch("kinds");
+    let ext = dir.join("1.0");
+    std::fs::create_dir_all(&ext).unwrap();
+    std::fs::write(ext.join("manifest.json"), r#"{"icons":{"48":"icon.svg"}}"#).unwrap();
+    std::fs::write(ext.join("icon.svg"), b"<svg/>").unwrap();
+    assert_eq!(extension_icon(&dir.to_string_lossy()), Some(RowIcon::Svg(b"<svg/>".to_vec())));
+    // 3.x refuses a file over 256 KB, an empty one, and a type it has no MIME for.
+    std::fs::write(ext.join("icon.svg"), vec![b' '; 256 * 1024 + 1]).unwrap();
+    assert_eq!(extension_icon(&dir.to_string_lossy()), None);
+    std::fs::write(ext.join("icon.svg"), b"").unwrap();
+    assert_eq!(extension_icon(&dir.to_string_lossy()), None);
+    std::fs::write(ext.join("manifest.json"), r#"{"icons":{"48":"icon.bmp"}}"#).unwrap();
+    std::fs::write(ext.join("icon.bmp"), b"BM").unwrap();
+    assert_eq!(extension_icon(&dir.to_string_lossy()), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_extension_falls_back_to_toolbar_icons_only_when_icons_names_nothing_and_skips_a_broken_version() {
+    let dir = scratch("toolbar");
+    let old = dir.join("1.0");
+    let new = dir.join("2.0");
+    std::fs::create_dir_all(&old).unwrap();
+    std::fs::create_dir_all(&new).unwrap();
+    // The newest-looking folder is tried first; a manifest that is not JSON is skipped.
+    std::fs::write(new.join("manifest.json"), "not json").unwrap();
+    std::fs::write(
+        old.join("manifest.json"),
+        r#"{"browser_action":{"default_icon":{"19":"/b.svg"}},"action":{"default_icon":{"19":"a.svg"}}}"#,
+    )
+    .unwrap();
+    std::fs::write(old.join("a.svg"), b"<svg id='a'/>").unwrap();
+    std::fs::write(old.join("b.svg"), b"<svg id='b'/>").unwrap();
+    // A leading slash is joined under the version folder, and browser_action comes before action.
+    assert_eq!(extension_icon(&dir.to_string_lossy()), Some(RowIcon::Svg(b"<svg id='b'/>".to_vec())));
+    // `icons` names a file that is not there: 3.x does not move on to the toolbar icons.
+    std::fs::write(
+        old.join("manifest.json"),
+        r#"{"icons":{"16":"missing.svg"},"action":{"default_icon":{"19":"a.svg"}}}"#,
+    )
+    .unwrap();
+    assert_eq!(extension_icon(&dir.to_string_lossy()), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn only_store_apps_and_extensions_are_looked_up() {
+    let dir = scratch("rows");
+    let version = dir.join("1.0");
+    std::fs::create_dir_all(&version).unwrap();
+    std::fs::write(version.join("manifest.json"), r#"{"icons":{"48":"i.svg"}}"#).unwrap();
+    std::fs::write(version.join("i.svg"), b"<svg/>").unwrap();
+    let location = dir.to_string_lossy().into_owned();
+    let row = |id: &str, source: Source, location: Option<&str>| Program {
+        id: id.into(),
+        name: id.into(),
+        source,
+        install_location: location.map(str::to_owned),
+        ..Program::default()
+    };
+    let icons = resolve_package_icons(&[
+        row("ext", Source::Extension, Some(&location)),
+        row("registry", Source::Registry, Some(&location)),
+        row("nowhere", Source::Extension, None),
+    ]);
+    assert_eq!(icons.keys().collect::<Vec<_>>(), ["ext"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[cfg(windows)]
 mod windows_only {
     use super::*;
@@ -366,5 +502,70 @@ mod windows_only {
         eprintln!("3.x only ({}): {only_3x:?}", only_3x.len());
         eprintln!("4.0 only ({}): {only_4:?}", only_4.len());
         assert!(only_3x.is_empty() && only_4.is_empty(), "icon coverage differs from 3.x");
+    }
+    #[test]
+    fn a_png_is_decoded_and_shrunk_to_fit_64() {
+        let dir = scratch("png");
+        let big = dir.join("big.png");
+        write_png(&big, 256, 128);
+        let image = decode_raster(&big).expect("WIC decodes a PNG");
+        assert_eq!((image.width, image.height), (64, 32));
+        assert_eq!(image.rgba.len(), 64 * 32 * 4);
+        assert_eq!(&image.rgba[..4], &[200, 40, 40, 255]);
+        // A small image is not enlarged.
+        let small = dir.join("small.png");
+        write_png(&small, 20, 20);
+        let image = decode_raster(&small).unwrap();
+        assert_eq!((image.width, image.height), (20, 20));
+        assert!(decode_raster(&dir.join("absent.png")).is_none());
+        std::fs::write(dir.join("junk.png"), b"not an image").unwrap();
+        assert!(decode_raster(&dir.join("junk.png")).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn decoding_is_safe_from_many_threads() {
+        let dir = scratch("threads");
+        let path = dir.join("a.png");
+        write_png(&path, 48, 48);
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                let path = path.clone();
+                std::thread::spawn(move || decode_raster(&path).is_some())
+            })
+            .collect();
+        for thread in threads {
+            assert!(thread.join().unwrap());
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Against 3.x's answer for this PC (`package-icons.json`): the same Store
+    /// apps and extensions get an icon.
+    #[test]
+    #[ignore = "needs PRUNE_3X_DIR"]
+    fn matches_3x_package_icon_coverage_on_this_machine() {
+        let dir = std::path::PathBuf::from(std::env::var_os("PRUNE_3X_DIR").expect("set PRUNE_3X_DIR"));
+        let theirs: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(dir.join("package-icons.json")).unwrap()).unwrap();
+        let theirs = theirs["icons"].as_object().unwrap();
+        let mut rows = prune_core::programs::store::list_store_apps();
+        rows.extend(prune_core::programs::extensions::list_browser_extensions());
+        let started = std::time::Instant::now();
+        let ours = resolve_package_icons(&rows);
+        eprintln!("package icons: {} in {:?}", ours.len(), started.elapsed());
+        let seen: std::collections::HashSet<&str> = rows.iter().map(|r| r.id.as_str()).collect();
+        // Only ids 3.x captured AND this PC still has: a package that auto-updated since the
+        // capture changes its id (its version is in it), so it has no 3.x answer to compare.
+        let only_3x: Vec<&String> =
+            theirs.keys().filter(|id| seen.contains(id.as_str()) && !ours.contains_key(*id)).collect();
+        let only_4: Vec<&String> = ours.keys().filter(|id| !theirs.contains_key(*id)).collect();
+        let no_row: Vec<&String> = theirs.keys().filter(|id| !seen.contains(id.as_str())).collect();
+        let both = theirs.keys().filter(|id| ours.contains_key(*id)).count();
+        eprintln!("3.x had {}, we have {}, both {both}", theirs.len(), ours.len());
+        eprintln!("3.x only ({}): {only_3x:?}", only_3x.len());
+        eprintln!("4.0 only ({}): {only_4:?}", only_4.len());
+        eprintln!("3.x ids with no row in 4.0 ({}): {no_row:?}", no_row.len());
+        assert!(only_3x.is_empty(), "icons 3.x had and 4.0 lacks");
     }
 }

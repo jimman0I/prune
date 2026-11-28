@@ -10,6 +10,7 @@ pub mod hidden;
 pub mod icons;
 pub mod launchers;
 pub mod model;
+pub mod package_icons;
 pub mod paths;
 pub mod protection;
 pub mod registry;
