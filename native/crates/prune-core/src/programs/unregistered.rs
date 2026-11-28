@@ -305,7 +305,7 @@ pub struct MachineUse {
 
 /// `\??\C:\x\drv.sys` and `\SystemRoot\...` are how a driver's ImagePath is
 /// written; WMI's `PathName` (what 3.x reads) hands back a drive path.
-fn image_path_command(raw: &str) -> String {
+pub fn image_path_command(raw: &str) -> String {
     raw.strip_prefix(r"\??\").unwrap_or(raw).to_owned()
 }
 

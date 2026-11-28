@@ -450,6 +450,23 @@ fn a_process_without_a_name_still_counts_and_a_blank_folder_owns_nothing() {
     assert_eq!(running.len(), 1);
 }
 
+#[test]
+fn a_registered_drivers_folder_is_in_use() {
+    // ImagePath is unquoted and starts \??\ ; the .sys is what names the folder.
+    let e = env();
+    let raw = r"\??\C:\Program Files\Drv\x64\x.sys";
+    let used = in_use_folders(&[image_path_command(raw)], &e);
+    assert_eq!(used, HashSet::from([r"c:\program files\drv".to_owned()]));
+    assert_eq!(anchor_root_from_command(r#""D:\Vendor\Drv\x.sys""#, &e).as_deref(), Some(r"D:\Vendor\Drv"));
+    // The \??\ prefix itself anchors nothing: stripping it is what makes the path readable.
+    assert!(in_use_folders(&[raw.to_owned()], &e).is_empty());
+    // The main-executable rules are untouched: a .sys is not a program's launcher.
+    let none = HashSet::new();
+    let programs: Vec<Program> = vec![];
+    let ctx = Context { footprints: &[], in_use: &used, msi_folders: &none, programs: &programs, env: &e };
+    assert!(unregistered_reason(r"C:\Program Files\Drv", &ctx).unwrap().starts_with("Something running"));
+}
+
 #[cfg(windows)]
 #[test]
 fn the_process_list_reads_without_touching_anything() {

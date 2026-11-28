@@ -226,7 +226,9 @@ fn file_in_command(text: &str) -> Option<String> {
     let lower = text.to_ascii_lowercase();
     for (at, _) in lower.match_indices('.') {
         let after = &lower[at..];
-        for ext in [".exe", ".ico", ".dll", ".msi", ".bat", ".cmd", ".com", ".lnk"] {
+        // ".sys" is not in 3.x's list: a driver's ImagePath is a .sys file and 3.x relies on WMI
+        // for it. Deliberately stricter here, so a folder holding a registered driver is in use.
+        for ext in [".exe", ".ico", ".dll", ".msi", ".bat", ".cmd", ".com", ".lnk", ".sys"] {
             if after.starts_with(ext) {
                 let end = at + ext.len();
                 if lower[end..].chars().next().is_none_or(|c| c.is_whitespace() || c == ',' || c == '"') {
