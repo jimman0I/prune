@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is it safe to delete leftover folders in AppData? | Prune</title>
+<meta name="description" content="AppData holds settings and caches for every program you use. Which leftover folders in AppData Local, LocalLow and Roaming are safe to remove after uninstalling, which to leave alone, and how to remove them so you can undo it.">
+<link rel="canonical" href="https://jimman0i.github.io/prune/guides/is-it-safe-to-delete-appdata.html">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" type="image/png" href="../favicon.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Is it safe to delete leftover folders in AppData?">
+<meta property="og:description" content="Which AppData folders you can remove after uninstalling, and which to leave alone.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://jimman0i.github.io/prune/assets/img/og.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap bar">
+  <a class="brand" href="../"><img src="../assets/img/logo-128.png" alt="" width="22" height="22">PRUNE</a>
+  <nav aria-label="Site"><a href="../#what-it-does">What it does</a><a href="../#guides">Guides</a><a href="https://github.com/jimman0I/prune">GitHub</a></nav>
+</header>
+
+<main id="main" class="article">
+  <h1>Is it safe to delete leftover folders in AppData?</h1>
+  <p class="lede">Usually yes, for a program you have really uninstalled, as long as you remove its folder and not its neighbours, and you keep a way back. Here is how to tell the difference.</p>
+
+  <h2>What AppData is</h2>
+  <p>AppData is a hidden folder in your user profile (<code>C:\Users\&lt;you&gt;\AppData</code>) where programs keep what belongs to you rather than to the program. It has three parts:</p>
+  <ul>
+    <li><strong>Roaming</strong> (<code>%AppData%</code>): settings, profiles and saved logins.</li>
+    <li><strong>Local</strong> (<code>%LocalAppData%</code>): caches, updaters and larger data that stays on this PC. This is where most of the space goes.</li>
+    <li><strong>LocalLow</strong>: the same, for programs that run with fewer rights, such as some games and browser plug-ins.</li>
+  </ul>
+
+  <h2>Usually safe to remove</h2>
+  <ul>
+    <li>A folder named after a program you have uninstalled, or after its company, when that company has no other program still installed.</li>
+    <li>Folders named <code>Cache</code>, <code>Code Cache</code>, <code>GPUCache</code> or <code>logs</code> inside a program's folder, while that program is closed. The program rebuilds them, and you lose nothing but a slower first start.</li>
+    <li><code>%LocalAppData%\Temp</code>: temporary files. Some will be in use and refuse to go; skip those.</li>
+  </ul>
+
+  <h2>Leave these alone</h2>
+  <ul>
+    <li><strong>Microsoft</strong> and <strong>Packages</strong> in Local: Windows and Store apps keep their data there.</li>
+    <li>A company folder shared by several programs (for example one game company's folder used by its launcher and every game). Removing it affects all of them.</li>
+    <li>Anything belonging to a program you still use. Its folder is your settings, saved logins and, for some programs, your saved games or local files.</li>
+    <li>Folders you can't identify. A name that means nothing to you is a reason to leave it, not to delete it.</li>
+  </ul>
+
+  <div class="note">
+    <p><strong>Saved games and local projects sometimes live in AppData.</strong> Before removing a game's or a creative app's folder, open it and check for saves, projects or exports you want to keep.</p>
+  </div>
+
+  <h2>How to remove one safely</h2>
+  <ol>
+    <li>Close the program, and make sure it isn't running in the system tray.</li>
+    <li>Paste <code>%LocalAppData%</code> or <code>%AppData%</code> into File Explorer's address bar.</li>
+    <li>Move the folder to the Recycle Bin instead of deleting it with Shift+Delete.</li>
+    <li>Use the PC for a few days. If nothing complains, empty the Recycle Bin.</li>
+  </ol>
+
+  <h2>Doing it with Prune</h2>
+  <p>After an uninstall, Prune looks in AppData and the other usual places for folders that belong to that program, and labels each find certain, likely or possible from how closely it matches the program's name, company and install folder. Only what it is sure of starts ticked. Microsoft's folders, Windows' folders and folders another installed program uses are never offered.</p>
+  <p>What you remove goes to Quarantine instead of being deleted, so if a program turns out to need a folder after all, Restore puts it back exactly where it was.</p>
+
+  <div class="article-cta">
+    <p>Prune is free and open source, for Windows 10 and 11.</p>
+    <a class="download" href="https://github.com/jimman0I/prune/releases/latest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      Download Prune
+    </a>
+  </div>
+
+  <nav class="more" aria-label="More guides">
+    <h2>More guides</h2>
+    <ul class="guide-list">
+      <li><a href="remove-leftovers-after-uninstall.html"><span>How to remove what a program leaves behind after you uninstall it</span><span>Files, registry, tasks</span></a></li>
+      <li><a href="whats-using-my-disk-space.html"><span>What is using my disk space on Windows?</span><span>Finding the big folders</span></a></li>
+    </ul>
+  </nav>
+</main>
+
+<footer class="wrap">
+  <div class="cols">
+    <nav aria-label="Project"><a href="https://github.com/jimman0I/prune">Source code</a><a href="https://github.com/jimman0I/prune/blob/master/PRIVACY.md">Privacy</a><a href="https://github.com/jimman0I/prune/issues/new">Report a bug</a></nav>
+    <span>Prune is made by one person and is not affiliated with Microsoft.</span>
+  </div>
+</footer>
+</body>
+</html>

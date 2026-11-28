@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to remove leftover files after uninstalling a program on Windows | Prune</title>
+<meta name="description" content="Uninstalling a program on Windows often leaves folders in AppData and ProgramData, registry keys, startup entries and scheduled tasks behind. Where to look, what is safe to remove, and how to do it so you can undo it.">
+<link rel="canonical" href="https://jimman0i.github.io/prune/guides/remove-leftovers-after-uninstall.html">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" type="image/png" href="../favicon.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to remove what a program leaves behind after you uninstall it">
+<meta property="og:description" content="Where Windows programs leave files, registry keys and tasks after uninstalling, and how to clear them safely.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://jimman0i.github.io/prune/assets/img/og.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap bar">
+  <a class="brand" href="../"><img src="../assets/img/logo-128.png" alt="" width="22" height="22">PRUNE</a>
+  <nav aria-label="Site"><a href="../#what-it-does">What it does</a><a href="../#guides">Guides</a><a href="https://github.com/jimman0I/prune">GitHub</a></nav>
+</header>
+
+<main id="main" class="article">
+  <h1>How to remove what a program leaves behind after you uninstall it</h1>
+  <p class="lede">A program's uninstaller removes most of what it installed, but not always all of it. Settings folders, caches, registry keys and startup entries often stay, sometimes for years. Here is where to look, and how to clear them without breaking anything.</p>
+
+  <h2>Why leftovers happen</h2>
+  <p>Each program ships its own uninstaller, and each decides what to remove. Many leave your settings behind on purpose, in case you reinstall. Some never knew about files the program created while you used it, such as caches, logs and downloaded updates. Others fail halfway, or are removed in a way that skips the uninstaller altogether.</p>
+
+  <h2>Where leftovers usually are</h2>
+  <table>
+    <thead><tr><th>Place</th><th>What tends to stay there</th></tr></thead>
+    <tbody>
+      <tr><td>C:\Program Files</td><td>The program's own folder, if files were added after it was installed.</td></tr>
+      <tr><td>C:\Program Files (x86)</td><td>The same, for 32-bit programs.</td></tr>
+      <tr><td>%ProgramData%</td><td>Data shared by every account on the PC, such as licences, caches and logs.</td></tr>
+      <tr><td>%AppData%</td><td>Your settings and profiles (the Roaming folder).</td></tr>
+      <tr><td>%LocalAppData%</td><td>Caches, updaters and larger data that stay on this PC.</td></tr>
+      <tr><td>HKCU\Software</td><td>Your registry settings, under the company's name.</td></tr>
+      <tr><td>HKLM\SOFTWARE</td><td>Settings for the whole PC, also under the company's name.</td></tr>
+      <tr><td>Task Scheduler</td><td>Update checkers that keep running on a timer.</td></tr>
+      <tr><td>Startup</td><td>Entries that try to start a program that is no longer there.</td></tr>
+    </tbody>
+  </table>
+  <p>To open any of the folders, paste its name (for example <code>%LocalAppData%</code>) into the File Explorer address bar.</p>
+
+  <h2>How to clear them by hand</h2>
+  <ol>
+    <li><strong>Uninstall first.</strong> Use Settings, Apps, Installed apps, so the program's own uninstaller runs. Restart if it asks you to.</li>
+    <li><strong>Look for folders with the program's or the company's name</strong> in the places above. A folder that still holds an <code>.exe</code> of another program from the same company belongs to that program; leave it.</li>
+    <li><strong>Move, don't delete.</strong> Drag the folder to the Recycle Bin, or to a holding folder, and use the PC for a few days before emptying it.</li>
+    <li><strong>Registry keys:</strong> open Registry Editor (<code>regedit</code>), find the company's key under <code>HKEY_CURRENT_USER\Software</code>, and use File, Export to save a copy before you delete it. Double-clicking the saved <code>.reg</code> file puts it back.</li>
+    <li><strong>Scheduled tasks and startup:</strong> in Task Scheduler and in Task Manager's Startup apps tab, turn off entries for the program before removing them.</li>
+  </ol>
+
+  <div class="note">
+    <p><strong>Never remove anything under C:\Windows</strong>, or folders named Microsoft, Common Files or WindowsApps. Several programs share them, and Windows itself depends on them.</p>
+  </div>
+
+  <h2>Doing it with Prune</h2>
+  <p>Prune runs the program's own uninstaller, then scans the places above for what is left, matched to that program by its name, its company and the folders it was installed to. Each find is labelled certain, likely or possible, and nothing is ticked that Prune isn't sure about. Windows, Microsoft components and other programs' folders are never offered.</p>
+  <p>What you remove goes to Quarantine: files are moved, registry keys are exported first, and one Restore puts the whole uninstall back. If you install a program through Prune with monitoring, it records what the installer changed, so the later uninstall removes exactly that.</p>
+  <figure class="screen">
+    <img src="../assets/img/applications-dark.webp" width="1440" height="900" loading="lazy" alt="Prune's Applications screen, listing installed programs with their sizes, versions and install dates.">
+  </figure>
+
+  <div class="article-cta">
+    <p>Prune is free and open source, for Windows 10 and 11.</p>
+    <a class="download" href="https://github.com/jimman0I/prune/releases/latest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      Download Prune
+    </a>
+  </div>
+
+  <nav class="more" aria-label="More guides">
+    <h2>More guides</h2>
+    <ul class="guide-list">
+      <li><a href="whats-using-my-disk-space.html"><span>What is using my disk space on Windows?</span><span>Finding the big folders</span></a></li>
+      <li><a href="is-it-safe-to-delete-appdata.html"><span>Is it safe to delete leftover folders in AppData?</span><span>What to keep, what to move</span></a></li>
+    </ul>
+  </nav>
+</main>
+
+<footer class="wrap">
+  <div class="cols">
+    <nav aria-label="Project"><a href="https://github.com/jimman0I/prune">Source code</a><a href="https://github.com/jimman0I/prune/blob/master/PRIVACY.md">Privacy</a><a href="https://github.com/jimman0I/prune/issues/new">Report a bug</a></nav>
+    <span>Prune is made by one person and is not affiliated with Microsoft.</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is using my disk space on Windows? How to find out | Prune</title>
+<meta name="description" content="Your C: drive is full and you don't know why. How to see what is using the space on Windows 10 and 11, the usual hidden culprits (hibernation, restore points, Windows.old, caches, game libraries) and what you can safely clear.">
+<link rel="canonical" href="https://jimman0i.github.io/prune/guides/whats-using-my-disk-space.html">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" type="image/png" href="../favicon.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is using my disk space on Windows?">
+<meta property="og:description" content="How to see what fills your C: drive, and the usual hidden culprits.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://jimman0i.github.io/prune/assets/img/og.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap bar">
+  <a class="brand" href="../"><img src="../assets/img/logo-128.png" alt="" width="22" height="22">PRUNE</a>
+  <nav aria-label="Site"><a href="../#what-it-does">What it does</a><a href="../#guides">Guides</a><a href="https://github.com/jimman0I/prune">GitHub</a></nav>
+</header>
+
+<main id="main" class="article">
+  <h1>What is using my disk space on Windows?</h1>
+  <p class="lede">When the C: drive turns red in File Explorer, the cause is usually a few large things rather than many small ones. The trick is seeing the drive by size instead of by name.</p>
+
+  <h2>Start with Windows' own storage page</h2>
+  <p>Open Settings, then System, then Storage. Windows sorts what it finds into groups such as Installed apps, Temporary files and Other. Click a group for detail. <strong>Temporary files</strong> lists what Windows can clear for you, including the Recycle Bin, Delivery Optimization files and old update files; tick only what you recognise.</p>
+  <p>The weak spot is the group called <strong>Other</strong>. It can hold hundreds of gigabytes and tells you little about which folders they are in.</p>
+
+  <h2>The usual hidden culprits</h2>
+  <table>
+    <thead><tr><th>What</th><th>Where, and what to do</th></tr></thead>
+    <tbody>
+      <tr><td>Game libraries</td><td>Steam, Epic and other launchers keep games in their own library folders, often 50 to 150 GB each. Uninstall games through their launcher.</td></tr>
+      <tr><td>hiberfil.sys</td><td>Hibernation's file in C:\, sized to a large part of your memory. If you never hibernate, <code>powercfg /hibernate off</code> in an administrator terminal removes it, along with Fast Startup.</td></tr>
+      <tr><td>pagefile.sys</td><td>Windows' virtual memory in C:\. Leave it to Windows.</td></tr>
+      <tr><td>Windows.old</td><td>The previous Windows after a major update, kept so you can roll back. Temporary files in Settings offers to remove it once you're sure.</td></tr>
+      <tr><td>Restore points</td><td>System Protection keeps them in a hidden folder. Search for "Create a restore point", choose Configure, and lower the space it may use.</td></tr>
+      <tr><td>Downloads</td><td>Installers you ran once and kept. Sort the folder by size.</td></tr>
+      <tr><td>Program caches</td><td>Browsers, chat apps and editors keep caches in %LocalAppData% that grow to gigabytes.</td></tr>
+      <tr><td>Leftovers</td><td>Folders of programs you uninstalled long ago. See <a href="remove-leftovers-after-uninstall.html">removing what a program leaves behind</a>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Seeing it folder by folder</h2>
+  <p>File Explorer doesn't show folder sizes in its list, and checking each folder's Properties one at a time is slow. A disk-map tool reads the whole drive and draws every folder as a box sized by how much it holds, so the big ones are obvious at a glance.</p>
+  <div class="note">
+    <p><strong>Before you delete anything big,</strong> check what it belongs to. A large folder under C:\Windows, C:\Program Files\WindowsApps or a game library is in use; remove it through Windows or the program that owns it, not by hand.</p>
+  </div>
+
+  <h2>Doing it with Prune</h2>
+  <p>Prune's Dashboard splits the drive into installed programs, everything else and free space, and lists your largest programs. Disk Map reads the drive's own file table, which is fast even on a full drive, and shows every folder by size, with size on disk, modified dates, search, and saved scans you can compare later to see what grew.</p>
+  <figure class="screen">
+    <img src="../assets/img/disk-map-dark.webp" width="1440" height="900" loading="lazy" alt="Prune's Disk Map on drive C:, with folders sorted by size, size on disk, modified dates and a breakdown by file type.">
+  </figure>
+  <p>Deep Clean then measures what each cache and temporary-file rule would free on your PC before you clean, and moves what it removes to Quarantine, so it can be put back.</p>
+
+  <div class="article-cta">
+    <p>Prune is free and open source, for Windows 10 and 11.</p>
+    <a class="download" href="https://github.com/jimman0I/prune/releases/latest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      Download Prune
+    </a>
+  </div>
+
+  <nav class="more" aria-label="More guides">
+    <h2>More guides</h2>
+    <ul class="guide-list">
+      <li><a href="remove-leftovers-after-uninstall.html"><span>How to remove what a program leaves behind after you uninstall it</span><span>Files, registry, tasks</span></a></li>
+      <li><a href="check-ssd-health-windows.html"><span>How to check your SSD's health on Windows</span><span>Wear, errors, power-on hours</span></a></li>
+    </ul>
+  </nav>
+</main>
+
+<footer class="wrap">
+  <div class="cols">
+    <nav aria-label="Project"><a href="https://github.com/jimman0I/prune">Source code</a><a href="https://github.com/jimman0I/prune/blob/master/PRIVACY.md">Privacy</a><a href="https://github.com/jimman0I/prune/issues/new">Report a bug</a></nav>
+    <span>Prune is made by one person and is not affiliated with Microsoft.</span>
+  </div>
+</footer>
+</body>
+</html>

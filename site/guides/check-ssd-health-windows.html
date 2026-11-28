@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to check your SSD's health on Windows 10 and 11 | Prune</title>
+<meta name="description" content="How to check an SSD's health on Windows without extra software, using Settings and PowerShell, and what wear, available spare, media errors and power-on hours actually mean.">
+<link rel="canonical" href="https://jimman0i.github.io/prune/guides/check-ssd-health-windows.html">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" type="image/png" href="../favicon.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to check your SSD's health on Windows">
+<meta property="og:description" content="Settings, PowerShell, and what the numbers mean.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://jimman0i.github.io/prune/assets/img/og.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap bar">
+  <a class="brand" href="../"><img src="../assets/img/logo-128.png" alt="" width="22" height="22">PRUNE</a>
+  <nav aria-label="Site"><a href="../#what-it-does">What it does</a><a href="../#guides">Guides</a><a href="https://github.com/jimman0I/prune">GitHub</a></nav>
+</header>
+
+<main id="main" class="article">
+  <h1>How to check your SSD's health on Windows</h1>
+  <p class="lede">Every SSD keeps a record of its own wear and errors, called SMART data. Windows can show some of it without extra software. Here is where to find it, and what the numbers mean.</p>
+
+  <h2>In Settings</h2>
+  <p>On Windows 11, open Settings, System, Storage, then Advanced storage settings and Disks &amp; volumes. Choose the drive and select Properties. For NVMe drives, Windows shows <strong>Drive health</strong>: the estimated remaining life, the available spare and the temperature. Windows 10 shows the same under Settings, System, Storage, Manage Disks and Volumes.</p>
+  <p>Older SATA drives often show nothing here. That doesn't mean they're unhealthy, only that Windows doesn't read their values on this page.</p>
+
+  <h2>In PowerShell</h2>
+  <p>Open Terminal as administrator and run:</p>
+<pre><code>Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus
+
+Get-PhysicalDisk | Get-StorageReliabilityCounter |
+  Select-Object DeviceId, Wear, Temperature, PowerOnHours, ReadErrorsUncorrected</code></pre>
+  <p><code>HealthStatus</code> is Windows' own verdict: Healthy, Warning or Unhealthy. <code>Wear</code> is the share of the drive's rated life used so far, from 0 to 100. Some drives leave several of these columns empty; that is the drive not reporting them, not a fault.</p>
+
+  <h2>What the numbers mean</h2>
+  <table>
+    <thead><tr><th>Value</th><th>What it tells you</th></tr></thead>
+    <tbody>
+      <tr><td>Wear / used</td><td>How much of the rated write endurance is used. 100% means the maker's rating is reached; many drives keep working past it, but plan a replacement.</td></tr>
+      <tr><td>Available spare</td><td>Spare memory the drive uses to replace worn cells. A steady fall towards the drive's threshold is a warning sign.</td></tr>
+      <tr><td>Media errors</td><td>Data the drive could not read back correctly. Any number above zero, and especially a rising one, means back up now.</td></tr>
+      <tr><td>Power-on hours</td><td>How long the drive has been running. Useful for knowing a second-hand drive's age, not a fault in itself.</td></tr>
+      <tr><td>Temperature</td><td>NVMe drives slow themselves down when hot, often from about 70 °C. Persistent high temperatures shorten their life.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <p><strong>A full drive is not an unhealthy drive.</strong> Free space and health are different things. A drive at 95% full can be in perfect health, and a nearly empty one can be failing. If any error count is above zero, back up your files first and investigate second.</p>
+  </div>
+
+  <h2>Doing it with Prune</h2>
+  <p>Prune's Dashboard gives each drive a health score out of 100 from its SMART data: wear, power-on hours, media errors and uncorrected errors, read from the drive itself. A drive that reports errors is shown in red whatever its wear. How full the drive is has its own card and never changes the health score.</p>
+  <figure class="screen">
+    <img src="../assets/img/dashboard-dark.webp" width="1440" height="900" loading="lazy" alt="Prune's Dashboard, with the drive health score of 88 out of 100 in the row of cards at the bottom.">
+  </figure>
+
+  <div class="article-cta">
+    <p>Prune is free and open source, for Windows 10 and 11.</p>
+    <a class="download" href="https://github.com/jimman0I/prune/releases/latest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      Download Prune
+    </a>
+  </div>
+
+  <nav class="more" aria-label="More guides">
+    <h2>More guides</h2>
+    <ul class="guide-list">
+      <li><a href="whats-using-my-disk-space.html"><span>What is using my disk space on Windows?</span><span>Finding the big folders</span></a></li>
+      <li><a href="remove-leftovers-after-uninstall.html"><span>How to remove what a program leaves behind after you uninstall it</span><span>Files, registry, tasks</span></a></li>
+    </ul>
+  </nav>
+</main>
+
+<footer class="wrap">
+  <div class="cols">
+    <nav aria-label="Project"><a href="https://github.com/jimman0I/prune">Source code</a><a href="https://github.com/jimman0I/prune/blob/master/PRIVACY.md">Privacy</a><a href="https://github.com/jimman0I/prune/issues/new">Report a bug</a></nav>
+    <span>Prune is made by one person and is not affiliated with Microsoft.</span>
+  </div>
+</footer>
+</body>
+</html>

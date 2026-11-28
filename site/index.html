@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prune: free Windows uninstaller that finds where your disk space went</title>
+<meta name="description" content="Free, open-source Windows app that uninstalls programs completely, shows what fills your disk and cleans caches. Every removal can be undone.">
+<link rel="canonical" href="https://jimman0i.github.io/prune/">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Prune">
+<meta property="og:title" content="Prune: find out where your disk space went, and get it back">
+<meta property="og:description" content="A free, open-source uninstaller, disk map, cleaner and drive-health check for Windows 10 and 11. Removals can be undone. Nothing is sent anywhere.">
+<meta property="og:url" content="https://jimman0i.github.io/prune/">
+<meta property="og:image" content="https://jimman0i.github.io/prune/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/geist-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Prune",
+  "operatingSystem": "Windows 10, Windows 11",
+  "applicationCategory": "UtilitiesApplication",
+  "description": "An uninstaller that also removes what programs leave behind, plus a disk map, a cache cleaner and a drive-health check.",
+  "url": "https://jimman0i.github.io/prune/",
+  "downloadUrl": "https://github.com/jimman0I/prune/releases/latest",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap bar">
+  <a class="brand" href="./"><img src="assets/img/logo-128.png" alt="" width="22" height="22">PRUNE</a>
+  <nav aria-label="Site">
+    <a href="#what-it-does">What it does</a>
+    <a href="#guides">Guides</a>
+    <a href="https://github.com/jimman0I/prune">GitHub</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <h1 id="title">Find out where your disk space went, and get it back.</h1>
+      <p class="lede">Prune uninstalls programs completely, shows what is filling your drive, and clears the caches that pile up on their own. Anything it removes can be put back.</p>
+      <a class="download" href="https://github.com/jimman0I/prune/releases/latest" data-download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        Download for Windows
+      </a>
+      <p class="download-note">Free and open source. Windows 10 and 11. <span class="mono" data-version></span></p>
+    </div>
+    <div class="figure-block">
+      <span class="figure">482.4<span class="unit">GB</span></span>
+      <p class="figure-caption">taken up by 210 installed programs on the C: drive of one real PC. Prune shows you yours, program by program.</p>
+    </div>
+  </section>
+
+  <div class="drive" aria-label="Drive C: of the same PC: 952.9 GB in total">
+    <div class="drive-bar" role="img" aria-label="Installed programs 482.4 GB, everything else 302.6 GB, free 167.8 GB">
+      <span class="p" style="width: 50.6%"></span>
+      <span class="e" style="width: 31.8%"></span>
+    </div>
+    <ul class="drive-legend">
+      <li><span class="swatch p"></span>Installed programs<b>482.4 GB</b></li>
+      <li><span class="swatch e"></span>Everything else<b>302.6 GB</b></li>
+      <li><span class="swatch f"></span>Free<b>167.8 GB</b></li>
+    </ul>
+  </div>
+
+  <figure class="screen">
+    <img src="assets/img/dashboard-dark.webp" width="1440" height="900" alt="Prune's dashboard on the same PC: drive C: split into installed programs, everything else and free space, then the five largest programs from Steam at 95.5 GB down to Warframe at 51.3 GB, and cards for drive health, junk files and programs left behind." fetchpriority="high">
+    <figcaption>The dashboard those figures come from.</figcaption>
+  </figure>
+
+  <section class="sheet" id="what-it-does" aria-labelledby="sheet-title">
+    <h2 id="sheet-title">What Prune does, in numbers</h2>
+    <p class="intro">Every figure here is real. The drive figures come from one PC running Prune; the rest are counts from the app itself.</p>
+
+    <div class="row">
+      <div class="val">210</div>
+      <div>
+        <h3>programs found on that PC, including the ones Windows' own list leaves out.</h3>
+        <p>Store apps, browser extensions, Chocolatey packages and program folders nothing registered claims, each with what it takes up. Prune runs the program's own uninstaller, then looks for the files, registry entries and scheduled tasks it left behind.</p>
+      </div>
+      <figure class="screen">
+        <img src="assets/img/applications-dark.webp" width="1440" height="900" loading="lazy" alt="The Applications screen: installed programs with icons, sizes, versions and install dates, sorted by size, with tools for finding a program by its window, installing with monitoring and forcing an uninstall.">
+      </figure>
+    </div>
+
+    <div class="row">
+      <div class="val">1<small>undo</small></div>
+      <div>
+        <h3>puts a whole uninstall back.</h3>
+        <p>Leftover files, registry entries and scheduled tasks go to Quarantine together, and one Restore brings them all back. Nothing is deleted outright unless you choose that in Settings.</p>
+        <p>Install a program through Prune and it records what the installer changed, so removing it later takes exactly that.</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="val">302.6<small>GB</small></div>
+      <div>
+        <h3>of the same drive wasn't any program at all.</h3>
+        <p>Disk Map reads the drive's own file table and shows where the rest went, folder by folder, largest first. Search it, compare it with an earlier scan, or export it.</p>
+      </div>
+      <figure class="screen">
+        <img src="assets/img/disk-map-dark.webp" width="1440" height="900" loading="lazy" alt="Disk Map on drive C:: a folder tree with size, size on disk and modified date, a search box, export buttons and a breakdown by file type.">
+      </figure>
+    </div>
+
+    <div class="row">
+      <div class="val">129</div>
+      <div>
+        <h3>cleaner rules, each measured on your PC before you clean.</h3>
+        <p>Browser caches, Windows temporary files, logs and crash dumps, in 44 groups. Each shows what it would really free, rules for software you don't have are hidden, and anything that signs you out or clears history is marked and never ticked for you.</p>
+      </div>
+      <figure class="screen">
+        <img src="assets/img/deep-clean-dark.webp" width="1440" height="900" loading="lazy" alt="Deep Clean after a scan: cleaner rules grouped by program with the size each would free, and a Loses data label on rules that sign you out or clear history.">
+      </figure>
+    </div>
+
+    <div class="row">
+      <div class="val">88<small>/100</small></div>
+      <div>
+        <h3>drive health on that PC, read from the drive itself.</h3>
+        <p>Wear, power-on hours and errors come from the drive's own SMART data. How full the drive is has its own card and never lowers the score.</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="val">0<small>bytes</small></div>
+      <div>
+        <h3>sent anywhere about you.</h3>
+        <p>No telemetry, no crash reports, no account. The only time Prune goes online is to check for updates, and that is off until you turn it on.</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="val">40</div>
+      <div>
+        <h3>languages, and no paid version.</h3>
+        <p>Prune opens in your Windows language. It is open source under the MIT licence; the code is on <a href="https://github.com/jimman0I/prune">GitHub</a>.</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="val">6,000<small>+</small></div>
+      <div>
+        <h3>automated tests check every change.</h3>
+        <p>Prune is built with heavy use of AI coding tools. The tests, the undo-first design and builds made in public by GitHub Actions, each with an attestation you can verify, are how you can check it rather than trust it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="guides" id="guides" aria-labelledby="guides-title">
+    <h2 id="guides-title">Guides</h2>
+    <p class="intro">Short answers to what people usually search for when a drive fills up. Each one works with or without Prune.</p>
+    <ul class="guide-list">
+      <li><a href="guides/remove-leftovers-after-uninstall.html"><span>How to remove what a program leaves behind after you uninstall it</span><span>Files, registry, tasks</span></a></li>
+      <li><a href="guides/whats-using-my-disk-space.html"><span>What is using my disk space on Windows?</span><span>Finding the big folders</span></a></li>
+      <li><a href="guides/is-it-safe-to-delete-appdata.html"><span>Is it safe to delete leftover folders in AppData?</span><span>What to keep, what to move</span></a></li>
+      <li><a href="guides/check-ssd-health-windows.html"><span>How to check your SSD's health on Windows</span><span>Wear, errors, power-on hours</span></a></li>
+    </ul>
+  </section>
+
+  <section class="closer" aria-labelledby="closer-title">
+    <h2 id="closer-title">See where your space went.</h2>
+    <div class="action">
+      <a class="download" href="https://github.com/jimman0I/prune/releases/latest" data-download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        Download for Windows
+      </a>
+      <p class="download-note">Free. Windows 10 and 11. <span class="mono" data-version></span></p>
+    </div>
+  </section>
+
+  <p class="smartscreen"><strong>Windows will warn you the first time.</strong> Prune isn't code-signed yet, so SmartScreen says "Windows protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>. To check the file before you run it, see <a href="https://github.com/jimman0I/prune#quick-start">checking the download</a>.</p>
+
+</main>
+
+<footer class="wrap">
+  <div class="cols">
+    <nav aria-label="Project">
+      <a href="https://github.com/jimman0I/prune">Source code</a>
+      <a href="https://github.com/jimman0I/prune/releases">All releases</a>
+      <a href="https://github.com/jimman0I/prune/blob/master/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/jimman0I/prune/issues/new">Report a bug</a>
+      <a href="https://github.com/jimman0I/prune/blob/master/LICENSE">MIT licence</a>
+    </nav>
+    <span>Prune is made by one person and is not affiliated with Microsoft.</span>
+  </div>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
