@@ -174,7 +174,6 @@ impl Key {
     }
 
     /// The key's last write time as a FILETIME tick count (100 ns since 1601).
-    #[allow(dead_code)] // used by later Applications tasks
     pub fn last_write(&self) -> Option<u64> {
         let mut ft = FILETIME::default();
         // SAFETY: only the last-write out parameter is requested.

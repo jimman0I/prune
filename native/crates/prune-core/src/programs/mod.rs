@@ -1,5 +1,6 @@
 //! The Applications list.
 
+pub mod dates;
 pub mod folder_sizes;
 pub mod launchers;
 pub mod model;
