@@ -1,6 +1,7 @@
 //! The Applications list.
 
 pub mod chocolatey;
+pub mod collate;
 pub mod dates;
 pub mod extensions;
 pub mod folder_sizes;
@@ -16,3 +17,4 @@ pub mod unregistered;
 pub mod versions;
 #[cfg(windows)]
 pub mod walk;
+pub mod windows_items;
