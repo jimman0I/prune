@@ -170,7 +170,7 @@ img { display: block; max-width: 100%; height: auto; }
   border-radius: 14px;
   overflow: hidden;
   background: var(--panel);
-  box-shadow: 0 0 0 1px var(--rule-strong), 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 0 120px -40px rgba(24, 169, 194, 0.35);
+  box-shadow: 0 0 0 1px var(--rule-strong), 0 24px 64px -16px rgba(0, 0, 0, 0.7);
 }
 .screen img { width: 100%; }
 .screen figcaption { padding: 12px 18px; font-size: 14px; color: var(--text-3); border-top: 1px solid var(--rule); }
