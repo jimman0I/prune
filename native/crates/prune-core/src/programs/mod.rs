@@ -20,6 +20,7 @@ pub mod sizes;
 pub mod store;
 pub mod unregistered;
 pub mod versions;
+pub mod view;
 #[cfg(windows)]
 pub mod walk;
 pub mod windows_items;
