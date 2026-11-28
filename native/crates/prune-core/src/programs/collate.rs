@@ -28,10 +28,12 @@ mod icu {
 
     use windows::Win32::Globalization::GetUserDefaultLocaleName;
     use windows::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
-    use windows::core::{PCSTR, w};
+    use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
+    use windows::core::{PCSTR, PCWSTR};
 
     type Open = unsafe extern "C" fn(*const u8, *mut i32) -> *mut c_void;
     type SetAttribute = unsafe extern "C" fn(*mut c_void, i32, i32, *mut i32);
+    type Close = unsafe extern "C" fn(*mut c_void);
     type StrColl = unsafe extern "C" fn(*mut c_void, *const u16, i32, *const u16, i32) -> i32;
 
     const UCOL_NUMERIC_COLLATION: i32 = 7;
@@ -61,10 +63,22 @@ mod icu {
         // SAFETY: the symbols are ICU's documented C API with these exact
         // signatures; the module stays loaded for the life of the process.
         unsafe {
-            let module = LoadLibraryExW(w!("icu.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).ok()?;
+            // By full path: Prune runs elevated, and a bare name returns any
+            // icu.dll already loaded from any directory. The flag still keeps
+            // the DLL's own dependencies to System32.
+            let mut dir = [0u16; 260];
+            let len = GetSystemDirectoryW(Some(&mut dir)) as usize;
+            if len == 0 || len >= dir.len() {
+                return None;
+            }
+            let mut path: Vec<u16> = dir[..len].to_vec();
+            path.extend(r"\icu.dll".encode_utf16());
+            path.push(0);
+            let module = LoadLibraryExW(PCWSTR(path.as_ptr()), None, LOAD_LIBRARY_SEARCH_SYSTEM32).ok()?;
             let open: Open = std::mem::transmute(GetProcAddress(module, PCSTR(c"ucol_open".as_ptr().cast()))?);
             let set: SetAttribute =
                 std::mem::transmute(GetProcAddress(module, PCSTR(c"ucol_setAttribute".as_ptr().cast()))?);
+            let close: Close = std::mem::transmute(GetProcAddress(module, PCSTR(c"ucol_close".as_ptr().cast()))?);
             let strcoll: StrColl = std::mem::transmute(GetProcAddress(module, PCSTR(c"ucol_strcoll".as_ptr().cast()))?);
 
             // The person's own locale, as a JS runtime would take it ("el-GR" is ICU's "el_GR").
@@ -89,7 +103,11 @@ mod icu {
             if numeric {
                 set(handle, UCOL_NUMERIC_COLLATION, UCOL_ON, &mut status);
             }
-            (status <= 0).then_some(Collator { handle, strcoll })
+            if status > 0 {
+                close(handle);
+                return None;
+            }
+            Some(Collator { handle, strcoll })
         }
     }
 

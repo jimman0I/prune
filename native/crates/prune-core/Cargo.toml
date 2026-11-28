@@ -47,6 +47,7 @@ windows = { workspace = true, features = [
     "Win32_Security_Authorization",
     "Win32_Globalization",
     "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
 ] }
 
 [target.'cfg(windows)'.dev-dependencies]

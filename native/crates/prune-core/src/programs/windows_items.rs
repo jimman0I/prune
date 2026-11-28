@@ -10,6 +10,32 @@
 use super::collate::{Mode, compare};
 use super::model::{Program, Source};
 
+/// What one `IEnumWbemClassObject::Next` call said.
+#[derive(Debug, PartialEq, Eq)]
+enum Step {
+    Row,
+    End,
+    Failed,
+}
+
+/// `hr` is `Next`'s HRESULT, `returned` how many objects it handed back.
+/// S_OK gives the row; S_FALSE with none is the end; WBEM_S_TIMEDOUT
+/// (0x40004, a success code) and every error mean the list is incomplete.
+fn next_step(hr: i32, returned: u32) -> Step {
+    const WBEM_S_TIMEDOUT: i32 = 0x0004_0004;
+    match hr {
+        0 | 1 if returned > 0 => Step::Row,
+        1 if returned == 0 => Step::End,
+        _ if hr == WBEM_S_TIMEDOUT || hr < 0 || returned == 0 => Step::Failed,
+        _ => Step::Row,
+    }
+}
+
+#[cfg(windows)]
+const ENUMERATION_BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
+#[cfg(windows)]
+use std::time::Instant;
+
 /// Features whose removal breaks things far outside themselves (every .NET
 /// program, or the antivirus): listed, never offered.
 pub fn is_protected_feature(name: &str) -> bool {
@@ -40,9 +66,12 @@ pub fn feature_rows(features: &[(String, String)]) -> Vec<Program> {
     rows
 }
 
-/// `KB` and 6 to 8 digits.
+/// `KB` in any case and 6 to 8 digits (3.x: `/^KB(\d{6,8})$/i`).
 fn kb_digits(id: &str) -> Option<String> {
-    let rest = id.strip_prefix("KB").or_else(|| id.strip_prefix("kb"))?;
+    let (prefix, rest) = id.split_at_checked(2)?;
+    if !prefix.eq_ignore_ascii_case("kb") {
+        return None;
+    }
     ((6..=8).contains(&rest.len()) && rest.bytes().all(|b| b.is_ascii_digit())).then(|| rest.to_owned())
 }
 
@@ -83,8 +112,13 @@ fn days_in_month(year: u32, month: u32) -> u32 {
 
 /// `Win32_QuickFixEngineering.InstalledOn` is text: `M/d/yyyy` on most
 /// machines, or a hexadecimal FILETIME (`0x01dc...`) on others; both turn up.
-/// A date that does not exist (2/31/2026) is no date, as PowerShell's
-/// `[datetime]` cast has it.
+/// A date that does not exist (2/31/2026) is no date.
+///
+/// Deliberate difference 10 from 3.x: `Get-HotFix`'s `InstalledOn` is a
+/// ScriptProperty that runs `[DateTime]::Parse` on this raw text under the
+/// process culture, so on day/month cultures (el-GR, en-150) 3.x showed
+/// swapped or missing update dates. WMI's raw text is always `M/d/yyyy`, and
+/// this parses it as that, so the dates are right on every machine.
 pub fn parse_installed_on(text: &str) -> Option<String> {
     let text = text.trim();
     if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
@@ -110,7 +144,7 @@ fn wmi_query(query: &str, properties: &[&str]) -> Option<Vec<Vec<String>>> {
     use windows::Win32::System::Rpc::{RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE};
     use windows::Win32::System::Variant::{VARIANT, VT_BSTR, VariantClear};
     use windows::Win32::System::Wmi::{
-        IWbemLocator, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE, WbemLocator,
+        IWbemLocator, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WbemLocator,
     };
     use windows::core::{BSTR, HSTRING};
 
@@ -151,11 +185,20 @@ fn wmi_query(query: &str, properties: &[&str]) -> Option<Vec<Vec<String>>> {
                 )
                 .ok()?;
             let mut out = Vec::new();
+            // One budget for the whole enumeration, as 3.x's 60 s timeout.
+            let deadline = Instant::now() + ENUMERATION_BUDGET;
             loop {
                 let mut objects = [None];
                 let mut returned = 0u32;
-                let _ = rows.Next(WBEM_INFINITE, &mut objects, &mut returned);
-                let Some(object) = objects[0].take().filter(|_| returned > 0) else { break };
+                let left = deadline.saturating_duration_since(Instant::now()).as_millis() as i32;
+                let hr = rows.Next(left, &mut objects, &mut returned);
+                match next_step(hr.0, returned) {
+                    Step::Row => {}
+                    Step::End => break,
+                    // A partial list would pass for the whole one.
+                    Step::Failed => return None,
+                }
+                let object = objects[0].take()?;
                 let mut row = Vec::new();
                 for property in properties {
                     let mut value = VARIANT::default();
@@ -227,4 +270,19 @@ pub fn list_windows_features() -> Vec<Program> {
 
 pub fn list_windows_updates() -> Vec<Program> {
     update_rows(&read_installed_updates())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_timeout_or_an_error_is_not_the_end_of_the_list() {
+        assert_eq!(next_step(0, 1), Step::Row);
+        assert_eq!(next_step(1, 0), Step::End);
+        assert_eq!(next_step(0x0004_0004, 0), Step::Failed, "timed out");
+        assert_eq!(next_step(0x0004_0004, 1), Step::Failed);
+        assert_eq!(next_step(-2147217406, 0), Step::Failed, "WBEM_E_FAILED");
+        assert_eq!(next_step(0, 0), Step::Failed, "success with nothing is not the end");
+    }
 }

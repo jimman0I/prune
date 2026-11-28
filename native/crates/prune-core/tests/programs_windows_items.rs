@@ -45,12 +45,17 @@ fn updates_are_named_by_windows_own_word_and_listed_newest_first() {
     let rows = update_rows(&[
         ("KB5127648".into(), "Security Update".into(), Some("2026-08-01".into())),
         ("kb5127694".into(), String::new(), Some("2026-10-14".into())),
+        ("Kb5127700".into(), "Mixed".into(), Some("2026-10-20".into())),
         ("KB12".into(), "too short".into(), None),
         ("Q123456".into(), "not a KB".into(), None),
     ]);
-    assert_eq!(rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["KB5127694", "Security Update KB5127648"]);
-    assert_eq!(rows[0].id, "update:KB5127694");
-    assert_eq!(rows[1].install_date.as_deref(), Some("2026-08-01"));
+    assert_eq!(
+        rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
+        ["Mixed KB5127700", "KB5127694", "Security Update KB5127648"]
+    );
+    assert_eq!(rows[1].id, "update:KB5127694");
+    assert_eq!(rows[0].id, "update:KB5127700", "mixed-case prefix, as 3.x's /i");
+    assert_eq!(rows[2].install_date.as_deref(), Some("2026-08-01"));
 }
 
 #[test]
