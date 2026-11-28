@@ -426,6 +426,29 @@ mod windows_only {
     }
 
     #[test]
+    fn a_type_icon_survives_another_thread_ending_com() {
+        // Regression: the shell lookup ran in the implicit MTA, so a WIC decode's
+        // CoUninitialize on another thread unloaded the shell's COM DLLs from under
+        // it (STATUS_ACCESS_VIOLATION, every run of this loop before the fix).
+        let dir = scratch("com-race");
+        let path = dir.join("a.png");
+        write_png(&path, 48, 48);
+        std::thread::scope(|scope| {
+            scope.spawn(|| (0..200).for_each(|_| assert!(decode_raster(&path).is_some())));
+            scope.spawn(|| (0..200).for_each(|_| assert!(file_type_icon(".cmd").is_some())));
+        });
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_type_icon_is_the_one_an_initialised_shell_gives() {
+        // Without COM the shell cannot reach the associated handler and answers with
+        // a generic page, so a PowerShell script looked like a text file. 3.x asked
+        // from PowerShell's STA, where they differ.
+        assert_ne!(file_type_icon(".ps1"), file_type_icon(".txt"));
+    }
+
+    #[test]
     fn only_a_real_extension_is_asked_of_the_shell() {
         // 3.x's getFileTypeIcons: a letter is required (a version folder is not a type) and the shape is fixed.
         for bad in ["", ".", ".9255", "cmd", ".a b", ".abcdefghijklm", ".a.b"] {

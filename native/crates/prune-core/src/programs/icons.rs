@@ -484,17 +484,35 @@ pub fn file_type_icon(extension: &str) -> Option<IconImage> {
     if !is_type_extension(&extension) {
         return None;
     }
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows::Win32::UI::Shell::SHFILEINFOW;
     use windows::core::HSTRING;
 
     let mut info = SHFILEINFOW::default();
-    // SAFETY: `info` is a valid SHFILEINFOW; the icon handle is destroyed.
+    // SAFETY: `info` is a valid SHFILEINFOW; the icon handle is destroyed; COM
+    // is uninitialized only when this call did the initializing.
     unsafe {
-        // One shell icon lookup at a time: called from several threads at once,
-        // `SHGetFileInfoW` reports success and hands back a null icon.
-        static SHELL: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _one_at_a_time = SHELL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        shell_type_icon(&HSTRING::from(format!("file{extension}")), &mut info)
+        // `SHGetFileInfoW` requires COM on the calling thread. Without it the
+        // shell's COM servers (Windows.System.Launcher.dll) are loaded into the
+        // implicit MTA, which this thread does not keep alive: when another
+        // thread's CoUninitialize ends the last apartment (a WIC decode in
+        // `package_icons`), COM unloads those DLLs while this thread is still
+        // running their code, and the process dies with an access violation.
+        // Single-threaded, as in 3.x's PowerShell host, which also ran the
+        // lookup in an STA. A thread already in the MTA gets RPC_E_CHANGED_MODE
+        // and keeps its own apartment alive for the call.
+        let initialized = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let image = {
+            // One shell icon lookup at a time: called from several threads at once,
+            // `SHGetFileInfoW` reports success and hands back a null icon.
+            static SHELL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            let _one_at_a_time = SHELL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            shell_type_icon(&HSTRING::from(format!("file{extension}")), &mut info)
+        };
+        if initialized {
+            CoUninitialize();
+        }
+        image
     }
 }
 
