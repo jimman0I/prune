@@ -9,6 +9,7 @@ pub mod folder_sizes;
 pub mod hidden;
 pub mod icons;
 pub mod launchers;
+pub mod loader;
 pub mod model;
 pub mod package_icons;
 pub mod paths;
