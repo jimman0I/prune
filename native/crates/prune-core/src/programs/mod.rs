@@ -6,5 +6,6 @@ pub mod model;
 pub mod paths;
 pub mod registry;
 pub mod sizes;
+pub mod versions;
 #[cfg(windows)]
 pub mod walk;
