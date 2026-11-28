@@ -1,0 +1,186 @@
+//! Walking install folders (`measureFolder` in `installSize.js`,
+//! `measureDirectory` in `leftoverWalk.js`, `holdsExecutable` in
+//! `unregisteredFolders.js`).
+//!
+//! 3.x does a `readdir` and then a `stat` per file. `FindFirstFileExW` hands
+//! back each entry's size with the name, so one pass over a directory is one
+//! system call per few hundred entries: this is where most of the speed-up
+//! for sizes comes from.
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, HANDLE};
+use windows::Win32::Storage::FileSystem::{
+    FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT, FIND_FIRST_EX_LARGE_FETCH, FindClose, FindExInfoBasic,
+    FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, WIN32_FIND_DATAW,
+};
+use windows::core::HSTRING;
+
+use super::paths::is_inside;
+
+/// `IO_REPARSE_TAG_SYMLINK` and `IO_REPARSE_TAG_MOUNT_POINT` (junctions).
+/// Node reports both as links, not as files or directories, so 3.x never
+/// follows them; other reparse points (OneDrive placeholders) are ordinary.
+const TAG_SYMLINK: u32 = 0xA000_000C;
+const TAG_MOUNT_POINT: u32 = 0xA000_0003;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub name: String,
+    pub is_dir: bool,
+    /// A symlink or junction: neither followed nor counted.
+    pub is_link: bool,
+    pub size: u64,
+}
+
+/// `\\?\` form, so a path past 260 characters still opens (Node does the
+/// same on Windows).
+fn extended(dir: &Path) -> String {
+    let text = dir.to_string_lossy().replace('/', "\\");
+    if text.starts_with(r"\\?\") {
+        text
+    } else if let Some(unc) = text.strip_prefix(r"\\") {
+        format!(r"\\?\UNC\{unc}")
+    } else {
+        format!(r"\\?\{text}")
+    }
+}
+
+/// The entries of one directory, or `None` when it cannot be opened
+/// (missing or refused: neither is worth failing a measure over).
+pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
+    let pattern = HSTRING::from(format!(r"{}\*", extended(dir).trim_end_matches('\\')));
+    let mut data = WIN32_FIND_DATAW::default();
+    // SAFETY: `data` is a valid WIN32_FIND_DATAW for the call, and the handle is closed below.
+    let handle: HANDLE = unsafe {
+        FindFirstFileExW(
+            &pattern,
+            FindExInfoBasic,
+            (&raw mut data).cast(),
+            FindExSearchNameMatch,
+            None,
+            FIND_FIRST_EX_LARGE_FETCH,
+        )
+    }
+    .ok()?;
+    let mut entries = Vec::new();
+    loop {
+        let end = data.cFileName.iter().position(|c| *c == 0).unwrap_or(data.cFileName.len());
+        let name = String::from_utf16_lossy(&data.cFileName[..end]);
+        if name != "." && name != ".." {
+            let attrs = data.dwFileAttributes;
+            let link = attrs & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0
+                && matches!(data.dwReserved0, TAG_SYMLINK | TAG_MOUNT_POINT);
+            entries.push(Entry {
+                name,
+                is_dir: attrs & FILE_ATTRIBUTE_DIRECTORY.0 != 0 && !link,
+                is_link: link,
+                size: (u64::from(data.nFileSizeHigh) << 32) | u64::from(data.nFileSizeLow),
+            });
+        }
+        // SAFETY: as above.
+        match unsafe { FindNextFileW(handle, &mut data) } {
+            Ok(()) => {}
+            Err(e) if e.code() == ERROR_NO_MORE_FILES.to_hresult() => break,
+            Err(_) => break,
+        }
+    }
+    // SAFETY: the handle came from FindFirstFileExW.
+    unsafe {
+        let _ = FindClose(handle);
+    }
+    Some(entries)
+}
+
+/// Total bytes of every file under `folder`, leaving out any directory in
+/// `exclude`. Exclusions exist because install folders nest: Ubisoft
+/// Connect's folder held a 54 GB game that has its own row, and counting it
+/// twice made the column add up to more than the drive holds. Unreadable
+/// directories contribute nothing.
+pub fn measure_folder(folder: &str, exclude: &[String]) -> u64 {
+    let mut total = 0;
+    let mut stack = vec![folder.to_owned()];
+    while let Some(current) = stack.pop() {
+        if exclude.iter().any(|e| is_inside(&current, e)) {
+            continue;
+        }
+        let Some(entries) = read_dir(Path::new(&current)) else { continue };
+        for entry in entries {
+            if entry.is_dir {
+                stack.push(format!(r"{}\{}", current.trim_end_matches('\\'), entry.name));
+            } else if !entry.is_link {
+                total += entry.size;
+            }
+        }
+    }
+    total
+}
+
+/// Bytes under a path for the size shown next to a leftover or a "Not
+/// registered" folder: bounded by entries and by time, stopping with what
+/// it has counted (`measureDirectory`). Links are not followed.
+pub fn measure_directory(path: &str, max_entries: usize, budget: Duration) -> u64 {
+    let started = Instant::now();
+    let (mut total, mut seen) = (0u64, 0usize);
+    let mut stack = vec![path.to_owned()];
+    while let Some(current) = stack.pop() {
+        if seen >= max_entries || started.elapsed() > budget {
+            break;
+        }
+        let Some(entries) = read_dir(Path::new(&current)) else { continue };
+        for entry in entries {
+            if entry.is_dir {
+                stack.push(format!(r"{}\{}", current.trim_end_matches('\\'), entry.name));
+            } else if !entry.is_link {
+                total += entry.size;
+                seen += 1;
+            }
+        }
+    }
+    total
+}
+
+/// Whether a folder holds an executable anywhere, looking at no more than
+/// `budget` entries: a folder of data files is not a program.
+pub fn holds_executable(dir: &str, budget: usize) -> bool {
+    let mut queue = std::collections::VecDeque::from([dir.to_owned()]);
+    let mut seen = 0;
+    while let Some(current) = queue.pop_front() {
+        if seen >= budget {
+            break;
+        }
+        let Some(entries) = read_dir(Path::new(&current)) else { continue };
+        for entry in entries {
+            seen += 1;
+            let lower = entry.name.to_lowercase();
+            if !entry.is_dir && !entry.is_link && [".exe", ".com", ".bat", ".cmd"].iter().any(|e| lower.ends_with(e)) {
+                return true;
+            }
+            if entry.is_dir {
+                queue.push_back(format!(r"{}\{}", current.trim_end_matches('\\'), entry.name));
+            }
+        }
+    }
+    false
+}
+
+/// Measures several folders on four threads: they are independent, and the
+/// walk is bound by metadata reads, so this is a clear win over 3.x's one at
+/// a time. Each job is a folder and the nested folders to leave out; the
+/// answers come back in the same order.
+pub fn measure_many(jobs: &[(String, Vec<String>)]) -> Vec<u64> {
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
+    let results: Vec<AtomicU64> = jobs.iter().map(|_| AtomicU64::new(0)).collect();
+    std::thread::scope(|scope| {
+        for _ in 0..jobs.len().clamp(1, 4) {
+            scope.spawn(|| {
+                while let Some(i) = Some(next.fetch_add(1, Ordering::Relaxed)).filter(|i| *i < jobs.len()) {
+                    results[i].store(measure_folder(&jobs[i].0, &jobs[i].1), Ordering::Relaxed);
+                }
+            });
+        }
+    });
+    results.iter().map(|r| r.load(Ordering::Relaxed)).collect()
+}
