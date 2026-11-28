@@ -7,9 +7,12 @@ pub mod folder_sizes;
 pub mod launchers;
 pub mod model;
 pub mod paths;
+pub mod protection;
 pub mod registry;
+pub mod running;
 pub mod sizes;
 pub mod store;
+pub mod unregistered;
 pub mod versions;
 #[cfg(windows)]
 pub mod walk;
