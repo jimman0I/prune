@@ -46,8 +46,8 @@ pub fn decode_raster(path: &Path) -> Option<IconImage> {
 fn decode(path: &Path) -> Option<IconImage> {
     use windows::Win32::Foundation::GENERIC_READ;
     use windows::Win32::Graphics::Imaging::{
-        CLSID_WICImagingFactory, GUID_WICPixelFormat32bppRGBA, IWICBitmapSource, IWICImagingFactory,
-        WICBitmapInterpolationModeFant, WICConvertBitmapSource, WICDecodeMetadataCacheOnDemand,
+        CLSID_WICImagingFactory, GUID_WICPixelFormat32bppPBGRA, GUID_WICPixelFormat32bppRGBA, IWICBitmapSource,
+        IWICImagingFactory, WICBitmapInterpolationModeFant, WICConvertBitmapSource, WICDecodeMetadataCacheOnDemand,
     };
     use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
     use windows::core::{HSTRING, Interface};
@@ -78,8 +78,12 @@ fn decode(path: &Path) -> Option<IconImage> {
                 ((f64::from(width) * scale).round() as u32).max(1),
                 ((f64::from(height) * scale).round() as u32).max(1),
             );
+            // Scale premultiplied: the scaler blends channels independently, and
+            // straight alpha would pull the colour of transparent neighbours into
+            // the edge. It also turns a palette (GIF) frame into pixels first.
+            let premultiplied = WICConvertBitmapSource(&GUID_WICPixelFormat32bppPBGRA, &source).ok()?;
             let scaler = factory.CreateBitmapScaler().ok()?;
-            scaler.Initialize(&source, w, h, WICBitmapInterpolationModeFant).ok()?;
+            scaler.Initialize(&premultiplied, w, h, WICBitmapInterpolationModeFant).ok()?;
             source = scaler.cast().ok()?;
             (width, height) = (w, h);
         }

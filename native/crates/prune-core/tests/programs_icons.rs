@@ -524,6 +524,57 @@ mod windows_only {
     }
 
     #[test]
+    fn a_downscale_does_not_darken_the_edge_of_a_transparent_logo() {
+        let dir = scratch("fringe");
+        let path = dir.join("logo.png");
+        // A white square on a fully transparent black background, 128 px.
+        let file = std::io::BufWriter::new(std::fs::File::create(&path).unwrap());
+        let mut encoder = png::Encoder::new(file, 128, 128);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().unwrap();
+        let pixels: Vec<u8> = (0..128 * 128)
+            .flat_map(|i| {
+                let (x, y) = (i % 128, i / 128);
+                if (33..96).contains(&x) && (33..96).contains(&y) { [255u8, 255, 255, 255] } else { [0, 0, 0, 0] }
+            })
+            .collect();
+        writer.write_image_data(&pixels).unwrap();
+        drop(writer);
+        let image = decode_raster(&path).unwrap();
+        assert_eq!((image.width, image.height), (64, 64));
+        let visible: Vec<&[u8]> = image.rgba.chunks_exact(4).filter(|p| p[3] > 0).collect();
+        // The odd offset leaves partly covered edge pixels, which is what the check is about.
+        assert!(visible.iter().any(|p| p[3] < 255), "no partial-alpha edge to check");
+        for p in visible {
+            assert!(p[0] >= 250 && p[1] >= 250 && p[2] >= 250, "a dark fringe: {p:?}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_palette_png_decodes_and_is_shrunk() {
+        let dir = scratch("palette");
+        let path = dir.join("indexed.png");
+        let file = std::io::BufWriter::new(std::fs::File::create(&path).unwrap());
+        let mut encoder = png::Encoder::new(file, 128, 128);
+        encoder.set_color(png::ColorType::Indexed);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_palette(vec![255, 0, 0, 0, 0, 255]);
+        let mut writer = encoder.write_header().unwrap();
+        // Left half index 0 (red), right half index 1 (blue).
+        let data: Vec<u8> = (0..128 * 128).map(|i| u8::from(i % 128 >= 64)).collect();
+        writer.write_image_data(&data).unwrap();
+        drop(writer);
+        let image = decode_raster(&path).expect("an indexed PNG decodes");
+        assert_eq!((image.width, image.height), (64, 64));
+        assert_eq!(&image.rgba[..4], &[255, 0, 0, 255]);
+        let right = (63 * 4) as usize;
+        assert_eq!(&image.rgba[right..right + 4], &[0, 0, 255, 255]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn decoding_is_safe_from_many_threads() {
         let dir = scratch("threads");
         let path = dir.join("a.png");
