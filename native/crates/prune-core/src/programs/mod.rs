@@ -1,10 +1,12 @@
 //! The Applications list.
 
+pub mod accounts;
 pub mod chocolatey;
 pub mod collate;
 pub mod dates;
 pub mod extensions;
 pub mod folder_sizes;
+pub mod hidden;
 pub mod launchers;
 pub mod model;
 pub mod paths;
