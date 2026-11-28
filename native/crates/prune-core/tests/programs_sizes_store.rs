@@ -72,7 +72,38 @@ fn a_bounded_measure_stops_at_its_entry_budget() {
         file(root.join(format!("f{i}.bin")), 1);
     }
     assert_eq!(measure_directory(root.to_str().unwrap(), 1000, Duration::from_secs(5)), 20);
-    assert!(measure_directory(root.to_str().unwrap(), 5, Duration::from_secs(5)) <= 20);
+    // The budget is checked before each directory is entered: with it spent on
+    // the first, the second is never opened.
+    let two = scratch("budget2");
+    file(two.join("a/x.bin"), 1);
+    file(two.join("a/y.bin"), 1);
+    file(two.join("b/z.bin"), 1);
+    assert_eq!(measure_directory(two.to_str().unwrap(), 1000, Duration::from_secs(5)), 3);
+    let cut = measure_directory(two.to_str().unwrap(), 1, Duration::from_secs(5));
+    assert!(cut > 0 && cut < 3, "stopped part way, got {cut}");
+}
+
+#[test]
+fn a_bounded_measure_of_a_file_is_its_size_and_of_a_link_is_nothing() {
+    let root = scratch("root");
+    file(root.join("one.bin"), 123);
+    assert_eq!(measure_directory(root.join("one.bin").to_str().unwrap(), 1000, Duration::from_secs(5)), 123);
+    let target = scratch("root-target");
+    file(target.join("big.bin"), 5000);
+    let link = root.join("link");
+    let status =
+        std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&link).arg(&target).output().unwrap();
+    assert!(status.status.success(), "mklink failed");
+    assert_eq!(measure_directory(link.to_str().unwrap(), 1000, Duration::from_secs(5)), 0);
+    assert_eq!(
+        measure_directory(
+            r"C:\definitely
+ot\here",
+            1000,
+            Duration::from_secs(5)
+        ),
+        0
+    );
 }
 
 #[test]

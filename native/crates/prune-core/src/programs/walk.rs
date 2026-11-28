@@ -121,6 +121,13 @@ pub fn measure_folder(folder: &str, exclude: &[String]) -> u64 {
 /// registered" folder: bounded by entries and by time, stopping with what
 /// it has counted (`measureDirectory`). Links are not followed.
 pub fn measure_directory(path: &str, max_entries: usize, budget: Duration) -> u64 {
+    // 3.x starts with an lstat on the root: a link counts nothing, a file is its own size.
+    match std::fs::symlink_metadata(path) {
+        Err(_) => return 0,
+        Ok(meta) if meta.file_type().is_symlink() => return 0,
+        Ok(meta) if !meta.is_dir() => return meta.len(),
+        Ok(_) => {}
+    }
     let started = Instant::now();
     let (mut total, mut seen) = (0u64, 0usize);
     let mut stack = vec![path.to_owned()];
