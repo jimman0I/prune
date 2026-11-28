@@ -62,25 +62,22 @@ pub fn signature_file_for(program: &Program, find_executable: &dyn Fn(&str, &str
     parse_uninstaller_path(uninstall).executable.filter(|e| !is_system_tool(e))
 }
 
-/// Windows' answer as the three words the list uses. Anything else (a format
-/// Windows cannot sign, an error reading it) is no answer, and the row says
-/// nothing rather than guess.
+/// Windows' answer as the three words the list uses, by the table of Windows
+/// PowerShell 5.1's `Get-AuthenticodeSignature` (read off its own
+/// `Signature(string, uint)` constructor): 0 is Valid, no signature is
+/// Unsigned, and a hash mismatch, a bad message or an explicit distrust is the
+/// red-badge Broken. Every other code (an untrusted root or chain, a format
+/// Windows cannot sign, an error reading the file) is no answer, and the row
+/// says nothing rather than guess.
 pub fn status_from_trust_result(hresult: i32) -> Option<SigStatus> {
     const TRUST_E_NOSIGNATURE: i32 = 0x800B_0100_u32 as i32;
     const TRUST_E_BAD_DIGEST: i32 = 0x8009_6010_u32 as i32;
-    const TRUST_E_SUBJECT_NOT_TRUSTED: i32 = 0x800B_0004_u32 as i32;
-    const CERT_E_UNTRUSTEDROOT: i32 = 0x800B_0109_u32 as i32;
-    const CERT_E_CHAINING: i32 = 0x800B_010A_u32 as i32;
-    const CERT_E_UNTRUSTEDTESTROOT: i32 = 0x800B_010D_u32 as i32;
+    const CRYPT_E_BAD_MSG: i32 = 0x8009_200D_u32 as i32;
+    const TRUST_E_EXPLICIT_DISTRUST: i32 = 0x800B_0111_u32 as i32;
     match hresult {
         0 => Some(SigStatus::Valid),
         TRUST_E_NOSIGNATURE => Some(SigStatus::Unsigned),
-        // The file changed after it was signed, or the signer is not trusted: the red-badge case.
-        TRUST_E_BAD_DIGEST
-        | TRUST_E_SUBJECT_NOT_TRUSTED
-        | CERT_E_UNTRUSTEDROOT
-        | CERT_E_CHAINING
-        | CERT_E_UNTRUSTEDTESTROOT => Some(SigStatus::Broken),
+        TRUST_E_BAD_DIGEST | CRYPT_E_BAD_MSG | TRUST_E_EXPLICIT_DISTRUST => Some(SigStatus::Broken),
         _ => None,
     }
 }
@@ -91,7 +88,7 @@ mod win {
 
     use windows::Win32::Foundation::{CloseHandle, GENERIC_READ, HANDLE, HWND};
     use windows::Win32::Security::Cryptography::Catalog::{
-        CATALOG_INFO, CryptCATAdminAcquireContext, CryptCATAdminCalcHashFromFileHandle,
+        CATALOG_INFO, CryptCATAdminAcquireContext2, CryptCATAdminCalcHashFromFileHandle2,
         CryptCATAdminEnumCatalogFromHash, CryptCATAdminReleaseCatalogContext, CryptCATAdminReleaseContext,
         CryptCATCatalogInfoFromContext,
     };
@@ -111,6 +108,11 @@ mod win {
 
     /// `WINTRUST_ACTION_GENERIC_VERIFY_V2`.
     const GENERIC_VERIFY_V2: GUID = GUID::from_u128(0x00aac56b_cd44_11d0_8cc2_00c04fc295ee);
+
+    /// `DRIVER_ACTION_VERIFY`: the policy for catalogs in Windows' own catalog
+    /// database, which trusts a catalog only when Windows or its hardware
+    /// program signed it. PowerShell 5.1 gives the same answers (measured).
+    const DRIVER_VERIFY: GUID = GUID::from_u128(0xf750e6c3_38ee_11d1_85e5_00c04fc295ee);
 
     /// The signer's common name, else its organization.
     unsafe fn signer_name(state: HANDLE) -> Option<String> {
@@ -170,8 +172,9 @@ mod win {
     }
 
     /// Windows' own files are signed in a catalog, not in themselves: find the
-    /// catalog that lists this file's hash and verify against it.
-    fn verify_catalog(path: &HSTRING) -> Option<(i32, Option<String>)> {
+    /// catalog that lists this file's hash (`algorithm` names the hash, as
+    /// PowerShell 5.1 asks for SHA256 and then SHA1) and verify against it.
+    fn verify_catalog(path: &HSTRING, algorithm: &HSTRING) -> Option<(i32, Option<String>)> {
         // SAFETY: handles and the catalog context are released on every path;
         // buffers are sized by the calls that fill them.
         unsafe {
@@ -187,23 +190,34 @@ mod win {
             .ok()?;
             let result = (|| {
                 let mut admin = 0isize;
-                CryptCATAdminAcquireContext(&mut admin, None, None).ok()?;
+                CryptCATAdminAcquireContext2(&mut admin, None, algorithm, None, None).ok()?;
                 let outcome = (|| {
                     let mut len = 0u32;
-                    let _ = CryptCATAdminCalcHashFromFileHandle(file, &mut len, None, None);
+                    let _ = CryptCATAdminCalcHashFromFileHandle2(admin, file, &mut len, None, None);
                     let mut hash = vec![0u8; len as usize];
-                    if !CryptCATAdminCalcHashFromFileHandle(file, &mut len, Some(hash.as_mut_ptr()), None).as_bool() {
+                    if CryptCATAdminCalcHashFromFileHandle2(admin, file, &mut len, Some(hash.as_mut_ptr()), None)
+                        .is_err()
+                    {
                         return None;
                     }
-                    let catalog = CryptCATAdminEnumCatalogFromHash(admin, &hash, None, None);
-                    if catalog == 0 {
-                        return None;
-                    }
-                    let mut info = CATALOG_INFO { cbStruct: size_of::<CATALOG_INFO>() as u32, ..Default::default() };
-                    let found = CryptCATCatalogInfoFromContext(catalog, &mut info, 0).is_ok();
-                    let verdict = found.then(|| {
-                        let tag: String = hash.iter().map(|b| format!("{b:02X}")).collect();
-                        let tag = HSTRING::from(tag);
+                    // Every catalog that lists the hash, in turn: the first may be one
+                    // that does not verify while a later one does. Enumerating with the
+                    // previous context releases it; the last one is released here.
+                    let tag = HSTRING::from(hash.iter().map(|b| format!("{b:02X}")).collect::<String>());
+                    let mut previous = 0isize;
+                    let mut first_answer = None;
+                    loop {
+                        let catalog = CryptCATAdminEnumCatalogFromHash(admin, &hash, None, Some(&mut previous));
+                        if catalog == 0 {
+                            previous = 0;
+                            break;
+                        }
+                        previous = catalog;
+                        let mut info =
+                            CATALOG_INFO { cbStruct: size_of::<CATALOG_INFO>() as u32, ..Default::default() };
+                        if CryptCATCatalogInfoFromContext(catalog, &mut info, 0).is_err() {
+                            continue;
+                        }
                         let mut member = WINTRUST_CATALOG_INFO {
                             cbStruct: size_of::<WINTRUST_CATALOG_INFO>() as u32,
                             pcwszCatalogFilePath: PCWSTR(info.wszCatalogFile.as_ptr()),
@@ -225,15 +239,21 @@ mod win {
                             dwProvFlags: WTD_CACHE_ONLY_URL_RETRIEVAL,
                             ..Default::default()
                         };
-                        let mut action = GENERIC_VERIFY_V2;
+                        let mut action = DRIVER_VERIFY;
                         let r = WinVerifyTrust(HWND(-1isize as *mut c_void), &mut action, (&raw mut data).cast());
                         let signer = signer_name(data.hWVTStateData);
                         data.dwStateAction = WTD_STATEACTION_CLOSE;
                         WinVerifyTrust(HWND(-1isize as *mut c_void), &mut action, (&raw mut data).cast());
-                        (r, signer)
-                    });
-                    let _ = CryptCATAdminReleaseCatalogContext(admin, catalog, 0);
-                    verdict
+                        if r == 0 {
+                            first_answer = Some((r, signer));
+                            break;
+                        }
+                        first_answer.get_or_insert((r, signer));
+                    }
+                    if previous != 0 {
+                        let _ = CryptCATAdminReleaseCatalogContext(admin, previous, 0);
+                    }
+                    first_answer
                 })();
                 let _ = CryptCATAdminReleaseContext(admin, 0);
                 outcome
@@ -243,14 +263,18 @@ mod win {
         }
     }
 
+    /// PowerShell 5.1's order, measured: the catalog first (SHA256, then SHA1),
+    /// whose answer stands when it is valid, so a file signed both ways names
+    /// the catalog's signer; otherwise the signature inside the file.
     pub fn verify(path: &str) -> Option<Signature> {
         let wide = HSTRING::from(path);
-        let (mut result, mut signer) = verify_embedded(&wide);
-        if status_from_trust_result(result) == Some(SigStatus::Unsigned)
-            && let Some((catalog_result, catalog_signer)) = verify_catalog(&wide)
-        {
-            (result, signer) = (catalog_result, catalog_signer);
-        }
+        let catalog = [HSTRING::from("SHA256"), HSTRING::from("SHA1")]
+            .iter()
+            .find_map(|algorithm| verify_catalog(&wide, algorithm));
+        let (result, signer) = match catalog {
+            Some((0, signer)) => (0, signer),
+            _ => verify_embedded(&wide),
+        };
         let status = status_from_trust_result(result)?;
         // 3.x names the signer of every signed file, a broken one included, and of no unsigned one.
         Some(Signature { status, signer: (status != SigStatus::Unsigned).then(|| signer.unwrap_or_default()) })
@@ -279,14 +303,26 @@ fn file_key(path: &str) -> Option<String> {
 
 /// `{ programId: Signature }`. A program with no file to ask about, or one
 /// Windows gave no answer for, is absent. `remembered` carries answers between
-/// calls in one session.
+/// calls in one session: only answers are kept (as in 3.x), so a file Windows
+/// could not answer for this time, a sharing violation say, is asked again.
 pub fn resolve_signatures(
     programs: &[Program],
-    remembered: &mut HashMap<String, Option<Signature>>,
+    remembered: &mut HashMap<String, Signature>,
+) -> HashMap<String, Signature> {
+    resolve_signatures_with(programs, remembered, &find_main_executable, &check_file)
+}
+
+/// `resolve_signatures` with the two lookups it makes passed in, so a test can
+/// count the questions asked without signing real files.
+pub fn resolve_signatures_with(
+    programs: &[Program],
+    remembered: &mut HashMap<String, Signature>,
+    find_executable: &(dyn Fn(&str, &str) -> Option<String> + Sync),
+    check: &(dyn Fn(&str) -> Option<Signature> + Sync),
 ) -> HashMap<String, Signature> {
     let mut file_of: HashMap<&str, String> = HashMap::new();
     for program in programs {
-        if let Some(file) = signature_file_for(program, &|folder, name| find_main_executable(folder, name)) {
+        if let Some(file) = signature_file_for(program, find_executable) {
             file_of.insert(&program.id, file);
         }
     }
@@ -308,8 +344,9 @@ pub fn resolve_signatures(
             for _ in 0..missing.len().clamp(1, 4) {
                 scope.spawn(|| {
                     while let Some(file) = missing.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        let answer = check_file(file);
-                        if let Ok(mut out) = out.lock() {
+                        if let Some(answer) = check(file)
+                            && let Ok(mut out) = out.lock()
+                        {
                             out.push(((*file).clone(), answer));
                         }
                     }
@@ -325,6 +362,6 @@ pub fn resolve_signatures(
     }
     file_of
         .into_iter()
-        .filter_map(|(id, file)| Some((id.to_owned(), remembered.get(keys.get(&file)?)?.clone()?)))
+        .filter_map(|(id, file)| Some((id.to_owned(), remembered.get(keys.get(&file)?)?.clone())))
         .collect()
 }

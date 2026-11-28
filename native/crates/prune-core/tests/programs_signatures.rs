@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use prune_core::programs::model::{Program, SigStatus};
+use prune_core::programs::model::{Program, SigStatus, Signature};
 use prune_core::programs::signatures::*;
 
 fn program(display_icon: Option<&str>, location: Option<&str>, uninstall: Option<&str>) -> Program {
@@ -63,14 +63,112 @@ fn the_file_is_the_vendors_icon_then_the_main_executable_then_the_uninstaller() 
 
 #[test]
 fn windows_answers_become_valid_unsigned_or_broken_and_nothing_else() {
+    // The table of Windows PowerShell 5.1's Get-AuthenticodeSignature, read off
+    // its own Signature(string, uint) constructor.
     assert_eq!(status_from_trust_result(0), Some(SigStatus::Valid));
     assert_eq!(status_from_trust_result(0x800B_0100_u32 as i32), Some(SigStatus::Unsigned));
-    // Hash mismatch: the file changed after the vendor signed it.
+    // Hash mismatch (the file changed after the vendor signed it), a bad message, an explicit distrust.
     assert_eq!(status_from_trust_result(0x8009_6010_u32 as i32), Some(SigStatus::Broken));
-    assert_eq!(status_from_trust_result(0x800B_0109_u32 as i32), Some(SigStatus::Broken));
-    // A format Windows cannot sign, or an error reading it, is no answer.
-    assert_eq!(status_from_trust_result(0x800B_0003_u32 as i32), None);
+    assert_eq!(status_from_trust_result(0x8009_200D_u32 as i32), Some(SigStatus::Broken));
+    assert_eq!(status_from_trust_result(0x800B_0111_u32 as i32), Some(SigStatus::Broken));
+    // PowerShell calls each of these UnknownError (or NotSupportedFileFormat), so 3.x said nothing and so do we.
+    for none in
+        [0x800B_0004_u32, 0x800B_0109, 0x800B_010A, 0x800B_010D, 0x800B_0101, 0x800B_0003, 0x800B_0001, 0x8009_6019]
+    {
+        assert_eq!(status_from_trust_result(none as i32), None, "{none:08X}");
+    }
     assert_eq!(status_from_trust_result(5), None);
+}
+
+fn temp_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("prune-sig-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn vendor() -> Signature {
+    Signature { status: SigStatus::Valid, signer: Some("Vendor".into()) }
+}
+
+#[test]
+fn a_shared_file_is_asked_about_once_and_remembered_until_it_changes() {
+    use std::sync::Mutex;
+    let dir = temp_dir("shared");
+    let exe = dir.join("app.exe");
+    std::fs::write(&exe, "v1").unwrap();
+    let exe_text = exe.to_str().unwrap().to_owned();
+    let programs = [
+        Program {
+            id: "a".into(),
+            name: "A".into(),
+            uninstall_string: Some(format!("\"{exe_text}\"")),
+            ..Program::default()
+        },
+        Program {
+            id: "b".into(),
+            name: "B".into(),
+            uninstall_string: Some(format!("\"{exe_text}\" /x")),
+            ..Program::default()
+        },
+    ];
+    let asked = Mutex::new(Vec::new());
+    let check = |file: &str| {
+        asked.lock().unwrap().push(file.to_owned());
+        Some(vendor())
+    };
+    let none = |_: &str, _: &str| None;
+    let mut remembered = HashMap::new();
+
+    let answers = resolve_signatures_with(&programs, &mut remembered, &none, &check);
+    assert_eq!(answers.len(), 2);
+    assert_eq!(answers["a"], vendor());
+    assert_eq!(answers["b"], vendor());
+    assert_eq!(*asked.lock().unwrap(), vec![exe_text.clone()]);
+
+    resolve_signatures_with(&programs, &mut remembered, &none, &check);
+    assert_eq!(asked.lock().unwrap().len(), 1, "remembered");
+
+    std::fs::write(&exe, "version two, a different size").unwrap();
+    resolve_signatures_with(&programs, &mut remembered, &none, &check);
+    assert_eq!(asked.lock().unwrap().len(), 2, "asked again after the file changed");
+}
+
+#[test]
+fn a_file_windows_could_not_answer_for_is_asked_again_not_remembered_as_no_answer() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let dir = temp_dir("retry");
+    let exe = dir.join("busy.exe");
+    std::fs::write(&exe, "x").unwrap();
+    let program = Program {
+        id: "p".into(),
+        name: "P".into(),
+        uninstall_string: Some(format!("\"{}\"", exe.display())),
+        ..Program::default()
+    };
+    let calls = AtomicUsize::new(0);
+    // The first call fails the way a sharing violation does; the second is answered.
+    let check = |_: &str| (calls.fetch_add(1, Ordering::Relaxed) > 0).then(vendor);
+    let none = |_: &str, _: &str| None;
+    let mut remembered = HashMap::new();
+    assert!(resolve_signatures_with(std::slice::from_ref(&program), &mut remembered, &none, &check).is_empty());
+    assert!(remembered.is_empty());
+    let answers = resolve_signatures_with(std::slice::from_ref(&program), &mut remembered, &none, &check);
+    assert_eq!(answers["p"], vendor());
+    assert_eq!(calls.load(Ordering::Relaxed), 2);
+}
+
+#[test]
+fn a_program_whose_file_is_gone_is_left_out() {
+    let dir = temp_dir("gone");
+    let program = Program {
+        id: "x".into(),
+        name: "X".into(),
+        uninstall_string: Some(format!("\"{}\"", dir.join("gone.exe").display())),
+        ..Program::default()
+    };
+    let check = |_: &str| -> Option<Signature> { panic!("nothing to ask about") };
+    let none = |_: &str, _: &str| None;
+    assert!(resolve_signatures_with(&[program], &mut HashMap::new(), &none, &check).is_empty());
 }
 
 #[cfg(windows)]
@@ -92,6 +190,21 @@ mod windows_only {
         let answer = check_file(plain.to_str().unwrap());
         assert!(answer.as_ref().is_none_or(|a| a.status == SigStatus::Unsigned), "{answer:?}");
         assert!(check_file(r"C:\no\such.exe").is_none());
+    }
+
+    /// PowerShell 5.1 looks in Windows' catalogs first, so a file signed both ways
+    /// names the catalog's signer: curl.exe is signed inside itself by "Microsoft 3rd
+    /// Party Application Component" and in a catalog by "Microsoft Windows".
+    #[test]
+    fn a_file_signed_both_ways_names_the_catalogs_signer() {
+        let system = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        let curl = format!(r"{system}\System32\curl.exe");
+        if !std::path::Path::new(&curl).exists() {
+            return;
+        }
+        let answer = check_file(&curl).expect("an answer");
+        assert_eq!(answer.status, SigStatus::Valid);
+        assert_eq!(answer.signer.as_deref(), Some("Microsoft Windows"));
     }
 
     /// 3.x names the signer of a broken file too (`SignerCertificate` is set on a HashMismatch).
