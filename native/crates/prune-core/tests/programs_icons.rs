@@ -179,6 +179,21 @@ fn an_extension_icon_is_the_size_closest_to_48_and_on_a_tie_the_larger() {
     assert_eq!(pick_extension_icon(&json!(null)), None);
 }
 
+#[test]
+fn a_product_icon_is_parsed_in_3xs_order_quotes_first_then_the_index() {
+    let source = |raw| parse_product_icon(raw).map(|s| (s.path, s.index));
+    // Quote outside the index: 3.x leaves a stray quote on the path (and so drops the icon).
+    assert_eq!(source(r#""C:\x.ico",0"#), Some((r#"C:\x.ico""#.to_owned(), 0)));
+    // Quote around path and index: both belong inside the quotes.
+    assert_eq!(source(r#""C:\x.ico,3""#), Some((r"C:\x.ico".to_owned(), 3)));
+    // Bare path, with and without an index, and a comma that is part of the path.
+    assert_eq!(source(r"  C:\Installer\x.ico , -2 "), Some((r"C:\Installer\x.ico".to_owned(), -2)));
+    assert_eq!(source(r"C:\Installer\x.ico"), Some((r"C:\Installer\x.ico".to_owned(), 0)));
+    assert_eq!(source(r"C:\Foo, Inc\x.ico"), Some((r"C:\Foo, Inc\x.ico".to_owned(), 0)));
+    assert_eq!(source(""), None);
+    assert_eq!(source(r#""""#), None);
+}
+
 fn scratch(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("prune-icons-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

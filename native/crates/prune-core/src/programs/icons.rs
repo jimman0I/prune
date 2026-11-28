@@ -16,9 +16,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::model::Program;
-use super::paths::{
-    IconSource, icon_source_for, icon_source_from_uninstaller, pack_product_code, parse_icon_source, product_code_from,
-};
+use super::paths::{IconSource, icon_source_for, icon_source_from_uninstaller, pack_product_code, product_code_from};
 use super::versions::find_main_executable;
 
 /// Straight (not premultiplied) RGBA, row by row.
@@ -229,6 +227,29 @@ pub fn icon_source_ladder(program: &Program, msi: &HashMap<String, IconSource>) 
         .or_else(|| msi.get(&product_code_from(program.uninstall_string.as_deref()?)?).cloned())
 }
 
+/// A `ProductIcon` value, in `msiProductIcon.js`'s order, which is not
+/// `parse_icon_source`'s: trim, strip one quote at each end, THEN take the
+/// `,N` index off the end, then trim. So `"C:\x.ico",0` keeps a stray quote on
+/// the path (3.x drops that icon as a missing file) and `"C:\x.ico,0"` is
+/// path and index 0.
+pub fn parse_product_icon(raw: &str) -> Option<IconSource> {
+    let text = raw.trim();
+    let text = text.strip_prefix('"').unwrap_or(text);
+    let text = text.strip_suffix('"').unwrap_or(text);
+    let mut path = text;
+    let mut index = 0;
+    if let Some(comma) = text.rfind(',') {
+        let tail = text[comma + 1..].trim();
+        let digits = tail.strip_prefix('-').unwrap_or(tail);
+        if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+            index = tail.parse().unwrap_or(0);
+            path = &text[..comma];
+        }
+    }
+    let path = path.trim();
+    (!path.is_empty()).then(|| IconSource { path: path.to_owned(), index })
+}
+
 /// The icon Windows Installer registered for each MSI product, from
 /// `HKLM\SOFTWARE\Classes\Installer\Products\<packed code>\ProductIcon`. A path
 /// that is no longer on disk (C:\Windows\Installer gets cleaned out) is dropped
@@ -244,7 +265,7 @@ pub fn read_msi_product_icons(codes: &[String]) -> HashMap<String, IconSource> {
         else {
             continue;
         };
-        if let Some(source) = parse_icon_source(&raw).filter(|s| Path::new(&s.path).exists()) {
+        if let Some(source) = parse_product_icon(&raw).filter(|s| Path::new(&s.path).exists()) {
             found.insert(code.clone(), source);
         }
     }
@@ -253,7 +274,7 @@ pub fn read_msi_product_icons(codes: &[String]) -> HashMap<String, IconSource> {
 
 #[cfg(not(windows))]
 pub fn read_msi_product_icons(_: &[String]) -> HashMap<String, IconSource> {
-    let _ = (pack_product_code(""), parse_icon_source(""), Path::new(""));
+    let _ = (pack_product_code(""), parse_product_icon(""), Path::new(""));
     HashMap::new()
 }
 
