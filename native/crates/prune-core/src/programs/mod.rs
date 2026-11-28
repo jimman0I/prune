@@ -15,6 +15,7 @@ pub mod paths;
 pub mod protection;
 pub mod registry;
 pub mod running;
+pub mod signatures;
 pub mod sizes;
 pub mod store;
 pub mod unregistered;
