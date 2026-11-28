@@ -1,0 +1,288 @@
+//! A small read-only wrapper over the registry calls the Applications list
+//! needs. Every function answers `None` or an empty list on failure: a key
+//! that is missing or refused is an ordinary outcome here, never an error.
+
+#![cfg(windows)]
+
+use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_NO_MORE_ITEMS, FILETIME};
+use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
+use windows::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, REG_DWORD, REG_EXPAND_SZ,
+    REG_QWORD, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW, RegQueryInfoKeyW,
+    RegQueryValueExW,
+};
+use windows::core::{HSTRING, PWSTR};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Root {
+    LocalMachine,
+    CurrentUser,
+    #[allow(dead_code)] // used by the other-accounts task
+    Users,
+}
+
+/// A registry value as PowerShell's `Get-ItemProperty` would hand it over:
+/// `REG_EXPAND_SZ` already expanded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Value {
+    Str(String),
+    Dword(u32),
+    Qword(u64),
+    Other,
+}
+
+pub struct Key(HKEY);
+
+impl Drop for Key {
+    fn drop(&mut self) {
+        // SAFETY: the handle was opened by `open` and is closed once.
+        unsafe {
+            let _ = RegCloseKey(self.0);
+        }
+    }
+}
+
+fn utf16_to_string(buf: &[u16]) -> String {
+    let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..end])
+}
+
+/// `%NAME%` references expanded; the text itself when it cannot be.
+pub fn expand_env(text: &str) -> String {
+    let wide = HSTRING::from(text);
+    // SAFETY: `wide` is a valid NUL-terminated string for both calls.
+    unsafe {
+        let needed = ExpandEnvironmentStringsW(&wide, None);
+        if needed == 0 {
+            return text.to_owned();
+        }
+        let mut out = vec![0u16; needed as usize];
+        let written = ExpandEnvironmentStringsW(&wide, Some(&mut out));
+        if written == 0 { text.to_owned() } else { utf16_to_string(&out) }
+    }
+}
+
+impl Key {
+    /// Opens `path` under `root` for reading, in the 64-bit view (a
+    /// `WOW6432Node` key is a real key in that view, which is how 3.x's
+    /// 64-bit PowerShell reads it).
+    pub fn open(root: Root, path: &str) -> Option<Key> {
+        let base = match root {
+            Root::LocalMachine => HKEY_LOCAL_MACHINE,
+            Root::CurrentUser => HKEY_CURRENT_USER,
+            Root::Users => HKEY_USERS,
+        };
+        let mut handle = HKEY::default();
+        // SAFETY: `handle` outlives the call; the path is a valid wide string.
+        let status =
+            unsafe { RegOpenKeyExW(base, &HSTRING::from(path), None, KEY_READ | KEY_WOW64_64KEY, &mut handle) };
+        status.is_ok().then_some(Key(handle))
+    }
+
+    pub fn open_sub(&self, path: &str) -> Option<Key> {
+        let mut handle = HKEY::default();
+        // SAFETY: as in `open`.
+        let status =
+            unsafe { RegOpenKeyExW(self.0, &HSTRING::from(path), None, KEY_READ | KEY_WOW64_64KEY, &mut handle) };
+        status.is_ok().then_some(Key(handle))
+    }
+
+    /// Subkey names, in the order Windows enumerates them (sorted, case-insensitive).
+    pub fn subkey_names(&self) -> Vec<String> {
+        let mut names = Vec::new();
+        for index in 0.. {
+            let mut buf = [0u16; 256];
+            let mut len = buf.len() as u32;
+            // SAFETY: `buf` and `len` describe the same writable buffer.
+            let status = unsafe {
+                RegEnumKeyExW(self.0, index, Some(PWSTR(buf.as_mut_ptr())), &mut len, None, None, None, None)
+            };
+            if status == ERROR_NO_MORE_ITEMS || status.is_err() && status != ERROR_MORE_DATA {
+                break;
+            }
+            if status.is_ok() {
+                names.push(String::from_utf16_lossy(&buf[..len as usize]));
+            }
+        }
+        names
+    }
+
+    #[allow(dead_code)] // used by later Applications tasks
+    pub fn value_names(&self) -> Vec<String> {
+        let mut names = Vec::new();
+        for index in 0.. {
+            let mut buf = vec![0u16; 16384];
+            let mut len = buf.len() as u32;
+            // SAFETY: as in `subkey_names`.
+            let status = unsafe {
+                RegEnumValueW(self.0, index, Some(PWSTR(buf.as_mut_ptr())), &mut len, None, None, None, None)
+            };
+            if status == ERROR_NO_MORE_ITEMS {
+                break;
+            }
+            if status.is_ok() {
+                names.push(String::from_utf16_lossy(&buf[..len as usize]));
+            } else if status != ERROR_MORE_DATA {
+                break;
+            }
+        }
+        names
+    }
+
+    pub fn value(&self, name: &str) -> Option<Value> {
+        let wide = HSTRING::from(name);
+        let mut kind = REG_VALUE_TYPE(0);
+        let mut len = 0u32;
+        // SAFETY: the first call only asks for the size and type.
+        let status = unsafe { RegQueryValueExW(self.0, &wide, None, Some(&mut kind), None, Some(&mut len)) };
+        if status.is_err() && status != ERROR_MORE_DATA {
+            return None;
+        }
+        let mut data = vec![0u8; len as usize + 2];
+        // SAFETY: `data` holds at least `len` bytes.
+        let status =
+            unsafe { RegQueryValueExW(self.0, &wide, None, Some(&mut kind), Some(data.as_mut_ptr()), Some(&mut len)) };
+        if status.is_err() {
+            return None;
+        }
+        data.truncate(len as usize);
+        Some(match kind {
+            k if k == REG_SZ || k == REG_EXPAND_SZ => {
+                let wide: Vec<u16> = data.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+                let text = utf16_to_string(&wide);
+                Value::Str(if k == REG_EXPAND_SZ { expand_env(&text) } else { text })
+            }
+            k if k == REG_DWORD && data.len() >= 4 => Value::Dword(u32::from_le_bytes(data[..4].try_into().ok()?)),
+            k if k == REG_QWORD && data.len() >= 8 => Value::Qword(u64::from_le_bytes(data[..8].try_into().ok()?)),
+            _ => Value::Other,
+        })
+    }
+
+    /// A string value, or `None` when it is absent or not a string.
+    pub fn string(&self, name: &str) -> Option<String> {
+        match self.value(name)? {
+            Value::Str(s) => Some(s),
+            _ => None,
+        }
+    }
+
+    pub fn dword(&self, name: &str) -> Option<u32> {
+        match self.value(name)? {
+            Value::Dword(d) => Some(d),
+            _ => None,
+        }
+    }
+
+    /// The key's last write time as a FILETIME tick count (100 ns since 1601).
+    #[allow(dead_code)] // used by later Applications tasks
+    pub fn last_write(&self) -> Option<u64> {
+        let mut ft = FILETIME::default();
+        // SAFETY: only the last-write out parameter is requested.
+        let status = unsafe {
+            RegQueryInfoKeyW(self.0, None, None, None, None, None, None, None, None, None, None, Some(&mut ft))
+        };
+        status.is_ok().then(|| (u64::from(ft.dwHighDateTime) << 32) | u64::from(ft.dwLowDateTime))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::System::Registry::{
+        HKEY_CURRENT_USER, KEY_WRITE, REG_OPTION_NON_VOLATILE, RegCreateKeyExW, RegDeleteKeyW, RegSetValueExW,
+    };
+
+    /// A scratch key under HKCU, removed when dropped.
+    struct Scratch(String);
+
+    impl Scratch {
+        fn new(tag: &str) -> Scratch {
+            let path = format!(r"Software\PruneTest-{}-{tag}", std::process::id());
+            let mut handle = HKEY::default();
+            // SAFETY: `handle` outlives the call; the path is a valid wide string.
+            unsafe {
+                RegCreateKeyExW(
+                    HKEY_CURRENT_USER,
+                    &HSTRING::from(path.as_str()),
+                    None,
+                    None,
+                    REG_OPTION_NON_VOLATILE,
+                    KEY_WRITE,
+                    None,
+                    &mut handle,
+                    None,
+                )
+                .ok()
+                .unwrap();
+                let _ = RegCloseKey(handle);
+            }
+            Scratch(path)
+        }
+
+        fn set(&self, name: &str, kind: REG_VALUE_TYPE, data: &[u8]) {
+            let mut handle = HKEY::default();
+            // SAFETY: as in `new`; the data slice is valid for the call.
+            unsafe {
+                RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(self.0.as_str()), None, KEY_WRITE, &mut handle)
+                    .ok()
+                    .unwrap();
+                RegSetValueExW(handle, &HSTRING::from(name), None, kind, Some(data)).ok().unwrap();
+                let _ = RegCloseKey(handle);
+            }
+        }
+
+        fn open(&self) -> Key {
+            Key::open(Root::CurrentUser, &self.0).expect("the scratch key opens")
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            // SAFETY: the path is a valid wide string.
+            unsafe {
+                let _ = RegDeleteKeyW(HKEY_CURRENT_USER, &HSTRING::from(self.0.as_str()));
+            }
+        }
+    }
+
+    fn wide(text: &str) -> Vec<u8> {
+        text.encode_utf16().chain(std::iter::once(0)).flat_map(u16::to_le_bytes).collect()
+    }
+
+    #[test]
+    fn a_string_with_an_embedded_nul_reads_as_the_text_before_it() {
+        let scratch = Scratch::new("nul");
+        // Roblox's DisplayName: "Roblox Player for <user>", NUL, then a space.
+        scratch.set("DisplayName", REG_SZ, &wide("Roblox Player for jim\0 "));
+        assert_eq!(scratch.open().string("DisplayName").as_deref(), Some("Roblox Player for jim"));
+    }
+
+    #[test]
+    fn values_read_by_type_and_a_missing_one_is_none() {
+        let scratch = Scratch::new("types");
+        scratch.set("Size", REG_DWORD, &7u32.to_le_bytes());
+        scratch.set("Big", REG_QWORD, &9u64.to_le_bytes());
+        scratch.set("Text", REG_SZ, &wide("hello"));
+        let key = scratch.open();
+        assert_eq!(key.dword("Size"), Some(7));
+        assert_eq!(key.value("Big"), Some(Value::Qword(9)));
+        assert_eq!(key.string("Text").as_deref(), Some("hello"));
+        assert_eq!(key.string("Size"), None, "a DWORD is not a string");
+        assert_eq!(key.value("Nope"), None);
+        assert!(key.last_write().is_some());
+        let mut names = key.value_names();
+        names.sort();
+        assert_eq!(names, ["Big", "Size", "Text"]);
+    }
+
+    #[test]
+    fn a_missing_key_is_none_not_an_error() {
+        assert!(Key::open(Root::CurrentUser, r"Software\Prune-does-not-exist-4f1c").is_none());
+    }
+
+    #[test]
+    fn environment_references_expand_and_plain_text_is_unchanged() {
+        assert_eq!(expand_env("no references"), "no references");
+        assert!(!expand_env("%SystemRoot%").contains('%'));
+    }
+}

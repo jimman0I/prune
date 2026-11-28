@@ -13,3 +13,40 @@ unic-langid.workspace = true
 
 [dev-dependencies]
 fluent-syntax.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Registry",
+    "Win32_System_Environment",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Time",
+    "Win32_System_WinRT",
+    "ApplicationModel",
+    "Management_Deployment",
+    "Foundation",
+    "Foundation_Collections",
+    "System",
+    "Win32_System_Threading",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Com",
+    "Win32_System_TaskScheduler",
+    "Win32_System_Variant",
+    "Win32_System_Ole",
+    "Win32_System_Wmi",
+    "Win32_System_Rpc",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
+    "Win32_Security_WinTrust",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Graphics_Imaging",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Globalization",
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+png.workspace = true
