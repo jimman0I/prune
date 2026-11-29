@@ -10,7 +10,13 @@ use prune_app::screen::Screen;
 use prune_core::settings::ThemeChoice;
 
 fn opts(lang: &str, scale: f32) -> Options {
-    Options { theme: ThemeChoice::Dark, lang: lang.into(), scale, rail: RailMode::Collapsed }
+    Options {
+        applications: Default::default(),
+        theme: ThemeChoice::Dark,
+        lang: lang.into(),
+        scale,
+        rail: RailMode::Collapsed,
+    }
 }
 
 fn scratch(name: &str) -> PathBuf {

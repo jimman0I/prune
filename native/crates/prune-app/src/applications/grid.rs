@@ -75,7 +75,7 @@ pub fn is_wide(pane_width: f32) -> bool {
 /// CSS grid's `minmax(floor, Nfr)` sharing: free space goes out by fr; a
 /// track that would fall under its floor is frozen at it and the rest share
 /// what is left.
-fn share(free: f32, tracks: &[(f32, f32)]) -> Vec<f32> {
+pub fn share(free: f32, tracks: &[(f32, f32)]) -> Vec<f32> {
     let mut frozen = vec![false; tracks.len()];
     let mut widths = vec![0.0; tracks.len()];
     loop {

@@ -18,6 +18,7 @@ use serde_json::Value;
 use prune_core::i18n::Catalog;
 use prune_core::settings::{self, Settings, ThemeChoice};
 
+use crate::applications::{self, Applications};
 use crate::aurora;
 use crate::listener::listener;
 use crate::motion::{STANDARD, Tween};
@@ -89,6 +90,10 @@ impl KeyInput {
             Key::Named(Named::Tab) => "Tab".into(),
             Key::Named(Named::Enter) => "Enter".into(),
             Key::Named(Named::Space) => " ".into(),
+            Key::Named(Named::ArrowUp) => "ArrowUp".into(),
+            Key::Named(Named::ArrowDown) => "ArrowDown".into(),
+            Key::Named(Named::Home) => "Home".into(),
+            Key::Named(Named::End) => "End".into(),
             _ => return None,
         };
         let code = match physical_key {
@@ -151,6 +156,10 @@ pub enum Message {
     /// The title bar's buttons and the window's maximized state, from the
     /// window procedure.
     Caption(CaptionEvent),
+    /// The Applications screen's own messages.
+    Applications(applications::Msg),
+    /// Whether the search box has the keyboard, from the focus query run after a click.
+    SearchFocus(bool),
 }
 
 pub struct App {
@@ -201,6 +210,7 @@ pub struct App {
     caption_pressed: Option<Button>,
     /// Maximized: the maximize button shows the restore glyph.
     maximized: bool,
+    applications: Applications,
 }
 
 impl App {
@@ -208,6 +218,8 @@ impl App {
         let Startup { settings, window_state, window_state_path, os_light, reduced_motion, trace_startup } = startup;
         let theme = settings::effective_theme(&settings);
         let minimize_to_tray = settings.minimize_to_tray;
+        // One settings key and the date: nothing is read until the screen opens.
+        let applications = Applications::new(&settings, settings::settings_path());
         let screen = Screen::Dashboard;
         let (top, share) = rail::mark_anchor(screen);
         App {
@@ -246,6 +258,7 @@ impl App {
             caption_hover: None,
             caption_pressed: None,
             maximized: false,
+            applications,
         }
     }
 
@@ -283,6 +296,15 @@ impl App {
         });
         self.window = Some(id);
         open.map(Message::WindowOpened)
+    }
+
+    /// For rendering and tests: the Applications screen filled with made-up data.
+    pub fn load_applications_fixture(&mut self, f: applications::fixture::Fixture) {
+        self.applications.load_fixture(f);
+    }
+
+    pub fn applications(&self) -> &Applications {
+        &self.applications
     }
 
     pub fn screen(&self) -> Screen {
@@ -329,6 +351,11 @@ impl App {
         self.reveal_requested
     }
 
+    /// Whether a text field has the keyboard.
+    pub fn typing(&self) -> bool {
+        self.typing
+    }
+
     pub fn focused(&self) -> Option<Screen> {
         self.focus
     }
@@ -373,7 +400,7 @@ impl App {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Navigate(screen) => self.navigate(screen),
+            Message::Navigate(screen) => return self.go(screen),
             Message::RailHover(hover) => {
                 self.rail_hover = hover;
                 self.sync_rail();
@@ -403,6 +430,11 @@ impl App {
                 if self.focus.take().is_some() {
                     self.sync_rail();
                 }
+                // Whether the click landed in or out of the search box decides whether
+                // letters are typing or shortcuts: ask the runtime once the click has been handled.
+                if self.screen == Screen::Applications {
+                    return iced::widget::operation::is_focused(applications::SEARCH_ID).map(Message::SearchFocus);
+                }
             }
             Message::WindowOpened(id) => {
                 self.trace("window-created");
@@ -428,10 +460,17 @@ impl App {
             }
             Message::WindowChanged => return self.window_changed(Instant::now()),
             Message::SaveTimer => return self.save_timer(Instant::now()),
+            Message::Applications(applications::Msg::OpenQuarantine) => return self.go(Screen::Quarantine),
+            Message::Applications(m) => return self.applications_update(m),
+            Message::SearchFocus(on) => self.typing = on,
             Message::WindowFocused => {
                 // Both are Windows settings the person may have just changed.
                 self.recheck_os_theme();
                 self.reduced_motion = crate::motion::reduced_motion();
+                // Who is running may have changed while the window was away.
+                if self.screen == Screen::Applications {
+                    return self.applications.returned().map(Message::Applications);
+                }
             }
             Message::CloseRequested => {
                 self.save_window_state();
@@ -495,6 +534,32 @@ impl App {
         self.hidden_to_tray = false;
         let Some(id) = self.window.filter(|_| self.shown) else { return Task::none() };
         Task::batch([window::minimize(id, false), window::set_mode(id, window::Mode::Windowed), window::gain_focus(id)])
+    }
+
+    /// Goes to a screen, and does what opening or leaving one does. The
+    /// Applications screen reads nothing until it is first opened.
+    fn go(&mut self, screen: Screen) -> Task<Message> {
+        let was = self.screen;
+        self.navigate(screen);
+        if was == screen {
+            return Task::none();
+        }
+        if was == Screen::Applications {
+            self.applications.left();
+            self.typing = false;
+        }
+        if screen == Screen::Applications {
+            self.applications.opened().map(Message::Applications)
+        } else {
+            Task::none()
+        }
+    }
+
+    fn applications_update(&mut self, m: applications::Msg) -> Task<Message> {
+        if let applications::Msg::Query(_) = &m {
+            self.typing = true;
+        }
+        self.applications.update(m).map(Message::Applications)
     }
 
     fn navigate(&mut self, screen: Screen) {
@@ -590,20 +655,45 @@ impl App {
             typing: self.typing,
         };
         match match_shortcut(&press) {
-            Some(Shortcut::Settings) => self.navigate(Screen::Settings),
-            Some(Shortcut::Screen(n)) => self.navigate(Screen::ORDER[n - 1]),
-            // The search box and the shortcut list arrive with their screens.
-            Some(Shortcut::Search | Shortcut::Help) => {}
+            Some(Shortcut::Settings) => self.go(Screen::Settings),
+            Some(Shortcut::Screen(n)) => self.go(Screen::ORDER[n - 1]),
+            // The shortcut belongs to the app, the box to one screen (3.x's
+            // `data-app-search`): elsewhere it does nothing.
+            Some(Shortcut::Search) if self.screen == Screen::Applications => {
+                self.typing = true;
+                iced::widget::operation::focus(applications::SEARCH_ID)
+            }
+            // The shortcut list arrives with its dialog.
+            Some(Shortcut::Search | Shortcut::Help) => Task::none(),
+            None if self.screen == Screen::Applications
+                && !self.typing
+                && !(k.ctrl || k.alt || k.meta)
+                && matches!(k.key.as_str(), "ArrowUp" | "ArrowDown" | "Home" | "End") =>
+            {
+                self.row_key(&k.key)
+            }
             None if !(k.ctrl || k.alt || k.meta) => self.focus_key(k),
-            None => {}
+            None => Task::none(),
         }
-        Task::none()
+    }
+
+    /// Arrow keys, Home and End move between rows only while no text field has
+    /// the keyboard (3.x: only while the row itself has focus).
+    fn row_key(&mut self, key: &str) -> Task<Message> {
+        let to = match key {
+            "ArrowUp" => applications::RowMove::Up,
+            "ArrowDown" => applications::RowMove::Down,
+            "Home" => applications::RowMove::Home,
+            "End" => applications::RowMove::End,
+            _ => return Task::none(),
+        };
+        self.applications.update(applications::Msg::MoveRow(to)).map(Message::Applications)
     }
 
     /// Tab / Shift+Tab move keyboard focus through the rail (the only
     /// focusable things in Phase 1) and wrap; Enter or Space opens the
     /// focused screen.
-    fn focus_key(&mut self, k: &KeyInput) {
+    fn focus_key(&mut self, k: &KeyInput) -> Task<Message> {
         match k.key.as_str() {
             "Tab" => {
                 let n = Screen::ORDER.len();
@@ -616,13 +706,15 @@ impl App {
                 self.focus = Some(Screen::ORDER[next]);
                 self.sync_rail();
             }
-            "Enter" | " " => {
+            // A space or Enter typed into the search box is text, not a press.
+            "Enter" | " " if !self.typing => {
                 if let Some(s) = self.focus {
-                    self.navigate(s);
+                    return self.go(s);
                 }
             }
             _ => {}
         }
+        Task::none()
     }
 
     /// The window moved, resized or zoomed: save once things have been
@@ -699,9 +791,14 @@ impl App {
             pressed: self.caption_pressed,
             maximized: self.maximized,
         });
-        let page = row![space().width(COLLAPSED_WIDTH), screen::view(self.screen, &self.catalog, p)]
-            .width(Length::Fill)
-            .height(Length::Fill);
+        let content: Element<'_, Message> = if self.screen == Screen::Applications {
+            let ctx =
+                applications::view::Ctx { catalog: &self.catalog, palette: p, handles: &self.applications.handles };
+            applications::view::view(&self.applications, ctx).map(Message::Applications)
+        } else {
+            screen::view(self.screen, &self.catalog, p)
+        };
+        let page = row![space().width(COLLAPSED_WIDTH), content].width(Length::Fill).height(Length::Fill);
         let rail = rail::view(
             Rail {
                 active: self.screen,

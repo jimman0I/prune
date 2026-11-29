@@ -1,0 +1,845 @@
+//! The Applications screen drawn: heading, tools, search, filter tabs, the
+//! table, the footer, and the loading, error and empty states
+//! (`ProgramList.jsx`, `App.jsx`'s Applications page, `TableSkeleton.jsx`).
+
+use std::collections::HashMap;
+
+use iced::widget::{
+    button, column, container, mouse_area, responsive, row, scrollable, space, stack, text, text_input,
+};
+use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Size, Vector, font, gradient};
+
+use prune_core::i18n::{Catalog, FluentValue, count};
+use prune_core::programs::accounts::trace_for_program;
+use prune_core::programs::hidden::is_program_hidden;
+use prune_core::programs::model::{Program, SigStatus, Source};
+use prune_core::programs::view::{
+    Direction, Filter, Heading, RECENT_DAYS, SortColumn, Tone, batch_summary, can_batch, chip_counts, format_bytes,
+    format_short_date, heading, is_recently_installed, size_tone,
+};
+
+use super::grid::{self, Columns, GAP, ROW_PAD_X, row_height};
+use super::widgets::{
+    ARROW_DOWN, ARROW_UP, BadgeKind, FlexWrap, IconHandle, LINE, SEARCH, badge, badge_width, checkbox, chip_box, fit,
+    ghost, icon, label, mono_label, mono_plain, over, plain, remove, tile, with_alpha,
+};
+use super::{Applications, Msg, SEARCH_ID, Tool};
+use crate::screen::{geist, mono};
+use crate::theme::{self, Palette};
+
+pub const TABLE_ID: &str = "applications-table";
+
+/// 3.x's `Page`: `px-12 py-10 max-w-[1400px]`.
+pub const PAGE_PAD_X: f32 = 48.0;
+pub const PAGE_PAD_Y: f32 = 40.0;
+pub const PAGE_MAX: f32 = 1400.0;
+
+/// The header row: 32 px of button and a 1 px rule (`grid::HEADER_HEIGHT`).
+const HEADER_ROW: f32 = 32.0;
+/// The footer: 8 px above and below an 11.5 px line, and its 1 px rule.
+const FOOTER: f32 = 8.0 + 11.5 * LINE + 8.0 + 1.0;
+/// The batch bar: its 12 px button (6 px padding, 1 px border) sets the height.
+const BATCH_BAR: f32 = 8.0 + (6.0 + 12.0 * LINE + 6.0 + 2.0) + 8.0 + 1.0;
+/// The vertical scrollbar takes this much of the row's width (`::-webkit-scrollbar`).
+const SCROLLBAR: f32 = 10.0;
+
+/// Everything the view reads besides the state.
+#[derive(Clone, Copy)]
+pub struct Ctx<'a> {
+    pub catalog: &'a Catalog,
+    pub palette: &'static Palette,
+    pub handles: &'a HashMap<String, IconHandle>,
+}
+
+fn t(c: &Ctx, key: &str) -> String {
+    c.catalog.t(key, &[])
+}
+
+fn ta(c: &Ctx, key: &str, args: &[(&str, FluentValue)]) -> String {
+    c.catalog.t(key, args)
+}
+
+fn text_arg(s: &str) -> FluentValue<'static> {
+    FluentValue::from(s.to_owned())
+}
+
+fn is_dark(p: &Palette) -> bool {
+    p.bg_base == theme::palette(true).bg_base
+}
+
+/// The line under the heading (`applicationsSummary`).
+pub fn summary(c: &Ctx, s: &Applications) -> String {
+    let size = |bytes: u64| text_arg(&format_bytes(Some(bytes), s.units));
+    match heading(&s.visible, s.filter) {
+        Heading::NoSize { shown, total } => {
+            ta(c, "sourcesV4.summaryNoSize", &[("shown", count(shown)), ("total", count(total))])
+        }
+        Heading::Filtered { shown, total, bytes } => ta(
+            c,
+            "app.applicationsSummaryFiltered",
+            &[("shown", count(shown)), ("total", count(total)), ("size", size(bytes))],
+        ),
+        Heading::Whole => {
+            ta(c, "app.applicationsSummary", &[("count", count(s.lists.programs.len())), ("size", size(s.all_bytes))])
+        }
+    }
+}
+
+/// The screen.
+pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
+    let body: Element<'a, Msg> = if s.table.error.is_some() && !s.list_arrived() {
+        // Kept selectable in 3.x (`select-text`): the raw error, in the danger colour.
+        text(ta(&c, "applications.loadError", &[("error", text_arg(s.table.error.unwrap_or_default()))]))
+            .size(16)
+            .line_height(LINE)
+            .color(c.palette.danger)
+            .font(geist(font::Weight::Normal))
+            .shaping(text::Shaping::Advanced)
+            .into()
+    } else if s.table.loading() {
+        responsive(move |size| skeleton(&c, size.width)).into()
+    } else {
+        let mut parts = column![controls(s, &c)];
+        match definition(s, &c) {
+            // `-mt-2 mb-3` under the controls' `mb-4`.
+            Some(d) => parts = parts.push(space().height(8)).push(d).push(space().height(12)),
+            None => parts = parts.push(space().height(16)),
+        }
+        parts.push(responsive(move |size| panel(s, &c, size))).height(Length::Fill).into()
+    };
+    let page = column![head(s, &c), space().height(24), body].width(Length::Fill).height(Length::Fill);
+    container(page)
+        .padding([PAGE_PAD_Y, PAGE_PAD_X])
+        .max_width(PAGE_MAX)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+}
+
+/// The heading, its summary and the tools beside it (App.jsx: `flex
+/// items-baseline justify-between mb-6`). The tool buttons' baseline sits a
+/// pixel below the 30 px title's, so they are top-aligned with it.
+fn head<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let title = text(t(c, "app.installedApplications"))
+        .size(30)
+        .line_height(1.0)
+        .color(p.text_primary)
+        .font(geist(font::Weight::Semibold))
+        .shaping(text::Shaping::Advanced);
+    let heading = column![title, space().height(10), label(summary(c, s), 13.0, p.text_secondary)];
+    // `.btn-ghost` sets no font size, so these are the page's 16 px.
+    let tools = row![
+        ghost(t(c, "uninstallerV3.hunter.button"), 16.0, false, Some(Msg::Inert(Tool::Hunter)), p),
+        ghost(t(c, "uninstallerV3.monitor.button"), 16.0, false, Some(Msg::Inert(Tool::Monitor)), p),
+        ghost(t(c, "uninstallerV3.forced.button"), 16.0, false, Some(Msg::Inert(Tool::Forced)), p),
+        ghost(t(c, "nav.quarantine"), 16.0, false, Some(Msg::OpenQuarantine), p),
+    ]
+    .spacing(8);
+    row![heading, space().width(Length::Fill), tools].align_y(Alignment::Start).into()
+}
+
+/* ------------------------------------------------------------ controls */
+
+/// One segment of a filter group (`px-3 py-1.5 rounded-lg text-[12.5px]
+/// font-medium`): selected on the hover surface in the primary ink, the rest
+/// muted until pointed at.
+fn chip<'a>(word: String, on: bool, msg: Msg, p: &'static Palette) -> Element<'a, Msg> {
+    button(plain(word, 12.5).font(geist(font::Weight::Medium)))
+        .padding([6.0, 12.0])
+        .on_press(msg)
+        .style(move |_, status| button::Style {
+            background: on.then_some(Background::Color(p.surface_hover)),
+            border: Border { radius: 8.0.into(), ..Border::default() },
+            text_color: if on || matches!(status, button::Status::Hovered | button::Status::Pressed) {
+                p.text_primary
+            } else {
+                p.text_muted
+            },
+            ..button::Style::default()
+        })
+        .into()
+}
+
+/// A group's frame (`flex items-center gap-1 p-1 bg-panel border rounded-xl`).
+fn group<'a>(chips: Vec<Element<'a, Msg>>, p: &'static Palette) -> Element<'a, Msg> {
+    container(row(chips).spacing(4).align_y(Alignment::Center))
+        .padding(4)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.bg_panel)),
+            border: Border { color: p.border_subtle, width: 1.0, radius: 12.0.into() },
+            ..container::Style::default()
+        })
+        .into()
+}
+
+fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let counts = chip_counts(&s.lists);
+    let on = |f: Filter| s.filter == f;
+    let count_label = |key: &str, n: usize| ta(c, key, &[("n", count(n))]);
+
+    let input = text_input(&t(c, "applications.search.placeholder"), &s.query)
+        .on_input(Msg::Query)
+        .id(SEARCH_ID)
+        .padding(Padding { top: 8.0, right: 16.0, bottom: 8.0, left: 40.0 })
+        .size(13)
+        .line_height(LINE)
+        .font(geist(font::Weight::Normal))
+        .style(move |_, status| {
+            let focused = matches!(status, text_input::Status::Focused { .. });
+            text_input::Style {
+                background: Background::Color(p.bg_panel),
+                border: Border {
+                    color: if focused { p.accent_primary } else { p.border_subtle },
+                    width: 1.0,
+                    radius: 12.0.into(),
+                },
+                icon: p.text_muted,
+                placeholder: p.text_muted,
+                value: p.text_primary,
+                selection: p.accent_primary_soft,
+            }
+        });
+    // The glass is 16 px, 14 px in from the left and centred on the box.
+    let glass = container(icon(SEARCH, 16.0, p.text_muted))
+        .padding(Padding { left: 14.0, ..Padding::ZERO })
+        .height(Length::Fill)
+        .align_y(Alignment::Center);
+    let search = container(stack![input, glass]).width(Length::Fill);
+
+    let mut sources = vec![chip(t(c, "applications.filters.all"), on(Filter::All), Msg::Filter(Filter::All), p)];
+    for (filter, n, key) in [
+        (Filter::Store, counts.store, "applications.filters.storeCount"),
+        (Filter::Chocolatey, counts.chocolatey, "applications.filters.chocolateyCount"),
+        (Filter::Extensions, counts.extensions, "applications.filters.extensionsCount"),
+        (Filter::Unregistered, counts.unregistered, "applications.filters.unregisteredCount"),
+        (Filter::Windows, counts.windows, "applications.filters.windowsCount"),
+        (Filter::OtherUsers, counts.other_users, "applications.filters.otherUsersCount"),
+    ] {
+        if n > 0 {
+            sources.push(chip(count_label(key, n), on(filter), Msg::Filter(filter), p));
+        }
+    }
+    let mut checks = Vec::new();
+    for (filter, n, key) in [
+        (Filter::Unsigned, counts.unsigned, "applications.filters.unsignedCount"),
+        (Filter::Broken, counts.broken, "applications.filters.brokenCount"),
+    ] {
+        if n > 0 {
+            checks.push(chip(count_label(key, n), on(filter), Msg::Filter(filter), p));
+        }
+    }
+
+    let mut items: Vec<Element<'a, Msg>> = vec![search.into(), group(sources, p)];
+    // An action, so not a segment: only on a PC with other accounts, and only
+    // until their programs have been read (that read is 2c). 3.x puts it
+    // right after the sources group.
+    if !s.table.profiles.is_empty() && s.lists.other_users.is_empty() {
+        items.push(ghost(t(c, "otherV7.button"), 12.5, true, Some(Msg::Inert(Tool::OtherAccounts)), p));
+    }
+    if !checks.is_empty() {
+        items.push(group(checks, p));
+    }
+    // Not a segment of either group: on or off over whichever list is chosen.
+    if s.visible.hidden_count > 0 {
+        let word = ta(c, "hiddenProgramsV1.showHidden", &[("n", count(s.visible.hidden_count))]);
+        items.push(group(vec![chip(word, s.show_hidden, Msg::ShowHidden(!s.show_hidden), p)], p));
+    }
+    // Wraps rather than squeezing: with every source present the filters alone
+    // are about 660 px, and at the 900 px window the search box was left 58 px
+    // wide. The filters drop to their own line instead.
+    FlexWrap::new(items, 12.0, 240.0, 448.0).into()
+}
+
+/// The sentence under the controls while a filter that needs one is on:
+/// what it is based on, said rather than left for a tooltip.
+fn definition<'a>(s: &'a Applications, c: &Ctx<'a>) -> Option<Element<'a, Msg>> {
+    let key = match s.filter {
+        Filter::Unsigned => "sigV6.definition",
+        Filter::Unregistered => "sourcesV4.unregisteredDefinition",
+        Filter::Windows => "sourcesV4.windowsDefinition",
+        Filter::OtherUsers => "otherV7.definition",
+        _ => return None,
+    };
+    // `max-w-[72ch]`: Geist's "0" is 0.663 em.
+    let sentence = text(t(c, key))
+        .size(12)
+        .line_height(LINE)
+        .color(c.palette.text_secondary)
+        .font(geist(font::Weight::Normal))
+        .shaping(text::Shaping::Advanced);
+    let sentence = container(sentence).max_width(72.0 * 0.663 * 12.0);
+    if s.filter == Filter::OtherUsers {
+        // Reading other accounts is 2c.
+        let again = ghost(t(c, "otherV7.readAgain"), 11.5, true, Some(Msg::Inert(Tool::OtherAccounts)), c.palette);
+        return Some(row![sentence, again].spacing(16).align_y(Alignment::Start).into());
+    }
+    Some(sentence.into())
+}
+
+/* --------------------------------------------------------------- table */
+
+/// The panel: header, rows and footer. `size` is what the page leaves for
+/// it, so the rows' height is known here: a list that fits is drawn without
+/// a scrollbar and its rows 10 px wider, as 3.x's are.
+fn panel<'a>(s: &'a Applications, c: &Ctx<'a>, size: Size) -> Element<'a, Msg> {
+    let p = c.palette;
+    let pane = size.width;
+    let rows: Vec<&Program> = s.rows().collect();
+    let heights = s.row_heights();
+    let content: f32 = heights.iter().sum();
+    let selected = !s.selected_rows().is_empty();
+    let room = (size.height - 2.0 - HEADER_ROW - 1.0 - if selected { BATCH_BAR } else { FOOTER }).max(120.0);
+    let scrolls = !rows.is_empty() && content > room;
+    let cols = grid::columns(if scrolls { pane } else { pane + SCROLLBAR });
+    let body_height = content.min(room);
+
+    let body: Element<'a, Msg> = if rows.is_empty() {
+        empty_state(s, c)
+    } else {
+        let scroll = s.scroll.min((content - body_height).max(0.0));
+        let (first, last, above, below) = grid::window(&heights, scroll, body_height);
+        let tab_stop = s.tab_stop();
+        let mut list = column![space().height(above)].width(cols.total);
+        for (i, program) in rows.iter().enumerate().take(last).skip(first) {
+            if i > 0 {
+                list = list.push(divider(p.border_subtle));
+            }
+            list = list.push(row_view(s, c, program, &cols, tab_stop == Some(program.id.as_str())));
+        }
+        list.push(space().height(below)).into()
+    };
+    let bar = if scrolls {
+        scrollable::Scrollbar::new().width(SCROLLBAR).scroller_width(SCROLLBAR).spacing(0)
+    } else {
+        scrollable::Scrollbar::hidden()
+    };
+    let rows_area = scrollable(body)
+        .id(TABLE_ID)
+        .direction(scrollable::Direction::Vertical(bar))
+        .on_scroll(|v| Msg::Scrolled(v.absolute_offset().y, v.bounds().height))
+        .height(if rows.is_empty() { Length::Shrink } else { Length::Fixed(body_height) })
+        .width(cols.total + if scrolls { SCROLLBAR } else { 0.0 })
+        .style(move |theme, status| scrollbar_style(theme, status, p));
+    // One sideways scroll for the header and the rows, so a table wider than
+    // the window moves them together.
+    let table = column![header(s, c, &cols), rows_area];
+    let sideways = scrollable(table)
+        .direction(scrollable::Direction::Horizontal(scrollable::Scrollbar::new()))
+        .width(Length::Fill)
+        .style(move |theme, status| scrollbar_style(theme, status, p));
+    let shadow = if is_dark(p) {
+        Shadow { color: Color::from_rgba8(0, 0, 0, 0.2), offset: Vector::new(0.0, 8.0), blur_radius: 32.0 }
+    } else {
+        Shadow { color: Color::from_rgba8(28, 25, 23, 0.12), offset: Vector::new(0.0, 8.0), blur_radius: 24.0 }
+    };
+    container(column![sideways, footer(s, c)])
+        .padding(1)
+        .width(Length::Fill)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.glass_bg)),
+            border: Border { color: p.glass_border, width: 1.0, radius: 12.0.into() },
+            shadow,
+            ..container::Style::default()
+        })
+        .clip(true)
+        .into()
+}
+
+/// 3.x's `::-webkit-scrollbar`: a 10 px bar, no track, the thumb in the
+/// subtle border colour with a 2 px ring of the page colour.
+fn scrollbar_style(theme: &iced::Theme, status: scrollable::Status, p: &'static Palette) -> scrollable::Style {
+    let base = scrollable::default(theme, status);
+    let rail = scrollable::Rail {
+        background: None,
+        border: Border::default(),
+        scroller: scrollable::Scroller {
+            background: Background::Color(p.border_subtle),
+            border: Border { color: p.bg_base, width: 2.0, radius: 8.0.into() },
+        },
+    };
+    scrollable::Style { vertical_rail: rail, horizontal_rail: rail, gap: None, ..base }
+}
+
+fn divider<'a>(color: Color) -> Element<'a, Msg> {
+    container(space().height(1))
+        .width(Length::Fill)
+        .style(move |_| container::Style { background: Some(Background::Color(color)), ..container::Style::default() })
+        .into()
+}
+
+fn cell<'a>(w: f32, content: impl Into<Element<'a, Msg>>) -> Element<'a, Msg> {
+    container(content).width(w).clip(true).align_y(Alignment::Center).into()
+}
+
+fn header<'a>(s: &'a Applications, c: &Ctx<'a>, cols: &Columns) -> Element<'a, Msg> {
+    let p = c.palette;
+    let head = |w: f32, key: &str, col: SortColumn, right: bool| -> Element<'a, Msg> {
+        let active = s.sort.column == col;
+        let mut inner = row![mono_plain(t(c, key).to_uppercase(), 11.0)].spacing(4).align_y(Alignment::Center);
+        if active {
+            inner = inner.push(icon(
+                if s.sort.direction == Direction::Asc { ARROW_UP } else { ARROW_DOWN },
+                9.0,
+                p.text_primary,
+            ));
+        }
+        button(
+            container(inner)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(if right { Alignment::End } else { Alignment::Start })
+                .align_y(Alignment::Center),
+        )
+        .padding(0)
+        .height(HEADER_ROW)
+        .width(w)
+        .on_press(Msg::Sort(col))
+        .style(move |_, status| button::Style {
+            text_color: if active || matches!(status, button::Status::Hovered | button::Status::Pressed) {
+                p.text_primary
+            } else {
+                p.text_muted
+            },
+            ..button::Style::default()
+        })
+        .into()
+    };
+    let plain_head =
+        |w: f32, key: &str| -> Element<'a, Msg> { cell(w, mono_label(t(c, key).to_uppercase(), 11.0, p.text_muted)) };
+    let selectable = !s.selectable().is_empty();
+    let mut r = row![
+        cell(cols.select, checkbox(s.all_selected(), selectable, Msg::ToggleAll, p)),
+        head(cols.name, "applications.columns.application", SortColumn::Name, false),
+        head(cols.size, "applications.columns.size", SortColumn::SizeBytes, true),
+    ];
+    if let Some(w) = cols.version {
+        r = r.push(head(w, "applications.columns.version", SortColumn::Version, false));
+    }
+    r = r
+        .push(head(cols.kind, "applications.columns.type", SortColumn::Architecture, false))
+        .push(head(cols.installed, "applications.columns.installed", SortColumn::InstallDate, false))
+        .push(head(cols.new, "applications.columns.new", SortColumn::Recent, false))
+        .push(head(cols.publisher, "applications.columns.company", SortColumn::Publisher, false));
+    if let Some(w) = cols.website {
+        r = r.push(plain_head(w, "applications.columns.website"));
+    }
+    r = r.push(space().width(cols.action));
+    let bar = container(r.spacing(GAP).padding([0.0, ROW_PAD_X]).height(HEADER_ROW).align_y(Alignment::Center))
+        .width(cols.total)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.glass_bg)),
+            ..container::Style::default()
+        });
+    column![bar, container(divider(p.border_subtle)).width(cols.total)].into()
+}
+
+/// The size ramp: quiet, brighter, amber, amber and heavier. Never red.
+fn size_look(tone: Tone, p: &Palette) -> (Color, font::Weight) {
+    match tone {
+        Tone::Low => (p.text_secondary, font::Weight::Normal),
+        Tone::Moderate => (p.text_primary, font::Weight::Normal),
+        Tone::High => (p.warning, font::Weight::Normal),
+        Tone::Peak => (p.warning, font::Weight::Semibold),
+    }
+}
+
+/// The badges after a row's name, in 3.x's order, with the width each takes.
+fn badges<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program) -> Vec<(String, BadgeKind)> {
+    let word = |key: &str| t(c, key);
+    let mut out = Vec::new();
+    if s.show_hidden && is_program_hidden(program, &s.hidden) {
+        out.push((word("hiddenProgramsV1.badge"), BadgeKind::Muted));
+    }
+    if program.is_orphaned() {
+        out.push((word("applications.badges.broken"), BadgeKind::Danger));
+    }
+    if s.running.contains_key(&program.id) {
+        out.push((word("applications.badges.running"), BadgeKind::Success));
+    }
+    if program.source == Source::Store {
+        out.push((word("applications.badges.store"), BadgeKind::Neutral));
+    }
+    if program.source == Source::Extension {
+        out.push((program.browser.clone().unwrap_or_default(), BadgeKind::Neutral));
+    }
+    if program.source == Source::Chocolatey || program.chocolatey_id.is_some() {
+        out.push((word("sourcesV4.badges.chocolatey"), BadgeKind::Neutral));
+    }
+    if program.source == Source::OtherUser {
+        out.push((program.owner.clone().unwrap_or_default(), BadgeKind::Neutral));
+    }
+    if program.source == Source::Unregistered {
+        out.push((word("sourcesV4.badges.unregistered"), BadgeKind::Neutral));
+    }
+    match program.source {
+        Source::Feature => out.push((word("sourcesV4.badges.feature"), BadgeKind::Neutral)),
+        Source::Update => out.push((word("sourcesV4.badges.update"), BadgeKind::Neutral)),
+        _ => {}
+    }
+    match program.signature.as_ref().map(|g| g.status) {
+        Some(SigStatus::Unsigned) => out.push((word("sigV6.badges.unsigned"), BadgeKind::Muted)),
+        Some(SigStatus::Broken) => out.push((word("sigV6.badges.broken"), BadgeKind::Danger)),
+        _ => {}
+    }
+    if program.source == Source::Extension && program.enabled == Some(false) {
+        out.push((word("applications.badges.disabled"), BadgeKind::Muted));
+    }
+    // 3.x decides Monitored over the programs list only.
+    if s.showing_programs() && trace_for_program(program, &s.table.traces).is_some() {
+        out.push((word("uninstallerV3.monitor.badge"), BadgeKind::Accent));
+    }
+    out
+}
+
+fn row_view<'a>(
+    s: &'a Applications,
+    c: &Ctx<'a>,
+    program: &'a Program,
+    cols: &Columns,
+    focused: bool,
+) -> Element<'a, Msg> {
+    let p = c.palette;
+    let id = program.id.clone();
+    let hot = s.hover.as_deref() == Some(program.id.as_str()) || (focused && s.cursor.is_some());
+
+    // The name keeps at least 9ch; the badges clip after it.
+    let tags = badges(s, c, program);
+    let taken: f32 = tags.iter().map(|(w, _)| badge_width(w.chars().count()) + GAP).sum();
+    let name_room = (cols.name - 20.0 - GAP - taken).max(9.0 * 0.663 * 12.5);
+    let mut name_cell = row![
+        tile(&program.name, &program.publisher, c.handles.get(&program.id)),
+        container(label(fit(&program.name, name_room, 12.5, false), 12.5, p.text_primary))
+            .max_width(name_room)
+            .clip(true),
+    ]
+    .spacing(GAP)
+    .align_y(Alignment::Center);
+    for (word, kind) in &tags {
+        name_cell = name_cell.push(badge(word, *kind, p));
+    }
+
+    let (size_ink, size_weight) = size_look(size_tone(program.size_bytes), p);
+    let size = mono_label(format_bytes(program.size_bytes, s.units), 12.0, size_ink).font(mono(size_weight));
+    let dash = "\u{2014}".to_owned();
+    let installed = program.install_date.as_deref().and_then(format_short_date).unwrap_or_else(|| dash.clone());
+    let installed_ink = if program.install_date_approximate { p.text_muted } else { p.text_secondary };
+    // Blank, not a dash, for everything that is not new.
+    let new_cell: Element<'a, Msg> = if is_recently_installed(program, s.today) {
+        chip_box(t(c, "applications.columns.new").to_uppercase(), p.surface_hover, p.text_secondary, p.control_border)
+    } else {
+        space().into()
+    };
+
+    let mut r = row![
+        cell(cols.select, checkbox(s.selected.contains(&program.id), can_batch(program), Msg::Toggle(id.clone()), p)),
+        cell(cols.name, name_cell),
+        cell(cols.size, container(size).width(Length::Fill).align_x(Alignment::End)),
+    ];
+    if let Some(w) = cols.version {
+        let v = if program.version.is_empty() { dash.clone() } else { fit(&program.version, w, 11.5, true) };
+        r = r.push(cell(w, mono_label(v, 11.5, p.text_secondary)));
+    }
+    let arch = program.architecture.map_or_else(|| dash.clone(), |a| a.label().to_owned());
+    r = r
+        .push(cell(cols.kind, mono_label(arch, 11.5, p.text_muted)))
+        .push(cell(cols.installed, mono_label(installed, 11.5, installed_ink)))
+        .push(cell(cols.new, new_cell))
+        .push(cell(
+            cols.publisher,
+            label(fit(&program.publisher, cols.publisher, 11.5, false), 11.5, p.text_secondary),
+        ));
+    if let Some(w) = cols.website {
+        let site = program.website.as_deref().map_or(dash, |u| {
+            let bare = u.strip_prefix("https://").or_else(|| u.strip_prefix("http://")).unwrap_or(u);
+            fit(bare, w, 11.5, true)
+        });
+        r = r.push(cell(w, mono_label(site, 11.5, p.text_muted)));
+    }
+    r = r.push(cell(cols.action, container(actions(s, c, program, hot)).width(Length::Fill).align_x(Alignment::End)));
+
+    mouse_area(
+        container(r.spacing(GAP).padding([0.0, ROW_PAD_X]).align_y(Alignment::Center))
+            .height(row_height(program))
+            .width(cols.total)
+            .align_y(Alignment::Center)
+            .style(move |_| container::Style {
+                background: hot.then_some(Background::Color(p.surface_hover)),
+                ..container::Style::default()
+            }),
+    )
+    .on_enter(Msg::Hover(Some(id.clone())))
+    .on_exit(Msg::Unhover(id.clone()))
+    .on_press(Msg::FocusRow(id))
+    .into()
+}
+
+/// The row's buttons, shown on hover or when the row has the keyboard, on
+/// their own opaque backing. All of them change the machine and are inert
+/// until 2b and 2c, except Folder. An extension's "via browser" is always shown.
+fn actions<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program, shown: bool) -> Element<'a, Msg> {
+    let p = c.palette;
+    let mut backing: Vec<Element<'a, Msg>> = Vec::new();
+    if shown {
+        if let Some(location) = &program.install_location {
+            let missing = s.folder_missing.contains(location);
+            let word = t(c, if missing { "applications.reveal.notFound" } else { "applications.reveal.button" });
+            backing.push(ghost(word, 11.0, true, Some(Msg::OpenFolder(location.clone())), p));
+        }
+        let quiet = |key: &str| -> Element<'a, Msg> {
+            container(mono_label(t(c, key), 11.0, p.text_muted)).padding([0.0, 8.0]).into()
+        };
+        match program.source {
+            Source::Extension => {
+                backing.push(ghost(t(c, "uninstallerV3.extensions.manage"), 11.0, true, Some(Msg::Noop), p));
+            }
+            Source::Feature if program.feature_protected => backing.push(quiet("sourcesV4.actions.required")),
+            Source::Feature => backing.push(remove(t(c, "sourcesV4.actions.turnOff"), Msg::Noop, p)),
+            Source::Update | Source::Chocolatey => backing.push(remove(t(c, "applications.uninstall"), Msg::Noop, p)),
+            Source::OtherUser => {
+                if program.install_location.is_some() {
+                    backing.push(remove(t(c, "sourcesV4.actions.remove"), Msg::Noop, p));
+                }
+            }
+            Source::Unregistered => backing.push(remove(t(c, "sourcesV4.actions.remove"), Msg::Noop, p)),
+            // 3.x: `program.nonRemovable` truthy. The merge already reads an
+            // unknown flag as "not removable", so a Store row always has one.
+            Source::Store if program.non_removable == Some(true) => {
+                backing.push(ghost(t(c, "applications.inWindows.button"), 11.0, true, Some(Msg::Noop), p));
+            }
+            Source::Store => backing.push(remove(t(c, "applications.uninstall"), Msg::Noop, p)),
+            Source::Registry => {
+                let word = if program.is_orphaned() { "applications.forceRemove" } else { "applications.uninstall" };
+                backing.push(remove(t(c, word), Msg::Noop, p));
+            }
+        }
+    }
+    let mut r = row![].spacing(6).align_y(Alignment::Center);
+    if !backing.is_empty() {
+        let fill = over(p.surface_hover, p.bg_panel);
+        r = r.push(container(row(backing).spacing(6).align_y(Alignment::Center)).padding([2.0, 4.0]).style(
+            move |_| container::Style {
+                background: Some(Background::Color(fill)),
+                border: Border { radius: 6.0.into(), ..Border::default() },
+                ..container::Style::default()
+            },
+        ));
+    }
+    if program.source == Source::Extension {
+        // Removing one is a browser operation, not an uninstaller.
+        r = r.push(mono_label(t(c, "applications.viaBrowser"), 11.0, p.text_muted));
+    }
+    r.into()
+}
+
+/* -------------------------------------------------------------- footer */
+
+fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let selected = s.selected_rows();
+    if !selected.is_empty() {
+        // The footer becomes the batch bar once anything is ticked.
+        let (n, bytes, unknown) = batch_summary(&selected);
+        let mut left = row![
+            label(ta(c, "applications.footer.selected", &[("count", count(n))]), 12.0, p.text_primary)
+                .font(geist(font::Weight::Medium)),
+            label(" \u{b7} ", 12.0, p.text_secondary),
+            mono_label(format_bytes(Some(bytes), s.units), 12.0, p.text_secondary),
+        ]
+        .align_y(Alignment::Center);
+        if unknown > 0 {
+            let more = ta(c, "applications.footer.unknownSizes", &[("count", count(unknown))]);
+            left = left.push(label(format!(" {more}"), 12.0, p.text_muted));
+        }
+        let clear = button(plain(t(c, "applications.footer.clear"), 11.5))
+            .padding([0.0, 8.0])
+            .height(24)
+            .on_press(Msg::ClearSelection)
+            .style(move |_, status| button::Style {
+                text_color: if matches!(status, button::Status::Hovered | button::Status::Pressed) {
+                    p.accent_primary
+                } else {
+                    p.text_secondary
+                },
+                ..button::Style::default()
+            });
+        // `.btn-danger`. The batch uninstall is 2b.
+        let uninstall = button(
+            plain(ta(c, "applications.footer.uninstallCount", &[("count", count(n))]), 12.0)
+                .font(geist(font::Weight::Medium)),
+        )
+        .padding([6.0, 14.0])
+        .on_press(Msg::Noop)
+        .style(move |_, status| {
+            let (fill, ink, edge) = match status {
+                button::Status::Pressed => (p.danger_soft_active, p.danger_ink_hover, p.danger_edge_hover),
+                button::Status::Hovered => (p.danger_soft_hover, p.danger_ink_hover, p.danger_edge_hover),
+                _ => (p.danger_soft, p.danger_ink, p.danger_edge),
+            };
+            button::Style {
+                background: Some(Background::Color(fill)),
+                border: Border { color: edge, width: 1.0, radius: 9999.0.into() },
+                text_color: ink,
+                ..button::Style::default()
+            }
+        });
+        let bar =
+            row![left, space().width(Length::Fill), row![clear, uninstall].spacing(10).align_y(Alignment::Center)]
+                .spacing(16)
+                .align_y(Alignment::Center)
+                .padding([8.0, 16.0]);
+        let tint = with_alpha(p.accent_primary, 0.07);
+        return column![
+            divider(with_alpha(p.accent_primary, 0.25)),
+            container(bar).width(Length::Fill).style(move |_| container::Style {
+                background: Some(Background::Color(tint)),
+                ..container::Style::default()
+            }),
+        ]
+        .into();
+    }
+    let v = &s.visible;
+    // 3.x compares the shown rows with the programs list's length, whatever
+    // the filter; otherwise it counts against the list being filtered.
+    let line = if v.rows.len() == s.lists.programs.len() {
+        ta(c, "applications.footer.installations", &[("count", count(s.lists.programs.len()))])
+    } else {
+        ta(c, "applications.footer.showingOf", &[("shown", count(v.rows.len())), ("total", count(s.list().len()))])
+    };
+    let mut left = row![mono_label(line, 11.5, p.text_muted)];
+    if v.new_count > 0 {
+        let new = ta(
+            c,
+            "applications.footer.newInDays",
+            &[("count", count(v.new_count)), ("days", count(RECENT_DAYS as usize))],
+        );
+        left = left.push(mono_label(format!(" \u{b7} {new}"), 11.5, p.text_secondary));
+    }
+    let mut r = row![left, space().width(Length::Fill)].spacing(16).align_y(Alignment::Center);
+    // Windows' features and updates have no size to add up.
+    if s.filter != Filter::Windows {
+        let total = format!("{} {}", format_bytes(Some(v.total_bytes), s.units), t(c, "applications.footer.total"));
+        r = r.push(mono_label(total, 11.5, p.text_muted));
+    }
+    column![
+        divider(p.border_subtle),
+        container(r.padding([8.0, 16.0])).width(Length::Fill).style(move |_| container::Style {
+            background: Some(Background::Color(p.surface_subtle)),
+            ..container::Style::default()
+        }),
+    ]
+    .into()
+}
+
+/* -------------------------------------------------------------- states */
+
+fn empty_state<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let q = s.query.trim();
+    let filter_word = t(c, &format!("applications.filters.{}", s.filter.key()));
+    let all_hidden =
+        q.is_empty() && !s.show_hidden && s.visible.hidden_count > 0 && s.visible.hidden_count == s.visible.in_filter;
+    let nothing_at_all = q.is_empty() && s.filter == Filter::All && s.lists.programs.is_empty();
+
+    let (message, second, action): (String, Option<String>, Element<'a, Msg>) = if nothing_at_all {
+        // 'all' plus an empty query never filters anything out, so this means
+        // the read itself found no programs, and a real Windows install always
+        // has dozens (a fresh Windows 10 once showed this screen empty).
+        (
+            t(c, "applications.empty.noPrograms"),
+            None,
+            ghost(t(c, "applications.retry"), 12.5, true, Some(Msg::Retry), p),
+        )
+    } else if all_hidden {
+        // "Clear search and filters" would bring nothing back.
+        let word = ta(c, "hiddenProgramsV1.showHidden", &[("n", count(s.visible.hidden_count))]);
+        (t(c, "hiddenProgramsV1.allHidden"), None, ghost(word, 12.5, true, Some(Msg::ShowHidden(true)), p))
+    } else {
+        // Almost always a filter the person forgot, not an empty machine.
+        let m = match (q.is_empty(), s.filter == Filter::All) {
+            (false, false) => ta(
+                c,
+                "applications.empty.withQueryAndFilter",
+                &[("query", text_arg(q)), ("filterLabel", text_arg(&filter_word))],
+            ),
+            (false, true) => ta(c, "applications.empty.withQuery", &[("query", text_arg(q))]),
+            _ => ta(c, "applications.empty.withFilter", &[("filterLabel", text_arg(&filter_word))]),
+        };
+        let hidden = ta(c, "applications.empty.hiddenCount", &[("count", count(s.list().len()))]);
+        (m, Some(hidden), ghost(t(c, "applications.empty.clear"), 12.5, true, Some(Msg::ClearFilters), p))
+    };
+    let mut col = column![label(message, 13.0, p.text_secondary)].align_x(Alignment::Center);
+    if let Some(second) = second {
+        col = col.push(space().height(6)).push(label(second, 12.5, p.text_muted));
+    }
+    let col = col.push(space().height(16)).push(action);
+    container(col).width(Length::Fill).padding([64.0, 24.0]).align_x(Alignment::Center).into()
+}
+
+/// `TableSkeleton.jsx`: the real column headers and ten rows of bars, in
+/// its own grid (`gap-3 px-5`, every column but the checkbox and the action,
+/// Version and Website included). Static, where 3.x's rows breathe: a running
+/// animation redraws the window at the display's rate, and this one would
+/// only ever run while the list loads.
+fn skeleton<'a>(c: &Ctx<'a>, pane: f32) -> Element<'a, Msg> {
+    let p = c.palette;
+    // (catalog word, 3.x column key, fixed width or (floor, fr)).
+    const TRACKS: [(&str, &str, f32, f32); 8] = [
+        ("application", "name", 190.0, 1.0),
+        ("size", "size", 72.0, 0.0),
+        ("version", "version", 128.0, 0.0),
+        ("type", "architecture", 52.0, 0.0),
+        ("installed", "installDate", 74.0, 0.0),
+        ("new", "recent", 46.0, 0.0),
+        ("company", "publisher", 112.0, 0.7),
+        ("website", "website", 92.0, 0.6),
+    ];
+    let fixed: f32 = TRACKS.iter().filter(|t| t.3 == 0.0).map(|t| t.2).sum();
+    let flexible: Vec<(f32, f32)> = TRACKS.iter().filter(|t| t.3 > 0.0).map(|t| (t.2, t.3)).collect();
+    let free = pane - 2.0 - 40.0 - fixed - 12.0 * (TRACKS.len() as f32 - 1.0);
+    let mut shared = grid::share(free, &flexible).into_iter();
+    let widths: Vec<f32> = TRACKS.iter().map(|t| if t.3 > 0.0 { shared.next().unwrap_or(t.2) } else { t.2 }).collect();
+
+    let head = TRACKS.iter().zip(&widths).fold(row![].spacing(12), |r, (track, w)| {
+        let word = t(c, &format!("applications.columns.{}", track.0)).to_uppercase();
+        r.push(cell(*w, mono_label(word, 11.0, p.text_muted)))
+    });
+    let head = container(head.padding([8.0, 20.0])).width(Length::Fill).style(move |_| container::Style {
+        background: Some(Background::Color(p.surface_subtle)),
+        ..container::Style::default()
+    });
+    let mut body = column![head, divider(p.border_subtle)].width(Length::Fill);
+    for i in 0..10usize {
+        let bars = TRACKS.iter().zip(&widths).fold(row![].spacing(12).align_y(Alignment::Center), |r, (track, w)| {
+            // Seeded off the row and the column key, as 3.x's are.
+            let share = (45 + (i * 7 + track.1.len() * 11) % 45) as f32 / 100.0;
+            let shimmer = gradient::Linear::new(std::f32::consts::FRAC_PI_2)
+                .add_stop(0.0, p.surface_subtle)
+                .add_stop(0.5, p.surface_strong)
+                .add_stop(1.0, p.surface_subtle);
+            let bar = container(space().width(w * share).height(9)).style(move |_| container::Style {
+                background: Some(Background::Gradient(shimmer.into())),
+                border: Border { radius: 999.0.into(), ..Border::default() },
+                ..container::Style::default()
+            });
+            r.push(cell(*w, bar))
+        });
+        if i > 0 {
+            body = body.push(divider(p.border_subtle));
+        }
+        body = body.push(bars.padding([10.0, 20.0]));
+    }
+    body = body
+        .push(divider(p.border_subtle))
+        .push(container(mono_label(t(c, "applications.loading"), 11.5, p.text_muted)).padding([10.0, 20.0]));
+    container(body)
+        .padding(1)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.glass_bg)),
+            border: Border { color: p.glass_border, width: 1.0, radius: 12.0.into() },
+            ..container::Style::default()
+        })
+        .clip(true)
+        .into()
+}

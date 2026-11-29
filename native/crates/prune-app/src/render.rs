@@ -37,6 +37,8 @@ pub enum RailMode {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Options {
+    /// What the Applications screen shows: made-up rows, never this machine's.
+    pub applications: crate::applications::fixture::Fixture,
     pub theme: ThemeChoice,
     pub lang: String,
     pub scale: f32,
@@ -45,7 +47,13 @@ pub struct Options {
 
 impl Default for Options {
     fn default() -> Self {
-        Options { theme: ThemeChoice::Dark, lang: "en".into(), scale: 1.0, rail: RailMode::Collapsed }
+        Options {
+            applications: crate::applications::fixture::Fixture::Loaded,
+            theme: ThemeChoice::Dark,
+            lang: "en".into(),
+            scale: 1.0,
+            rail: RailMode::Collapsed,
+        }
     }
 }
 
@@ -107,7 +115,12 @@ pub fn render_screen(screen: Screen, o: &Options) -> Image {
     settings.language = o.lang.clone();
     // Reduced motion makes every transition land at once.
     let mut app = App::new(Startup { settings, reduced_motion: true, ..Startup::default() });
+    // The task a first visit to Applications returns (its load) is dropped,
+    // never run: the screen is filled with made-up rows instead.
     let _ = app.update(Message::Navigate(screen));
+    if screen == Screen::Applications {
+        app.load_applications_fixture(o.applications);
+    }
     if o.rail == RailMode::Expanded {
         let _ = app.update(Message::RailHover(true));
     }
