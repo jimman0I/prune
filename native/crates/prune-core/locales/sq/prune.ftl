@@ -364,8 +364,11 @@ applications-empty-clear = Pastro kërkimin dhe filtrat
 applications-footer-selected = { $count } të përzgjedhura
 applications-footer-unknownSizes = + { $count } me madhësi të panjohur
 applications-footer-clear = Pastro
-# needs-review
-applications-footer-uninstallCount = Çinstalo { $count } programe
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Çinstalo { $count } program
+       *[other] Çinstalo { $count } programe
+    }
 applications-footer-installations = Instalime: { $count }
 applications-footer-showingOf = Duke shfaqur { $shown } nga { $total }
 applications-footer-newInDays = { $count } të reja brenda { $days } ditësh

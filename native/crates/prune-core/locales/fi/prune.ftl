@@ -362,8 +362,11 @@ applications-empty-clear = Tyhjennä haku ja suodattimet
 applications-footer-selected = { $count } valittu
 applications-footer-unknownSizes = + { $count } tuntematonta kokoa
 applications-footer-clear = Tyhjennä
-# needs-review
-applications-footer-uninstallCount = Poista { $count } ohjelmaa
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Poista { $count } ohjelma
+       *[other] Poista { $count } ohjelmaa
+    }
 applications-footer-installations = Asennuksia: { $count }
 applications-footer-showingOf = Näytetään { $shown }/{ $total }
 applications-footer-newInDays = { $count } uutta { $days } päivän aikana

@@ -359,19 +359,31 @@ applications-empty-noPrograms = Impossibile trovare programmi installati. È ins
 applications-empty-withQuery = Nessuna corrispondenza per "{ $query }".
 applications-empty-withFilter = Nessuna corrispondenza in { $filterLabel }.
 applications-empty-withQueryAndFilter = Nessuna corrispondenza per "{ $query }" in { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } voci sono nascoste dal filtro attuale.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] { $count } voce è nascosta dal filtro attuale.
+       *[other] { $count } voci sono nascoste dal filtro attuale.
+    }
 applications-empty-clear = Cancella ricerca e filtri
-# needs-review
-applications-footer-selected = { $count } selezionati
+applications-footer-selected =
+    { $count ->
+        [one] { $count } selezionato
+       *[other] { $count } selezionati
+    }
 applications-footer-unknownSizes = + { $count } di dimensione sconosciuta
 applications-footer-clear = Deseleziona
-# needs-review
-applications-footer-uninstallCount = Disinstalla { $count } programmai
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Disinstalla { $count } programma
+       *[other] Disinstalla { $count } programmai
+    }
 applications-footer-installations = Installazioni: { $count }
 applications-footer-showingOf = Visualizzati { $shown } di { $total }
-# needs-review
-applications-footer-newInDays = { $count } nuovi negli ultimi { $days } giorni
+applications-footer-newInDays =
+    { $count ->
+        [one] { $count } nuovo negli ultimi { $days } giorni
+       *[other] { $count } nuovi negli ultimi { $days } giorni
+    }
 applications-footer-total = totale
 applications-batchReasons-orphaned = Il suo programma di disinstallazione è danneggiato — usa Forza rimozione.
 applications-batchReasons-extension = Le estensioni del browser vengono rimosse dal browser stesso.
@@ -839,8 +851,11 @@ updateButton-couldNotUpdate = Impossibile aggiornare a { $version }
 updateButton-openDownloadPage = Apri la pagina di download
 updateButton-tryAgain = Riprova
 app-installedApplications = Applicazioni
-# needs-review
-app-applicationsSummary = { $count } applicazioni installate · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } applicazione installata · { $size }
+       *[other] { $count } applicazioni installate · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } di { $total } mostrati · { $size }
 app-removeStoreApp = Rimuovi { $name }
 # needs-review

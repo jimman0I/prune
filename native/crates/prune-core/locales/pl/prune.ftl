@@ -360,8 +360,12 @@ applications-empty-clear = Wyczyść wyszukiwanie i filtry
 applications-footer-selected = Zaznaczono: { $count }
 applications-footer-unknownSizes = + { $count } o nieznanym rozmiarze
 applications-footer-clear = Wyczyść
-# needs-review
-applications-footer-uninstallCount = Odinstaluj { $count } programów
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Odinstaluj { $count } program
+        [few] Odinstaluj { $count } programy
+       *[other] Odinstaluj { $count } programów
+    }
 applications-footer-installations = Instalacje: { $count }
 applications-footer-showingOf = Wyświetlono { $shown } z { $total }
 applications-footer-newInDays = Nowych w ciągu { $days } dni: { $count }

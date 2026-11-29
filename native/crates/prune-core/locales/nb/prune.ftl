@@ -362,18 +362,27 @@ applications-empty-noPrograms = Fant ingen installerte programmer. Det er uvanli
 applications-empty-withQuery = Ingenting samsvarer med "{ $query }".
 applications-empty-withFilter = Ingenting samsvarer i { $filterLabel }.
 applications-empty-withQueryAndFilter = Ingenting samsvarer med "{ $query }" i { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } oppføringer er skjult av det gjeldende filteret.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] { $count } oppføring er skjult av det gjeldende filteret.
+       *[other] { $count } oppføringer er skjult av det gjeldende filteret.
+    }
 applications-empty-clear = Fjern søk og filtre
 applications-footer-selected = { $count } valgt
 applications-footer-unknownSizes = + { $count } av ukjent størrelse
 applications-footer-clear = Fjern
-# needs-review
-applications-footer-uninstallCount = Avinstaller { $count } programmer
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Avinstaller { $count } program
+       *[other] Avinstaller { $count } programmer
+    }
 applications-footer-installations = Installasjoner: { $count }
 applications-footer-showingOf = Viser { $shown } av { $total }
-# needs-review
-applications-footer-newInDays = { $count } nye i løpet av { $days } dager
+applications-footer-newInDays =
+    { $count ->
+        [one] { $count } ny i løpet av { $days } dager
+       *[other] { $count } nye i løpet av { $days } dager
+    }
 applications-footer-total = totalt
 applications-batchReasons-orphaned = Avinstallasjonsprogrammet er ødelagt — bruk Tving fjerning i stedet.
 applications-batchReasons-extension = Nettleserutvidelser fjernes fra selve nettleseren.
@@ -834,8 +843,11 @@ updateButton-couldNotUpdate = Kunne ikke oppdatere til { $version }
 updateButton-openDownloadPage = Åpne nedlastingssiden
 updateButton-tryAgain = Prøv igjen
 app-installedApplications = Programmer
-# needs-review
-app-applicationsSummary = { $count } installerte programmer · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } installert program · { $size }
+       *[other] { $count } installerte programmer · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } av { $total } vist · { $size }
 app-removeStoreApp = Fjern { $name }
 # needs-review

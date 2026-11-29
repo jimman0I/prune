@@ -364,8 +364,11 @@ applications-empty-clear = Clear search and filters
 applications-footer-selected = { $count } selected
 applications-footer-unknownSizes = + { $count } of unknown size
 applications-footer-clear = Clear
-# needs-review
-applications-footer-uninstallCount = Uninstall { $count } programs
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Uninstall { $count } program
+       *[other] Uninstall { $count } programs
+    }
 applications-footer-installations = Installations: { $count }
 applications-footer-showingOf = Showing { $shown } of { $total }
 applications-footer-newInDays = { $count } new in { $days } days
@@ -832,8 +835,11 @@ updateButton-couldNotUpdate = Couldn't update to { $version }
 updateButton-openDownloadPage = Open the download page
 updateButton-tryAgain = Try again
 app-installedApplications = Applications
-# needs-review
-app-applicationsSummary = { $count } installed applications · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } installed application · { $size }
+       *[other] { $count } installed applications · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } of { $total } shown · { $size }
 app-removeStoreApp = Remove { $name }
 # needs-review

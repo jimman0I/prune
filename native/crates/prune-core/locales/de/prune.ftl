@@ -364,8 +364,11 @@ applications-empty-clear = Suche und Filter zurücksetzen
 applications-footer-selected = { $count } ausgewählt
 applications-footer-unknownSizes = + { $count } unbekannter Größe
 applications-footer-clear = Abwählen
-# needs-review
-applications-footer-uninstallCount = { $count } Programme deinstallieren
+applications-footer-uninstallCount =
+    { $count ->
+        [one] { $count } Programm deinstallieren
+       *[other] { $count } Programme deinstallieren
+    }
 applications-footer-installations = Installationen: { $count }
 applications-footer-showingOf = { $shown } von { $total } angezeigt
 applications-footer-newInDays = { $count } neu in { $days } Tagen
@@ -833,8 +836,11 @@ updateButton-couldNotUpdate = Aktualisierung auf { $version } fehlgeschlagen
 updateButton-openDownloadPage = Download-Seite öffnen
 updateButton-tryAgain = Erneut versuchen
 app-installedApplications = Anwendungen
-# needs-review
-app-applicationsSummary = { $count } installierte Anwendungen · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } installierte Anwendung · { $size }
+       *[other] { $count } installierte Anwendungen · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } von { $total } angezeigt · { $size }
 app-removeStoreApp = { $name } entfernen
 # needs-review

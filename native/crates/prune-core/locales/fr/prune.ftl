@@ -360,19 +360,35 @@ applications-empty-noPrograms = Impossible de trouver le moindre programme insta
 applications-empty-withQuery = Aucune correspondance pour « { $query } ».
 applications-empty-withFilter = Aucune correspondance dans { $filterLabel }.
 applications-empty-withQueryAndFilter = Aucune correspondance pour « { $query } » dans { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } entrées sont masquées par le filtre actuel.
+applications-empty-hiddenCount =
+    { $count ->
+        [0] { $count } entrées sont masquées par le filtre actuel.
+        [one] { $count } entrée est masquée par le filtre actuel.
+       *[other] { $count } entrées sont masquées par le filtre actuel.
+    }
 applications-empty-clear = Effacer la recherche et les filtres
-# needs-review
-applications-footer-selected = { $count } sélectionnés
+applications-footer-selected =
+    { $count ->
+        [0] { $count } sélectionnés
+        [one] { $count } sélectionné
+       *[other] { $count } sélectionnés
+    }
 applications-footer-unknownSizes = + { $count } de taille inconnue
 applications-footer-clear = Désélectionner
-# needs-review
-applications-footer-uninstallCount = Désinstaller { $count } programmes
+applications-footer-uninstallCount =
+    { $count ->
+        [0] Désinstaller { $count } programmes
+        [one] Désinstaller { $count } programme
+       *[other] Désinstaller { $count } programmes
+    }
 applications-footer-installations = Installations : { $count }
 applications-footer-showingOf = Affichage de { $shown } sur { $total }
-# needs-review
-applications-footer-newInDays = { $count } nouveaux en { $days } jours
+applications-footer-newInDays =
+    { $count ->
+        [0] { $count } nouveaux en { $days } jours
+        [one] { $count } nouveau en { $days } jours
+       *[other] { $count } nouveaux en { $days } jours
+    }
 applications-footer-total = total
 applications-batchReasons-orphaned = Son désinstallateur est corrompu — utilisez plutôt Forcer la suppression.
 applications-batchReasons-extension = Les extensions de navigateur sont supprimées depuis le navigateur lui-même.
@@ -841,8 +857,12 @@ updateButton-couldNotUpdate = Impossible de mettre à jour vers { $version }
 updateButton-openDownloadPage = Ouvrir la page de téléchargement
 updateButton-tryAgain = Réessayer
 app-installedApplications = Applications
-# needs-review
-app-applicationsSummary = { $count } applications installées · { $size }
+app-applicationsSummary =
+    { $count ->
+        [0] { $count } applications installées · { $size }
+        [one] { $count } application installée · { $size }
+       *[other] { $count } applications installées · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } sur { $total } affichés · { $size }
 app-removeStoreApp = Supprimer { $name }
 # needs-review

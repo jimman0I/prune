@@ -70,6 +70,9 @@ fn parse((code, prune, cleaners): (&str, &str, &str)) -> Bundle {
     let langid: LanguageIdentifier = code.parse().unwrap_or_default();
     let mut bundle = FluentBundle::new_concurrent(vec![langid]);
     bundle.set_use_isolating(RIGHT_TO_LEFT.contains(&code));
+    if let Err(error) = bundle.add_function("MOD", modulo) {
+        debug_log(format_args!("{code}: {error:?}"));
+    }
     for source in [prune, cleaners] {
         // The files are tested to parse cleanly; should one ever not, the
         // messages that did parse are still used.
@@ -109,6 +112,28 @@ impl Catalog {
     /// key: see [`fluent_id`]).
     pub fn has_id(&self, id: &str) -> bool {
         self.bundle.has_message(id)
+    }
+}
+
+/// A count as the argument a message selects its plural form by. Counts go
+/// to Fluent as NUMBERS, never as pre-formatted strings: a string cannot pick
+/// `[one]` or `[few]`, and 3.x's own counts are plain digits ("1234"), which is
+/// how Fluent prints a number, so nothing changes on screen.
+pub fn count(n: usize) -> FluentValue<'static> {
+    FluentValue::from(n as f64)
+}
+
+/// `MOD($count, 100)` in a message: the remainder of one number divided by
+/// another, as a number a select can choose by. The messages reproduce 3.x's
+/// own choice of words for every count, and some of those follow a count's
+/// last two digits where Fluent's plural categories (intl_pluralrules, CLDR
+/// 37) don't: Romanian drops "de" for 101 to 119 as for 1 to 19, Arabic's
+/// 3-to-10 form returns at 103 to 110 (`native/tools/fix-plurals.mjs`).
+/// Anything but two numbers, or a zero divisor, is an error value.
+fn modulo<'a>(positional: &[FluentValue<'a>], _named: &FluentArgs) -> FluentValue<'a> {
+    match positional {
+        [FluentValue::Number(n), FluentValue::Number(by)] if by.value != 0.0 => FluentValue::from(n.value % by.value),
+        _ => FluentValue::Error,
     }
 }
 

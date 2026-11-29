@@ -365,19 +365,57 @@ applications-empty-noPrograms = Nu s-a putut găsi niciun program instalat. Aces
 applications-empty-withQuery = Nimic nu se potrivește cu „{ $query }”.
 applications-empty-withFilter = Nimic nu se potrivește în { $filterLabel }.
 applications-empty-withQueryAndFilter = Nimic nu se potrivește cu „{ $query }” în { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } de intrări sunt ascunse de filtrul curent.
+applications-empty-hiddenCount =
+    { $count ->
+        [1] O intrare este ascunsă de filtrul curent.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de intrări sunt ascunse de filtrul curent.
+            [one] { $count } intrări sunt ascunse de filtrul curent.
+            [few] { $count } intrări sunt ascunse de filtrul curent.
+           *[other] { $count } de intrări sunt ascunse de filtrul curent.
+        }
+    }
 applications-empty-clear = Golește căutarea și filtrele
-# needs-review
-applications-footer-selected = { $count } selectate
+applications-footer-selected =
+    { $count ->
+        [one] { $count } selectat
+       *[other] { $count } selectate
+    }
 applications-footer-unknownSizes = + { $count } de dimensiune necunoscută
 applications-footer-clear = Golește
-# needs-review
-applications-footer-uninstallCount = Dezinstalează { $count } de programe
+applications-footer-uninstallCount =
+    { $count ->
+        [1] Dezinstalează { $count } program
+       *[other] { MOD($count, 100) ->
+            [0] Dezinstalează { $count } de programe
+            [one] Dezinstalează { $count } programe
+            [few] Dezinstalează { $count } programe
+           *[other] Dezinstalează { $count } de programe
+        }
+    }
 applications-footer-installations = Instalări: { $count }
 applications-footer-showingOf = Se afișează { $shown } din { $total }
-# needs-review
-applications-footer-newInDays = { $count } noi în { $days } de zile
+applications-footer-newInDays =
+    { $count ->
+        [one] { $days ->
+            [1] 1 nou în 1 zi
+           *[other] { MOD($days, 100) ->
+                [0] { $count } nou în { $days } de zile
+                [one] { $count } nou în { $days } zile
+                [few] { $count } nou în { $days } zile
+               *[other] { $count } nou în { $days } de zile
+            }
+        }
+       *[other] { $days ->
+            [1] { $count } noi în { $days } zi
+           *[other] { MOD($days, 100) ->
+                [0] { $count } noi în { $days } de zile
+                [one] { $count } noi în { $days } zile
+                [few] { $count } noi în { $days } zile
+               *[other] { $count } noi în { $days } de zile
+            }
+        }
+    }
 applications-footer-total = total
 applications-batchReasons-orphaned = Dezinstalatorul său este deteriorat — folosește Forțează eliminarea în schimb.
 applications-batchReasons-extension = Extensiile browserului sunt eliminate chiar din browser.
@@ -848,8 +886,16 @@ updateButton-couldNotUpdate = Nu s-a putut actualiza la { $version }
 updateButton-openDownloadPage = Deschide pagina de descărcare
 updateButton-tryAgain = Încearcă din nou
 app-installedApplications = Aplicații
-# needs-review
-app-applicationsSummary = { $count } de aplicații instalate · { $size }
+app-applicationsSummary =
+    { $count ->
+        [1] { $count } aplicație instalată · { $size }
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de aplicații instalate · { $size }
+            [one] { $count } aplicații instalate · { $size }
+            [few] { $count } aplicații instalate · { $size }
+           *[other] { $count } de aplicații instalate · { $size }
+        }
+    }
 app-applicationsSummaryFiltered = { $shown } din { $total } afișate · { $size }
 app-removeStoreApp = Elimină { $name }
 # needs-review

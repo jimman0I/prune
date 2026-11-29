@@ -364,19 +364,41 @@ applications-empty-noPrograms = לא ניתן למצוא תוכניות מותק
 applications-empty-withQuery = אין התאמות עבור "{ $query }".
 applications-empty-withFilter = אין התאמות ב-{ $filterLabel }.
 applications-empty-withQueryAndFilter = אין התאמות עבור "{ $query }" ב-{ $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } רשומות מוסתרות על ידי המסנן הנוכחי.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] רשומה אחת מוסתרת על ידי המסנן הנוכחי.
+        [two] שתי רשומות מוסתרות על ידי המסנן הנוכחי.
+       *[other] { $count } רשומות מוסתרות על ידי המסנן הנוכחי.
+    }
 applications-empty-clear = נקה חיפוש ומסננים
-# needs-review
-applications-footer-selected = { $count } נבחרו
+applications-footer-selected =
+    { $count ->
+        [one] { $count } נבחר
+       *[other] { $count } נבחרו
+    }
 applications-footer-unknownSizes = + { $count } בגודל לא ידוע
 applications-footer-clear = נקה
-# needs-review
-applications-footer-uninstallCount = הסר { $count } תוכניות
+applications-footer-uninstallCount =
+    { $count ->
+        [one] הסר תוכנית אחת
+        [two] הסר שתי תוכניות
+       *[other] הסר { $count } תוכניות
+    }
 applications-footer-installations = התקנות: { $count }
 applications-footer-showingOf = מציג { $shown } מתוך { $total }
-# needs-review
-applications-footer-newInDays = { $count } חדשות ב-{ $days } הימים האחרונים
+applications-footer-newInDays =
+    { $count ->
+        [one] { $days ->
+            [one] 1 חדשה ביום האחרון
+            [two] { $count } חדשה ביומיים האחרונים
+           *[other] { $count } חדשה ב-{ $days } הימים האחרונים
+        }
+       *[other] { $days ->
+            [one] { $count } חדשות ביום האחרון
+            [two] { $count } חדשות ביומיים האחרונים
+           *[other] { $count } חדשות ב-{ $days } הימים האחרונים
+        }
+    }
 applications-footer-total = סך הכול
 applications-batchReasons-orphaned = תוכנית ההסרה שלו פגומה — השתמש בהסרה כפויה במקום זאת.
 applications-batchReasons-extension = תוספי דפדפן מוסרים מהדפדפן עצמו.

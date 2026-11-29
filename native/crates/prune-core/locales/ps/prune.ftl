@@ -364,14 +364,20 @@ applications-empty-noPrograms = هیڅ نصب شوی پروګرام ونه مو�
 applications-empty-withQuery = د "{ $query }" سره هیڅ شی سمون نه خوري.
 applications-empty-withFilter = په { $filterLabel } کې هیڅ شی سمون نه خوري.
 applications-empty-withQueryAndFilter = په { $filterLabel } کې د "{ $query }" سره هیڅ شی سمون نه خوري.
-# needs-review
-applications-empty-hiddenCount = { $count } ننوتنې د اوسني فلټر لخوا پټې دي.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] { $count } ننوتنه د اوسني فلټر لخوا پټه ده.
+       *[other] { $count } ننوتنې د اوسني فلټر لخوا پټې دي.
+    }
 applications-empty-clear = لټون او فلټرونه پاک کړئ
 applications-footer-selected = { $count } غوره شوي
 applications-footer-unknownSizes = + { $count } د نامعلومې اندازې
 applications-footer-clear = پاکول
-# needs-review
-applications-footer-uninstallCount = { $count } پروګرامونه لرې کړئ
+applications-footer-uninstallCount =
+    { $count ->
+        [one] { $count } پروګرام لرې کړئ
+       *[other] { $count } پروګرامونه لرې کړئ
+    }
 applications-footer-installations = نصبونه: { $count }
 applications-footer-showingOf = { $total } څخه { $shown } ښودل کیږي
 applications-footer-newInDays = { $count } نوي په { $days } ورځو کې

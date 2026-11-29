@@ -360,14 +360,58 @@ applications-empty-noPrograms = Nepavyko rasti nė vienos įdiegtos programos. T
 applications-empty-withQuery = Nieko neatitinka „{ $query }“.
 applications-empty-withFilter = Nieko neatitinka filtre { $filterLabel }.
 applications-empty-withQueryAndFilter = Nieko neatitinka „{ $query }“ filtre { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } įrašai paslėpti dėl dabartinio filtro.
+applications-empty-hiddenCount =
+    { MOD($count, 100) ->
+        [0] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [10] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [11] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [12] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [13] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [14] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [15] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [16] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [17] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [18] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [19] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [20] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [30] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [40] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [50] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [60] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [70] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [80] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [90] { $count } įrašų paslėpta dėl dabartinio filtro.
+        [one] { $count } įrašas paslėptas dėl dabartinio filtro.
+       *[other] { $count } įrašai paslėpti dėl dabartinio filtro.
+    }
 applications-empty-clear = Išvalyti paiešką ir filtrus
 applications-footer-selected = { $count } pasirinkta
 applications-footer-unknownSizes = + { $count } nežinomo dydžio
 applications-footer-clear = Išvalyti
-# needs-review
-applications-footer-uninstallCount = Pašalinti { $count } programas
+applications-footer-uninstallCount =
+    { MOD($count, 100) ->
+        [0] Pašalinti { $count } programų
+        [10] Pašalinti { $count } programų
+        [11] Pašalinti { $count } programų
+        [12] Pašalinti { $count } programų
+        [13] Pašalinti { $count } programų
+        [14] Pašalinti { $count } programų
+        [15] Pašalinti { $count } programų
+        [16] Pašalinti { $count } programų
+        [17] Pašalinti { $count } programų
+        [18] Pašalinti { $count } programų
+        [19] Pašalinti { $count } programų
+        [20] Pašalinti { $count } programų
+        [30] Pašalinti { $count } programų
+        [40] Pašalinti { $count } programų
+        [50] Pašalinti { $count } programų
+        [60] Pašalinti { $count } programų
+        [70] Pašalinti { $count } programų
+        [80] Pašalinti { $count } programų
+        [90] Pašalinti { $count } programų
+        [one] Pašalinti { $count } programą
+       *[other] Pašalinti { $count } programas
+    }
 applications-footer-installations = Įdiegimai: { $count }
 applications-footer-showingOf = Rodoma { $shown } iš { $total }
 applications-footer-newInDays = Naujų per { $days } d.: { $count }

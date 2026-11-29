@@ -359,8 +359,12 @@ applications-empty-clear = Vymazať hľadanie a filtre
 applications-footer-selected = Vybrané: { $count }
 applications-footer-unknownSizes = + { $count } neznámej veľkosti
 applications-footer-clear = Vymazať
-# needs-review
-applications-footer-uninstallCount = Odinštalovať { $count } programov
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Odinštalovať { $count } program
+        [few] Odinštalovať { $count } programy
+       *[other] Odinštalovať { $count } programov
+    }
 applications-footer-installations = Inštalácie: { $count }
 applications-footer-showingOf = Zobrazené { $shown } z { $total }
 applications-footer-newInDays = Nových za { $days } dní: { $count }

@@ -361,14 +361,24 @@ applications-empty-noPrograms = تعذّر العثور على أي برامج �
 applications-empty-withQuery = لا توجد نتائج مطابقة لـ "{ $query }".
 applications-empty-withFilter = لا توجد نتائج مطابقة في { $filterLabel }.
 applications-empty-withQueryAndFilter = لا توجد نتائج مطابقة لـ "{ $query }" في { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = يوجد { $count } إدخالًا مخفيًا بسبب الفلتر الحالي.
+applications-empty-hiddenCount =
+    { $count ->
+        [1] يوجد إدخال واحد مخفي بسبب الفلتر الحالي.
+        [2] يوجد إدخالان مخفيان بسبب الفلتر الحالي.
+       *[other] { MOD($count, 100) ->
+            [few] يوجد { $count } إدخالات مخفية بسبب الفلتر الحالي.
+           *[other] يوجد { $count } إدخالًا مخفيًا بسبب الفلتر الحالي.
+        }
+    }
 applications-empty-clear = مسح البحث والفلاتر
 applications-footer-selected = تم تحديد { $count }
 applications-footer-unknownSizes = + { $count } بحجم غير معروف
 applications-footer-clear = مسح
-# needs-review
-applications-footer-uninstallCount = إلغاء تثبيت { $count } برامج
+applications-footer-uninstallCount =
+    { $count ->
+        [one] إلغاء تثبيت { $count } برنامج
+       *[other] إلغاء تثبيت { $count } برامج
+    }
 applications-footer-installations = عمليات التثبيت: { $count }
 applications-footer-showingOf = عرض { $shown } من { $total }
 applications-footer-newInDays = { $count } جديد خلال { $days } يوم

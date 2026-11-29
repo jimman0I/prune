@@ -360,19 +360,31 @@ applications-empty-noPrograms = No se pudo encontrar ningún programa instalado.
 applications-empty-withQuery = Nada coincide con "{ $query }".
 applications-empty-withFilter = Nada coincide en { $filterLabel }.
 applications-empty-withQueryAndFilter = Nada coincide con "{ $query }" en { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } entradas están ocultas por el filtro actual.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] { $count } entrada está oculta por el filtro actual.
+       *[other] { $count } entradas están ocultas por el filtro actual.
+    }
 applications-empty-clear = Borrar búsqueda y filtros
-# needs-review
-applications-footer-selected = { $count } seleccionados
+applications-footer-selected =
+    { $count ->
+        [one] { $count } seleccionado
+       *[other] { $count } seleccionados
+    }
 applications-footer-unknownSizes = + { $count } de tamaño desconocido
 applications-footer-clear = Deseleccionar
-# needs-review
-applications-footer-uninstallCount = Desinstalar { $count } programas
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Desinstalar { $count } programa
+       *[other] Desinstalar { $count } programas
+    }
 applications-footer-installations = Instalaciones: { $count }
 applications-footer-showingOf = Mostrando { $shown } de { $total }
-# needs-review
-applications-footer-newInDays = { $count } nuevos en { $days } días
+applications-footer-newInDays =
+    { $count ->
+        [one] { $count } nuevo en { $days } días
+       *[other] { $count } nuevos en { $days } días
+    }
 applications-footer-total = total
 applications-batchReasons-orphaned = Su desinstalador está roto — usa Forzar eliminación en su lugar.
 applications-batchReasons-extension = Las extensiones del navegador se eliminan desde el propio navegador.
@@ -840,8 +852,11 @@ updateButton-couldNotUpdate = No se pudo actualizar a { $version }
 updateButton-openDownloadPage = Abrir la página de descarga
 updateButton-tryAgain = Intentar de nuevo
 app-installedApplications = Aplicaciones
-# needs-review
-app-applicationsSummary = { $count } aplicaciones instaladas · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } aplicación instalada · { $size }
+       *[other] { $count } aplicaciones instaladas · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } de { $total } mostrados · { $size }
 app-removeStoreApp = Quitar { $name }
 # needs-review

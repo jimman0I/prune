@@ -364,8 +364,11 @@ applications-empty-clear = Maak soektog en filters skoon
 applications-footer-selected = { $count } gekies
 applications-footer-unknownSizes = + { $count } van onbekende grootte
 applications-footer-clear = Maak skoon
-# needs-review
-applications-footer-uninstallCount = Deïnstalleer { $count } programme
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Deïnstalleer { $count } program
+       *[other] Deïnstalleer { $count } programme
+    }
 applications-footer-installations = Installasies: { $count }
 applications-footer-showingOf = Wys { $shown } van { $total }
 applications-footer-newInDays = { $count } nuut in { $days } dae
@@ -831,8 +834,11 @@ updateButton-couldNotUpdate = Kon nie na { $version } opdateer nie
 updateButton-openDownloadPage = Maak die aflaaibladsy oop
 updateButton-tryAgain = Probeer weer
 app-installedApplications = Toepassings
-# needs-review
-app-applicationsSummary = { $count } geïnstalleerde toepassings · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } geïnstalleerde toepassing · { $size }
+       *[other] { $count } geïnstalleerde toepassings · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } van { $total } gewys · { $size }
 app-removeStoreApp = Verwyder { $name }
 # needs-review

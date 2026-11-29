@@ -134,3 +134,85 @@ fn phase1_namespaces_have_no_needs_review() {
     }
     assert!(left.is_empty(), "still need review: {left:?}");
 }
+
+#[test]
+fn phase2a_namespaces_have_no_needs_review() {
+    let json = fs::read_to_string(locales().join("needs-review.json")).unwrap();
+    let review: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&json).unwrap();
+    let prefixes = [
+        "applications.",
+        "app.applicationsSummary",
+        "app.installedApplications",
+        "sourcesV4.",
+        "sigV6.",
+        "hiddenProgramsV1.",
+        "otherV7.",
+        "uninstallerV3.hunter.button",
+        "uninstallerV3.monitor.button",
+        "uninstallerV3.monitor.badge",
+        "uninstallerV3.forced.button",
+        "uninstallerV3.extensions.manage",
+    ];
+    let mut left = Vec::new();
+    for (lang, keys) in &review {
+        for key in keys.as_array().unwrap() {
+            let key = key.as_str().unwrap();
+            if prefixes.iter().any(|p| key.starts_with(p)) {
+                left.push(format!("{lang}: {key}"));
+            }
+        }
+    }
+    assert!(left.is_empty(), "still need review: {left:?}");
+}
+
+#[test]
+fn a_count_passed_as_a_number_selects_the_languages_plural_form() {
+    use prune_core::i18n::count;
+    let t = |lang: &str, n: usize| Catalog::load(lang).t("applications.footer.uninstallCount", &[("count", count(n))]);
+    assert_eq!(t("en", 1), "Uninstall 1 program");
+    assert_eq!(t("en", 2), "Uninstall 2 programs");
+    // Polish has three forms for whole numbers: 1, 2-4 (and 22-24), 5-21.
+    assert_eq!(t("pl", 1), "Odinstaluj 1 program");
+    assert_eq!(t("pl", 3), "Odinstaluj 3 programy");
+    assert_eq!(t("pl", 5), "Odinstaluj 5 programów");
+    assert_eq!(t("pl", 22), "Odinstaluj 22 programy");
+    // Digits stay plain, as 3.x prints them: no grouping separator.
+    assert_eq!(
+        Catalog::load("en").t("applications.footer.installations", &[("count", count(1234))]),
+        "Installations: 1234"
+    );
+    // Romanian: 2-19 drops "de", and 20 and up keeps it.
+    let ro = Catalog::load("ro").t("app.applicationsSummary", &[("count", count(20)), ("size", "1 GB".into())]);
+    assert!(ro.starts_with("20 de aplicații"), "{ro}");
+    // A string never selects a form: it falls to the default.
+    let as_text = Catalog::load("en").t("applications.footer.uninstallCount", &[("count", "1".into())]);
+    assert_eq!(as_text, "Uninstall 1 programs");
+}
+
+/// Where 3.x's own choice differs from Fluent's plural categories, the
+/// message follows 3.x. Each expected string is what 3.x's catalog function
+/// returns (native/tools/check-plurals.mjs compares every count).
+#[test]
+fn counts_choose_3x_words_where_its_rule_differs_from_the_categories() {
+    use prune_core::i18n::count;
+    let t =
+        |lang: &str, key: &str, n: usize| Catalog::load(lang).t(key, &[("count", count(n)), ("size", "1 GB".into())]);
+    // French and Portuguese: 0 is plural in 3.x, singular in CLDR.
+    assert_eq!(t("fr", "applications.footer.uninstallCount", 0), "Désinstaller 0 programmes");
+    assert_eq!(t("fr", "applications.footer.uninstallCount", 1), "Désinstaller 1 programme");
+    assert_eq!(t("pt", "applications.footer.selected", 0), "0 selecionadas");
+    // Czech: 3.x's `count < 5` makes 0 "programy".
+    assert_eq!(t("cs", "applications.footer.uninstallCount", 0), "Odinstalovat 0 programy");
+    // Romanian: "de" goes with 0 and with last two digits 0 or 20-99.
+    assert_eq!(t("ro", "app.applicationsSummary", 0), "0 de aplicații instalate · 1 GB");
+    assert_eq!(t("ro", "app.applicationsSummary", 101), "101 aplicații instalate · 1 GB");
+    assert_eq!(t("ro", "app.applicationsSummary", 120), "120 de aplicații instalate · 1 GB");
+    // Lithuanian 22 and 111, Arabic 103: forms that follow the last digits.
+    assert_eq!(t("lt", "applications.footer.uninstallCount", 22), "Pašalinti 22 programas");
+    assert_eq!(t("lt", "applications.footer.uninstallCount", 111), "Pašalinti 111 programų");
+    let ar = t("ar", "applications.empty.hiddenCount", 103).replace(['\u{2068}', '\u{2069}'], "");
+    assert_eq!(ar, "يوجد 103 إدخالات مخفية بسبب الفلتر الحالي.");
+    // Hebrew chooses by days as well as by count.
+    let he = Catalog::load("he").t("applications.footer.newInDays", &[("count", count(1)), ("days", count(7))]);
+    assert_eq!(he.replace(['\u{2068}', '\u{2069}'], ""), "1 חדשה ב-7 הימים האחרונים");
+}

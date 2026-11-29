@@ -365,8 +365,11 @@ applications-empty-clear = Neteja la cerca i els filtres
 applications-footer-selected = { $count } seleccionades
 applications-footer-unknownSizes = + { $count } de mida desconeguda
 applications-footer-clear = Neteja
-# needs-review
-applications-footer-uninstallCount = Desinstal·la { $count } programes
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Desinstal·la { $count } programa
+       *[other] Desinstal·la { $count } programes
+    }
 applications-footer-installations = Instal·lacions: { $count }
 applications-footer-showingOf = Mostrant { $shown } de { $total }
 applications-footer-newInDays = { $count } noves en { $days } dies
@@ -834,8 +837,11 @@ updateButton-couldNotUpdate = No s'ha pogut actualitzar a la { $version }
 updateButton-openDownloadPage = Obre la pàgina de baixada
 updateButton-tryAgain = Torna-ho a provar
 app-installedApplications = Aplicacions
-# needs-review
-app-applicationsSummary = { $count } aplicacions instal·lades · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } aplicació instal·lada · { $size }
+       *[other] { $count } aplicacions instal·lades · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } de { $total } mostrats · { $size }
 app-removeStoreApp = Elimina { $name }
 # needs-review

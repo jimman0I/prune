@@ -361,14 +361,20 @@ applications-empty-noPrograms = Er zijn geen geïnstalleerde programma's gevonde
 applications-empty-withQuery = Niets komt overeen met "{ $query }".
 applications-empty-withFilter = Niets komt overeen in { $filterLabel }.
 applications-empty-withQueryAndFilter = Niets komt overeen met "{ $query }" in { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } items zijn verborgen door het huidige filter.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] { $count } item is verborgen door het huidige filter.
+       *[other] { $count } items zijn verborgen door het huidige filter.
+    }
 applications-empty-clear = Zoekopdracht en filters wissen
 applications-footer-selected = { $count } geselecteerd
 applications-footer-unknownSizes = + { $count } van onbekende grootte
 applications-footer-clear = Wissen
-# needs-review
-applications-footer-uninstallCount = { $count } programma's verwijderen
+applications-footer-uninstallCount =
+    { $count ->
+        [one] { $count } programma verwijderen
+       *[other] { $count } programma's verwijderen
+    }
 applications-footer-installations = Installaties: { $count }
 applications-footer-showingOf = { $shown } van { $total } weergegeven
 applications-footer-newInDays = { $count } nieuw in { $days } dagen
@@ -836,8 +842,11 @@ updateButton-couldNotUpdate = Kon niet bijwerken naar { $version }
 updateButton-openDownloadPage = Downloadpagina openen
 updateButton-tryAgain = Opnieuw proberen
 app-installedApplications = Geïnstalleerde toepassingen
-# needs-review
-app-applicationsSummary = { $count } geïnstalleerde toepassingen · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } geïnstalleerde toepassing · { $size }
+       *[other] { $count } geïnstalleerde toepassingen · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } van { $total } getoond · { $size }
 app-removeStoreApp = { $name } verwijderen
 # needs-review

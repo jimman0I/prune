@@ -362,19 +362,35 @@ applications-empty-noPrograms = Não foi possível encontrar nenhum programa ins
 applications-empty-withQuery = Nada corresponde a "{ $query }".
 applications-empty-withFilter = Nada corresponde em { $filterLabel }.
 applications-empty-withQueryAndFilter = Nada corresponde a "{ $query }" em { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } entradas estão ocultas pelo filtro atual.
+applications-empty-hiddenCount =
+    { $count ->
+        [0] { $count } entradas estão ocultas pelo filtro atual.
+        [one] { $count } entrada está oculta pelo filtro atual.
+       *[other] { $count } entradas estão ocultas pelo filtro atual.
+    }
 applications-empty-clear = Limpar busca e filtros
-# needs-review
-applications-footer-selected = { $count } selecionados
+applications-footer-selected =
+    { $count ->
+        [0] { $count } selecionados
+        [one] { $count } selecionado
+       *[other] { $count } selecionados
+    }
 applications-footer-unknownSizes = + { $count } de tamanho desconhecido
 applications-footer-clear = Limpar
-# needs-review
-applications-footer-uninstallCount = Desinstalar { $count } programas
+applications-footer-uninstallCount =
+    { $count ->
+        [0] Desinstalar { $count } programas
+        [one] Desinstalar { $count } programa
+       *[other] Desinstalar { $count } programas
+    }
 applications-footer-installations = Instalações: { $count }
 applications-footer-showingOf = Mostrando { $shown } de { $total }
-# needs-review
-applications-footer-newInDays = { $count } novos em { $days } dias
+applications-footer-newInDays =
+    { $count ->
+        [0] { $count } novos em { $days } dias
+        [one] { $count } novo em { $days } dias
+       *[other] { $count } novos em { $days } dias
+    }
 applications-footer-total = total
 applications-batchReasons-orphaned = O desinstalador dele está corrompido — use Forçar remoção.
 applications-batchReasons-extension = As extensões do navegador são removidas pelo próprio navegador.
@@ -843,8 +859,12 @@ updateButton-couldNotUpdate = Não foi possível atualizar para { $version }
 updateButton-openDownloadPage = Abrir a página de download
 updateButton-tryAgain = Tentar novamente
 app-installedApplications = Aplicativos
-# needs-review
-app-applicationsSummary = { $count } aplicativos instalados · { $size }
+app-applicationsSummary =
+    { $count ->
+        [0] { $count } aplicativos instalados · { $size }
+        [one] { $count } aplicativo instalado · { $size }
+       *[other] { $count } aplicativos instalados · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } de { $total } exibidos · { $size }
 app-removeStoreApp = Remover { $name }
 # needs-review

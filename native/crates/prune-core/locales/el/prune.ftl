@@ -361,15 +361,24 @@ applications-empty-noPrograms = Δεν ήταν δυνατή η εύρεση ε�
 applications-empty-withQuery = Τίποτα δεν ταιριάζει με «{ $query }».
 applications-empty-withFilter = Τίποτα δεν ταιριάζει στο { $filterLabel }.
 applications-empty-withQueryAndFilter = Τίποτα δεν ταιριάζει με «{ $query }» στο { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } καταχωρίσεις είναι κρυμμένες από το τρέχον φίλτρο.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] { $count } καταχώριση είναι κρυμμένη από το τρέχον φίλτρο.
+       *[other] { $count } καταχωρίσεις είναι κρυμμένες από το τρέχον φίλτρο.
+    }
 applications-empty-clear = Απαλοιφή αναζήτησης και φίλτρων
-# needs-review
-applications-footer-selected = { $count } επιλέχθηκαν
+applications-footer-selected =
+    { $count ->
+        [one] { $count } επιλέχθηκε
+       *[other] { $count } επιλέχθηκαν
+    }
 applications-footer-unknownSizes = + { $count } με άγνωστο μέγεθος
 applications-footer-clear = Απαλοιφή
-# needs-review
-applications-footer-uninstallCount = Απεγκατάσταση { $count } προγραμμάτων
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Απεγκατάσταση { $count } προγράμματος
+       *[other] Απεγκατάσταση { $count } προγραμμάτων
+    }
 applications-footer-installations = Εγκαταστάσεις: { $count }
 applications-footer-showingOf = Εμφάνιση { $shown } από { $total }
 applications-footer-newInDays = { $count } νέα σε { $days } ημέρες
@@ -841,8 +850,11 @@ updateButton-couldNotUpdate = Αδυναμία ενημέρωσης στο { $ve
 updateButton-openDownloadPage = Άνοιγμα σελίδας λήψης
 updateButton-tryAgain = Δοκιμάστε ξανά
 app-installedApplications = Εφαρμογές
-# needs-review
-app-applicationsSummary = { $count } εγκατεστημένες εφαρμογές · { $size }
+app-applicationsSummary =
+    { $count ->
+        [one] { $count } εγκατεστημένη εφαρμογή · { $size }
+       *[other] { $count } εγκατεστημένες εφαρμογές · { $size }
+    }
 app-applicationsSummaryFiltered = { $shown } από { $total } εμφανίζονται · { $size }
 app-removeStoreApp = Κατάργηση { $name }
 # needs-review

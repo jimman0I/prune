@@ -361,18 +361,28 @@ applications-empty-noPrograms = Није пронађен ниједан инс�
 applications-empty-withQuery = Ништа се не поклапа са „{ $query }”.
 applications-empty-withFilter = Ништа се не поклапа у { $filterLabel }.
 applications-empty-withQueryAndFilter = Ништа се не поклапа са „{ $query }” у { $filterLabel }.
-# needs-review
-applications-empty-hiddenCount = { $count } ставки је скривено тренутним филтером.
+applications-empty-hiddenCount =
+    { $count ->
+        [one] { $count } ставка је скривена тренутним филтером.
+        [few] { $count } ставке су скривене тренутним филтером.
+       *[other] { $count } ставки је скривено тренутним филтером.
+    }
 applications-empty-clear = Обриши претрагу и филтере
 applications-footer-selected = { $count } изабрано
 applications-footer-unknownSizes = + { $count } непознате величине
 applications-footer-clear = Обриши
-# needs-review
-applications-footer-uninstallCount = Деинсталирај { $count } програма
+applications-footer-uninstallCount =
+    { $count ->
+        [one] Деинсталирај { $count } програм
+       *[other] Деинсталирај { $count } програма
+    }
 applications-footer-installations = Инсталације: { $count }
 applications-footer-showingOf = Приказано { $shown } од { $total }
-# needs-review
-applications-footer-newInDays = Ново за { $days } дана: { $count }
+applications-footer-newInDays =
+    { $days ->
+        [one] Ново за { $days } дан: { $count }
+       *[other] Ново за { $days } дана: { $count }
+    }
 applications-footer-total = укупно
 applications-batchReasons-orphaned = Његов деинсталатер је оштећен — уместо тога користите Присилно уклањање.
 applications-batchReasons-extension = Екстензије прегледача се уклањају из самог прегледача.
