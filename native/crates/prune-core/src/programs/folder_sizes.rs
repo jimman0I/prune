@@ -4,6 +4,7 @@
 //! so a profile moves between 3.2 and 4.0 without either re-measuring.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Map, Value, json};
 
@@ -110,8 +111,12 @@ impl FolderSizeStore {
                 live.insert(key.clone(), json!({ "bytes": e.bytes, "at": e.at, "ex": e.ex }));
             }
         }
+        // A temp name of its own per save: 3.x's `.{pid}.tmp` is shared by two
+        // saves in one process (two loads overlapping), which then write into
+        // the same file and can rename a half-written one into place.
+        static SAVES: AtomicU64 = AtomicU64::new(0);
         let mut tmp = path.as_os_str().to_owned();
-        tmp.push(format!(".{}.tmp", std::process::id()));
+        tmp.push(format!(".{}.{}.tmp", std::process::id(), SAVES.fetch_add(1, Ordering::Relaxed)));
         let tmp = PathBuf::from(tmp);
         let write = || -> std::io::Result<()> {
             if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {

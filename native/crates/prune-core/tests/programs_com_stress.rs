@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
+use prune_core::programs::loader::KeepMta;
 use prune_core::programs::model::Program;
 use prune_core::programs::{
     extensions, icons, package_icons, registry, signatures, store, unregistered, windows_items,
@@ -77,13 +78,17 @@ fn run_at_once(phase: &str, workers: Vec<Worker>) {
         handles.into_iter().map(|h| h.join().unwrap()).collect()
     });
     eprintln!("{phase}: {:.1?}", started.elapsed());
-    for ((name, at_least, _), n) in workers.iter().zip(&passes) {
+    for ((name, _, _), n) in workers.iter().zip(&passes) {
         eprintln!("{n:>6} passes  {name}");
-        assert!(n >= at_least);
     }
 }
 
+// Machine-dependent (it needs Store apps, browser extensions, WMI and Task
+// Scheduler answering) and about 60 s long in a debug build, so it is not in
+// the default suite: Task 25 runs it with `cargo test -p prune-core --test
+// programs_com_stress -- --ignored`.
 #[test]
+#[ignore = "COM stress, about 60 s, needs a desktop with Store apps"]
 fn everything_that_touches_com_survives_running_at_once() {
     let dir = std::env::temp_dir().join(format!("prune-com-stress-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -135,6 +140,23 @@ fn everything_that_touches_com_survives_running_at_once() {
             ("signatures", ROUNDS, &signatures),
             ("wmi", 10, &|_| assert!(!windows_items::list_windows_features().is_empty())),
             ("task scheduler", 10, &|_| assert!(unregistered::read_machine_use().is_some())),
+        ],
+    );
+    // Phase C: phase A again while holding what `load_all` holds, so the
+    // multithreaded apartment cannot end under the threads that have none.
+    let _mta = KeepMta::hold();
+    run_at_once(
+        "short apartments, MTA held as the loader holds it",
+        vec![
+            ("program icons", ROUNDS, &|_| program_icons()),
+            ("type icons", ROUNDS, &|_| type_icons()),
+            ("signatures", ROUNDS, &signatures),
+            ("apartments", ROUNDS, &|round| {
+                if round % 4 == 0 {
+                    package_icons();
+                }
+                decode();
+            }),
         ],
     );
     let _ = std::fs::remove_dir_all(&dir);

@@ -212,6 +212,36 @@ fn guarded(name: &'static str, send: &(dyn Fn(Stage) + Sync), lookup: impl FnOnc
     }
 }
 
+/// Keeps the process's multithreaded apartment alive while held
+/// (`CoIncrementMTAUsage`), whatever apartments the threads around it start
+/// and end. Icon extraction and signature checks run on threads with no COM
+/// of their own, so any COM DLL they load lives in that apartment; when the
+/// last thread in it calls CoUninitialize (a WIC decode, a WMI query), Windows
+/// unloads those DLLs, and a thread still running their code crashes (871cb08).
+/// Held for the whole load, that cannot happen, and it no longer depends on the
+/// Store read's RoInitialize or the window's OleInitialize happening to keep
+/// an apartment open.
+#[cfg(windows)]
+pub struct KeepMta(Option<windows::Win32::System::Com::CO_MTA_USAGE_COOKIE>);
+
+#[cfg(windows)]
+impl KeepMta {
+    pub fn hold() -> Self {
+        // SAFETY: no preconditions; the cookie is given back once, on drop.
+        Self(unsafe { windows::Win32::System::Com::CoIncrementMTAUsage() }.ok())
+    }
+}
+
+#[cfg(windows)]
+impl Drop for KeepMta {
+    fn drop(&mut self) {
+        if let Some(cookie) = self.0.take() {
+            // SAFETY: the cookie came from CoIncrementMTAUsage and is released once.
+            let _ = unsafe { windows::Win32::System::Com::CoDecrementMTAUsage(cookie) };
+        }
+    }
+}
+
 /// Reads everything, sending each answer as it is ready. Blocks until the last
 /// has been sent: call it from a worker thread, and only once the screen asks
 /// (nothing here runs at app start). The list goes first and alone; every
@@ -230,6 +260,10 @@ pub fn load_all(
         accounts, chocolatey, dates, extensions, folder_sizes, icons, package_icons, registry, signatures, sizes,
         store, unregistered, versions, windows_items,
     };
+
+    // Dropped when the last lookup has answered.
+    #[cfg(windows)]
+    let _mta = KeepMta::hold();
 
     let Ok(list) = std::panic::catch_unwind(registry::list_installed_programs) else {
         send(Stage::Failed("list"));

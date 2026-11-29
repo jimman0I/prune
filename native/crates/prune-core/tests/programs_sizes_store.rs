@@ -147,6 +147,46 @@ fn reads_and_writes_the_shape_3x_uses() {
 }
 
 #[test]
+fn two_saves_at_once_leave_a_whole_file() {
+    // Two loads overlapping in one process (Retry pressed mid-load) save the
+    // same file from two threads. With one temp name per process they wrote
+    // into each other's temp file and could rename a half-written one.
+    let dir = scratch("concurrent");
+    let path = dir.join("folder-sizes.json");
+    let check = |saved: &serde_json::Value| {
+        assert_eq!(saved["version"], 1);
+        let entries = saved["entries"].as_object().unwrap();
+        assert!(entries.values().all(|e| e["bytes"].is_u64() && e["at"].is_u64() && e["ex"].is_string()));
+    };
+    std::thread::scope(|scope| {
+        for writer in 0..2 {
+            let path = path.clone();
+            scope.spawn(move || {
+                let mut store = FolderSizeStore::load(Some(path));
+                for round in 0..200 {
+                    // Each save carries every earlier entry: long enough to be caught half-written.
+                    store.set(&format!(r"C:\Writer{writer}\Program {round} with a long enough name"), "", round + 1);
+                    store.save();
+                }
+            });
+        }
+        scope.spawn(|| {
+            for _ in 0..400 {
+                if let Ok(bytes) = fs::read(&path) {
+                    check(&serde_json::from_slice(&bytes).expect("a whole file at every moment"));
+                }
+            }
+        });
+    });
+    let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    check(&saved);
+    assert!(saved["entries"].as_object().unwrap().len() >= 200, "one writer's last save is the file");
+    let left: Vec<_> =
+        fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).filter(|n| n != "folder-sizes.json").collect();
+    assert!(left.is_empty(), "temp files left behind: {left:?}");
+}
+
+#[test]
 fn old_entries_are_not_shown_or_carried_forward() {
     let dir = scratch("old");
     let path = dir.join("folder-sizes.json");
