@@ -1,0 +1,162 @@
+//! The table's grid, worked out the way 3.x's CSS grid works it out
+//! (`ProgramList.jsx`: `COLUMNS`, `NARROW_HIDDEN`, `tableFloor`), and which
+//! rows to build for the part of the list that is on screen.
+//!
+//! 3.x's tracks are `30px minmax(190px,1fr) 72px 128px 52px 74px 46px
+//! minmax(112px,0.7fr) minmax(92px,0.6fr) 164px` with a 10 px gap and 16 px
+//! of padding each side. Version and Website are the two columns that can go:
+//! the narrow grid drops them and the wide one is used from a 1380 px window
+//! (CSS `min-[1380px]`). Measured on the real 3.x at a 1264 px window: the
+//! pane is 1096 px, the row 1084 px, and Name and Company come out 320 and
+//! 224 px, which the test below reproduces.
+
+use prune_core::programs::model::Program;
+
+pub const GAP: f32 = 10.0;
+pub const ROW_PAD_X: f32 = 16.0;
+/// The window width (CSS `min-[1380px]`) from which Version and Website show.
+pub const WIDE_WINDOW: f32 = 1380.0;
+/// What surrounds the pane inside the window: the 72 px rail and 48 px of
+/// gutter each side. The page area is the window minus this.
+pub const PANE_INSET: f32 = 72.0 + 96.0;
+
+/// What the pane's own width loses before the row sees it: the panel's 1 px
+/// border each side and the 10 px vertical scrollbar of the scroll area
+/// (`::-webkit-scrollbar { width: 10px }`). Measured: a 1096 px pane holds a
+/// 1084 px row.
+pub const PANE_CHROME: f32 = 2.0 + 10.0;
+
+/// A header is 32 px of button and a 1 px rule.
+pub const HEADER_HEIGHT: f32 = 33.0;
+
+/// Measured on the real 3.x: a row with a Folder button is 51.5 px (the
+/// button keeps `.btn-ghost`'s 8 px padding), one with only Uninstall 44.3.
+/// Rows are laid out with their action cell always present (it is invisible,
+/// not absent, until hover or focus), so the height is a property of the row.
+pub const ROW_WITH_FOLDER: f32 = 51.5;
+pub const ROW_PLAIN: f32 = 44.3;
+
+pub fn row_height(program: &Program) -> f32 {
+    if program.install_location.is_some() { ROW_WITH_FOLDER } else { ROW_PLAIN }
+}
+
+/// Track widths in pixels, for a pane (the panel's outer width). `version` and `website` are `None` in the narrow grid.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Columns {
+    pub select: f32,
+    pub name: f32,
+    pub size: f32,
+    pub version: Option<f32>,
+    pub kind: f32,
+    pub installed: f32,
+    pub new: f32,
+    pub publisher: f32,
+    pub website: Option<f32>,
+    pub action: f32,
+    /// The whole row, padding included. Wider than the pane when the floors do
+    /// not fit: the table then scrolls sideways, as 3.x's does.
+    pub total: f32,
+}
+
+/// `(floor, fr)` of the flexible tracks, in order.
+fn flexible(wide: bool) -> Vec<(f32, f32)> {
+    let mut tracks = vec![(190.0, 1.0), (112.0, 0.7)];
+    if wide {
+        tracks.push((92.0, 0.6));
+    }
+    tracks
+}
+
+/// A pane's width as the window's (what the media query sees).
+pub fn is_wide(pane_width: f32) -> bool {
+    pane_width + PANE_INSET >= WIDE_WINDOW
+}
+
+/// CSS grid's `minmax(floor, Nfr)` sharing: free space goes out by fr; a
+/// track that would fall under its floor is frozen at it and the rest share
+/// what is left.
+fn share(free: f32, tracks: &[(f32, f32)]) -> Vec<f32> {
+    let mut frozen = vec![false; tracks.len()];
+    let mut widths = vec![0.0; tracks.len()];
+    loop {
+        let fixed: f32 = tracks.iter().zip(&frozen).filter(|(_, f)| **f).map(|(t, _)| t.0).sum();
+        let fr: f32 = tracks.iter().zip(&frozen).filter(|(_, f)| !**f).map(|(t, _)| t.1).sum();
+        if fr == 0.0 {
+            break;
+        }
+        let per_fr = ((free - fixed) / fr).max(0.0);
+        let mut changed = false;
+        for (i, t) in tracks.iter().enumerate() {
+            if !frozen[i] && per_fr * t.1 < t.0 {
+                frozen[i] = true;
+                changed = true;
+            }
+        }
+        if !changed {
+            for (i, t) in tracks.iter().enumerate() {
+                widths[i] = if frozen[i] { t.0 } else { per_fr * t.1 };
+            }
+            return widths;
+        }
+    }
+    tracks.iter().map(|t| t.0).collect()
+}
+
+pub fn columns(pane_width: f32) -> Columns {
+    let wide = is_wide(pane_width);
+    let tracks = flexible(wide);
+    // Fixed tracks: select, size, type, installed, new, action (+ version).
+    let fixed = 30.0 + 72.0 + 52.0 + 74.0 + 46.0 + 164.0 + if wide { 128.0 } else { 0.0 };
+    // select, name, size, [version], kind, installed, new, publisher, [website], action
+    let count = 8 + 2 * usize::from(wide);
+    let gaps = (count as f32 - 1.0) * GAP;
+    let free = pane_width - PANE_CHROME - 2.0 * ROW_PAD_X - fixed - gaps;
+    let flex = share(free, &tracks);
+    // The flexible tracks fill the pane exactly, or sit on their floors (and
+    // the row is then wider than the pane).
+    let total = 2.0 * ROW_PAD_X + fixed + gaps + flex.iter().sum::<f32>();
+    Columns {
+        select: 30.0,
+        name: flex[0],
+        size: 72.0,
+        version: wide.then_some(128.0),
+        kind: 52.0,
+        installed: 74.0,
+        new: 46.0,
+        publisher: flex[1],
+        website: wide.then(|| flex[2]),
+        action: 164.0,
+        total,
+    }
+}
+
+/// Which rows to build: the ones that touch the viewport, plus a screenful
+/// either side so scrolling never shows a blank. `heights` are each row's own
+/// height in display order; returns `(first, last_exclusive, space_above,
+/// space_below)`. 210+ rows with a dozen widgets each would be laid out and
+/// drawn on every frame otherwise.
+pub fn window(heights: &[f32], scroll: f32, viewport: f32) -> (usize, usize, f32, f32) {
+    let overscan = viewport.max(400.0);
+    let (lo, hi) = (scroll - overscan, scroll + viewport + overscan);
+    let mut top = 0.0;
+    let (mut first, mut last, mut above, mut below) = (0, heights.len(), 0.0, 0.0);
+    let mut started = false;
+    for (i, h) in heights.iter().enumerate() {
+        let bottom = top + h;
+        if !started && bottom > lo {
+            first = i;
+            above = top;
+            started = true;
+        }
+        if started && top >= hi {
+            last = i;
+            below = heights[i..].iter().sum();
+            break;
+        }
+        top = bottom;
+    }
+    if !started {
+        return (heights.len(), heights.len(), heights.iter().sum(), 0.0);
+    }
+    (first, last, above, below)
+}
