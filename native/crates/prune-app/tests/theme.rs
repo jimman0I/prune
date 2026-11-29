@@ -59,6 +59,15 @@ fn fields(p: &Palette) -> Vec<(&'static str, Color)> {
         ("surface-hover", p.surface_hover),
         ("surface-strong", p.surface_strong),
         ("scrim", p.scrim),
+        ("danger-ink", p.danger_ink),
+        ("danger-ink-hover", p.danger_ink_hover),
+        ("danger-edge", p.danger_edge),
+        ("danger-edge-hover", p.danger_edge_hover),
+        ("danger-soft-hover", p.danger_soft_hover),
+        ("danger-soft-active", p.danger_soft_active),
+        ("warning-soft", p.warning_soft),
+        ("success-soft", p.success_soft),
+        ("control-border-hover", p.control_border_hover),
         ("glass-bg", p.glass_bg),
         ("glass-border", p.glass_border),
         ("aurora-1", p.aurora_1),
@@ -73,7 +82,7 @@ fn palette_matches_index_css() {
     for (dark, selector) in [(true, ":root"), (false, ":root[data-theme='light']")] {
         let b = block(&css, selector);
         let fs = fields(palette(dark));
-        assert_eq!(fs.len(), 25);
+        assert_eq!(fs.len(), 34);
         for (name, got) in fs {
             let want = parse(&var(&b, name));
             assert!(close(got, want), "{selector} --{name}: rust {got:?} != css {want:?}");
