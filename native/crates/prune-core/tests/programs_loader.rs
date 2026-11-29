@@ -83,10 +83,13 @@ fn until_windows_has_said_a_store_app_is_not_removable() {
 fn only_a_failed_list_fails_the_screen() {
     let mut table = Table::default();
     assert!(table.loading());
-    table.apply(Stage::Failed("icons"));
+    table.apply(Stage::Failed("icons", "no icons".into()));
     assert!(table.error.is_none() && table.loading());
-    table.apply(Stage::Failed("list"));
-    assert!(table.error.is_some() && !table.loading());
+    // The list's failure carries its message to the screen (3.x shows the
+    // request's own error text).
+    table.apply(Stage::Failed("list", "Access is denied.".into()));
+    assert_eq!(table.error.as_deref(), Some("Access is denied."));
+    assert!(!table.loading());
 }
 
 #[test]

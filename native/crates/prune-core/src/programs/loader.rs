@@ -40,8 +40,10 @@ pub enum Stage {
     ProgramIcons(HashMap<String, IconImage>),
     PackageIcons(HashMap<String, RowIcon>),
     Traces(Vec<TraceSummary>),
-    /// A stage failed; only the list itself can fail the screen.
-    Failed(&'static str),
+    /// A stage failed, and what went wrong (shown as the screen's error when
+    /// it is the list, as 3.x shows the request's error message). Only the
+    /// list itself can fail the screen.
+    Failed(&'static str, String),
 }
 
 /* ------------------------------------------------------------- merging */
@@ -117,7 +119,8 @@ pub struct Table {
     pub program_icons: HashMap<String, IconImage>,
     pub package_icons: HashMap<String, RowIcon>,
     pub traces: Vec<TraceSummary>,
-    pub error: Option<&'static str>,
+    /// Why the list could not be read.
+    pub error: Option<String>,
 }
 
 impl Table {
@@ -148,9 +151,9 @@ impl Table {
             Stage::ProgramIcons(i) => self.program_icons = i,
             Stage::PackageIcons(i) => self.package_icons = i,
             Stage::Traces(t) => self.traces = t,
-            Stage::Failed(what) => {
+            Stage::Failed(what, message) => {
                 if what == "list" {
-                    self.error = Some(what);
+                    self.error = Some(message);
                 }
             }
         }
@@ -207,10 +210,23 @@ pub enum IconRef<'a> {
 /// taking the others down with it: only the list may fail the screen, and a
 /// broken icon or size lookup leaves its rows with the blank they had.
 fn guarded(name: &'static str, send: &(dyn Fn(Stage) + Sync), lookup: impl FnOnce()) {
-    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(lookup)).is_err() {
-        send(Stage::Failed(name));
+    if let Err(payload) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(lookup)) {
+        send(Stage::Failed(name, panic_message(payload.as_ref())));
     }
 }
+
+/// What a lookup that panicked said: the panic's own text when it has one
+/// (`panic!("...")` and most library panics carry a `&str` or a `String`).
+pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    payload
+        .downcast_ref::<&str>()
+        .map(|s| (*s).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "The lookup stopped unexpectedly.".to_owned())
+}
+
+/// What the screen says when the list's own read ended without an answer.
+pub const LIST_NEVER_ARRIVED: &str = "The program list was not read: the reading thread stopped.";
 
 /// Keeps the process's multithreaded apartment alive while held
 /// (`CoIncrementMTAUsage`), whatever apartments the threads around it start
@@ -265,12 +281,15 @@ pub fn load_all(
     #[cfg(windows)]
     let _mta = KeepMta::hold();
 
-    let Ok(list) = std::panic::catch_unwind(registry::list_installed_programs) else {
-        send(Stage::Failed("list"));
-        return;
+    let list = match std::panic::catch_unwind(registry::list_installed_programs) {
+        Ok(list) => list,
+        Err(payload) => {
+            send(Stage::Failed("list", panic_message(payload.as_ref())));
+            return;
+        }
     };
     if list.is_empty() {
-        send(Stage::Failed("list"));
+        send(Stage::Failed("list", "No installed programs were found in the registry.".to_owned()));
     }
     send(Stage::List(list.clone()));
     let list = &list;
@@ -358,6 +377,6 @@ mod tests {
         let send = |stage: Stage| sent.lock().unwrap().push(format!("{stage:?}"));
         guarded("icons", &send, || panic!("a broken lookup"));
         guarded("sizes", &send, || send(Stage::Sizes(HashMap::new())));
-        assert_eq!(*sent.lock().unwrap(), ["Failed(\"icons\")", "Sizes({})"]);
+        assert_eq!(*sent.lock().unwrap(), ["Failed(\"icons\", \"a broken lookup\")", "Sizes({})"]);
     }
 }

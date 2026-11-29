@@ -101,6 +101,8 @@ pub enum Msg {
     /// An arrow key, Home or End on the focused row.
     MoveRow(RowMove),
     OpenFolder(String),
+    /// Explorer was (`true`) or could not be (`false`) opened on this path.
+    FolderOpened(String, bool),
     Retry,
     PollRunning,
     Running(Arc<HashMap<String, Running>>),
@@ -133,6 +135,10 @@ pub struct Applications {
     pub selected: HashSet<String>,
     /// The row the arrow keys are on: the one Tab stop in the list.
     pub cursor: Option<String>,
+    /// The cursor's row has the keyboard (an arrow key, Home or End put it
+    /// there): 3.x's `focus-visible` shade and `focus-within` actions. A click
+    /// or the pointer moves it off, as a click moves focus in 3.x.
+    pub row_focus: bool,
     pub scroll: f32,
     pub viewport: f32,
     pub running: HashMap<String, Running>,
@@ -192,6 +198,7 @@ impl Applications {
             hidden: normalize_hidden_programs(settings.rest.get("hiddenPrograms")).into_iter().collect(),
             selected: HashSet::new(),
             cursor: None,
+            row_focus: false,
             scroll: 0.0,
             viewport: 600.0,
             running: HashMap::new(),
@@ -235,6 +242,7 @@ impl Applications {
     pub fn left(&mut self) {
         self.polling = false;
         self.hover = None;
+        self.row_focus = false;
     }
 
     /// Whether a load's thread is still running.
@@ -411,6 +419,16 @@ impl Applications {
         Task::none()
     }
 
+    /// The row that has the keyboard, if one does (shaded, its actions shown).
+    pub fn keyboard_row(&self) -> Option<&str> {
+        self.cursor.as_deref().filter(|_| self.row_focus)
+    }
+
+    /// Keyboard focus left the rows: a click anywhere, or the search box.
+    pub fn blur_row(&mut self) {
+        self.row_focus = false;
+    }
+
     /// The one row in the Tab order: the cursor's, or the first.
     pub fn tab_stop(&self) -> Option<&str> {
         let mut rows = self.rows();
@@ -446,7 +464,8 @@ impl Applications {
                 // A load that ended without ever answering (its thread died)
                 // is a failed read, not a screen that loads forever.
                 if n == self.load && self.table.loading() {
-                    self.table.apply(Stage::Failed("list"));
+                    self.table
+                        .apply(Stage::Failed("list", prune_core::programs::loader::LIST_NEVER_ARRIVED.to_owned()));
                 }
                 if self.retry_waiting {
                     self.retry_waiting = false;
@@ -496,7 +515,12 @@ impl Applications {
                 self.scroll = y;
                 self.viewport = h;
             }
-            Msg::Hover(id) => self.hover = id,
+            Msg::Hover(id) => {
+                if id.is_some() {
+                    self.row_focus = false;
+                }
+                self.hover = id;
+            }
             Msg::Unhover(id) => {
                 if self.hover.as_deref() == Some(id.as_str()) {
                     self.hover = None;
@@ -516,10 +540,19 @@ impl Applications {
                     RowMove::Down => (at + 1).min(ids.len() - 1),
                 };
                 self.cursor = Some(ids[to].to_owned());
+                self.row_focus = true;
                 return self.scroll_to_cursor();
             }
             Msg::OpenFolder(path) => {
-                if open_folder(&path) {
+                // Off the UI thread: a folder on a disconnected network or
+                // mapped drive can take seconds to answer.
+                return blocking(move || {
+                    let opened = open_folder(&path);
+                    Msg::FolderOpened(path, opened)
+                });
+            }
+            Msg::FolderOpened(path, opened) => {
+                if opened {
                     self.folder_missing.remove(&path);
                 } else {
                     self.folder_missing.insert(path);

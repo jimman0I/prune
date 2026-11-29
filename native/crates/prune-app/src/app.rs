@@ -430,6 +430,8 @@ impl App {
                 if self.focus.take().is_some() {
                     self.sync_rail();
                 }
+                // A click moves focus off the row the arrow keys were on.
+                self.applications.blur_row();
                 // Whether the click landed in or out of the search box decides whether
                 // letters are typing or shortcuts: ask the runtime once the click has been handled.
                 if self.screen == Screen::Applications {
@@ -661,6 +663,7 @@ impl App {
             // `data-app-search`): elsewhere it does nothing.
             Some(Shortcut::Search) if self.screen == Screen::Applications => {
                 self.typing = true;
+                self.applications.blur_row();
                 iced::widget::operation::focus(applications::SEARCH_ID)
             }
             // The shortcut list arrives with its dialog.

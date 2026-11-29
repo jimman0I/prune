@@ -159,9 +159,12 @@ pub fn stages(fixture: Fixture, today: i64) -> Vec<Stage> {
     let of = |source: Source| -> Vec<Program> { all.iter().filter(|p| p.source == source).cloned().collect() };
     match fixture {
         Fixture::None | Fixture::Loading => Vec::new(),
-        Fixture::Error => vec![Stage::Failed("list")],
+        Fixture::Error => vec![Stage::Failed("list", "Access is denied. (os error 5)".into())],
         // What the loader sends for an empty read: the failure, then the empty list.
-        Fixture::NoPrograms => vec![Stage::Failed("list"), Stage::List(Vec::new())],
+        Fixture::NoPrograms => vec![
+            Stage::Failed("list", "No installed programs were found in the registry.".into()),
+            Stage::List(Vec::new()),
+        ],
         _ => vec![
             Stage::List(of(Source::Registry)),
             Stage::Store(of(Source::Store)),

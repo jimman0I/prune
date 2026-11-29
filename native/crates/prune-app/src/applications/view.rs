@@ -89,7 +89,8 @@ pub fn summary(c: &Ctx, s: &Applications) -> String {
 pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
     let body: Element<'a, Msg> = if s.table.error.is_some() && !s.list_arrived() {
         // Kept selectable in 3.x (`select-text`): the raw error, in the danger colour.
-        text(ta(&c, "applications.loadError", &[("error", text_arg(s.table.error.unwrap_or_default()))]))
+        let error = s.table.error.as_deref().unwrap_or_default();
+        text(ta(&c, "applications.loadError", &[("error", text_arg(error))]))
             .size(16)
             .line_height(LINE)
             .color(c.palette.danger)
@@ -300,13 +301,13 @@ fn panel<'a>(s: &'a Applications, c: &Ctx<'a>, size: Size) -> Element<'a, Msg> {
     } else {
         let scroll = s.scroll.min((content - body_height).max(0.0));
         let (first, last, above, below) = grid::window(&heights, scroll, body_height);
-        let tab_stop = s.tab_stop();
+        let keyboard = s.keyboard_row();
         let mut list = column![space().height(above)].width(cols.total);
         for (i, program) in rows.iter().enumerate().take(last).skip(first) {
             if i > 0 {
                 list = list.push(divider(p.border_subtle));
             }
-            list = list.push(row_view(s, c, program, &cols, tab_stop == Some(program.id.as_str())));
+            list = list.push(row_view(s, c, program, &cols, keyboard == Some(program.id.as_str())));
         }
         list.push(space().height(below)).into()
     };
@@ -502,7 +503,10 @@ fn row_view<'a>(
 ) -> Element<'a, Msg> {
     let p = c.palette;
     let id = program.id.clone();
-    let hot = s.hover.as_deref() == Some(program.id.as_str()) || (focused && s.cursor.is_some());
+    // 3.x shades a row on `hover:` and `focus-visible:` (keyboard focus) only,
+    // and shows its actions on hover or `focus-within`: a click does neither
+    // once the pointer has gone.
+    let hot = s.hover.as_deref() == Some(program.id.as_str()) || focused;
 
     // The name keeps at least 9ch; the badges clip after it.
     let tags = badges(s, c, program);
