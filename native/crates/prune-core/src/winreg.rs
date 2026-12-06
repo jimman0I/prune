@@ -148,7 +148,7 @@ impl Key {
         data.truncate(len as usize);
         Some(match kind {
             k if k == REG_SZ || k == REG_EXPAND_SZ => {
-                let wide: Vec<u16> = data.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+                let wide: Vec<u16> = data.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes(*b)).collect();
                 let text = utf16_to_string(&wide);
                 Value::Str(if k == REG_EXPAND_SZ { expand_env(&text) } else { text })
             }

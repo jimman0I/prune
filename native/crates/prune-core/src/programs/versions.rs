@@ -257,7 +257,7 @@ pub fn read_version_strings(path: &str) -> Option<(String, String)> {
             && !ptr.is_null()
         {
             let pairs = std::slice::from_raw_parts(ptr as *const u16, len as usize / 2);
-            languages.extend(pairs.chunks_exact(2).take(1).map(|p| format!("{:04x}{:04x}", p[0], p[1])));
+            languages.extend(pairs.as_chunks::<2>().0.iter().take(1).map(|p| format!("{:04x}{:04x}", p[0], p[1])));
         }
         languages.extend(["040904b0", "040904e4", "04090000"].map(String::from));
         for lang in languages {

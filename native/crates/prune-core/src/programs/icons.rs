@@ -457,12 +457,12 @@ fn hicon_to_image(icon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Optio
                 return None;
             }
             // An icon from before alpha channels carries its transparency in the mask.
-            if bgra.chunks_exact(4).all(|p| p[3] == 0) {
-                for (px, m) in bgra.chunks_exact_mut(4).zip(mask.chunks_exact(4)) {
-                    px[3] = if m.first().copied().unwrap_or(255) == 0 { 255 } else { 0 };
+            if bgra.as_chunks::<4>().0.iter().all(|p| p[3] == 0) {
+                for (px, m) in bgra.as_chunks_mut::<4>().0.iter_mut().zip(mask.as_chunks::<4>().0) {
+                    px[3] = if m[0] == 0 { 255 } else { 0 };
                 }
             }
-            for px in bgra.chunks_exact_mut(4) {
+            for px in bgra.as_chunks_mut::<4>().0 {
                 px.swap(0, 2);
             }
             Some(IconImage { width: width as u32, height: height as u32, rgba: bgra })
