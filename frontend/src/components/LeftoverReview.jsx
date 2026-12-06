@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { TIERS, tierOf, hasTiers, protectedCount } from '../lib/leftoverTiers.js';
 import { formatBytes as formatSize } from '../lib/formatBytes.js';
+import FullPath from './FullPath.jsx';
 
 // No size at all reads as nothing here: the row just leaves it out.
 const formatBytes = (bytes) => (bytes ? formatSize(bytes) : null);
@@ -213,9 +214,12 @@ export default function LeftoverReview({ scanResult, selected, onToggle, onConfi
                           onChange={() => onToggle(itemKey)}
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="font-mono text-[11.5px] text-[color:var(--text-primary)] truncate select-text">
-                            {item.path || item.name}
-                          </div>
+                          {/* Whole, never clipped: this is the list that
+                              decides what gets removed (issue #13). */}
+                          <FullPath
+                            path={item.path || item.name}
+                            className="font-mono text-[11.5px] text-[color:var(--text-primary)]"
+                          />
                           {leftoverItemNote(item, t('leftoverReview.itemNote')) && (
                             // A path alone doesn't say what removing this
                             // does: an uninstall entry is the key that

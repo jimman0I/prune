@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useBackups } from '../hooks/useSystemQueries.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatBytes as formatSize } from '../lib/formatBytes.js';
+import FullPath from './FullPath.jsx';
 
 // A size nobody measured reads 0 B in this dialog, as it always has.
 const formatBytes = (bytes) => formatSize(bytes || 0);
@@ -124,7 +125,7 @@ export default function BackupManager() {
                 {backup.kind !== 'registry' && backup.items?.length > 0 && (
                   <div className="border-t border-[color:var(--border-subtle)] mt-3 pt-3 flex flex-col gap-1">
                     {backup.items.slice(0, 5).map((item) => (
-                      <div key={item} className="font-mono text-[11.5px] text-[color:var(--text-muted)] truncate select-text">{item}</div>
+                      <FullPath key={item} path={item} className="font-mono text-[11.5px] text-[color:var(--text-muted)]" />
                     ))}
                   </div>
                 )}

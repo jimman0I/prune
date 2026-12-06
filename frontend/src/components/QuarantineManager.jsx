@@ -6,6 +6,7 @@ import BackupManager from './BackupManager.jsx';
 import HistoryView from './HistoryView.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatBytes } from '../lib/formatBytes.js';
+import FullPath from './FullPath.jsx';
 
 // manifest.createdAt (a real backend field -- see quarantine.js's service)
 // -- NOT `batch.timestamp`, which does not exist anywhere in the manifest.
@@ -326,7 +327,7 @@ function QuarantineManager({ initialTab = 'quarantine', tabNonce = 0 }) {
                       <div className="border-t border-[color:var(--border-subtle)] pt-3 flex flex-col gap-1.5">
                         {(expanded.has(batch.batchDir) ? batch.files : batch.files.slice(0, FILES_COLLAPSED)).map((f) => (
                           <div key={f.originalPath} className="flex items-center justify-between gap-4">
-                            <div className="font-mono text-[11.5px] text-[color:var(--text-muted)] truncate min-w-0 select-text">{f.originalPath}</div>
+                            <FullPath path={f.originalPath} className="font-mono text-[11.5px] text-[color:var(--text-muted)] min-w-0" />
                             <div className="font-mono text-[11px] text-[color:var(--text-secondary)] shrink-0">{formatBytes(f.sizeBytes)}</div>
                           </div>
                         ))}

@@ -3,6 +3,12 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
+## Unreleased
+
+### Fixed
+
+- **Long paths are shown in full before anything is removed.** In the leftover review after an uninstall, a long registry key or folder path was cut off at one line with "…", and nothing showed the rest, so you could not see exactly what you were about to remove ([#13](https://github.com/jimman0I/prune/issues/13)). The whole path is now shown, wrapping after each `\` where it has to. The same applies to the original paths in Quarantine and the items in Backups. Selecting and copying a path still gives it exactly as it is.
+
 ## v3.2.1
 
 ### Changed
