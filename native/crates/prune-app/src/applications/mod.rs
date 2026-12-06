@@ -60,7 +60,9 @@ impl Delivery {
         Delivery { load: None, cell: Arc::new(Mutex::new(Some(stage))) }
     }
 
-    fn from_load(load: u64, stage: Stage) -> Self {
+    /// A stage as the load numbered `load` sends it (the tests use it to
+    /// play a superseded load's late answers).
+    pub fn from_load(load: u64, stage: Stage) -> Self {
         Delivery { load: Some(load), cell: Arc::new(Mutex::new(Some(stage))) }
     }
 

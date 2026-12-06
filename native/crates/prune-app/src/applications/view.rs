@@ -639,6 +639,27 @@ fn actions<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program, shown: bo
 
 /* -------------------------------------------------------------- footer */
 
+/// The footer's count, when nothing is ticked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FooterCount {
+    /// "N installations".
+    Installations(usize),
+    /// "Showing N of M": M is the list being filtered.
+    ShowingOf(usize, usize),
+}
+
+/// 3.x (ProgramList.jsx) compares the shown rows with the programs list's
+/// length whatever the filter; otherwise it counts against the list being
+/// filtered (extensions are their own list).
+pub fn footer_count(s: &Applications) -> FooterCount {
+    let shown = s.visible.rows.len();
+    if shown == s.lists.programs.len() {
+        FooterCount::Installations(s.lists.programs.len())
+    } else {
+        FooterCount::ShowingOf(shown, s.list().len())
+    }
+}
+
 fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let selected = s.selected_rows();
@@ -704,12 +725,11 @@ fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
         .into();
     }
     let v = &s.visible;
-    // 3.x compares the shown rows with the programs list's length, whatever
-    // the filter; otherwise it counts against the list being filtered.
-    let line = if v.rows.len() == s.lists.programs.len() {
-        ta(c, "applications.footer.installations", &[("count", count(s.lists.programs.len()))])
-    } else {
-        ta(c, "applications.footer.showingOf", &[("shown", count(v.rows.len())), ("total", count(s.list().len()))])
+    let line = match footer_count(s) {
+        FooterCount::Installations(n) => ta(c, "applications.footer.installations", &[("count", count(n))]),
+        FooterCount::ShowingOf(shown, total) => {
+            ta(c, "applications.footer.showingOf", &[("shown", count(shown)), ("total", count(total))])
+        }
     };
     let mut left = row![mono_label(line, 11.5, p.text_muted)];
     if v.new_count > 0 {
