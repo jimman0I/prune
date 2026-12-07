@@ -330,7 +330,9 @@ fn run_non_removable_script() -> Option<String> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let script = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; \
                   ConvertTo-Json -Compress -InputObject @(Get-AppxPackage | ForEach-Object { [PSCustomObject]@{ n = [string]$_.PackageFullName; r = [bool]$_.NonRemovable } })";
-    let mut command = std::process::Command::new("powershell.exe");
+    // By full path: Prune runs elevated, and a bare name is looked for in
+    // Prune's own folder before System32.
+    let mut command = std::process::Command::new(crate::system::powershell()?);
     command.args(["-NoProfile", "-NonInteractive", "-Command", script]);
     // Windows PowerShell started from PowerShell 7 can fail to load its own
     // modules with the other one's PSModulePath (Windows names are

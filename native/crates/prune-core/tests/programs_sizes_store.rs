@@ -24,6 +24,11 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
+/// `cmd.exe` from System32, never found by bare name.
+fn cmd() -> std::process::Command {
+    std::process::Command::new(prune_core::system::system_program("cmd.exe").expect("System32"))
+}
+
 fn file(path: PathBuf, bytes: usize) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, vec![7u8; bytes]).unwrap();
@@ -55,12 +60,7 @@ fn junctions_are_not_followed() {
     let target = scratch("junction-target");
     file(target.join("big.bin"), 5000);
     file(root.join("own.bin"), 1);
-    let status = std::process::Command::new("cmd")
-        .args(["/C", "mklink", "/J"])
-        .arg(root.join("link"))
-        .arg(&target)
-        .output()
-        .unwrap();
+    let status = cmd().args(["/C", "mklink", "/J"]).arg(root.join("link")).arg(&target).output().unwrap();
     assert!(status.status.success(), "mklink failed");
     assert_eq!(measure_folder(root.to_str().unwrap(), &[]), 1);
 }
@@ -91,19 +91,10 @@ fn a_bounded_measure_of_a_file_is_its_size_and_of_a_link_is_nothing() {
     let target = scratch("root-target");
     file(target.join("big.bin"), 5000);
     let link = root.join("link");
-    let status =
-        std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&link).arg(&target).output().unwrap();
+    let status = cmd().args(["/C", "mklink", "/J"]).arg(&link).arg(&target).output().unwrap();
     assert!(status.status.success(), "mklink failed");
     assert_eq!(measure_directory(link.to_str().unwrap(), 1000, Duration::from_secs(5)), 0);
-    assert_eq!(
-        measure_directory(
-            r"C:\definitely
-ot\here",
-            1000,
-            Duration::from_secs(5)
-        ),
-        0
-    );
+    assert_eq!(measure_directory(r"C:\definitely\not\here", 1000, Duration::from_secs(5)), 0);
 }
 
 #[test]

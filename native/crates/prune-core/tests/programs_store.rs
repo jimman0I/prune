@@ -131,6 +131,37 @@ fn the_non_removable_answer_parses_one_package_or_many() {
     assert!(parse_non_removable("").is_empty());
 }
 
+/// Prune runs elevated from a per-user folder: PowerShell (and every program
+/// it starts) is given by its full System32 path, never found by bare name.
+#[cfg(windows)]
+#[test]
+fn powershell_is_started_from_system32_by_full_path() {
+    let system = prune_core::system::system_directory().expect("System32");
+    assert!(system.is_absolute(), "{}", system.display());
+    let windows = std::env::var_os("SystemRoot").map(std::path::PathBuf::from).expect("SystemRoot");
+    assert!(system.to_string_lossy().eq_ignore_ascii_case(&windows.join("System32").to_string_lossy()));
+    let ps = prune_core::system::powershell().expect("PowerShell's path");
+    assert!(ps.is_absolute() && ps.starts_with(&system), "{}", ps.display());
+    assert!(ps.to_string_lossy().to_lowercase().ends_with(r"\windowspowershell\v1.0\powershell.exe"));
+    assert!(ps.is_file(), "Windows PowerShell ships with every supported Windows");
+    let explorer = prune_core::system::windows_directory().expect("Windows folder").join("explorer.exe");
+    assert!(explorer.is_absolute() && explorer.is_file(), "{}", explorer.display());
+    // No source file starts a program by bare name.
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut stack = vec![src];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                assert!(!text.contains("Command::new(\""), "a bare-name spawn in {}", path.display());
+            }
+        }
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn lists_the_same_store_apps_as_3x() {

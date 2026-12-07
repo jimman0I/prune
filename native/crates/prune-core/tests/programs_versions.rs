@@ -255,7 +255,7 @@ fn a_linked_folder_or_executable_is_never_followed_or_picked() {
     let outside = scratch();
     exe(outside.join("Linked.exe"), 9000);
     // A junction needs no privilege; a failure to make one means this machine cannot test it.
-    let made = std::process::Command::new("cmd")
+    let made = std::process::Command::new(prune_core::system::system_program("cmd.exe").expect("System32"))
         .args(["/c", "mklink", "/J"])
         .arg(dir.join("link"))
         .arg(&outside)

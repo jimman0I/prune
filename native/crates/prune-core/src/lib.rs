@@ -3,5 +3,6 @@
 pub mod i18n;
 pub mod programs;
 pub mod settings;
+pub mod system;
 #[cfg(windows)]
 pub(crate) mod winreg;

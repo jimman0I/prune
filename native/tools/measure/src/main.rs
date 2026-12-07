@@ -126,7 +126,10 @@ mod measure {
                 // Through the shell so it is not a child of this process (and
                 // so not of a scheduled task's job, which would keep the task
                 // "running" for as long as the app lives).
-                let _ = Command::new("explorer.exe").arg(self.exe).creation_flags(DETACHED_PROCESS).spawn();
+                let _ = Command::new(win::windows_folder().join("explorer.exe"))
+                    .arg(self.exe)
+                    .creation_flags(DETACHED_PROCESS)
+                    .spawn();
             }
         }
     }

@@ -65,6 +65,19 @@ fn processes() -> Vec<(u32, String)> {
     out
 }
 
+/// The Windows folder as Windows reports it, so the programs this tool starts
+/// (Explorer, cmd) are given by full path, never found by bare name.
+pub fn windows_folder() -> std::path::PathBuf {
+    use windows::Win32::System::SystemInformation::GetSystemWindowsDirectoryW;
+    let mut dir = [0u16; 260];
+    // SAFETY: the buffer is valid for its whole length for the call.
+    let len = unsafe { GetSystemWindowsDirectoryW(Some(&mut dir)) } as usize;
+    if len == 0 || len >= dir.len() {
+        return std::path::PathBuf::from(r"C:\Windows");
+    }
+    std::path::PathBuf::from(String::from_utf16_lossy(&dir[..len]))
+}
+
 /// Pids whose executable file name is `name` (lower-case compare), however
 /// privileged the process is.
 pub fn pids_named(name: &str) -> Vec<u32> {
@@ -351,7 +364,7 @@ mod tests {
     fn the_job_holds_the_whole_tree_and_kills_it() {
         let job = Job::new().unwrap();
         // cmd starts ping: a child of the launched process.
-        let mut cmd = Command::new("cmd.exe");
+        let mut cmd = Command::new(windows_folder().join(r"System32\cmd.exe"));
         cmd.args(["/c", "ping -n 30 127.0.0.1 >nul"]);
         let (mut child, _held) = job.spawn(&mut cmd).unwrap();
         let deadline = Instant::now() + Duration::from_secs(10);
