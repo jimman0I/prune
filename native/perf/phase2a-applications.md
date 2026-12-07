@@ -33,12 +33,13 @@ The plural messages were checked separately by `native/tools/check-plurals.mjs`
 
 ## Timings
 
-**4.0**: a scratch harness linking `prune-core` (release), three runs each;
+**4.0**: `prune-core`'s `applications_timing` example (release; the harness
+these numbers came from, committed afterwards as that example), three runs each;
 the median, with the range. "Alone" is each lookup by itself, one after
 another. "Together" is the real `loader::load_all` as the screen starts it,
 with `folder-sizes.json` absent ("cold") or one run old ("fresh").
 
-**3.x**: each endpoint alone on a freshly started backend (new scratch
+**3.x**: `time-3x.ps1`, each endpoint alone on a freshly started backend (new scratch
 settings folder each time, so no snapshot or size cache), one request, timed
 from the request; two runs. The in-app row is 3.x's own first launch in a
 browser at 1264 x 800: the dashboard and then Applications asking as the
@@ -98,4 +99,14 @@ about 6.5 MB), and only the rows near the viewport are built.
 2. `set PRUNE_3X_DIR=<that folder>` and `set PRUNE_3X_PROGRAMS=<that folder>\programs.json`, then from `native`:
    `cargo test -p prune-core --test programs_registry_live --test programs_dates --test programs_store --test programs_sources --test programs_unregistered --test programs_windows_items --test programs_accounts --test programs_icons --test programs_signatures --test programs_loader --test programs_versions -- --include-ignored --nocapture`
    (`programs_loader` prints each stage's arrival time; it is a debug build).
-3. COM stress: `cargo test -p prune-core --test programs_com_stress -- --ignored` (about 50 s; passed 5 of 5 runs on 2026-12-06).
+3. 4.0's side of the timings, from `native`:
+   `cargo run --release -p prune-core --example applications_timing -- 3`
+   (each lookup alone, then `load_all` with no `folder-sizes.json` and with the
+   one it wrote, per run; it writes only that file, in a temp folder it removes).
+4. 3.x's side, from the repo root: `native\perf\time-3x.ps1 -Runs 2` (each
+   endpoint alone on a freshly started backend, stopped by its PID; settings in
+   temp folders). The in-app figure is the browser's resource timing for
+   `/api/programs*` on a first launch of 3.x's frontend at 1264 x 800, against a
+   backend started the same way (no script: see the Task 25 report for how the
+   frontend was pointed at port 3199 without a source change).
+5. COM stress: `cargo test -p prune-core --test programs_com_stress -- --ignored` (about 50 s; passed 5 of 5 runs on 2026-12-06).

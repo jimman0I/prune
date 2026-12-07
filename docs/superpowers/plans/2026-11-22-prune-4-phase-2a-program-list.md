@@ -37,7 +37,7 @@ Measured on the real 3.x, in a browser at a 1264 px window, with 3.x's frontend 
 1. **`EstimatedSize` of 0x80000000 or more** (PowerShell reads it as a negative number, 3.x showed "-1 KB") is treated as not recorded and gets a measured size like any other blank.
 2. **A registry string with an embedded NUL** (Roblox's `DisplayName` is `"Roblox Player for <user>\0 "`) reads, in Windows' own API, as the text before the NUL; 3.x kept the tail, invisible on screen.
 3. **Install dates are written as given.** 3.x runs `new Date('2026-08-19').toLocaleDateString()`, which parses as UTC midnight and so prints the previous day anywhere west of UTC. 4.0 formats the date it holds with `GetDateFormatEx(DATE_SHORTDATE)`, in the person's own regional format.
-4. **Protected Store apps at narrow widths:** in 3.x the "In Windows" button wraps to two lines inside the 164 px action cell and makes its row 68 px tall. 4.0 keeps one line and the 51.5 px row.
+4. **Protected Store apps at narrow widths:** in 3.x the "In Windows" button wraps to two lines inside the 164 px action cell and makes its row 68 px tall. 4.0 keeps one line and the 51.5 px row. (Row figures in this plan count the 1 px divider above the row; Task 25 measured the row itself at 50.5 px, or 43.25 without a Folder button, and those supersede them.)
 5. **Signatures do not check revocation or fetch anything** (`WTD_REVOKE_NONE`, `WTD_CACHE_ONLY_URL_RETRIEVAL`): checking would send a request to a certificate authority for every program, and the only outbound traffic Prune makes is the update check and download. 3.x's answers and signers matched on all 104 files on this PC regardless (Task 14).
 6. ~~**Plural forms follow CLDR where 3.x's hand-written rule differs** (19 messages in French, Portuguese, Brazilian Portuguese, Romanian and Czech, printed by the tool in Task 17 and listed in that commit): 3.x says "0 applications" in French where CLDR treats 0 as singular, and drops Romanian's "de" for 2 to 19 where CLDR's "few" form has none.~~ **Withdrawn by the owner on 2026-11-28** ("exactly as it was"): every message keeps 3.x's own plural selection and prints 3.x's exact text for every count, proven by `native/tools/check-plurals.mjs` (3.x's i18n in Node against the Rust catalog, 0 differences over every language and count it tries).
 7. **The Unused filter and badge are not built.** 3.x's backend never sets `program.unused`, so its chip is never offered and its badge never shown; the catalog keys stay for later.
@@ -10551,7 +10551,7 @@ cd native && cargo test -p prune-core --test programs_registry_live --test progr
 Expected: all pass. A failure after a program updated between the capture and the run is data drift, not a bug: capture again.
 - [ ] **Step 2: Record the numbers** in `native/perf/phase2a-applications.md`: the table below, and the date and PC.
 
-Measured while writing this plan, on this PC, 3.x with a cold backend, one request at a time:
+Measured while writing this plan, on this PC, 3.x with a cold backend, one request at a time (superseded by Task 25's measurements in `native/perf/phase2a-applications.md`, 2026-12-06):
 
 | What | 3.x | 4.0 |
 |---|---|---|
@@ -10575,7 +10575,7 @@ The spec's target is "at least 2x faster than 3.2": met on a cold first launch a
 **Phase 2a is done when:**
 - All tasks are committed.
 - `cargo test --workspace`, `cargo clippy -- -D warnings` and `cargo deny check licenses` are green in CI (the live tests skip without `PRUNE_3X_DIR`).
-- On this PC the live comparisons pass: 132 registry rows, 85 Store apps, 18 package-only Chocolatey rows, 33 extensions, 5 Not registered folders, 14 features, 5 updates, 90 + 112 icons and 104 signatures equal 3.x's, and the header reads 235.
+- On this PC the live comparisons pass. On the Task 25 capture (2026-12-06; the PC's own figures, which move as programs come and go, and `native/perf/phase2a-applications.md` is the record): 134 registry rows, 84 Store apps (with their NonRemovable flags), 18 package-only Chocolatey rows, 33 extensions, 5 Not registered folders, 13 features, 6 updates, 91 + 111 icons, 106 signatures, 73 install dates, 6 versions and 3 other accounts equal 3.x's, and the header reads 236. (The plan was written against 132, 85, 14, 5, 90 + 112, 104 and 235.)
 - No i18n key the screen uses has a `needs-review` entry, and every one exists in all 40 languages.
 - The PNGs of the screen (loaded, loading, error, empty, nothing matches, selected; dark and light; English, Greek, Arabic, Japanese and Thai) have been shown to the owner beside 3.2's, with the list of fidelity gaps.
 - The owner has seen the numbers in `native/perf/phase2a-applications.md` and has opened the real window on Applications once.
