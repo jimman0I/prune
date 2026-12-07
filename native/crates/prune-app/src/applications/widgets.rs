@@ -117,8 +117,10 @@ pub fn badge<'a, M: 'a>(word: &str, kind: BadgeKind, p: &'static Palette) -> Ele
 
 /// The badge shape in any colours (the New column's chip uses the control border).
 pub fn chip_box<'a, M: 'a>(word: String, background: Color, ink: Color, edge: Color) -> Element<'a, M> {
+    // `px-1 py-px` inside a 1 px border: CSS puts the border outside the
+    // padding, iced draws it inside, so the padding carries it.
     container(mono_label(word, 11.0, ink))
-        .padding([1.0, 4.0])
+        .padding([2.0, 5.0])
         .style(move |_| container::Style {
             background: Some(Background::Color(background)),
             border: Border { color: edge, width: 1.0, radius: 4.0.into() },
@@ -170,7 +172,9 @@ pub fn ghost<'a, M: Clone + 'a>(
     p: &'static Palette,
 ) -> Element<'a, M> {
     let weight = if medium { font::Weight::Medium } else { font::Weight::Normal };
-    let b = button(plain(word.into(), size).font(geist(weight))).padding([8.0, 16.0]).style(move |_, status| {
+    // 8 px by 16 inside a 1 px border (CSS adds the border outside the
+    // padding; iced draws it inside): 42 px tall at the page's 16 px.
+    let b = button(plain(word.into(), size).font(geist(weight))).padding([9.0, 17.0]).style(move |_, status| {
         let hovered = matches!(status, button::Status::Hovered);
         button::Style {
             background: Some(Background::Color(match status {
@@ -210,7 +214,8 @@ pub fn remove<'a, M: Clone + 'a>(word: impl Into<String>, on_press: M, p: &'stat
             .spacing(6)
             .align_y(Alignment::Center);
         button(container(content).height(Length::Shrink))
-            .padding([4.0, 10.0])
+            // 4 px by 10 inside the 1 px border.
+            .padding([5.0, 11.0])
             .on_press(on_press.clone())
             .style(move |_, status| {
                 let pressed = matches!(status, button::Status::Pressed);
@@ -496,9 +501,35 @@ impl<'a, M: 'a, Theme: 'a, Renderer: iced::advanced::Renderer + 'a> From<FlexWra
     }
 }
 
+/// The size `element` lays out at with room to spare (for the box tests).
+#[cfg(test)]
+pub(crate) fn laid_out<M>(mut element: Element<'_, M>) -> Size {
+    use iced::advanced::layout::Limits;
+    let renderer = iced::Renderer::new(iced::Font::DEFAULT, iced::Pixels(16.0));
+    let mut tree = Tree::new(element.as_widget());
+    let limits = Limits::new(Size::ZERO, Size::new(2000.0, 1000.0));
+    element.as_widget_mut().layout(&mut tree, &renderer, &limits).size()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::flex_wrap_plan;
+    use super::{BadgeKind, badge, flex_wrap_plan, ghost, laid_out, remove};
+    use crate::theme::palette;
+
+    /// 3.x's outlined boxes are CSS border-box: the 1 px border sits outside
+    /// the padding and adds 2 px each way. Measured on 3.x at 1264 x 800: the
+    /// tool buttons 42 px tall, a row's Folder button 34.5, "Other accounts"
+    /// 36.75, Uninstall 27.25, a badge 20.5.
+    #[test]
+    fn outlined_boxes_are_as_tall_as_3x_draws_them() {
+        let p = palette(false);
+        let h = |e: iced::Element<'_, ()>| laid_out(e).height;
+        assert_eq!(h(ghost("Hunter", 16.0, false, Some(()), p)), 42.0);
+        assert_eq!(h(ghost("Folder", 11.0, true, Some(()), p)), 34.5);
+        assert_eq!(h(ghost("Other accounts", 12.5, true, Some(()), p)), 36.75);
+        assert_eq!(h(remove("Uninstall", (), p)), 27.25);
+        assert_eq!(h(badge("store", BadgeKind::Neutral, p)), 20.5);
+    }
 
     #[test]
     fn the_search_box_breaks_lines_at_its_minimum_and_grows_into_the_rest() {

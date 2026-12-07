@@ -118,8 +118,9 @@ pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
 }
 
 /// The heading, its summary and the tools beside it (App.jsx: `flex
-/// items-baseline justify-between mb-6`). The tool buttons' baseline sits a
-/// pixel below the 30 px title's, so they are top-aligned with it.
+/// items-baseline justify-between mb-6`). Baseline-aligned, the 30 px title
+/// lands a pixel below the top of the 42 px tool buttons (measured on 3.x:
+/// tools at y 80, title at 81, a 60.5 px row, so the controls start at 164.5).
 fn head<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let title = text(t(c, "app.installedApplications"))
@@ -128,7 +129,8 @@ fn head<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
         .color(p.text_primary)
         .font(geist(font::Weight::Semibold))
         .shaping(text::Shaping::Advanced);
-    let heading = column![title, space().height(10), label(summary(c, s), 13.0, p.text_secondary)];
+    let heading = column![title, space().height(10), label(summary(c, s), 13.0, p.text_secondary)]
+        .padding(Padding { top: 1.0, ..Padding::ZERO });
     // `.btn-ghost` sets no font size, so these are the page's 16 px.
     let tools = row![
         ghost(t(c, "uninstallerV3.hunter.button"), 16.0, false, Some(Msg::Inert(Tool::Hunter)), p),
@@ -164,8 +166,9 @@ fn chip<'a>(word: String, on: bool, msg: Msg, p: &'static Palette) -> Element<'a
 
 /// A group's frame (`flex items-center gap-1 p-1 bg-panel border rounded-xl`).
 fn group<'a>(chips: Vec<Element<'a, Msg>>, p: &'static Palette) -> Element<'a, Msg> {
+    // `p-1` inside the 1 px border: 40.75 px tall around 30.75 px segments.
     container(row(chips).spacing(4).align_y(Alignment::Center))
-        .padding(4)
+        .padding(5)
         .style(move |_| container::Style {
             background: Some(Background::Color(p.bg_panel)),
             border: Border { color: p.border_subtle, width: 1.0, radius: 12.0.into() },
@@ -174,16 +177,14 @@ fn group<'a>(chips: Vec<Element<'a, Msg>>, p: &'static Palette) -> Element<'a, M
         .into()
 }
 
-fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
-    let p = c.palette;
-    let counts = chip_counts(&s.lists);
-    let on = |f: Filter| s.filter == f;
-    let count_label = |key: &str, n: usize| ta(c, key, &[("n", count(n))]);
-
-    let input = text_input(&t(c, "applications.search.placeholder"), &s.query)
+/// The search box (`flex-1 min-w-[240px] max-w-md`, its glass `absolute
+/// left-3.5`).
+fn search_box<'a>(placeholder: String, query: &str, p: &'static Palette) -> Element<'a, Msg> {
+    let input = text_input(&placeholder, query)
         .on_input(Msg::Query)
         .id(SEARCH_ID)
-        .padding(Padding { top: 8.0, right: 16.0, bottom: 8.0, left: 40.0 })
+        // `pl-10 pr-4 py-2` inside the 1 px border: 37.5 px tall.
+        .padding(Padding { top: 9.0, right: 17.0, bottom: 9.0, left: 41.0 })
         .size(13)
         .line_height(LINE)
         .font(geist(font::Weight::Normal))
@@ -207,7 +208,16 @@ fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
         .padding(Padding { left: 14.0, ..Padding::ZERO })
         .height(Length::Fill)
         .align_y(Alignment::Center);
-    let search = container(stack![input, glass]).width(Length::Fill);
+    container(stack![input, glass]).width(Length::Fill).into()
+}
+
+fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let counts = chip_counts(&s.lists);
+    let on = |f: Filter| s.filter == f;
+    let count_label = |key: &str, n: usize| ta(c, key, &[("n", count(n))]);
+
+    let search = search_box(t(c, "applications.search.placeholder"), &s.query, p);
 
     let mut sources = vec![chip(t(c, "applications.filters.all"), on(Filter::All), Msg::Filter(Filter::All), p)];
     for (filter, n, key) in [
@@ -232,7 +242,7 @@ fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
         }
     }
 
-    let mut items: Vec<Element<'a, Msg>> = vec![search.into(), group(sources, p)];
+    let mut items: Vec<Element<'a, Msg>> = vec![search, group(sources, p)];
     // An action, so not a segment: only on a PC with other accounts, and only
     // until their programs have been read (that read is 2c). 3.x puts it
     // right after the sources group.
@@ -694,7 +704,8 @@ fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
             plain(ta(c, "applications.footer.uninstallCount", &[("count", count(n))]), 12.0)
                 .font(geist(font::Weight::Medium)),
         )
-        .padding([6.0, 14.0])
+        // `.btn-danger`'s 6 px by 14 inside its 1 px border.
+        .padding([7.0, 15.0])
         .on_press(Msg::Noop)
         .style(move |_, status| {
             let (fill, ink, edge) = match status {
@@ -866,4 +877,23 @@ fn skeleton<'a>(c: &Ctx<'a>, pane: f32) -> Element<'a, Msg> {
         })
         .clip(true)
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::widgets::laid_out;
+    use super::{Filter, Msg, chip, group, search_box};
+    use crate::theme::palette;
+
+    /// Measured on 3.x at 1264 x 800: the search box is 37.5 px tall and a
+    /// filter group 40.75 px around its 30.75 px segments (each with the
+    /// 1 px border outside its padding, as CSS lays it out).
+    #[test]
+    fn the_search_box_and_filter_groups_are_as_tall_as_3x_draws_them() {
+        let p = palette(false);
+        assert_eq!(laid_out(search_box("Search applications".into(), "", p)).height, 37.5);
+        let segment = || chip("All".into(), true, Msg::Filter(Filter::All), p);
+        assert_eq!(laid_out(segment()).height, 30.75);
+        assert_eq!(laid_out(group(vec![segment(), segment()], p)).height, 40.75);
+    }
 }

@@ -29,12 +29,16 @@ pub const PANE_CHROME: f32 = 2.0 + 10.0;
 /// A header is 32 px of button and a 1 px rule.
 pub const HEADER_HEIGHT: f32 = 33.0;
 
-/// Measured on the real 3.x: a row with a Folder button is 51.5 px (the
-/// button keeps `.btn-ghost`'s 8 px padding), one with only Uninstall 44.3.
-/// Rows are laid out with their action cell always present (it is invisible,
-/// not absent, until hover or focus), so the height is a property of the row.
-pub const ROW_WITH_FOLDER: f32 = 51.5;
-pub const ROW_PLAIN: f32 = 44.3;
+/// Measured on the real 3.x (1264 x 800, 2026-12-06): a row with a Folder
+/// button is 51.5 px from one divider to the next (the button keeps
+/// `.btn-ghost`'s 8 px padding), one with only Uninstall 44.25. Those figures
+/// include the row's 1 px divider (`divide-y` is a top border on every row
+/// but the first), which is laid out separately, so the row itself is 50.5 and
+/// 43.25. Rows are laid out with their action cell always present (it is
+/// invisible, not absent, until hover or focus), so the height is a property
+/// of the row.
+pub const ROW_WITH_FOLDER: f32 = 50.5;
+pub const ROW_PLAIN: f32 = 43.25;
 
 pub fn row_height(program: &Program) -> f32 {
     if program.install_location.is_some() { ROW_WITH_FOLDER } else { ROW_PLAIN }

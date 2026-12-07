@@ -54,11 +54,14 @@ fn a_track_that_would_fall_under_its_floor_is_frozen_and_the_rest_share_what_is_
     assert!(c.publisher >= 112.0 && c.name >= 190.0);
 }
 
+/// Measured on 3.x at 1264 x 800: rows follow each other every 51.5 px with a
+/// Folder button and every 44.25 px without, each figure counting the 1 px
+/// divider above the row (the first row has none, so it is 50.5 or 43.25).
 #[test]
 fn rows_are_as_tall_as_3x_draws_them() {
     let with_folder = Program { install_location: Some(r"C:\x".into()), ..Program::default() };
-    assert_eq!(row_height(&with_folder), 51.5);
-    assert_eq!(row_height(&Program::default()), 44.3);
+    assert_eq!(row_height(&with_folder) + 1.0, 51.5);
+    assert_eq!(row_height(&Program::default()) + 1.0, 44.25);
 }
 
 #[test]
