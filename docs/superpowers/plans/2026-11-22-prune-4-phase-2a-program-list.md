@@ -10599,3 +10599,17 @@ Written when it starts, against 2a's types (`Program`, `Table`, `Msg::Noop` and 
 - **Hide from list** and the row's right-click menu (Open folder, Properties through `SHObjectProperties`, Copy uninstall command, Unhide), writing `hiddenPrograms` through Phase 1's `settings::save` (2a reads the list and draws "Hidden" and "Show hidden").
 - **Other accounts:** the elevated read of other accounts' registry hives (`RegLoadAppKey` on a copy of `NTUSER.DAT`, one UAC prompt), the `otherUsers` list and its filter.
 - **Extension "Copy page address"** (the Manage button 2a draws inert), "In Windows" (opens Windows' Installed apps page), "Properties".
+
+## Carried into 2b and 2c (from the 2a build, 2026-12-08)
+
+Notes the 2a tasks left for the phases that add removal and the other tools. Each came from a task review or the final review.
+
+- **Leftover review, Quarantine and Backups show paths in full**, wrapping after each separator, never clipped (issue #13, fixed in 3.x 3.2.2).
+- **Crash-artifact exception** in 3.x's `osComponentRefusal` is not ported yet, so 4.0 refuses Prefetch traces, error reports and dumps more strictly than 3.x until 2b adds it.
+- **`buildFootprints` self-exclusion:** 3.x can leave out the program being uninstalled (`selfId`, `selfRegistryKey`); 2b's leftover scan needs that parameter.
+- **Path canonicalisation for removal:** 8.3 short names, forward slashes, `.` segments and trailing dots are not canonicalised by the protection rules (3.x is the same). 2b should canonicalise in the machine-reading layer (`GetLongPathNameW` / `GetFullPathNameW`) before any removal decision.
+- **Hide:** when the row menu's Hide arrives (2c), hiding a ticked row must drop its tick (3.x `setHidden`).
+- **Batch uninstall** should act on `selected_rows` (shown and ticked), and the app should call `prune_core::programs::view`'s selection functions rather than its own copies, so the tested rules are the ones that run.
+- **Windows features and updates:** rows carry the feature name and the KB number only inside `id`; 2b's Turn off / Remove needs them as fields.
+- **COM and shell work off the UI thread:** anything new that extracts icons, checks signatures or calls the shell must run off the UI thread and hold `loader::KeepMta`; `icons::file_type_icon` stays the single entry point for shell type icons (it serialises `SHGetFileInfoW` and initialises STA COM around it).
+- **Every process is started by full path** (`prune_core::system`), never by bare name: Prune runs elevated.
