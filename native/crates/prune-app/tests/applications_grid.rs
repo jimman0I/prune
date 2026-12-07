@@ -49,9 +49,14 @@ fn the_row_is_as_wide_as_3x_lets_it_be() {
 
 #[test]
 fn a_track_that_would_fall_under_its_floor_is_frozen_and_the_rest_share_what_is_left() {
-    // Just above the floors: Company hits 112 first, Name takes the rest.
+    // At 850 the two share 298 px: Name's 1fr (175 px) falls under its 190
+    // floor first and is frozen there; Company is then left 108 px, under its
+    // 112, and is frozen too.
     let c = columns(850.0);
-    assert!(c.publisher >= 112.0 && c.name >= 190.0);
+    assert_eq!((c.name, c.publisher), (190.0, 112.0));
+    // With a little more room only Name is frozen, and Company takes the rest.
+    let w = share(310.0, &[(190.0, 1.0), (112.0, 0.7)]);
+    assert!(w[0] == 190.0 && (w[1] - 120.0).abs() < 0.01, "{w:?}");
 }
 
 /// Measured on 3.x at 1264 x 800: rows follow each other every 51.5 px with a

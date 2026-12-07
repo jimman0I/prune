@@ -17,7 +17,6 @@ use windows::core::{HSTRING, PWSTR};
 pub enum Root {
     LocalMachine,
     CurrentUser,
-    #[allow(dead_code)] // used by the other-accounts task
     Users,
 }
 
@@ -107,7 +106,6 @@ impl Key {
         names
     }
 
-    #[allow(dead_code)] // used by later Applications tasks
     pub fn value_names(&self) -> Vec<String> {
         let mut names = Vec::new();
         for index in 0.. {
@@ -162,13 +160,6 @@ impl Key {
     pub fn string(&self, name: &str) -> Option<String> {
         match self.value(name)? {
             Value::Str(s) => Some(s),
-            _ => None,
-        }
-    }
-
-    pub fn dword(&self, name: &str) -> Option<u32> {
-        match self.value(name)? {
-            Value::Dword(d) => Some(d),
             _ => None,
         }
     }
@@ -263,7 +254,7 @@ mod tests {
         scratch.set("Big", REG_QWORD, &9u64.to_le_bytes());
         scratch.set("Text", REG_SZ, &wide("hello"));
         let key = scratch.open();
-        assert_eq!(key.dword("Size"), Some(7));
+        assert_eq!(key.value("Size"), Some(Value::Dword(7)));
         assert_eq!(key.value("Big"), Some(Value::Qword(9)));
         assert_eq!(key.string("Text").as_deref(), Some("hello"));
         assert_eq!(key.string("Size"), None, "a DWORD is not a string");

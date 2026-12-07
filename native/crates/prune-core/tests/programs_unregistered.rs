@@ -549,3 +549,15 @@ fn matches_3x_on_this_machine() {
         theirs["running"].as_object().unwrap().len()
     );
 }
+
+#[test]
+fn a_process_name_drops_exe_in_any_case_like_dotnet() {
+    assert_eq!(process_name("steam.exe"), "steam");
+    assert_eq!(process_name("Steam.EXE"), "Steam");
+    assert_eq!(process_name("Warframe.x64.Exe"), "Warframe.x64");
+    assert_eq!(process_name("System"), "System");
+    assert_eq!(process_name("tool.exe.bak"), "tool.exe.bak");
+    assert_eq!(process_name(".exe"), "");
+    assert_eq!(process_name("é.exe"), "é");
+    assert_eq!(process_name("ab"), "ab");
+}

@@ -146,3 +146,21 @@ fn a_launcher_folder_is_the_games_own_even_when_the_uninstaller_is_shared() {
     let plan = plan_sizes(&[a, b], &HashMap::new(), &[ubi]);
     assert_eq!(plan.assign, [("ra".to_owned(), r"C:\GOG\Games\Rainbow".to_owned())]);
 }
+
+#[test]
+fn a_manifest_with_an_empty_installdir_has_no_folder() {
+    // 3.x: `installdir ? path.join(...) : null`. Joined, an empty one would
+    // name `steamapps\common\` itself, every game's parent.
+    let root = std::env::temp_dir().join(format!("prune-steam-empty-{}", std::process::id()));
+    let steamapps = root.join("steamapps");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&steamapps).unwrap();
+    let queued = "\"AppState\"\n{\n\t\"appid\"\t\t\"10\"\n\t\"name\"\t\t\"Queued\"\n\t\"installdir\"\t\t\"\"\n}";
+    std::fs::write(steamapps.join("appmanifest_10.acf"), queued).unwrap();
+    std::fs::write(steamapps.join("appmanifest_230410.acf"), ACF).unwrap();
+    let apps = read_steam_apps(root.to_str());
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(apps["10"].path, None, "{:?}", apps["10"]);
+    let named = apps["230410"].path.as_deref().unwrap();
+    assert!(named.ends_with(r"steamapps\common\Warframe"), "{named}");
+}

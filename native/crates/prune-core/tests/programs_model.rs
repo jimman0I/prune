@@ -40,7 +40,7 @@ fn registry_dates_are_calendar_dates_or_nothing() {
 #[test]
 fn normalize_fills_the_rules_3x_applies() {
     let mut r = raw("App", "App");
-    r.estimated_size_kb = Some(10);
+    r.estimated_size_kb = Some(EstimatedSize::Dword(10));
     r.url_info_about = Some("not a url".into());
     r.help_link = Some("  https://example.com/help ".into());
     let p = normalize_program(&r);
@@ -63,10 +63,32 @@ fn architecture_comes_from_where_the_entry_lives() {
 #[test]
 fn a_size_windows_would_read_as_negative_is_not_a_size() {
     let mut r = raw("A", "A");
-    r.estimated_size_kb = Some(0xFFFF_FFFF);
+    r.estimated_size_kb = Some(EstimatedSize::Dword(0xFFFF_FFFF));
     assert_eq!(normalize_program(&r).size_bytes, None);
-    r.estimated_size_kb = Some(0);
+    r.estimated_size_kb = Some(EstimatedSize::Dword(0x8000_0000));
+    assert_eq!(normalize_program(&r).size_bytes, None);
+    r.estimated_size_kb = Some(EstimatedSize::Dword(0x7FFF_FFFF));
+    assert_eq!(normalize_program(&r).size_bytes, Some(0x7FFF_FFFF * 1024));
+    r.estimated_size_kb = Some(EstimatedSize::Dword(0));
     assert_eq!(normalize_program(&r).size_bytes, Some(0));
+}
+
+#[test]
+fn a_qword_size_is_shown_as_3x_shows_it() {
+    // PowerShell reads a REG_QWORD as an Int64, so 3.x showed it, including
+    // values a DWORD could not hold or would read as negative.
+    let mut r = raw("Q", "Q");
+    r.estimated_size_kb = Some(EstimatedSize::Qword(10));
+    assert_eq!(normalize_program(&r).size_bytes, Some(10 * 1024));
+    r.estimated_size_kb = Some(EstimatedSize::Qword(0x8000_0000));
+    assert_eq!(normalize_program(&r).size_bytes, Some(0x8000_0000 * 1024));
+    r.estimated_size_kb = Some(EstimatedSize::Qword(0x1_0000_0000));
+    assert_eq!(normalize_program(&r).size_bytes, Some(0x1_0000_0000 * 1024));
+    // Past Int64 is negative to PowerShell; too big for bytes is no size either.
+    r.estimated_size_kb = Some(EstimatedSize::Qword(1 << 63));
+    assert_eq!(normalize_program(&r).size_bytes, None);
+    r.estimated_size_kb = Some(EstimatedSize::Qword(u64::MAX / 1024 + 1));
+    assert_eq!(normalize_program(&r).size_bytes, None);
 }
 
 #[test]

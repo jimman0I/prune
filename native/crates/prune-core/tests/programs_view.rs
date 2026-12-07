@@ -285,7 +285,7 @@ fn tile_colours_are_stable_and_every_one_is_readable() {
 #[test]
 fn a_date_is_written_as_given_in_the_persons_own_format() {
     let shown = format_short_date("2026-08-19").unwrap();
-    assert!(shown.contains("19") && shown.contains("2026") || shown.contains("26"), "{shown}");
+    assert!(shown.contains("19") && (shown.contains("2026") || shown.contains("26")), "{shown}");
     assert_eq!(format_short_date("2026-25-15"), None);
     assert_eq!(format_short_date(""), None);
 }

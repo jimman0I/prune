@@ -10,7 +10,7 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, HANDLE};
+use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
     FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT, FIND_FIRST_EX_LARGE_FETCH, FindClose, FindExInfoBasic,
     FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, WIN32_FIND_DATAW,
@@ -82,7 +82,7 @@ pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
         // SAFETY: as above.
         match unsafe { FindNextFileW(handle, &mut data) } {
             Ok(()) => {}
-            Err(e) if e.code() == ERROR_NO_MORE_FILES.to_hresult() => break,
+            // ERROR_NO_MORE_FILES is the end; any other failure ends the listing too.
             Err(_) => break,
         }
     }

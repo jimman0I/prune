@@ -119,8 +119,12 @@ pub fn read_steam_apps(steam_root: Option<&str>) -> HashMap<String, SteamApp> {
             let Some(manifest) = std::fs::read_to_string(entry.path()).ok().and_then(|t| parse_app_manifest(&t)) else {
                 continue;
             };
-            let path =
-                manifest.installdir.as_ref().map(|d| steamapps.join("common").join(d).to_string_lossy().into_owned());
+            // An empty installdir is no folder (3.x: null), not `common` itself.
+            let path = manifest
+                .installdir
+                .as_ref()
+                .filter(|d| !d.is_empty())
+                .map(|d| steamapps.join("common").join(d).to_string_lossy().into_owned());
             apps.insert(manifest.appid, SteamApp { size_bytes: manifest.size_bytes, name: manifest.name, path });
         }
     }

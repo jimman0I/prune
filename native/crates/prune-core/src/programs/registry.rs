@@ -2,7 +2,7 @@
 //! (`listInstalledPrograms` in `services/programs.js`), read with the
 //! registry API instead of a PowerShell `Get-ItemProperty` pipeline.
 
-use super::model::{Hive, Program, RawEntry, dedupe_ids, normalize_program};
+use super::model::{EstimatedSize, Hive, Program, RawEntry, dedupe_ids, normalize_program};
 use super::paths::assess_health;
 
 /// Where the three hives keep their Uninstall keys, in 3.x's order: HKLM
@@ -59,7 +59,11 @@ mod win {
                     publisher: key.string("Publisher"),
                     display_version: key.string("DisplayVersion"),
                     install_date: key.string("InstallDate"),
-                    estimated_size_kb: key.dword("EstimatedSize"),
+                    estimated_size_kb: match key.value("EstimatedSize") {
+                        Some(Value::Dword(d)) => Some(EstimatedSize::Dword(d)),
+                        Some(Value::Qword(q)) => Some(EstimatedSize::Qword(q)),
+                        _ => None,
+                    },
                     uninstall_string: key.string("UninstallString"),
                     install_location: key.string("InstallLocation"),
                     display_icon: key.string("DisplayIcon"),

@@ -450,22 +450,11 @@ fn hicon_to_image(icon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Optio
                 );
                 if got == 0 { Vec::new() } else { pixels }
             };
-            let mut bgra = read(info.hbmColor);
+            let bgra = read(info.hbmColor);
             let mask = if info.hbmMask.is_invalid() { Vec::new() } else { read(info.hbmMask) };
             ReleaseDC(None, dc);
-            if bgra.is_empty() {
-                return None;
-            }
-            // An icon from before alpha channels carries its transparency in the mask.
-            if bgra.as_chunks::<4>().0.iter().all(|p| p[3] == 0) {
-                for (px, m) in bgra.as_chunks_mut::<4>().0.iter_mut().zip(mask.as_chunks::<4>().0) {
-                    px[3] = if m[0] == 0 { 255 } else { 0 };
-                }
-            }
-            for px in bgra.as_chunks_mut::<4>().0 {
-                px.swap(0, 2);
-            }
-            Some(IconImage { width: width as u32, height: height as u32, rgba: bgra })
+            let rgba = icon_pixels(bgra, &mask)?;
+            Some(IconImage { width: width as u32, height: height as u32, rgba })
         })();
         let _ = DeleteObject(info.hbmColor.into());
         if !info.hbmMask.is_invalid() {
@@ -473,6 +462,29 @@ fn hicon_to_image(icon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Optio
         }
         result
     }
+}
+
+/// An icon's colour bitmap (BGRA, as `GetDIBits` gives it) as RGBA, with an
+/// icon from before alpha channels given its transparency from the mask
+/// (also BGRA, black where the icon is drawn). `None` when there is nothing
+/// to draw: no colour bitmap, or one with no alpha and no mask to supply it
+/// (a fully transparent icon would hide the row's letter tile).
+pub fn icon_pixels(mut bgra: Vec<u8>, mask: &[u8]) -> Option<Vec<u8>> {
+    if bgra.is_empty() {
+        return None;
+    }
+    if bgra.as_chunks::<4>().0.iter().all(|p| p[3] == 0) {
+        if mask.len() < bgra.len() {
+            return None;
+        }
+        for (px, m) in bgra.as_chunks_mut::<4>().0.iter_mut().zip(mask.as_chunks::<4>().0) {
+            px[3] = if m[0] == 0 { 255 } else { 0 };
+        }
+    }
+    for px in bgra.as_chunks_mut::<4>().0 {
+        px.swap(0, 2);
+    }
+    Some(bgra)
 }
 
 /// The shell's icon for a file TYPE (`SHGetFileInfo` with

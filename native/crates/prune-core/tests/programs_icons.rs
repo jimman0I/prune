@@ -643,3 +643,18 @@ mod windows_only {
         assert!(only_3x.is_empty(), "icons 3.x had and 4.0 lacks");
     }
 }
+
+#[test]
+fn an_icon_with_no_alpha_takes_its_mask_and_without_one_is_no_icon() {
+    // Two BGRA pixels, alpha 0 in both: an icon from before alpha channels.
+    let old = vec![1, 2, 3, 0, 4, 5, 6, 0];
+    // Mask black where drawn, white where transparent.
+    let mask = vec![0, 0, 0, 0, 255, 255, 255, 0];
+    assert_eq!(icon_pixels(old.clone(), &mask), Some(vec![3, 2, 1, 255, 6, 5, 4, 0]));
+    // The mask could not be read: a fully transparent icon would hide the
+    // row's letter tile, so there is no icon.
+    assert_eq!(icon_pixels(old, &[]), None);
+    // An icon with alpha needs no mask.
+    assert_eq!(icon_pixels(vec![1, 2, 3, 128], &[]), Some(vec![3, 2, 1, 128]));
+    assert_eq!(icon_pixels(Vec::new(), &mask), None);
+}

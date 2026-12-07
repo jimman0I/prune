@@ -64,7 +64,9 @@ fn current_user_sid() -> Option<String> {
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
         let mut len = 0u32;
         let _ = GetTokenInformation(token, TokenUser, None, 0, &mut len);
-        let mut buf = vec![0u8; len as usize];
+        // u64 elements: TOKEN_USER holds a pointer, so its buffer must be
+        // pointer-aligned to be read in place (a Vec<u8> need not be).
+        let mut buf = vec![0u64; (len as usize).div_ceil(8)];
         let ok = GetTokenInformation(token, TokenUser, Some(buf.as_mut_ptr().cast()), len, &mut len).is_ok();
         let _ = CloseHandle(token);
         if !ok {

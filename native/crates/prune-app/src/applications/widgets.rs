@@ -89,7 +89,6 @@ pub enum BadgeKind {
     Muted,
     Danger,
     Success,
-    Warning,
     /// Installed under the install monitor.
     Accent,
 }
@@ -109,7 +108,6 @@ pub fn badge<'a, M: 'a>(word: &str, kind: BadgeKind, p: &'static Palette) -> Ele
         BadgeKind::Muted => (p.surface_hover, p.text_muted, p.border_subtle),
         BadgeKind::Danger => (p.danger_soft, p.danger, with_alpha(p.danger, 0.25)),
         BadgeKind::Success => (p.success_soft, p.success, with_alpha(p.success, 0.25)),
-        BadgeKind::Warning => (p.warning_soft, p.warning, with_alpha(p.warning, 0.25)),
         BadgeKind::Accent => (with_alpha(p.accent_primary, 0.10), p.accent_primary, with_alpha(p.accent_primary, 0.25)),
     };
     chip_box(word.to_uppercase(), background, ink, edge)
@@ -294,15 +292,6 @@ pub fn fit(text: &str, width: f32, size: f32, monospace: bool) -> String {
     }
     let kept: String = text.chars().take(room.saturating_sub(1)).collect();
     format!("{}\u{2026}", kept.trim_end())
-}
-
-/// About how wide `text` is at `size` (the same estimate [`fit`] cuts by).
-pub fn estimate(text: &str, size: f32, monospace: bool) -> f32 {
-    text.chars().count() as f32 * size * if monospace { MONO_ADVANCE } else { PROPORTIONAL_ADVANCE }
-}
-
-pub fn fill() -> Length {
-    Length::Fill
 }
 
 /* ----------------------------------------------------------- flex wrap */

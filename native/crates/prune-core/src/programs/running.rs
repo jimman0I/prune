@@ -55,8 +55,10 @@ pub fn list_process_paths() -> Vec<ProcessInfo> {
                 {
                     let end = entry.szExeFile.iter().position(|c| *c == 0).unwrap_or(entry.szExeFile.len());
                     let exe = String::from_utf16_lossy(&entry.szExeFile[..end]);
-                    let name = exe.strip_suffix(".exe").or_else(|| exe.strip_suffix(".EXE")).unwrap_or(&exe).to_owned();
-                    found.push(ProcessInfo { name, path: String::from_utf16_lossy(&buf[..len as usize]) });
+                    found.push(ProcessInfo {
+                        name: process_name(&exe),
+                        path: String::from_utf16_lossy(&buf[..len as usize]),
+                    });
                 }
                 let _ = CloseHandle(process);
             }
@@ -65,6 +67,16 @@ pub fn list_process_paths() -> Vec<ProcessInfo> {
         let _ = CloseHandle(snapshot);
     }
     found
+}
+
+/// A process's name as .NET's `Process.ProcessName` gives it (what 3.x
+/// reads): the image name without a trailing ".exe" in any case.
+pub fn process_name(image: &str) -> String {
+    let cut = image.len().checked_sub(4).filter(|&at| image.is_char_boundary(at));
+    match cut {
+        Some(at) if image[at..].eq_ignore_ascii_case(".exe") => image[..at].to_owned(),
+        _ => image.to_owned(),
+    }
 }
 
 #[cfg(not(windows))]

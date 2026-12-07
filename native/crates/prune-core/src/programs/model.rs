@@ -131,8 +131,9 @@ pub struct RawEntry {
     pub publisher: Option<String>,
     pub display_version: Option<String>,
     pub install_date: Option<String>,
-    /// `EstimatedSize` as the DWORD Windows holds (KB).
-    pub estimated_size_kb: Option<u32>,
+    /// `EstimatedSize` as Windows holds it (KB): a DWORD, or a QWORD that
+    /// some installers write.
+    pub estimated_size_kb: Option<EstimatedSize>,
     pub uninstall_string: Option<String>,
     pub install_location: Option<String>,
     pub display_icon: Option<String>,
@@ -144,6 +145,27 @@ fn non_empty(value: &Option<String>) -> Option<String> {
     value.as_ref().filter(|v| !v.is_empty()).cloned()
 }
 
+/// `EstimatedSize` in the type it was written as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EstimatedSize {
+    Dword(u32),
+    Qword(u64),
+}
+
+impl EstimatedSize {
+    /// Bytes, or `None` when the value is not a size. A DWORD of 0x8000_0000
+    /// or more is what PowerShell reads as a negative Int32 (3.x showed
+    /// "-1 KB"), so it is not recorded (deliberate difference 1). A QWORD is
+    /// an Int64 to PowerShell and 3.x showed it: only one past Int64 (or too
+    /// large to hold in bytes) is not a size.
+    pub fn bytes(self) -> Option<u64> {
+        match self {
+            EstimatedSize::Dword(kb) => (kb < 0x8000_0000).then(|| u64::from(kb) * 1024),
+            EstimatedSize::Qword(kb) => kb.checked_mul(1024).filter(|_| kb < 1 << 63),
+        }
+    }
+}
+
 /// The raw-registry-shape-to-row mapping (`normalizeProgram`).
 pub fn normalize_program(raw: &RawEntry) -> Program {
     Program {
@@ -152,10 +174,8 @@ pub fn normalize_program(raw: &RawEntry) -> Program {
         publisher: non_empty(&raw.publisher).unwrap_or_else(|| "Unknown Publisher".to_owned()),
         version: non_empty(&raw.display_version).unwrap_or_default(),
         install_date: raw.install_date.as_deref().and_then(parse_registry_date),
-        // EstimatedSize is KB in the registry; the app works in bytes. A
-        // value PowerShell reads as a negative Int32 (>= 0x8000_0000) is not
-        // a size: 3.x showed "-1 KB", here it is simply not recorded.
-        size_bytes: raw.estimated_size_kb.filter(|kb| *kb < 0x8000_0000).map(|kb| u64::from(kb) * 1024),
+        // EstimatedSize is KB in the registry; the app works in bytes.
+        size_bytes: raw.estimated_size_kb.and_then(EstimatedSize::bytes),
         uninstall_string: non_empty(&raw.uninstall_string),
         install_location: non_empty(&raw.install_location),
         registry_key: raw.hive.map(|h| registry_key_path(h, &raw.subkey_path)),
