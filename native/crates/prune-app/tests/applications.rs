@@ -471,6 +471,85 @@ fn a_retry_during_a_running_load_waits_for_it_instead_of_overlapping() {
     assert!(app.applications().table.loading() && app.applications().lists.programs.is_empty());
 }
 
+/* ------------------------------------------------- back to the window */
+
+fn away_for(app: &mut App, secs: u64) -> usize {
+    let left = std::time::Instant::now();
+    app.window_away_at(left);
+    app.window_back_at(left + std::time::Duration::from_secs(secs)).units()
+}
+
+#[test]
+fn a_short_absence_only_reads_who_is_running() {
+    let mut app = opened(Fixture::Loaded);
+    let load = app.applications().load_number();
+    // 3.x's RETURN_MIN_AWAY_MS: alt-tabbing out and back is not worth a re-read.
+    assert_eq!(away_for(&mut app, 14), 1, "the running poll alone");
+    assert!(!app.applications().load_running());
+    assert_eq!(app.applications().load_number(), load);
+    // Focus without having left (the first focus of a launch) is no absence.
+    assert_eq!(app.update(Message::WindowFocused).units(), 1);
+    assert!(!app.applications().load_running());
+}
+
+#[test]
+fn a_real_absence_refreshes_once_and_keeps_the_rows_on_screen() {
+    let today = prune_app::applications::today();
+    let mut app = opened(Fixture::Loaded);
+    let before = names(&app);
+    assert_eq!(before.len(), 13);
+    let load = app.applications().load_number();
+
+    // Away 15 s: the poll and one refresh load.
+    assert_eq!(away_for(&mut app, 15), 2);
+    let a = app.applications();
+    assert!(a.load_running() && a.load_number() == load + 1);
+    // The rows stay: no skeleton, no empty table while it reads.
+    assert!(!a.table.loading() && a.list_arrived());
+    assert_eq!(names(&app), before);
+
+    // Away again while it still reads: the running load is not doubled.
+    assert_eq!(away_for(&mut app, 60), 1, "only the poll");
+    assert_eq!(app.applications().load_number(), load + 1);
+    // The previous load's late answers are dropped.
+    send(&mut app, Msg::Stage(Delivery::from_load(load, Stage::List(Vec::new()))));
+    assert_eq!(names(&app), before);
+
+    // The refresh's answers replace the rows as they land: a program
+    // removed meanwhile is gone, the rest keep their place.
+    let mut list: Vec<_> = fixture::programs(today)
+        .into_iter()
+        .filter(|p| p.source == prune_core::programs::model::Source::Registry)
+        .collect();
+    let gone = list.remove(0).name;
+    send(&mut app, Msg::Stage(Delivery::from_load(load + 1, Stage::List(list))));
+    assert!(!names(&app).contains(&gone) && names(&app).len() == 12, "{:?}", names(&app));
+    assert_eq!(send(&mut app, Msg::LoadDone(load + 1)), 0);
+    let a = app.applications();
+    assert!(!a.load_running() && a.table.error.is_none());
+    // Nothing keeps running once it is done.
+    assert_eq!(app.subscription().units(), 0);
+}
+
+#[test]
+fn an_absence_before_the_screen_was_ever_opened_reads_nothing() {
+    let mut app = App::new(startup());
+    assert_eq!(away_for(&mut app, 600), 0);
+    assert!(!app.applications().load_running());
+    assert_eq!(app.applications().load_number(), 0);
+    assert_eq!(app.subscription().units(), 0);
+}
+
+#[test]
+fn once_opened_a_real_absence_refreshes_from_any_screen() {
+    // 3.x keeps the screen mounted once visited, so its return handler runs
+    // whichever screen is shown; who is running is only read on this one.
+    let mut app = opened(Fixture::Loaded);
+    let _ = app.update(Message::Navigate(Screen::Startup));
+    assert_eq!(away_for(&mut app, 30), 1, "the refresh, no poll");
+    assert!(app.applications().load_running());
+}
+
 #[test]
 fn a_load_that_ends_without_a_list_is_an_error_not_a_skeleton_forever() {
     let mut app = App::new(startup());
@@ -487,11 +566,12 @@ fn an_empty_result_says_why_and_how_to_undo_it() {
     assert!(names(&app).is_empty() && app.applications().visible.narrowed);
     send(&mut app, Msg::ClearFilters);
     assert_eq!(names(&app).len(), 13);
-    // An empty read is the Retry state, not the error: the empty list
-    // follows the failure, as the real loader sends it.
+    // An empty read is the Retry state, not the error: the loader sends the
+    // empty list alone, so no error is ever set (not even for a frame).
     let mut none = opened(Fixture::NoPrograms);
     let a = none.applications();
     assert!(a.lists.programs.is_empty() && !a.table.loading() && a.list_arrived());
+    assert!(a.table.error.is_none(), "an empty read is not a failure");
     // Retry re-reads: it starts again from nothing.
     assert_eq!(send(&mut none, Msg::Retry), 1);
     assert!(none.applications().table.loading());

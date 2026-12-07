@@ -93,6 +93,19 @@ fn only_a_failed_list_fails_the_screen() {
 }
 
 #[test]
+fn an_empty_list_is_an_answer_not_a_failure() {
+    // The loader sends an empty read as the empty list alone: the screen's
+    // "no programs" state with Retry, never the error state first.
+    let mut table = Table::default();
+    table.apply(Stage::List(Vec::new()));
+    assert!(!table.loading() && table.error.is_none());
+    assert!(table.lists().programs.is_empty());
+    // The loader's own source sends no failure for it.
+    let src = include_str!("../src/programs/loader.rs");
+    assert!(!src.contains("No installed programs were found"), "the empty list is not reported as a failure");
+}
+
+#[test]
 fn chocolatey_rows_follow_the_store_and_the_registry_programs_are_tagged() {
     let choco = Program { source: Source::Chocolatey, ..p("chocolatey:x") };
     let mut table = Table::default();

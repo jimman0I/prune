@@ -144,6 +144,8 @@ pub enum Message {
     WindowPrepared(Option<isize>, bool),
     WindowChanged,
     WindowFocused,
+    /// The window lost focus (another window, minimized, hidden).
+    WindowUnfocused,
     CloseRequested,
     SaveTimer,
     FirstFrame,
@@ -205,6 +207,9 @@ pub struct App {
     tray_present: bool,
     /// The window is hidden, waiting in the tray.
     hidden_to_tray: bool,
+    /// When the window lost focus or was hidden, until it comes back
+    /// (3.x `useReturnToWindow`'s `leftAt`): the first moment counts.
+    away_since: Option<Instant>,
     /// The caption button under the pointer, and the one held down.
     caption_hover: Option<Button>,
     caption_pressed: Option<Button>,
@@ -255,6 +260,7 @@ impl App {
             tray: None,
             tray_present: false,
             hidden_to_tray: false,
+            away_since: None,
             caption_hover: None,
             caption_pressed: None,
             maximized: false,
@@ -465,19 +471,13 @@ impl App {
             Message::Applications(applications::Msg::OpenQuarantine) => return self.go(Screen::Quarantine),
             Message::Applications(m) => return self.applications_update(m),
             Message::SearchFocus(on) => self.typing = on,
-            Message::WindowFocused => {
-                // Both are Windows settings the person may have just changed.
-                self.recheck_os_theme();
-                self.reduced_motion = crate::motion::reduced_motion();
-                // Who is running may have changed while the window was away.
-                if self.screen == Screen::Applications {
-                    return self.applications.returned().map(Message::Applications);
-                }
-            }
+            Message::WindowFocused => return self.window_back_at(Instant::now()),
+            Message::WindowUnfocused => self.window_away_at(Instant::now()),
             Message::CloseRequested => {
                 self.save_window_state();
                 if tray::close_action(self.minimize_to_tray, self.tray_present) == CloseAction::HideToTray {
                     self.hidden_to_tray = true;
+                    self.window_away_at(Instant::now());
                     return self.window.map_or_else(Task::none, |id| window::set_mode(id, window::Mode::Hidden));
                 }
                 return iced::exit();
@@ -528,6 +528,23 @@ impl App {
             }
         }
         Task::none()
+    }
+
+    /// The window went away (lost focus, minimized, hidden to the tray) at
+    /// `now`. Only the first moment counts until it comes back.
+    pub fn window_away_at(&mut self, now: Instant) {
+        self.away_since.get_or_insert(now);
+    }
+
+    /// The window has focus again at `now`.
+    pub fn window_back_at(&mut self, now: Instant) -> Task<Message> {
+        // Both are Windows settings the person may have just changed.
+        self.recheck_os_theme();
+        self.reduced_motion = crate::motion::reduced_motion();
+        let away = self.away_since.take().map_or(Duration::ZERO, |left| now.saturating_duration_since(left));
+        // Who is running may have changed while the window was away, and
+        // after a real absence what is installed may have too.
+        self.applications.returned(away).map(Message::Applications)
     }
 
     /// 3.x's revealSteps: restore, show, focus. Also brings a window back
@@ -850,6 +867,7 @@ fn map_event(event: &Event, first_frame_seen: bool) -> Option<Message> {
         Event::Mouse(mouse::Event::ButtonPressed(_)) => Some(Message::PointerPressed),
         Event::Window(window::Event::Moved(_) | window::Event::Resized(_)) => Some(Message::WindowChanged),
         Event::Window(window::Event::Focused) => Some(Message::WindowFocused),
+        Event::Window(window::Event::Unfocused) => Some(Message::WindowUnfocused),
         Event::Window(window::Event::CloseRequested) => Some(Message::CloseRequested),
         Event::Window(window::Event::RedrawRequested(_)) if !first_frame_seen => Some(Message::FirstFrame),
         _ => None,

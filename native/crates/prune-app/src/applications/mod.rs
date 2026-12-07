@@ -11,6 +11,11 @@
 //! Retry has replaced are dropped, and a Retry while a load is still running
 //! waits for it to finish before starting the next, so two loads never read
 //! the machine (and write `folder-sizes.json`) at once.
+//!
+//! Coming back to the window after at least [`RETURN_MIN_AWAY`] away
+//! re-reads what 3.x re-reads then (the list, sizes, Store apps and icons):
+//! a refresh, numbered like any load, that keeps the rows on screen until
+//! its answers replace them. One that finds a load running is not started.
 
 pub mod fixture;
 pub mod grid;
@@ -25,7 +30,7 @@ use std::time::Duration;
 use iced::Task;
 use prune_core::programs::hidden::normalize_hidden_programs;
 use prune_core::programs::launchers::{read_steam_apps, steam_root_from};
-use prune_core::programs::loader::{Stage, Table, load_all};
+use prune_core::programs::loader::{Stage, Table, load_all, load_refresh};
 use prune_core::programs::model::Program;
 use prune_core::programs::running::{Running, running_programs};
 use prune_core::programs::view::{
@@ -38,6 +43,11 @@ pub const SEARCH_ID: &str = "applications-search";
 
 /// How often the "Running" badge is refreshed while the screen is shown.
 pub const RUNNING_POLL: Duration = Duration::from_secs(15);
+
+/// How long the window has to have been away (unfocused, minimized or in the
+/// tray) for coming back to re-read the list (3.x `RETURN_MIN_AWAY_MS`):
+/// alt-tabbing out and straight back changes nothing worth re-reading.
+pub const RETURN_MIN_AWAY: Duration = Duration::from_secs(15);
 
 /// A stage handed across the message queue. Messages must be cloneable and a
 /// stage owns its data, so it travels in a cell and is taken out once. It
@@ -235,9 +245,37 @@ impl Applications {
         self.start_load()
     }
 
-    /// The window came forward: who is running is read again.
-    pub fn returned(&mut self) -> Task<Msg> {
-        if self.started && self.polling { self.poll_now() } else { Task::none() }
+    /// The window came forward after `away`: who is running is read again
+    /// while the screen is shown, and after a real absence the list is
+    /// refreshed (3.x keeps the screen mounted once visited, so this holds
+    /// on any screen once this one has been opened).
+    pub fn returned(&mut self, away: Duration) -> Task<Msg> {
+        let poll = if self.started && self.polling { self.poll_now() } else { Task::none() };
+        if away < RETURN_MIN_AWAY {
+            return poll;
+        }
+        Task::batch([poll, self.refresh()])
+    }
+
+    /// Re-reads the list, sizes, Store apps and icons, keeping the rows on
+    /// screen until the answers land. Nothing before the first opening, and
+    /// nothing while a load runs (it is reading the machine now anyway).
+    pub fn refresh(&mut self) -> Task<Msg> {
+        if !self.started || self.load_running.is_some() || self.retry_waiting {
+            return Task::none();
+        }
+        self.load += 1;
+        self.today = today();
+        self.recompute();
+        self.load_running = Some(self.load);
+        let sizes = prune_core::programs::folder_sizes::default_path(&self.settings_path);
+        let load = self.load;
+        load_stream(load, move |send| load_refresh(Some(sizes), send))
+    }
+
+    /// The number of the current load (each Retry or refresh takes the next).
+    pub fn load_number(&self) -> u64 {
+        self.load
     }
 
     /// The screen was left: the poll stops at its next tick.
@@ -266,7 +304,7 @@ impl Applications {
         self.load_running = Some(self.load);
         let sizes = prune_core::programs::folder_sizes::default_path(&self.settings_path);
         let traces = self.settings_path.parent().map_or_else(|| "install-traces".into(), |d| d.join("install-traces"));
-        load_task(self.load, sizes, traces)
+        load_stream(self.load, move |send| load_all(Some(sizes), traces, send))
     }
 
     fn poll_now(&mut self) -> Task<Msg> {
@@ -612,11 +650,11 @@ pub fn reveal_args(target: &str) -> Option<Vec<String>> {
 
 /// Opens Explorer on a folder. A path that is gone says so on its button
 /// ("Not found"), which usually means the entry is stale. Explorer is given
-/// the path as an argument, never through a shell, and from Windows' own
-/// folder rather than found on PATH.
+/// the path as an argument, never through a shell, and from the folder
+/// Windows reports as its own rather than found on PATH or read from `SystemRoot`.
 pub fn open_folder(path: &str) -> bool {
     let Some(args) = reveal_args(path) else { return false };
-    let windows = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    let Some(windows) = prune_core::system::windows_directory() else { return false };
     // Explorer exits non-zero even when it worked (it hands the request to
     // the running shell), so only a failure to start it counts.
     std::process::Command::new(windows.join("explorer.exe")).args(args).spawn().is_ok()
@@ -642,15 +680,16 @@ pub fn after(delay: Duration, message: Msg) -> Task<Msg> {
     })
 }
 
-/// Starts the staged load on its own thread and turns each answer into a
-/// message, then says the load is done. The loader's `send` ignores a closed
-/// queue (the app is quitting): it never panics on the loader's threads.
-fn load_task(load: u64, sizes: PathBuf, traces: PathBuf) -> Task<Msg> {
+/// Starts a staged load (the whole read, or a refresh) on its own thread and
+/// turns each answer into a message, then says the load is done. The loader's
+/// `send` ignores a closed queue (the app is quitting): it never panics on the
+/// loader's threads.
+fn load_stream(load: u64, read: impl FnOnce(&(dyn Fn(Stage) + Sync)) + Send + 'static) -> Task<Msg> {
     use iced::futures::{SinkExt, StreamExt, channel::mpsc};
     let stream = iced::stream::channel(32, async move |mut out: mpsc::Sender<Msg>| {
         let (tx, mut rx) = mpsc::unbounded::<Stage>();
         std::thread::spawn(move || {
-            load_all(Some(sizes), traces, &|stage| {
+            read(&|stage| {
                 let _ = tx.unbounded_send(stage);
             });
         });

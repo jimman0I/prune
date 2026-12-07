@@ -133,7 +133,11 @@ impl Table {
     /// one, as a refetched query does in 3.x.
     pub fn apply(&mut self, stage: Stage) {
         match stage {
-            Stage::List(l) => self.registry = Some(l),
+            // A list read is the answer to any earlier failure to read one.
+            Stage::List(l) => {
+                self.registry = Some(l);
+                self.error = None;
+            }
             Stage::Sizes(s) => self.sizes = s,
             Stage::Versions(v) => self.versions = v,
             Stage::InstallDates(d) => self.dates = d,
@@ -288,9 +292,9 @@ pub fn load_all(
             return;
         }
     };
-    if list.is_empty() {
-        send(Stage::Failed("list", "No installed programs were found in the registry.".to_owned()));
-    }
+    // An empty list is not a failure: the screen says "Couldn't find any
+    // installed programs" with Retry from the empty list alone, and a
+    // failure sent first would flash the error state for a frame.
     send(Stage::List(list.clone()));
     let list = &list;
     let traces_root = &traces_root;
@@ -361,6 +365,65 @@ pub fn load_all(
             guarded("packageIcons", send, || {
                 let mut rows = store_rx.recv().unwrap_or_default();
                 rows.extend(extensions_rx.recv().unwrap_or_default());
+                send(Stage::PackageIcons(package_icons::resolve_package_icons(&rows)));
+            })
+        });
+    });
+}
+
+/// What coming back to the window re-reads (3.x `usePrograms.js`, the
+/// `useReturnToWindow` handler): the list, the measured sizes and the Store
+/// apps at once, then the Store list and both icon maps once the backend's
+/// rescan has landed. Here nothing is cached behind a backend, so all of it is
+/// read now, in one pass. The rest (versions, dates, signatures, Chocolatey,
+/// extensions, the side lists) is not re-read, as in 3.x: a program installed
+/// meanwhile shows those blanks until the next launch or a Retry.
+pub fn load_refresh(sizes_store_path: Option<std::path::PathBuf>, send: &(dyn Fn(Stage) + Sync)) {
+    use std::sync::mpsc;
+
+    use super::{extensions, folder_sizes, icons, package_icons, registry, sizes, store};
+
+    #[cfg(windows)]
+    let _mta = KeepMta::hold();
+
+    let list = match std::panic::catch_unwind(registry::list_installed_programs) {
+        Ok(list) => list,
+        Err(payload) => {
+            send(Stage::Failed("list", panic_message(payload.as_ref())));
+            return;
+        }
+    };
+    send(Stage::List(list.clone()));
+    let list = &list;
+    let (store_tx, store_rx) = mpsc::channel::<Vec<Program>>();
+
+    std::thread::scope(|scope| {
+        scope.spawn(move || {
+            guarded("sizes", send, || {
+                let mut kept = folder_sizes::FolderSizeStore::load(sizes_store_path);
+                let outcome = sizes::resolve_sizes(list, &mut kept);
+                send(Stage::Sizes(outcome.sizes));
+                sizes::refresh_stale(&outcome.stale, &mut kept);
+            })
+        });
+        scope.spawn(move || {
+            guarded("store", send, || {
+                let rows = store::list_store_apps();
+                let _ = store_tx.send(rows.clone());
+                send(Stage::Store(rows));
+            })
+        });
+        // The Store rescan 3.x's backend runs reads the flag again too.
+        scope.spawn(move || guarded("nonRemovable", send, || send(Stage::NonRemovable(store::read_non_removable()))));
+        scope.spawn(move || {
+            guarded("programIcons", send, || send(Stage::ProgramIcons(icons::resolve_program_icons(list))))
+        });
+        // 3.x's package-icon endpoint reads the Store apps and the extensions
+        // itself; the extension list on screen is not re-read.
+        scope.spawn(move || {
+            guarded("packageIcons", send, || {
+                let mut rows = store_rx.recv().unwrap_or_default();
+                rows.extend(extensions::list_browser_extensions());
                 send(Stage::PackageIcons(package_icons::resolve_package_icons(&rows)));
             })
         });
