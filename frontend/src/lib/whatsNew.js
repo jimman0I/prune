@@ -47,6 +47,15 @@ export const WHATS_NEW = {
       { id: 'sizeUnits', icon: 'settings', target: { screen: 'settings', settingsTab: 'general' } },
       { id: 'startupDisabled', icon: 'startup', target: { screen: 'startup' } }
     ]
+  },
+  '3.3': {
+    namespace: 'whatsNewV33',
+    cards: [
+      { id: 'removalSummary', icon: 'applications', target: { screen: 'applications' } },
+      { id: 'folderSizes', icon: 'quarantine', target: { screen: 'quarantine' } },
+      { id: 'historyCounts', icon: 'dashboard' },
+      { id: 'largestPrograms', icon: 'applications', target: { screen: 'applications' } }
+    ]
   }
 };
 

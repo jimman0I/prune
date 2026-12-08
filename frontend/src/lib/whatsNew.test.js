@@ -59,10 +59,15 @@ describe('shouldShowWhatsNew', () => {
     expect(shouldShowWhatsNew({ current: '3.2.1', lastSeen: '3.1.4' })).toBe(true);
     expect(shouldShowWhatsNew({ current: '3.2.1', lastSeen: '3.2.0' })).toBe(false);
   });
+
+  it('announces 3.3 to someone coming from 3.2, and only once', () => {
+    expect(shouldShowWhatsNew({ current: '3.3.0', lastSeen: '3.2.2' })).toBe(true);
+    expect(shouldShowWhatsNew({ current: '3.3.1', lastSeen: '3.3.0' })).toBe(false);
+  });
 });
 
 it('has an entry for every feature release since 3.0, each in its own namespace', () => {
-  expect(Object.keys(WHATS_NEW)).toEqual(['3.0', '3.1', '3.2']);
+  expect(Object.keys(WHATS_NEW)).toEqual(['3.0', '3.1', '3.2', '3.3']);
   const namespaces = Object.values(WHATS_NEW).map((e) => e.namespace);
   expect(new Set(namespaces).size).toBe(namespaces.length);
 });
@@ -71,8 +76,9 @@ describe.each(Object.keys(WHATS_NEW))('the %s entry', (version) => {
   const entry = WHATS_NEW[version];
   const en = CATALOG.en[entry.namespace];
 
-  it('has six or seven cards with unique ids', () => {
-    expect(entry.cards.length).toBeGreaterThanOrEqual(6);
+  // Four fill two rows of the dialog's grid; a smaller release is not padded out to six.
+  it('has four to seven cards with unique ids', () => {
+    expect(entry.cards.length).toBeGreaterThanOrEqual(4);
     expect(entry.cards.length).toBeLessThanOrEqual(7);
     expect(new Set(entry.cards.map((c) => c.id)).size).toBe(entry.cards.length);
   });

@@ -9,6 +9,7 @@ see v1.0.1 below) are documented here.
 
 - **A summary after every uninstall.** When the leftovers are removed, the dialog shows how many items went and where, the space freed, and how many files, registry keys and scheduled tasks there were, with one line on how to get them back. Failures are still listed by name underneath.
 - **The uninstall history records each kind.** Each uninstall's line in the local history log (`%LOCALAPPDATA%\Prune\uninstall-history.jsonl`) now also holds how many files, registry keys and scheduled tasks the scan found, and how many files, folders, keys and values were removed. Nothing leaves the PC.
+- **A "What's new in Prune 3.3" notice**, shown once after the update and from Settings > About, with a way into the summary, Quarantine and the Applications list.
 
 ### Changed
 

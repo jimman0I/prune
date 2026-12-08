@@ -81,8 +81,8 @@ describe('after an update', () => {
 
     const dialog = await screen.findByRole('dialog', NOTICE);
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(within(dialog).getByText(/what's new in prune 3\.2/i)).toBeTruthy();
-    expect(within(dialog).getAllByRole('listitem').length).toBeGreaterThanOrEqual(6);
+    expect(within(dialog).getByText(/what's new in prune 3\.3/i)).toBeTruthy();
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(4);
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Got it' })));
   });
 
@@ -134,41 +134,38 @@ describe('after an update', () => {
     const dialog = await screen.findByRole('dialog', NOTICE);
     expect(current()).toBe('Dashboard');
 
-    const card = within(dialog).getByRole('heading', { name: 'Remove every disabled entry' }).closest('li');
+    const card = within(dialog).getByRole('heading', { name: 'Quarantined folders at their real size' }).closest('li');
     await userEvent.setup().click(within(card).getByRole('button', { name: 'Show me' }));
 
     expect(noticeOpen()).toBeNull();
-    expect(current()).toBe('Startup');
+    expect(current()).toBe('Quarantine');
     expect(api.updateSettings.mock.calls.map((c) => c[0])).toContainEqual({ lastSeenVersion: APP_VERSION });
   });
 
-  it('the size units card goes to Settings', async () => {
+  it('the uninstall summary card goes to Applications', async () => {
     settingsState.lastSeenVersion = null;
     renderScreen(<App />);
     const dialog = await screen.findByRole('dialog', NOTICE);
 
-    const card = within(dialog).getByRole('heading', { name: 'Choose how sizes are written' }).closest('li');
+    const card = within(dialog).getByRole('heading', { name: 'A summary after each uninstall' }).closest('li');
     await userEvent.setup().click(within(card).getByRole('button', { name: 'Show me' }));
 
-    expect(current()).toBe('Settings');
+    expect(current()).toBe('Applications');
   });
 
-  it('the Junk files card goes to Deep Clean', async () => {
+  it('the history card is information only, with no "Show me"', async () => {
     settingsState.lastSeenVersion = null;
     renderScreen(<App />);
     const dialog = await screen.findByRole('dialog', NOTICE);
-
-    const card = within(dialog).getByRole('heading', { name: 'Junk files' }).closest('li');
-    await userEvent.setup().click(within(card).getByRole('button', { name: 'Show me' }));
-
-    expect(current()).toBe('Deep Clean');
+    const card = within(dialog).getByRole('heading', { name: 'Each uninstall, counted' }).closest('li');
+    expect(within(card).queryByRole('button')).toBeNull();
   });
 
-  it('says plainly that backups and logs are left alone until turned on', async () => {
+  it('says plainly that uninstalls remove nothing more than before', async () => {
     settingsState.lastSeenVersion = null;
     renderScreen(<App />);
     const dialog = await screen.findByRole('dialog', NOTICE);
-    expect(within(dialog).getByText(/alone until you turn those patterns on/i)).toBeTruthy();
+    expect(within(dialog).getByText(/remove exactly what they did before/i)).toBeTruthy();
   });
 });
 
@@ -216,8 +213,8 @@ describe('when it does not open', () => {
 
 describe('a card with nowhere to go', () => {
   it('is information only, with no "Show me" (the leftovers card of 3.1)', async () => {
-    // Every 3.2 card has a target, so the running version cannot show this;
-    // the dialog is drawn for 3.1 directly instead.
+    // The 3.3 history card covers the running version; this keeps an older
+    // notice's information-only card checked too, drawn for 3.1 directly.
     renderScreen(<WhatsNewDialog version="3.1.0" onClose={vi.fn()} onShowMe={vi.fn()} />);
     const dialog = await screen.findByRole('dialog', NOTICE);
     const card = within(dialog).getByRole('heading', { name: /leftover scans/i }).closest('li');

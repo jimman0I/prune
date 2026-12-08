@@ -417,8 +417,7 @@ fn header<'a>(s: &'a Applications, c: &Ctx<'a>, cols: &Columns) -> Element<'a, M
         })
         .into()
     };
-    let plain_head =
-        |w: f32, key: &str| -> Element<'a, Msg> { cell(w, mono_label(t(c, key), 11.0, p.text_muted)) };
+    let plain_head = |w: f32, key: &str| -> Element<'a, Msg> { cell(w, mono_label(t(c, key), 11.0, p.text_muted)) };
     let selectable = !s.selectable().is_empty();
     let mut r = row![
         cell(cols.select, checkbox(s.all_selected(), selectable, Msg::ToggleAll, p)),
