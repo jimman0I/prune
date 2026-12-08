@@ -197,13 +197,17 @@ describe('the Cleanup tab is grouped into panels like Uninstall', () => {
 });
 
 describe('heading and description consistency', () => {
-  const LABEL_STYLE = ['font-mono', 'uppercase', 'tracking-[0.14em]', 'text-[11px]'];
+  // Sentence case since 3.3.0: the same small mono label as Scan output,
+  // without the capitals and wide letter-spacing.
+  const LABEL_STYLE = ['font-mono', 'text-[11px]'];
+  const NOT_ANY_MORE = ['uppercase', 'tracking-[0.14em]'];
 
   it('draws group headings in the SCAN OUTPUT label style, on Uninstall', async () => {
     await open('Uninstall');
     for (const name of ['Before uninstalling', 'After uninstalling', 'Leftover files go to']) {
       const heading = await screen.findByRole('heading', { name });
       for (const cls of LABEL_STYLE) expect(heading.className).toContain(cls);
+      for (const cls of NOT_ANY_MORE) expect(heading.className).not.toContain(cls);
     }
   });
 
@@ -275,7 +279,7 @@ describe('small targets and badges', () => {
   it('draws the cookie "not seen this scan" badge at 11px', async () => {
     const user = await open('Cleanup');
     await user.click(await screen.findByRole('button', { name: 'Scan for cookies' }));
-    const badge = await screen.findByText('not seen this scan');
+    const badge = await screen.findByText('Not seen this scan');
     expect(badge.className).toContain('text-[11px]');
     expect(badge.className).not.toContain('text-[9px]');
   });

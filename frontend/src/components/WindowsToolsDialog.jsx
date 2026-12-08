@@ -85,7 +85,7 @@ export default function WindowsToolsDialog({ onClose }) {
         )}
         {groups.map(({ group, items }) => (
           <section key={group} aria-labelledby={`windows-tools-${group}`} className="mb-4 last:mb-0">
-            <h3 id={`windows-tools-${group}`} className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)] mb-1.5">
+            <h3 id={`windows-tools-${group}`} className="text-[11px] font-mono text-[color:var(--text-muted)] mb-1.5">
               {t(`windowsToolsV1.groups.${group}`)}
             </h3>
             <ul className="divide-y divide-[color:var(--border-subtle)]">

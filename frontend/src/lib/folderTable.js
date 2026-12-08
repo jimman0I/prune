@@ -50,6 +50,9 @@ export function folderTableRows(node) {
       percentOfParent: total > 0 ? ((child.size || 0) / total) * 100 : 0,
       modified: typeof child.modified === 'number' ? child.modified : null,
       scanned: child.scanned !== false,
+      // The block standing for the part of the drive not read yet: its name
+      // already says so, so the row does not repeat it as a badge.
+      unscannedRemainder: child.unscannedRemainder === true,
       ...counted
     };
   });

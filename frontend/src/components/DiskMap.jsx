@@ -424,7 +424,7 @@ function ExtensionPanel({ breakdown, shown, icons, typeColors, counting = false 
     if (!counting) return null;
     return (
       <div className="glass-panel p-4 min-w-0" role="status">
-        <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-secondary)] mb-2">
+        <div className="text-[11px] font-mono text-[color:var(--text-secondary)] mb-2">
           {t('diskMap.extensionPanel.header')}
         </div>
         <div className="text-[12.5px] text-[color:var(--text-muted)]">{t('diskMapCountingV1.countingTypes')}</div>
@@ -435,7 +435,7 @@ function ExtensionPanel({ breakdown, shown, icons, typeColors, counting = false 
   return (
     <div className="glass-panel p-4 min-w-0">
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-secondary)]">
+        <div className="text-[11px] font-mono text-[color:var(--text-secondary)]">
           {t('diskMap.extensionPanel.header')}
         </div>
         <div className="text-[11px] font-mono text-[color:var(--text-muted)]">

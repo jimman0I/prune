@@ -18,7 +18,7 @@ function Segmented({ label, options, value, onChange, disabled }) {
   };
   return (
     <div className="mb-5">
-      <div id={labelId} className="block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5">{label}</div>
+      <div id={labelId} className="block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5">{label}</div>
       <div role="radiogroup" aria-labelledby={labelId} className="inline-flex flex-wrap items-center gap-1 p-1 bg-[color:var(--bg-panel)] border border-[color:var(--border-subtle)] rounded-xl">
         {options.map((option, index) => {
           const selected = option.id === value;
@@ -49,7 +49,7 @@ function Segmented({ label, options, value, onChange, disabled }) {
 }
 
 const FIELD = 'w-full bg-[color:var(--bg-panel)] border border-[color:var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[13px] placeholder:text-[color:var(--text-muted)] focus:outline-none focus:border-[color:var(--accent-primary)] focus:ring-4 focus:ring-[color:var(--accent-primary)]/10 transition';
-const LABEL = 'block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5';
+const LABEL = 'block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5';
 
 /** "Add entry…" on the startup screen: a name, the program to start, who it
  * starts for and how. The server checks the program exists and refuses a

@@ -205,7 +205,7 @@ describe('the uninstall dialog, in Greek', () => {
     await openAndScan();
     expect(await screen.findByText(/Βρέθηκ.*στοιχεί.*απεγκαταστάτης/)).toBeTruthy();
     expect(screen.getByText('Αρχεία & φάκελοι')).toBeTruthy();
-    expect(screen.getByText('Κλειδιά μητρώου')).toBeTruthy();
+    expect(screen.getAllByText('Κλειδιά μητρώου').length).toBeGreaterThan(0);
     expect(screen.getByText('Τα επιλεγμένα στοιχεία μεταφέρονται στην Καραντίνα, όπου μπορείτε να τα επαναφέρετε.')).toBeTruthy();
     expect(screen.getByText(/επιλεγμένα στοιχεία ·/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Παράλειψη' })).toBeTruthy();
@@ -287,7 +287,7 @@ describe('the uninstall dialog, in Greek', () => {
     // One file and one registry key: two items, and the space they took.
     expect(await screen.findByText('Μεταφέρθηκαν στην Καραντίνα: 2 στοιχεία')).toBeTruthy();
     expect(screen.getByText('ελευθερώθηκαν')).toBeTruthy();
-    expect(screen.getByText('Κλειδιά μητρώου')).toBeTruthy();
+    expect(screen.getAllByText('Κλειδιά μητρώου').length).toBeGreaterThan(0);
     expect(screen.getByText(/Δεν δημιουργήθηκε σημείο επαναφοράς συστήματος \(System Protection is off\)/)).toBeTruthy();
     expect(screen.getByText(/Η επαναφορά από την Καραντίνα εξακολουθεί να λειτουργεί/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Τέλος' })).toBeTruthy();

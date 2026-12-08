@@ -144,7 +144,7 @@ export function FolderTable({
               <button
                 onClick={() => setSort((s) => nextFolderSort(s, col.key))}
                 // 32 px tall: a sortable header is a control, not a label.
-                className={`flex items-center gap-1 min-h-8 text-[11px] font-mono uppercase tracking-[0.12em] text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] transition-colors ${
+                className={`flex items-center gap-1 min-h-8 text-[11px] font-mono text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] transition-colors ${
                   col.align === 'right' ? 'justify-end' : ''
                 }`}
               >
@@ -211,8 +211,8 @@ export function FolderTable({
                 ) : (
                   row.name
                 )}
-                {!row.scanned && (
-                  <span className="ml-2 text-[11px] font-mono uppercase tracking-wider text-[color:var(--text-muted)]">
+                {!row.scanned && !row.unscannedRemainder && (
+                  <span className="ml-2 text-[11px] font-mono text-[color:var(--text-muted)]">
                     {t('diskMap.folderTable.notScanned')}
                   </span>
                 )}

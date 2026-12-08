@@ -93,7 +93,9 @@ describe('a folder walk of a whole drive, while it runs', () => {
     const table = await screen.findByRole('table');
     // 40 GB in use, 12 GB read: the other 28 GB is a block marked not scanned,
     // not an absence, and every folder is a share of the whole drive.
-    expect(within(table).getByText('Not scanned').closest('[role="row"]').textContent).toContain('not scanned');
+    // Named once: the block's own name says it, so it carries no second badge.
+    const block = within(table).getByText('Not scanned').closest('[role="row"]');
+    expect(block.textContent.match(/Not scanned/g)).toHaveLength(1);
     expect(document.querySelector('.treemap-cell[data-name="Not scanned"]')).not.toBeNull();
     expect(within(table).getByText('Users').closest('[role="row"]').textContent).toContain('22.5%');
   });

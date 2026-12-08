@@ -16,7 +16,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
  * it is what gives a folder its icon and name. The list is saved whole on every
  * change, so what is on screen is always exactly what was saved. */
 
-const HEADING_CLASS = 'text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)]';
+const HEADING_CLASS = 'text-[11px] font-mono text-[color:var(--text-muted)]';
 const REASONS = new Set(['empty', 'long', 'separator', 'invalid', 'everything', 'executable', 'desktopIni', 'duplicate', 'tooMany']);
 
 export default function JunkPatternsSettings() {

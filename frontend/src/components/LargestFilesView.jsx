@@ -49,7 +49,7 @@ export function LargestFilesView({ files, icons, onContextMenu, onVisibleRows, s
   return (
     <div className="glass-panel p-4 min-w-0">
       <div role="group" aria-label={t('diskMapV3.filesView.sortBy')} className="flex items-center gap-1 mb-2 pb-2 border-b border-[color:var(--border-subtle)]">
-        <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[color:var(--text-muted)] mr-1.5">
+        <span className="text-[11px] font-mono text-[color:var(--text-muted)] mr-1.5">
           {t('diskMapV3.filesView.sortBy')}
         </span>
         {SORT_COLUMNS.map(([column, key]) => {

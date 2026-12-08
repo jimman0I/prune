@@ -26,7 +26,7 @@ export function localizeUnscanned(tree, label, foldedLabel) {
   return {
     ...tree,
     children: tree.children.map((c) => {
-      if (isRemainder(c)) return { ...c, name: label };
+      if (isRemainder(c)) return { ...c, name: label, unscannedRemainder: true };
       if (folded && isFoldedRow(c)) return { ...c, name: foldedLabel(c.count) };
       return c;
     })

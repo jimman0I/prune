@@ -205,7 +205,7 @@ export default function InstallMonitorDialog({ onClose, onBusyChange, programs =
               <p role="alert" className="text-[12.5px] text-[color:var(--danger)] mb-4 select-text">{t('uninstallerV3.monitor.failed', session.error || '')}</p>
             )}
 
-            <label htmlFor="monitor-installer" className="block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5">
+            <label htmlFor="monitor-installer" className="block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5">
               {t('uninstallerV3.monitor.installerLabel')}
             </label>
             <div className="flex items-center gap-2 mb-4">
@@ -225,7 +225,7 @@ export default function InstallMonitorDialog({ onClose, onBusyChange, programs =
 
             <section className="mt-7" aria-labelledby="monitor-traces-heading">
               <div className="flex items-center justify-between gap-3 mb-2">
-                <h3 id="monitor-traces-heading" className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)]">
+                <h3 id="monitor-traces-heading" className="text-[11px] font-mono text-[color:var(--text-muted)]">
                   {t('uninstallerV3.monitor.tracesHeading')}
                 </h3>
                 <div className="flex items-center gap-1.5">
@@ -266,7 +266,7 @@ export default function InstallMonitorDialog({ onClose, onBusyChange, programs =
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-[13px] truncate">{name}</span>
                             {notHere && (
-                              <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">
+                              <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">
                                 {t('uninstallerV3.monitor.traceFile.notInstalled')}
                               </span>
                             )}

@@ -323,7 +323,7 @@ describe('the Disk Map in another language, once a scan has produced a real tree
     // (same node, same name, drawn twice) -- so the wait, and the pick of
     // which one is the treemap cell, both go by the not-scanned badge and
     // by DOM position (`.closest('g')`) instead of by the bare name.
-    await screen.findByText('μη σαρωμένο');
+    await screen.findByText('Μη σαρωμένο');
 
     const unreachedLabel = screen.getAllByText('Unreached').find((el) => el.closest('g'));
     fireEvent.mouseEnter(unreachedLabel.closest('g'), { clientX: 10, clientY: 10 });

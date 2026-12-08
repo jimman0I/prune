@@ -20,7 +20,7 @@ const WEEKDAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'f
 function Field({ label, children }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-mono uppercase tracking-[0.13em] text-[color:var(--text-muted)]">
+      <span className="text-[11px] font-mono text-[color:var(--text-muted)]">
         {label}
       </span>
       {children}

@@ -187,7 +187,7 @@ function ComparisonView({ comparison, onBack }) {
       <p className="text-[12.5px] font-mono text-[color:var(--text-secondary)] mb-4">{t('diskMapV3.compare.total', signed(comparison.delta))}</p>
       {groups.map(([key, rows, figure]) => (
         <section key={key} aria-label={t(`diskMapV3.compare.${key}`)} className="mb-4">
-          <h3 className="text-[11px] font-mono uppercase tracking-[0.12em] text-[color:var(--text-muted)] mb-1.5">{t(`diskMapV3.compare.${key}`)}</h3>
+          <h3 className="text-[11px] font-mono text-[color:var(--text-muted)] mb-1.5">{t(`diskMapV3.compare.${key}`)}</h3>
           {rows.length === 0 ? (
             <p className="text-[12px] text-[color:var(--text-muted)]">{t('diskMapV3.compare.none')}</p>
           ) : (

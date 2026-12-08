@@ -461,7 +461,7 @@ export default function UninstallModal({ program, running = false, onClose, onBu
                   </>
                 )}
 
-                <label className="block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5">
+                <label className="block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5">
                   {t('uninstallModal.searchForLabel')}
                 </label>
                 <input
@@ -557,7 +557,7 @@ export default function UninstallModal({ program, running = false, onClose, onBu
             <p className="text-[13px] text-[color:var(--text-secondary)] mb-4">
               {t('uninstallModal.brokenIntro')}
             </p>
-            <label className="block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5">
+            <label className="block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5">
               {t('uninstallModal.searchForLabel')}
             </label>
             <input

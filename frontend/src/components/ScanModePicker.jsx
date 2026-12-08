@@ -26,7 +26,7 @@ export default function ScanModePicker({ mode, onChange, disabled = false }) {
 
   return (
     <div className="mb-5" data-scan-mode-picker>
-      <div id={labelId} className="block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5">
+      <div id={labelId} className="block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5">
         {t('uninstallerV3.scanMode.label')}
       </div>
       <div

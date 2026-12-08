@@ -106,7 +106,7 @@ export default function HistoryView() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[13px] font-medium truncate">{entry.programName}</span>
                     {entry.outcome && (
-                      <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--control-border)] shrink-0">
+                      <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--control-border)] shrink-0">
                         {outcomeLabel(entry.outcome)}
                       </span>
                     )}

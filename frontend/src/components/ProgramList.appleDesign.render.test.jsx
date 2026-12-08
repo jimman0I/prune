@@ -211,7 +211,8 @@ describe('narrow windows', () => {
 describe('size colours', () => {
   it('ramp from neutral to amber and never use the danger colour', () => {
     for (const cls of Object.values(SIZE_TONE_TEXT)) expect(cls).not.toContain('danger');
-    expect(SIZE_TONE_TEXT.high).toContain('--warning');
+    // Amber is kept for the largest band only, so it still means something.
+    expect(SIZE_TONE_TEXT.high).not.toContain('--warning');
     expect(SIZE_TONE_TEXT.peak).toContain('--warning');
     expect(SIZE_TONE_TEXT.low).not.toContain('--warning');
   });

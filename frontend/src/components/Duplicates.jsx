@@ -249,7 +249,7 @@ function Duplicates() {
           both exist so a second search costs a click, not a retype. */}
       {!armed && !stopped && !scan.isFetching && recentFolders.length > 0 && (
         <div className="glass-panel p-5">
-          <h2 className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)] mb-3">
+          <h2 className="text-[11px] font-mono text-[color:var(--text-muted)] mb-3">
             {t('duplicates.recent.heading')}
           </h2>
           <div className="flex flex-col">
@@ -398,7 +398,7 @@ function Duplicates() {
                               name would otherwise change every time the box is ticked. */}
                           <span
                             aria-hidden="true"
-                            className={`shrink-0 text-[11px] font-mono uppercase tracking-wider px-1.5 py-px rounded border ${
+                            className={`shrink-0 text-[11px] font-mono px-1.5 py-px rounded border ${
                               toQuarantine
                                 ? 'text-[color:var(--text-primary)] border-[color:var(--control-border)] bg-[color:var(--surface-hover)]'
                                 : 'text-[color:var(--text-secondary)] border-[color:var(--border-subtle)]'

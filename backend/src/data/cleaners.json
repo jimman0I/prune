@@ -92,7 +92,7 @@
     "id": "brave_autofill_suggestions",
     "category": "Brave",
     "name": "Form-fill suggestions",
-    "description": "Text you've typed into web forms before, offered back as a suggestion. Does not touch saved addresses, cards or passwords -- see \"Autofill and form history\" for those.",
+    "description": "Text you've typed into web forms before, offered back as a suggestion. Does not touch saved addresses, cards or passwords — see \"Autofill and form history\" for those.",
     "actions": [
       { "type": "chrome.autofill", "path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data" }
     ],
@@ -230,7 +230,7 @@
     "id": "chrome_autofill_suggestions",
     "category": "Chrome",
     "name": "Form-fill suggestions",
-    "description": "Text you've typed into web forms before, offered back as a suggestion. Does not touch saved addresses, cards or passwords -- see \"Autofill and form history\" for those.",
+    "description": "Text you've typed into web forms before, offered back as a suggestion. Does not touch saved addresses, cards or passwords — see \"Autofill and form history\" for those.",
     "actions": [
       { "type": "chrome.autofill", "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data" }
     ],
@@ -383,7 +383,7 @@
     "id": "edge_autofill_suggestions",
     "category": "Edge",
     "name": "Form-fill suggestions",
-    "description": "Text you've typed into web forms before, offered back as a suggestion. Does not touch saved addresses, cards or passwords -- see \"Autofill and form history\" for those.",
+    "description": "Text you've typed into web forms before, offered back as a suggestion. Does not touch saved addresses, cards or passwords — see \"Autofill and form history\" for those.",
     "actions": [
       { "type": "chrome.autofill", "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data" }
     ],
@@ -564,7 +564,7 @@
     "id": "vscode_backup",
     "category": "Visual Studio Code",
     "name": "Local file history",
-    "description": "VS Code's own record of earlier versions of files you've edited, shown in the Timeline view. Loses the ability to restore an older version through VS Code -- doesn't touch the files themselves.",
+    "description": "VS Code's own record of earlier versions of files you've edited, shown in the Timeline view. Loses the ability to restore an older version through VS Code — doesn't touch the files themselves.",
     "paths": [
       "%APPDATA%\\Code\\User\\History"
     ],
@@ -678,7 +678,7 @@
     "id": "nvidia_shader_cache",
     "category": "NVIDIA",
     "name": "NVIDIA Shader Cache",
-    "description": "Compiled GPU shaders. Rebuilt automatically -- the first launch of each game is slightly slower afterwards.",
+    "description": "Compiled GPU shaders. Rebuilt automatically — the first launch of each game is slightly slower afterwards.",
     "paths": [
       "%LOCALAPPDATA%\\NVIDIA\\DXCache",
       "%LOCALAPPDATA%\\NVIDIA\\GLCache",
@@ -795,7 +795,7 @@
     "id": "vim_history",
     "category": "Developer tools",
     "name": "Vim History",
-    "description": "Vim's file, command and search history, plus open buffers -- ~/.viminfo.",
+    "description": "Vim's file, command and search history, plus open buffers — ~/.viminfo.",
     "paths": [
       "~\\.viminfo",
       "~\\_viminfo"
@@ -1078,7 +1078,7 @@
     "id": "internet_explorer_cookies",
     "category": "Windows",
     "name": "Internet Explorer / WinINet Cookies",
-    "description": "Signs you out of anything still using the legacy IE/WinINet cookie store -- some older Windows components do.",
+    "description": "Signs you out of anything still using the legacy IE/WinINet cookie store — some older Windows components do.",
     "paths": [
       "~\\Cookies",
       "%APPDATA%\\Microsoft\\Windows\\Cookies",
@@ -1239,7 +1239,7 @@
     "id": "dns_cache",
     "category": "Windows",
     "name": "DNS Cache",
-    "description": "Flushes the Windows DNS resolver cache. Nothing to quarantine -- runs ipconfig /flushdns directly.",
+    "description": "Flushes the Windows DNS resolver cache. Nothing to quarantine — runs ipconfig /flushdns directly.",
     "command": "ipconfig /flushdns",
     "is_safe": true,
     "recommended": false
@@ -1431,7 +1431,7 @@
     "id": "defender_quarantine",
     "category": "Windows Defender",
     "name": "Quarantined files",
-    "description": "Files Defender caught and locked away. Quarantine is how Defender gives back a file it flagged by mistake -- once this is cleared, a false positive can never be restored.",
+    "description": "Files Defender caught and locked away. Quarantine is how Defender gives back a file it flagged by mistake — once this is cleared, a false positive can never be restored.",
     "paths": [
       "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Quarantine"
     ],

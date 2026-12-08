@@ -39,7 +39,7 @@ import { formatBytes } from '../lib/formatBytes.js';
  * enough that a 5,000-file group does not have to render to be skimmed. */
 const ROWS_PER_GROUP = 50;
 
-const HEADING_CLASS = 'text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)]';
+const HEADING_CLASS = 'text-[11px] font-mono text-[color:var(--text-muted)]';
 const FIELD_CLASS = 'flex-1 min-w-0 font-mono text-[12.5px] px-3 py-2 rounded-lg bg-[color:var(--surface-hover)] border border-[color:var(--border-subtle)] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-muted)] focus:border-[color:var(--accent-primary)]/50';
 
 const SCAN_REASONS = new Set(['noRoots', 'noPatterns', 'noUsableRoots']);

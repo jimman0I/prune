@@ -180,7 +180,7 @@ function SmartAttributes({ smart }) {
 
   return (
     <div className="mt-4 pt-4 border-t border-[color:var(--border-subtle)]">
-      <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)] mb-2.5">
+      <div className="text-[11px] font-mono text-[color:var(--text-muted)] mb-2.5">
         {t('dashboard.smart.header')}
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-6 gap-y-2">
@@ -490,7 +490,7 @@ export default function Dashboard({ programs, programsMeasured = false, onNaviga
           <div id="drive-details-panel" className="border-t border-[color:var(--border-subtle)] px-6 py-6 flex items-center gap-6 min-w-0">
             <HealthGauge score={healthScore} statusLabel={verdict.statusLabel} tone={verdict.tone} />
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)] mb-2.5">
+              <div className="text-[11px] font-mono text-[color:var(--text-muted)] mb-2.5">
                 {t('dashboard.systemHealth.driveDetailHeading')}
               </div>
               {/* model/mediaType/busType are Windows' own strings, same as

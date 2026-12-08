@@ -21,7 +21,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 const MAX_FILE_BYTES = 512 * 1024; // the same limit the importer enforces
 
-const HEADING_CLASS = 'text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)]';
+const HEADING_CLASS = 'text-[11px] font-mono text-[color:var(--text-muted)]';
 const LOCATION_REASONS = new Set(['empty', 'relative', 'climb', 'protected', 'wildcard', 'long']);
 const IMPORT_CODES = new Set(['tooLarge', 'notXml', 'notCleaner', 'noId']);
 const SKIP_KINDS = new Set(['command', 'search', 'filter', 'os', 'variable', 'path']);

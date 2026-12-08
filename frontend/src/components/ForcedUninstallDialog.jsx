@@ -68,7 +68,7 @@ export default function ForcedUninstallDialog({ onClose, onBusyChange, initialNa
       <div data-modal-body className="px-6 py-5 overflow-y-auto min-h-0">
         <p className="text-[13px] text-[color:var(--text-secondary)] mb-5">{t('uninstallerV3.forced.intro')}</p>
 
-        <label htmlFor="forced-name" className="block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5">
+        <label htmlFor="forced-name" className="block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5">
           {t('uninstallerV3.forced.nameLabel')}
         </label>
         <input
@@ -79,7 +79,7 @@ export default function ForcedUninstallDialog({ onClose, onBusyChange, initialNa
           className="w-full bg-[color:var(--bg-panel)] border border-[color:var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-[13px] mb-5 placeholder:text-[color:var(--text-muted)] focus:outline-none focus:border-[color:var(--accent-primary)] focus:ring-4 focus:ring-[color:var(--accent-primary)]/10 transition"
         />
 
-        <label htmlFor="forced-folder" className="block text-[11px] text-[color:var(--text-muted)] font-mono uppercase tracking-[0.14em] mb-1.5">
+        <label htmlFor="forced-folder" className="block text-[11px] text-[color:var(--text-muted)] font-mono mb-1.5">
           {t('uninstallerV3.forced.folderLabel')}
         </label>
         <div className="flex items-center gap-2 mb-5">

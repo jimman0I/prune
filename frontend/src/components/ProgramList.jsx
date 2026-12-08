@@ -18,8 +18,11 @@ import { tileColor, TILE_INK } from '../lib/programTileColor.js';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { formatBytes } from '../lib/formatBytes.js';
 
-/** The severity bands, painted: quiet, then brighter, then amber, then
- * amber and heavier.
+/** The severity bands, painted: quiet, then brighter, then brighter and
+ * heavier, then amber. Amber only for the largest band (15 GB and over), so
+ * it marks the few programs that are very large: when it also covered 2 GB
+ * and up (until 3.3.0), most of a sorted list was amber and the colour meant
+ * nothing.
  *
  * A ramp from neutral to amber and never to red. Red on this screen would
  * read as "broken" -- the Broken badge and the failed states own it -- and a
@@ -29,7 +32,7 @@ import { formatBytes } from '../lib/formatBytes.js';
 export const SIZE_TONE_TEXT = {
   low: 'text-[color:var(--text-secondary)]',
   moderate: 'text-[color:var(--text-primary)]',
-  high: 'text-[color:var(--warning)]',
+  high: 'text-[color:var(--text-primary)] font-medium',
   peak: 'text-[color:var(--warning)] font-semibold'
 };
 
@@ -336,12 +339,12 @@ function ProgramRow({ program, iconSrc, checked, running, isNew, monitored = fal
           hidden row is in the list. Quiet like Unsigned: it says something
           about the list, not about the program. */}
       {hidden && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">
           {t('hiddenProgramsV1.badge')}
         </span>
       )}
       {program.health?.orphaned && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--danger-soft)] text-[color:var(--danger)] border border-[color:var(--danger)]/25 shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--danger-soft)] text-[color:var(--danger)] border border-[color:var(--danger)]/25 shrink-0">
           {t('applications.badges.broken')}
         </span>
       )}
@@ -350,7 +353,7 @@ function ProgramRow({ program, iconSrc, checked, running, isNew, monitored = fal
           either fails, or half-succeeds and leaves files behind that the
           next launch recreates. */}
       {running && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--success-soft)] text-[color:var(--success)] border border-[color:var(--success)]/25 shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--success-soft)] text-[color:var(--success)] border border-[color:var(--success)]/25 shrink-0">
           {t('applications.badges.running')}
         </span>
       )}
@@ -361,7 +364,7 @@ function ProgramRow({ program, iconSrc, checked, running, isNew, monitored = fal
           badge on this row uses, not an ambient accent that means
           nothing here. */}
       {program.source === 'store' && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
           {t('applications.badges.store')}
         </span>
       )}
@@ -369,7 +372,7 @@ function ProgramRow({ program, iconSrc, checked, running, isNew, monitored = fal
           same extension is often installed in two of them. Neutral for
           the same reason the Store badge above is. */}
       {program.source === 'extension' && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
           {program.browser}
         </span>
       )}
@@ -381,43 +384,43 @@ function ProgramRow({ program, iconSrc, checked, running, isNew, monitored = fal
       {/* Where it came from, when that decides how it is removed. Neutral
           like the Store badge: none of them is a warning. */}
       {(program.source === 'chocolatey' || program.chocolateyId) && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{t('sourcesV4.badges.chocolatey')}</span>
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{t('sourcesV4.badges.chocolatey')}</span>
       )}
       {program.source === 'otherUser' && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{program.owner}</span>
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{program.owner}</span>
       )}
       {program.source === 'unregistered' && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{t('sourcesV4.badges.unregistered')}</span>
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{t('sourcesV4.badges.unregistered')}</span>
       )}
       {(program.source === 'feature' || program.source === 'update') && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{t(`sourcesV4.badges.${program.source}`)}</span>
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">{t(`sourcesV4.badges.${program.source}`)}</span>
       )}
       {/* Unsigned is a fact, not an accusation -- plenty of good free tools
           are not signed -- so it is neutral. A signature that no longer
           matches its file is different: the file changed after the vendor
           signed it, which is what tampering looks like. */}
       {program.signature?.status === 'unsigned' && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">{t('sigV6.badges.unsigned')}</span>
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">{t('sigV6.badges.unsigned')}</span>
       )}
       {program.signature?.status === 'broken' && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--danger-soft)] text-[color:var(--danger)] border border-[color:var(--danger)]/25 shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--danger-soft)] text-[color:var(--danger)] border border-[color:var(--danger)]/25 shrink-0">
           {t('sigV6.badges.broken')}
         </span>
       )}
       {program.source === 'extension' && program.enabled === false && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-muted)] border border-[color:var(--border-subtle)] shrink-0">
           {t('applications.badges.disabled')}
         </span>
       )}
       {/* Installed under the install monitor: Prune holds its installer's own
           record of what it created, so removing it can be exact. */}
       {monitored && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--accent-primary)]/10 text-[color:var(--accent-primary)] border border-[color:var(--accent-primary)]/25 shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--accent-primary)]/10 text-[color:var(--accent-primary)] border border-[color:var(--accent-primary)]/25 shrink-0">
           {t('uninstallerV3.monitor.badge')}
         </span>
       )}
       {program.unused && !program.health?.orphaned && (
-        <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--warning-soft)] text-[color:var(--warning)] border border-[color:var(--warning)]/25 shrink-0">
+        <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--warning-soft)] text-[color:var(--warning)] border border-[color:var(--warning)]/25 shrink-0">
           {t('applications.badges.unused')}
         </span>
       )}
@@ -464,7 +467,7 @@ function ProgramRow({ program, iconSrc, checked, running, isNew, monitored = fal
     <div role="cell" className="flex items-center">
       {isNew && (
         <span
-          className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--control-border)]"
+          className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--control-border)]"
         >
           {t('applications.columns.new')}
         </span>
@@ -973,7 +976,7 @@ export default function ProgramList({ programs: initialPrograms, extensions = []
                 <SortArrow active={active} direction={sort.direction} />
               </>
             );
-            const classes = `flex items-center gap-1 min-h-8 text-[11px] font-mono uppercase tracking-[0.13em] ${
+            const classes = `flex items-center gap-1 min-h-8 text-[11px] font-mono ${
               active ? 'text-[color:var(--text-primary)]' : 'text-[color:var(--text-muted)]'
             } ${col.align === 'right' ? 'justify-end' : ''}`;
             const cellClass = `${wide ? WIDE_ONLY_FLEX : 'flex'} ${col.key === 'action' ? STICKY_ACTION : ''}`.trim();

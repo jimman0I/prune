@@ -40,9 +40,9 @@ const EXCLUSION_BADGES = {
 };
 
 /** The style every group heading on this screen shares -- the same small
- * mono uppercase label as "Scan output" on Deep Clean, so a panel's heading
+ * mono label as "Scan output" on Deep Clean, so a panel's heading
  * reads as a label for the rows under it rather than as one more setting. */
-const HEADING_CLASS = 'text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)]';
+const HEADING_CLASS = 'text-[11px] font-mono text-[color:var(--text-muted)]';
 
 function SectionHeading({ id, children }) {
   return <h2 id={id} className={`${HEADING_CLASS} mb-3`}>{children}</h2>;
@@ -713,7 +713,7 @@ function SettingsPage({ onReportBug = null, onShowWhatsNew = null, tabRequest = 
                           {/* Which kind, at a glance. The two behave
                               differently and the row should not need to be
                               parsed to tell them apart. */}
-                          <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-px rounded border shrink-0 border-[color:var(--border-subtle)] text-[color:var(--text-muted)]">
+                          <span className="text-[11px] font-mono px-1.5 py-px rounded border shrink-0 border-[color:var(--border-subtle)] text-[color:var(--text-muted)]">
                             {t(EXCLUSION_BADGES[kind])}
                           </span>
                           {/* A registry key is long and its tail is the part that

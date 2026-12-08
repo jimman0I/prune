@@ -92,7 +92,7 @@ export default function BackupManager() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[14px] font-medium text-[color:var(--text-primary)] truncate">{backup.programName}</span>
-                      <span className="text-[11px] font-mono uppercase tracking-wider px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--control-border)] shrink-0">
+                      <span className="text-[11px] font-mono px-1 py-px rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--control-border)] shrink-0">
                         {backup.kind === 'registry' ? t('uninstallerV3.backups.kindRegistry') : t('uninstallerV3.backups.kindTask')}
                       </span>
                     </div>

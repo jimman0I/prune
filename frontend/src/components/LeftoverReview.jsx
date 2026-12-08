@@ -141,7 +141,7 @@ export default function LeftoverReview({ scanResult, selected, onToggle, onConfi
           {section && (
             <div className="mb-2 px-1 flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-primary)]">
+                <h3 className="text-[11px] font-mono text-[color:var(--text-primary)]">
                   {t(`uninstallerV3.review.tier.${section}`)}
                 </h3>
                 <p className="text-[12px] text-[color:var(--text-muted)] mt-0.5">{t(`uninstallerV3.review.tier.${section}Hint`)}</p>
@@ -231,9 +231,13 @@ export default function LeftoverReview({ scanResult, selected, onToggle, onConfi
                             </div>
                           )}
                         </div>
-                        <div className="text-[11px] font-mono text-[color:var(--text-muted)] shrink-0">
-                          {size || label.toUpperCase()}
-                        </div>
+                        {/* A row with no size used to repeat its own group's
+                            name here; it is already under that heading. */}
+                        {size && (
+                          <div className="text-[11px] font-mono text-[color:var(--text-muted)] shrink-0">
+                            {size}
+                          </div>
+                        )}
                       </label>
                     );
                   })}

@@ -364,14 +364,14 @@ function CategorySection({ category, items, allItems = items, iconSrc, selected,
                   neither -- it still goes to Quarantine first, same as
                   every other row. */}
               {item.risky && (
-                <span className="text-[11px] font-mono uppercase tracking-wider px-1 rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
+                <span className="text-[11px] font-mono px-1 rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
                   {t('deepClean.tree.losesData')}
                 </span>
               )}
               {/* A rule the user brought in from a cleaner file, so it is
                   clear it was not written (or curated) by Prune. */}
               {item.imported && (
-                <span className="text-[11px] font-mono uppercase tracking-wider px-1 rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
+                <span className="text-[11px] font-mono px-1 rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
                   {t('deepCleanV3.imported.badge')}
                 </span>
               )}
@@ -382,7 +382,7 @@ function CategorySection({ category, items, allItems = items, iconSrc, selected,
                   badge put the same visual urgency on a slow operation as
                   on one that signs someone out of every site. */}
               {item.confirmEveryTime && (
-                <span className="text-[11px] font-mono uppercase tracking-wider px-1 rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
+                <span className="text-[11px] font-mono px-1 rounded bg-[color:var(--surface-hover)] text-[color:var(--text-secondary)] border border-[color:var(--border-subtle)] shrink-0">
                   {t('deepClean.tree.longRunning')}
                 </span>
               )}

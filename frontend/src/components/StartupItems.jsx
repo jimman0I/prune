@@ -203,7 +203,7 @@ function StartupIcon({ item, src }) {
  * Not running. */
 function StatusPill({ item }) {
   const { t } = useLanguage();
-  const base = 'text-[11px] font-mono uppercase tracking-wider px-1.5 py-px rounded border shrink-0';
+  const base = 'text-[11px] font-mono px-1.5 py-px rounded border shrink-0';
 
   if (item.exists === false) {
     return (
@@ -603,7 +603,7 @@ function StartupItems() {
                 <span
                   key={col.key}
                   role="columnheader"
-                  className={`${col.wideOnly ? `${WIDE_ONLY_CELL} ` : ''}text-[11px] font-mono uppercase tracking-[0.13em] text-[color:var(--text-muted)]`}
+                  className={`${col.wideOnly ? `${WIDE_ONLY_CELL} ` : ''}text-[11px] font-mono text-[color:var(--text-muted)]`}
                 >
                   {COLUMN_KEYS[col.key] ? t(COLUMN_KEYS[col.key]) : ''}
                 </span>
@@ -615,7 +615,7 @@ function StartupItems() {
                 {/* The count goes in the heading and it is the useful
                     part: "3 of 11 enabled" answers a question no row can. */}
                 <div role="row" className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 px-5 py-1.5 bg-[color:var(--surface-subtle)] border-y border-[color:var(--border-subtle)]">
-                  <span role="rowheader" aria-colspan={COLUMNS.length} className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-secondary)]">
+                  <span role="rowheader" aria-colspan={COLUMNS.length} className="text-[11px] font-mono text-[color:var(--text-secondary)]">
                     {group.label}
                   </span>
                   <span className="text-[11px] font-mono text-[color:var(--text-muted)]">

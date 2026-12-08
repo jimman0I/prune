@@ -10,6 +10,13 @@ see v1.0.1 below) are documented here.
 - **A summary after every uninstall.** When the leftovers are removed, the dialog shows how many items went and where, the space freed, and how many files, registry keys and scheduled tasks there were, with one line on how to get them back. Failures are still listed by name underneath.
 - **The uninstall history records each kind.** Each uninstall's line in the local history log (`%LOCALAPPDATA%\Prune\uninstall-history.jsonl`) now also holds how many files, registry keys and scheduled tasks the scan found, and how many files, folders, keys and values were removed. Nothing leaves the PC.
 
+### Changed
+
+- **Labels are in sentence case.** Small labels across the app (table headers, section labels, form labels and tags such as Running, New and Loses data) were set in capitals with wide letter-spacing. They now read as ordinary words. The Prune wordmark in the title bar is unchanged.
+- **Amber marks only the largest programs.** In Applications, sizes from 2 GB up were amber, so most of a list sorted by size was amber and the colour said nothing. Amber is now kept for programs of 15 GB and over; 2 to 15 GB is shown in normal text, a little heavier.
+- **Real dashes in descriptions.** Cleaner descriptions and several messages used a double hyphen where a dash belongs.
+- **Nothing is said twice.** The Disk Map's "Not scanned" block no longer carries a "not scanned" tag next to its own name, and a leftover without a size no longer repeats its group's name beside it.
+
 ### Fixed
 
 - **Quarantined folders are counted at their real size.** A leftover folder moved to Quarantine was recorded as 0 B, because Windows reports a folder's own size as 0, so "freed" figures (after an uninstall, in the history, on the Dashboard, and when Quarantine is emptied) left out every folder. Prune now adds up what is inside, without following links out of the folder, the same way the Recycle Bin and permanent options already did.

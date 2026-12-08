@@ -77,7 +77,7 @@ function ScanLog({ lines, scanning, scanned, total, progress, idleText = null })
               className="w-3 h-3 border-2 border-[color:var(--accent-primary)] border-t-transparent rounded-full animate-spin shrink-0"
             />
           )}
-          <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[color:var(--text-muted)]">
+          <span className="text-[11px] font-mono text-[color:var(--text-muted)]">
             {t('deepClean.scanLog.header')}
           </span>
         </div>
@@ -936,7 +936,7 @@ function DeepClean({ onNavigate, onOpenSettings, shredRequest = null }) {
                     type="button"
                     role="radio"
                     aria-checked={effectiveMode !== 'delete'}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono uppercase tracking-wide border transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono border transition-colors ${
                       effectiveMode !== 'delete'
                         ? 'border-[color:var(--accent-primary)] text-[color:var(--accent-primary)] bg-[color:var(--accent-primary-soft)]'
                         : 'border-[color:var(--border-subtle)] text-[color:var(--text-muted)] hover:text-[color:var(--text-secondary)] hover:border-[color:var(--border-hover)]'
@@ -949,7 +949,7 @@ function DeepClean({ onNavigate, onOpenSettings, shredRequest = null }) {
                     type="button"
                     role="radio"
                     aria-checked={effectiveMode === 'delete'}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono uppercase tracking-wide border transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono border transition-colors ${
                       effectiveMode === 'delete'
                         ? 'border-[color:var(--danger)] text-[color:var(--danger-ink)] bg-[color:var(--danger-soft)]'
                         : 'border-[color:var(--border-subtle)] text-[color:var(--text-muted)] hover:text-[color:var(--text-secondary)] hover:border-[color:var(--border-hover)]'
