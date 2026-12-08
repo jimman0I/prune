@@ -3,7 +3,7 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
-## Unreleased (3.3.0)
+## v3.3.0
 
 ### Added
 
