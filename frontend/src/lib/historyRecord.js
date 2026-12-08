@@ -1,4 +1,5 @@
 import { appendHistoryEntry, updateHistoryEntry } from './api.js';
+import { removalCountsOf } from './removalCounts.js';
 
 /** Writing the uninstall history, which must never get in the way of an
  * uninstall. The program has already been removed by the time these run;
@@ -31,8 +32,9 @@ export async function patchHistory(id, fields) {
  * the scan it followed. */
 export function removalFields(manifest, scanResult) {
   const tasks = manifest?.scheduledTasks?.removed?.length ?? 0;
-  const found = ['files', 'registryKeys', 'scheduledTasks']
-    .reduce((sum, group) => sum + (scanResult?.[group]?.items?.length ?? 0), 0);
+  const foundIn = (group) => scanResult?.[group]?.items?.length ?? 0;
+  const found = foundIn('files') + foundIn('registryKeys') + foundIn('scheduledTasks');
+  const { folderCount, fileCount, registryKeyCount, registryValueCount } = removalCountsOf(manifest);
   const failed = (manifest?.failedFiles?.length ?? 0) + (manifest?.failedRegistryKeys?.length ?? 0)
     + (manifest?.scheduledTasks?.failed?.length ?? 0);
   const fields = {
@@ -41,7 +43,16 @@ export function removalFields(manifest, scanResult) {
     bytesFreed: manifest?.totalSizeBytes ?? 0,
     tasksRemoved: tasks,
     failedCount: failed,
-    outcome: failed > 0 ? 'partial' : 'removed'
+    outcome: failed > 0 ? 'partial' : 'removed',
+    // Per kind, so the log says what was found and what went: leftover
+    // entries found by the scan, then the real counts the removal made.
+    filesFound: foundIn('files'),
+    registryKeysFound: foundIn('registryKeys'),
+    tasksFound: foundIn('scheduledTasks'),
+    folderCount,
+    fileCount,
+    registryKeyCount,
+    registryValueCount
   };
   if (typeof manifest?.destination === 'string') fields.destination = manifest.destination;
   if (typeof manifest?.batchDir === 'string') fields.quarantineBatch = manifest.batchDir;

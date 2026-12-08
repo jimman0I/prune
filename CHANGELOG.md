@@ -3,6 +3,17 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
+## Unreleased (3.3.0)
+
+### Added
+
+- **A summary after every uninstall.** When the leftovers are removed, the dialog shows how many items went and where, the space freed, and how many files, registry keys and scheduled tasks there were, with one line on how to get them back. Failures are still listed by name underneath.
+- **The uninstall history records each kind.** Each uninstall's line in the local history log (`%LOCALAPPDATA%\Prune\uninstall-history.jsonl`) now also holds how many files, registry keys and scheduled tasks the scan found, and how many files, folders, keys and values were removed. Nothing leaves the PC.
+
+### Fixed
+
+- **Quarantined folders are counted at their real size.** A leftover folder moved to Quarantine was recorded as 0 B, because Windows reports a folder's own size as 0, so "freed" figures (after an uninstall, in the history, on the Dashboard, and when Quarantine is emptied) left out every folder. Prune now adds up what is inside, without following links out of the folder, the same way the Recycle Bin and permanent options already did.
+
 ## v3.2.2
 
 ### Fixed

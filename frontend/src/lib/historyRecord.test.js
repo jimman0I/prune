@@ -45,12 +45,20 @@ describe('removalFields', () => {
   it('adds up what was found, removed and freed', () => {
     const fields = removalFields({
       destination: 'quarantine', batchDir: 'Q:\\b', totalSizeBytes: 500, files: [1, 2], registryKeys: [1],
+      folderCount: 1, fileCount: 140, registryKeyCount: 1, registryValueCount: 0,
       scheduledTasks: { removed: [1], failed: [] }, restorePoint: { created: false, reason: 'turned off' }
     }, scan);
     expect(fields).toEqual({
       leftoversFound: 5, leftoversRemoved: 4, bytesFreed: 500, tasksRemoved: 1, failedCount: 0, outcome: 'removed',
+      filesFound: 3, registryKeysFound: 1, tasksFound: 1,
+      folderCount: 1, fileCount: 140, registryKeyCount: 1, registryValueCount: 0,
       destination: 'quarantine', quarantineBatch: 'Q:\\b', restorePoint: { created: false, reason: 'turned off' }
     });
+  });
+
+  it('counts a removal from before the manifest carried counts as one file per entry', () => {
+    const fields = removalFields({ files: [1, 2], registryKeys: ['HKCU:\\A', { path: 'HKCU:\\Run', valueName: 'A' }] }, scan);
+    expect(fields).toMatchObject({ folderCount: 0, fileCount: 2, registryKeyCount: 1, registryValueCount: 1 });
   });
 
   it('calls an outcome with failures partial', () => {

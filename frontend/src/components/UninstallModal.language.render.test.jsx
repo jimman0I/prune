@@ -284,7 +284,10 @@ describe('the uninstall dialog, in Greek', () => {
     });
     const { user } = await openAndScan();
     await user.click(await screen.findByRole('button', { name: 'Αφαίρεση επιλεγμένων' }));
-    expect(await screen.findByText(/Μεταφέρθηκ.*στην Καραντίνα, ελευθερώνοντας/)).toBeTruthy();
+    // One file and one registry key: two items, and the space they took.
+    expect(await screen.findByText('Μεταφέρθηκαν στην Καραντίνα: 2 στοιχεία')).toBeTruthy();
+    expect(screen.getByText('ελευθερώθηκαν')).toBeTruthy();
+    expect(screen.getByText('Κλειδιά μητρώου')).toBeTruthy();
     expect(screen.getByText(/Δεν δημιουργήθηκε σημείο επαναφοράς συστήματος \(System Protection is off\)/)).toBeTruthy();
     expect(screen.getByText(/Η επαναφορά από την Καραντίνα εξακολουθεί να λειτουργεί/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Τέλος' })).toBeTruthy();

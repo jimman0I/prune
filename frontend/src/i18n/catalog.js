@@ -827,7 +827,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} is running right now. Close it first — an uninstaller usually fails on a program that is open, and can leave files behind that the next launch recreates.`,
       orphanedWarning: (reason) => `${reason} Windows will keep listing it until the entry is removed.`,
       stillInstalledWarning: (name) => `Prune ran ${name}'s uninstaller, but it is still installed.`,
-      doneStats: { folders: `folders`, files: `files`, registryKeys: `registry keys`, registryValues: `registry values` },
       brokenIntro: "Prune will search for files and registry keys matching this name, including its Add/Remove Programs entry, and show you everything before removing anything.",
       searchForLabel: 'Search for',
       searchHint: (name) => `Taken from "${name}" without its version — installers name folders after the product, not the release. Edit it if the results look wrong.`,
@@ -858,12 +857,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Removal failed: ${error}`,
       done: 'Done',
+      result: {
+        headline: {
+          quarantine: (items) => `Quarantined ${items}`,
+          recycle: (items) => `Sent ${items} to the Recycle Bin`,
+          permanent: (items) => `Deleted ${items} permanently`
+        },
+        freed: 'freed',
+        files: 'Files',
+        registryKeys: 'Registry keys',
+        tasks: 'Scheduled tasks',
+        values: (n) => `and ${n} value${n === 1 ? '' : 's'}`,
+        where: {
+          quarantine: 'Restore them any time from the Quarantine screen.',
+          recycle: 'The files are in the Recycle Bin. Registry keys were backed up in Quarantine first.',
+          permanent: 'The files cannot be restored. Registry keys were backed up in Quarantine first.'
+        }
+      },
       summary: {
-        item: (n) => `${n} item${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} registry key${n === 1 ? '' : 's'}`,
-        recycle: (files, keys, freed) => `Sent ${files} to the Recycle Bin and removed ${keys}, backed up in Quarantine first. Freed ${freed}.`,
-        permanent: (files, keys, freed) => `Deleted ${files} permanently and removed ${keys}, backed up in Quarantine first. Freed ${freed}.`,
-        quarantine: (files, keys, freed) => `Moved ${files} and ${keys} to Quarantine, freeing ${freed}. Restore them any time from the Quarantine screen.`
+        item: (n) => `${n} item${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `${n} item${n === 1 ? '' : 's'} couldn't be removed:`,
       failedRegistryKeysHeading: (n) => `${n} registry key${n === 1 ? '' : 's'} couldn't be removed`,
@@ -1785,7 +1797,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} loop tans. Sluit dit eers — 'n deïnstalleerder misluk gewoonlik op 'n program wat oop is, en kan lêers agterlaat wat die volgende lansering herskep.`,
       orphanedWarning: (reason) => `${reason} Windows sal dit steeds lys totdat die inskrywing verwyder is.`,
       stillInstalledWarning: (name) => `Prune het ${name} se verwyderaar laat loop, maar dit is steeds geïnstalleer.`,
-      doneStats: { folders: `vouers`, files: `lêers`, registryKeys: `registersleutels`, registryValues: `registerwaardes` },
       brokenIntro: "Prune sal soek na lêers en registersleutels wat hierdie naam pas, insluitend sy Voeg by/Verwyder Programme-inskrywing, en jou alles wys voordat enigiets verwyder word.",
       searchForLabel: 'Soek vir',
       searchHint: (name) => `Geneem uit "${name}" sonder sy weergawe — installeerders noem vouers na die produk, nie die vrystelling nie. Wysig dit as die resultate verkeerd lyk.`,
@@ -1816,12 +1827,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Verwydering het misluk: ${error}`,
       done: 'Klaar',
+      result: {
+        headline: {
+          quarantine: (items) => `${items} na Karantyn geskuif`,
+          recycle: (items) => `${items} na die Asblik gestuur`,
+          permanent: (items) => `${items} permanent verwyder`
+        },
+        freed: 'vrygemaak',
+        files: 'Lêers',
+        registryKeys: 'Registersleutels',
+        tasks: 'Geskeduleerde take',
+        values: (n) => `en ${n} ${n === 1 ? 'waarde' : 'waardes'}`,
+        where: {
+          quarantine: 'Herstel hulle enige tyd vanaf die Karantyn-skerm.',
+          recycle: 'Die lêers is in die Asblik. Registersleutels is eers in Karantyn gerugsteun.',
+          permanent: 'Die lêers kan nie herstel word nie. Registersleutels is eers in Karantyn gerugsteun.'
+        }
+      },
       summary: {
-        item: (n) => `${n} item${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} registersleutel${n === 1 ? '' : 's'}`,
-        recycle: (files, keys, freed) => `${files} na die Asblik gestuur en ${keys} verwyder, eers gerugsteun in Karantyn. ${freed} vrygemaak.`,
-        permanent: (files, keys, freed) => `${files} permanent verwyder en ${keys} verwyder, eers gerugsteun in Karantyn. ${freed} vrygemaak.`,
-        quarantine: (files, keys, freed) => `${files} en ${keys} na Karantyn geskuif, ${freed} vrygemaak. Herstel hulle enige tyd vanaf die Karantyn-skerm.`
+        item: (n) => `${n} item${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `${n} item${n === 1 ? '' : 's'} kon nie verwyder word nie:`,
       failedRegistryKeysHeading: (n) => `${n} registersleutel${n === 1 ? '' : 's'} kon nie verwyder word nie`,
@@ -2743,7 +2767,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} قيد التشغيل الآن. أغلقه أولًا — يفشل برنامج إلغاء التثبيت عادةً مع برنامج مفتوح، وقد يترك ملفات يعيد التشغيل التالي إنشاءها.`,
       orphanedWarning: (reason) => `${reason} سيستمر Windows في إدراجه حتى تتم إزالة الإدخال.`,
       stillInstalledWarning: (name) => `شغّل Prune برنامج إلغاء تثبيت ${name}، لكنه لا يزال مثبتًا.`,
-      doneStats: { folders: `مجلدات`, files: `ملفات`, registryKeys: `مفاتيح التسجيل`, registryValues: `قيم التسجيل` },
       brokenIntro: 'سيبحث Prune عن الملفات ومفاتيح السجل المطابقة لهذا الاسم، بما في ذلك إدخال إضافة/إزالة البرامج الخاص به، ويعرض لك كل شيء قبل إزالة أي شيء.',
       searchForLabel: 'البحث عن',
       searchHint: (name) => `مأخوذ من "${name}" بدون رقم إصداره — تسمي برامج التثبيت المجلدات باسم المنتج، وليس الإصدار. عدّله إذا بدت النتائج غير صحيحة.`,
@@ -2774,12 +2797,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `فشلت الإزالة: ${error}`,
       done: 'تم',
+      result: {
+        headline: {
+          quarantine: (items) => `تم نقل ${items} إلى الحجر الصحي`,
+          recycle: (items) => `تم إرسال ${items} إلى سلة المحذوفات`,
+          permanent: (items) => `تم حذف ${items} نهائيًا`
+        },
+        freed: 'تم تحريرها',
+        files: 'الملفات',
+        registryKeys: 'مفاتيح التسجيل',
+        tasks: 'المهام المجدولة',
+        values: (n) => n === 1 ? 'وقيمة واحدة' : n === 2 ? 'وقيمتان' : (n % 100 >= 3 && n % 100 <= 10) ? `و${n} قيم` : `و${n} قيمة`,
+        where: {
+          quarantine: 'استعدها في أي وقت من شاشة الحجر الصحي.',
+          recycle: 'الملفات في سلة المحذوفات. نُسخت مفاتيح التسجيل احتياطيًا في الحجر الصحي أولًا.',
+          permanent: 'لا يمكن استعادة الملفات. نُسخت مفاتيح التسجيل احتياطيًا في الحجر الصحي أولًا.'
+        }
+      },
       summary: {
-        item: (n) => n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصرين' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} عناصر` : `${n} عنصرًا`,
-        registryKey: (n) => n === 1 ? 'مفتاح سجل واحد' : n === 2 ? 'مفتاحي سجل' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} مفاتيح سجل` : `${n} مفتاح سجل`,
-        recycle: (files, keys, freed) => `تم إرسال ${files} إلى سلة المحذوفات وإزالة ${keys}، مع نسخ احتياطي في الحجر الصحي أولًا. تم تحرير ${freed}.`,
-        permanent: (files, keys, freed) => `تم حذف ${files} نهائيًا وإزالة ${keys}، مع نسخ احتياطي في الحجر الصحي أولًا. تم تحرير ${freed}.`,
-        quarantine: (files, keys, freed) => `تم نقل ${files} و${keys} إلى الحجر الصحي، مما حرر ${freed}. استعدها في أي وقت من شاشة الحجر الصحي.`
+        item: (n) => n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصرين' : (n % 100 >= 3 && n % 100 <= 10) ? `${n} عناصر` : `${n} عنصرًا`
       },
       failedFilesHeading: (n) => `تعذّرت إزالة ${n} عنصر:`,
       failedRegistryKeysHeading: (n) => `تعذّرت إزالة ${n} مفتاح سجل`,
@@ -3701,7 +3737,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} s'està executant ara mateix. Tanca'l primer — un desinstal·lador sol fallar amb un programa obert, i pot deixar fitxers que el proper inici torna a crear.`,
       orphanedWarning: (reason) => `${reason} El Windows el continuarà llistant fins que s'elimini l'entrada.`,
       stillInstalledWarning: (name) => `El Prune ha executat el desinstal·lador de ${name}, però encara està instal·lat.`,
-      doneStats: { folders: `carpetes`, files: `fitxers`, registryKeys: `claus del registre`, registryValues: `valors del registre` },
       brokenIntro: "El Prune buscarà fitxers i claus del registre que coincideixin amb aquest nom, incloent-hi la seva entrada d'Afegeix o suprimeix programes, i et mostrarà tot abans d'eliminar res.",
       searchForLabel: 'Cerca',
       searchHint: (name) => `Extret de "${name}" sense la versió — els instal·ladors anomenen les carpetes segons el producte, no la versió. Edita-ho si els resultats semblen incorrectes.`,
@@ -3732,12 +3767,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `L'eliminació ha fallat: ${error}`,
       done: 'Fet',
+      result: {
+        headline: {
+          quarantine: (items) => `Mogut a la Quarantena: ${items}`,
+          recycle: (items) => `Enviat a la Paperera de reciclatge: ${items}`,
+          permanent: (items) => `Suprimit definitivament: ${items}`
+        },
+        freed: 'alliberats',
+        files: 'Fitxers',
+        registryKeys: 'Claus del registre',
+        tasks: 'Tasques programades',
+        values: (n) => `i ${n} ${n === 1 ? 'valor' : 'valors'}`,
+        where: {
+          quarantine: "Restaura'ls en qualsevol moment des de la pantalla Quarantena.",
+          recycle: 'Els fitxers són a la Paperera de reciclatge. Abans es va fer una còpia de seguretat de les claus del registre a la Quarantena.',
+          permanent: 'Els fitxers no es poden restaurar. Abans es va fer una còpia de seguretat de les claus del registre a la Quarantena.'
+        }
+      },
       summary: {
-        item: (n) => `${n} element${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} clau${n === 1 ? '' : 's'} del registre`,
-        recycle: (files, keys, freed) => `S'${files === '1 element' ? 'ha' : 'han'} enviat ${files} a la Paperera de reciclatge i s'${keys === '1 clau del registre' ? 'ha' : 'han'} eliminat ${keys}, guardats abans a la Quarantena. S'${'ha'} alliberat ${freed}.`,
-        permanent: (files, keys, freed) => `Suprimit definitivament: ${files}. Eliminat, amb còpia de seguretat prèvia a la Quarantena: ${keys}. S'ha alliberat ${freed}.`,
-        quarantine: (files, keys, freed) => `Mogut a la Quarantena: ${files} i ${keys}, alliberant ${freed}. Restaura'ls en qualsevol moment des de la pantalla de Quarantena.`
+        item: (n) => `${n} element${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `No s'${n === 1 ? 'ha' : 'han'} pogut eliminar ${n} element${n === 1 ? '' : 's'}:`,
       failedRegistryKeysHeading: (n) => `No s'${n === 1 ? 'ha' : 'han'} pogut eliminar ${n} clau${n === 1 ? '' : 's'} del registre`,
@@ -4659,7 +4707,6 @@ export const CATALOG = {
       runningWarning: (name) => `Program ${name} je právě spuštěný. Nejprve jej zavřete — odinstalátor obvykle selže u spuštěného programu a může zanechat soubory, které příští spuštění znovu vytvoří.`,
       orphanedWarning: (reason) => `${reason} Windows ho bude nadále zobrazovat, dokud nebude položka odstraněna.`,
       stillInstalledWarning: (name) => `Prune spustil odinstalační program ${name}, ale program je stále nainstalovaný.`,
-      doneStats: { folders: `složky`, files: `soubory`, registryKeys: `klíče registru`, registryValues: `hodnoty registru` },
       brokenIntro: "Prune vyhledá soubory a klíče registru odpovídající tomuto názvu, včetně jeho položky „Přidat nebo odebrat programy“, a před odstraněním čehokoli vám vše ukáže.",
       searchForLabel: 'Hledat',
       searchHint: (name) => `Převzato z „${name}“ bez verze — instalátory pojmenovávají složky podle produktu, ne podle vydání. Upravte to, pokud výsledky vypadají špatně.`,
@@ -4690,12 +4737,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Odstranění selhalo: ${error}`,
       done: 'Hotovo',
+      result: {
+        headline: {
+          quarantine: (items) => `Přesunuto do karantény: ${items}`,
+          recycle: (items) => `Odesláno do koše: ${items}`,
+          permanent: (items) => `Trvale smazáno: ${items}`
+        },
+        freed: 'uvolněno',
+        files: 'Soubory',
+        registryKeys: 'Klíče registru',
+        tasks: 'Naplánované úlohy',
+        values: (n) => `a ${n} ${n === 1 ? 'hodnota' : (n >= 2 && n <= 4) ? 'hodnoty' : 'hodnot'}`,
+        where: {
+          quarantine: 'Kdykoliv je obnovte z obrazovky karantény.',
+          recycle: 'Soubory jsou v koši. Klíče registru byly nejprve zálohovány v karanténě.',
+          permanent: 'Soubory nelze obnovit. Klíče registru byly nejprve zálohovány v karanténě.'
+        }
+      },
       summary: {
-        item: (n) => `${n} ${n === 1 ? 'položka' : (n >= 2 && n <= 4) ? 'položky' : 'položek'}`,
-        registryKey: (n) => `${n} klíč${n === 1 ? '' : (n < 5 ? 'e' : 'ů')} registru`,
-        recycle: (files, keys, freed) => `Odesláno ${files} do koše a odstraněno ${keys}, nejprve zálohováno v karanténě. Uvolněno ${freed}.`,
-        permanent: (files, keys, freed) => `Trvale smazáno ${files} a odstraněno ${keys}, nejprve zálohováno v karanténě. Uvolněno ${freed}.`,
-        quarantine: (files, keys, freed) => `Přesunuto ${files} a ${keys} do karantény, uvolněno ${freed}. Kdykoliv je obnovte z obrazovky karantény.`
+        item: (n) => `${n} ${n === 1 ? 'položka' : (n >= 2 && n <= 4) ? 'položky' : 'položek'}`
       },
       failedFilesHeading: (n) => `Nepodařilo se odstranit ${n} ${n === 1 ? 'položku' : (n >= 2 && n <= 4) ? 'položky' : 'položek'}:`,
       failedRegistryKeysHeading: (n) => `Nepodařilo se odstranit ${n} klíč${n === 1 ? '' : (n < 5 ? 'e' : 'ů')} registru`,
@@ -5615,7 +5675,6 @@ export const CATALOG = {
       runningWarning: (name) => `Mae ${name} yn rhedeg ar hyn o bryd. Caewch ef yn gyntaf — mae dadosodwr fel arfer yn methu ar raglen sy'n agored, a gall adael ffeiliau ar ôl y bydd y lansiad nesaf yn eu hail-greu.`,
       orphanedWarning: (reason) => `${reason} Bydd Windows yn parhau i'w restru nes bod y cofnod yn cael ei dynnu.`,
       stillInstalledWarning: (name) => `Rhedodd Prune ddadosodwr ${name}, ond mae'n dal i fod wedi'i osod.`,
-      doneStats: { folders: `ffolderi`, files: `ffeiliau`, registryKeys: `allweddi cofrestr`, registryValues: `gwerthoedd cofrestr` },
       brokenIntro: "Bydd Prune yn chwilio am ffeiliau ac allweddi cofrestrfa sy'n cyfateb i'r enw hwn, gan gynnwys ei gofnod Ychwanegu/Tynnu Rhaglenni, ac yn dangos popeth i chi cyn tynnu unrhyw beth.",
       searchForLabel: 'Chwilio am',
       searchHint: (name) => `Wedi'i gymryd o "${name}" heb ei fersiwn — mae gosodwyr yn enwi ffolderi ar ôl y cynnyrch, nid y rhyddhad. Golygwch ef os yw'r canlyniadau'n edrych yn anghywir.`,
@@ -5646,12 +5705,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Methodd y tynnu: ${error}`,
       done: 'Wedi gorffen',
+      result: {
+        headline: {
+          quarantine: (items) => `Symudwyd ${items} i'r Cwarantin`,
+          recycle: (items) => `Anfonwyd ${items} i'r Bin Ailgylchu`,
+          permanent: (items) => `Dilewyd ${items} yn barhaol`
+        },
+        freed: "wedi'u rhyddhau",
+        files: 'Ffeiliau',
+        registryKeys: 'Allweddi cofrestr',
+        tasks: "Tasgau wedi'u hamserlennu",
+        values: (n) => `a ${n} gwerth`,
+        where: {
+          quarantine: "Adferwch nhw unrhyw bryd o'r sgrin Cwarantin.",
+          recycle: "Mae'r ffeiliau yn y Bin Ailgylchu. Cafodd allweddi cofrestr eu cadw wrth gefn yn y Cwarantin yn gyntaf.",
+          permanent: "Ni ellir adfer y ffeiliau. Cafodd allweddi cofrestr eu cadw wrth gefn yn y Cwarantin yn gyntaf."
+        }
+      },
       summary: {
-        item: (n) => `${n} eitem`,
-        registryKey: (n) => `${n} allwedd gofrestrfa`,
-        recycle: (files, keys, freed) => `Anfonwyd ${files} i'r Bin Ailgylchu a thynnwyd ${keys}, gyda chopi wrth gefn yn y Cwarantin yn gyntaf. Rhyddhawyd ${freed}.`,
-        permanent: (files, keys, freed) => `Dilewyd ${files} yn barhaol a thynnwyd ${keys}, gyda chopi wrth gefn yn y Cwarantin yn gyntaf. Rhyddhawyd ${freed}.`,
-        quarantine: (files, keys, freed) => `Symudwyd ${files} a ${keys} i'r Cwarantin, gan ryddhau ${freed}. Adferwch nhw unrhyw bryd o'r sgrin Cwarantin.`
+        item: (n) => `${n} eitem`
       },
       failedFilesHeading: (n) => `Methwyd tynnu ${n} eitem:`,
       failedRegistryKeysHeading: (n) => `Methwyd tynnu ${n} allwedd gofrestrfa`,
@@ -6573,7 +6645,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} kører lige nu. Luk det først — et afinstallationsprogram fejler som regel på et åbent program og kan efterlade filer, som næste opstart genskaber.`,
       orphanedWarning: (reason) => `${reason} Windows bliver ved med at vise det, indtil posten er fjernet.`,
       stillInstalledWarning: (name) => `Prune kørte ${name}s afinstallationsprogram, men det er stadig installeret.`,
-      doneStats: { folders: `mapper`, files: `filer`, registryKeys: `registreringsnøgler`, registryValues: `registreringsværdier` },
       brokenIntro: 'Prune søger efter filer og registreringsnøgler, der matcher dette navn, inklusive dets post i Fjern eller rediger programmer, og viser dig alt, før noget fjernes.',
       searchForLabel: 'Søg efter',
       searchHint: (name) => `Taget fra "${name}" uden dets version — installationsprogrammer navngiver mapper efter produktet, ikke udgivelsen. Rediger det, hvis resultaterne ser forkerte ud.`,
@@ -6604,12 +6675,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Fjernelse mislykkedes: ${error}`,
       done: 'Færdig',
+      result: {
+        headline: {
+          quarantine: (items) => `Flyttede ${items} til karantæne`,
+          recycle: (items) => `Sendte ${items} til papirkurven`,
+          permanent: (items) => `Slettede ${items} permanent`
+        },
+        freed: 'frigjort',
+        files: 'Filer',
+        registryKeys: 'Registreringsnøgler',
+        tasks: 'Planlagte opgaver',
+        values: (n) => `og ${n} ${n === 1 ? 'værdi' : 'værdier'}`,
+        where: {
+          quarantine: 'Gendan dem når som helst fra karantæneskærmen.',
+          recycle: 'Filerne er i papirkurven. Registreringsnøgler blev sikkerhedskopieret i karantæne først.',
+          permanent: 'Filerne kan ikke gendannes. Registreringsnøgler blev sikkerhedskopieret i karantæne først.'
+        }
+      },
       summary: {
-        item: (n) => `${n} element${n === 1 ? '' : 'er'}`,
-        registryKey: (n) => `${n} registreringsnøgle${n === 1 ? '' : 'r'}`,
-        recycle: (files, keys, freed) => `Sendte ${files} til papirkurven og fjernede ${keys}, sikkerhedskopieret i karantæne først. Frigjorde ${freed}.`,
-        permanent: (files, keys, freed) => `Slettede ${files} permanent og fjernede ${keys}, sikkerhedskopieret i karantæne først. Frigjorde ${freed}.`,
-        quarantine: (files, keys, freed) => `Flyttede ${files} og ${keys} til karantæne, og frigjorde ${freed}. Gendan dem når som helst fra karantæneskærmen.`
+        item: (n) => `${n} element${n === 1 ? '' : 'er'}`
       },
       failedFilesHeading: (n) => `${n} element${n === 1 ? '' : 'er'} kunne ikke fjernes:`,
       failedRegistryKeysHeading: (n) => `${n} registreringsnøgle${n === 1 ? '' : 'r'} kunne ikke fjernes`,
@@ -7531,7 +7615,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} läuft gerade. Schließe es zuerst — ein Deinstaller schlägt bei einem geöffneten Programm meist fehl und kann Dateien hinterlassen, die der nächste Start neu erstellt.`,
       orphanedWarning: (reason) => `${reason} Windows wird es weiterhin auflisten, bis der Eintrag entfernt wird.`,
       stillInstalledWarning: (name) => `Prune hat das Deinstallationsprogramm von ${name} ausgeführt, aber es ist noch installiert.`,
-      doneStats: { folders: `Ordner`, files: `Dateien`, registryKeys: `Registrierungsschlüssel`, registryValues: `Registrierungswerte` },
       brokenIntro: 'Prune sucht nach Dateien und Registrierungsschlüsseln, die diesem Namen entsprechen, einschließlich seines Eintrags unter „Programme und Features“, und zeigt dir alles, bevor etwas entfernt wird.',
       searchForLabel: 'Suchen nach',
       searchHint: (name) => `Übernommen aus „${name}“ ohne Versionsnummer — Installationsprogramme benennen Ordner nach dem Produkt, nicht nach der Version. Bearbeite es, wenn die Ergebnisse falsch aussehen.`,
@@ -7562,12 +7645,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Entfernen fehlgeschlagen: ${error}`,
       done: 'Fertig',
+      result: {
+        headline: {
+          quarantine: (items) => `${items} in die Quarantäne verschoben`,
+          recycle: (items) => `${items} in den Papierkorb verschoben`,
+          permanent: (items) => `${items} endgültig gelöscht`
+        },
+        freed: 'freigegeben',
+        files: 'Dateien',
+        registryKeys: 'Registrierungsschlüssel',
+        tasks: 'Geplante Aufgaben',
+        values: (n) => `und ${n} ${n === 1 ? 'Wert' : 'Werte'}`,
+        where: {
+          quarantine: 'Jederzeit über den Bildschirm Quarantäne wiederherstellbar.',
+          recycle: 'Die Dateien liegen im Papierkorb. Die Registrierungsschlüssel wurden vorher in der Quarantäne gesichert.',
+          permanent: 'Die Dateien lassen sich nicht wiederherstellen. Die Registrierungsschlüssel wurden vorher in der Quarantäne gesichert.'
+        }
+      },
       summary: {
-        item: (n) => `${n} Element${n === 1 ? '' : 'e'}`,
-        registryKey: (n) => `${n} Registrierungsschlüssel`,
-        recycle: (files, keys, freed) => `${files} in den Papierkorb verschoben und ${keys} entfernt, zuvor in der Quarantäne gesichert. ${freed} freigegeben.`,
-        permanent: (files, keys, freed) => `${files} endgültig gelöscht und ${keys} entfernt, zuvor in der Quarantäne gesichert. ${freed} freigegeben.`,
-        quarantine: (files, keys, freed) => `${files} und ${keys} in die Quarantäne verschoben und dabei ${freed} freigegeben. Jederzeit über den Bildschirm Quarantäne wiederherstellbar.`
+        item: (n) => `${n} Element${n === 1 ? '' : 'e'}`
       },
       failedFilesHeading: (n) => `${n} Element${n === 1 ? '' : 'e'} konnte${n === 1 ? '' : 'n'} nicht entfernt werden:`,
       failedRegistryKeysHeading: (n) => `${n} Registrierungsschlüssel konnte${n === 1 ? '' : 'n'} nicht entfernt werden`,
@@ -8489,7 +8585,6 @@ export const CATALOG = {
       runningWarning: (name) => `Το ${name} εκτελείται αυτή τη στιγμή. Κλείστε το πρώτα — ένας απεγκαταστάτης συνήθως αποτυγχάνει σε ένα ανοιχτό πρόγραμμα και μπορεί να αφήσει πίσω αρχεία που η επόμενη εκκίνηση θα ξαναδημιουργήσει.`,
       orphanedWarning: (reason) => `${reason} Τα Windows θα συνεχίσουν να το εμφανίζουν στη λίστα μέχρι να αφαιρεθεί η καταχώριση.`,
       stillInstalledWarning: (name) => `Το Prune εκτέλεσε το πρόγραμμα απεγκατάστασης του ${name}, αλλά είναι ακόμα εγκατεστημένο.`,
-      doneStats: { folders: `φάκελοι`, files: `αρχεία`, registryKeys: `κλειδιά μητρώου`, registryValues: `τιμές μητρώου` },
       brokenIntro: 'Το Prune θα αναζητήσει αρχεία και κλειδιά μητρώου που ταιριάζουν με αυτό το όνομα, συμπεριλαμβανομένης της καταχώρισης Προσθαφαίρεσης Προγραμμάτων, και θα σας δείξει τα πάντα πριν αφαιρέσει οτιδήποτε.',
       searchForLabel: 'Αναζήτηση για',
       searchHint: (name) => `Λήφθηκε από "${name}" χωρίς την έκδοσή του — τα προγράμματα εγκατάστασης ονομάζουν τους φακέλους σύμφωνα με το προϊόν, όχι την έκδοση κυκλοφορίας. Επεξεργαστείτε το αν τα αποτελέσματα φαίνονται λανθασμένα.`,
@@ -8520,12 +8615,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Η αφαίρεση απέτυχε: ${error}`,
       done: 'Τέλος',
+      result: {
+        headline: {
+          quarantine: (items) => `Μεταφέρθηκαν στην Καραντίνα: ${items}`,
+          recycle: (items) => `Στάλθηκαν στον Κάδο Ανακύκλωσης: ${items}`,
+          permanent: (items) => `Διαγράφηκαν οριστικά: ${items}`
+        },
+        freed: 'ελευθερώθηκαν',
+        files: 'Αρχεία',
+        registryKeys: 'Κλειδιά μητρώου',
+        tasks: 'Προγραμματισμένες εργασίες',
+        values: (n) => `και ${n} ${n === 1 ? 'τιμή' : 'τιμές'}`,
+        where: {
+          quarantine: 'Επαναφέρετέ τα οποτεδήποτε από την οθόνη Καραντίνα.',
+          recycle: 'Τα αρχεία βρίσκονται στον Κάδο Ανακύκλωσης. Τα κλειδιά μητρώου αντιγράφηκαν πρώτα στην Καραντίνα.',
+          permanent: 'Τα αρχεία δεν μπορούν να επαναφερθούν. Τα κλειδιά μητρώου αντιγράφηκαν πρώτα στην Καραντίνα.'
+        }
+      },
       summary: {
-        item: (n) => `${n} στοιχεί${n === 1 ? 'ο' : 'α'}`,
-        registryKey: (n) => `${n} κλειδ${n === 1 ? 'ί' : 'ιά'} μητρώου`,
-        recycle: (files, keys, freed) => `Στάλθηκ${files === '1 στοιχείο' ? 'ε' : 'αν'} ${files} στον Κάδο Ανακύκλωσης και αφαιρέθηκ${'αν'} ${keys}, αφού πρώτα αντιγράφηκαν στην Καραντίνα. Ελευθερώθηκαν ${freed}.`,
-        permanent: (files, keys, freed) => `Διαγράφηκ${'αν'} ${files} οριστικά και αφαιρέθηκ${'αν'} ${keys}, αφού πρώτα αντιγράφηκαν στην Καραντίνα. Ελευθερώθηκαν ${freed}.`,
-        quarantine: (files, keys, freed) => `Μεταφέρθηκ${'αν'} ${files} και ${keys} στην Καραντίνα, ελευθερώνοντας ${freed}. Επαναφέρετέ τα οποτεδήποτε από την οθόνη Καραντίνας.`
+        item: (n) => `${n} στοιχεί${n === 1 ? 'ο' : 'α'}`
       },
       failedFilesHeading: (n) => `Αποτυχία αφαίρεσης ${n} στοιχεί${n === 1 ? 'ου' : 'ων'}:`,
       failedRegistryKeysHeading: (n) => `Αποτυχία αφαίρεσης ${n} κλειδι${n === 1 ? 'ού' : 'ών'} μητρώου`,
@@ -9447,7 +9555,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} se está ejecutando ahora mismo. Ciérralo primero — un desinstalador suele fallar con un programa abierto, y puede dejar archivos que el próximo inicio recreará.`,
       orphanedWarning: (reason) => `${reason} Windows lo seguirá mostrando hasta que se elimine la entrada.`,
       stillInstalledWarning: (name) => `Prune ejecutó el desinstalador de ${name}, pero todavía está instalado.`,
-      doneStats: { folders: `carpetas`, files: `archivos`, registryKeys: `claves del registro`, registryValues: `valores del registro` },
       brokenIntro: 'Prune buscará archivos y claves del registro que coincidan con este nombre, incluida su entrada de Agregar o quitar programas, y te mostrará todo antes de eliminar nada.',
       searchForLabel: 'Buscar',
       searchHint: (name) => `Tomado de "${name}" sin su versión — los instaladores nombran las carpetas según el producto, no la versión. Edítalo si los resultados parecen incorrectos.`,
@@ -9478,12 +9585,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `La eliminación falló: ${error}`,
       done: 'Listo',
+      result: {
+        headline: {
+          quarantine: (items) => `Movido a Cuarentena: ${items}`,
+          recycle: (items) => `Enviado a la Papelera de reciclaje: ${items}`,
+          permanent: (items) => `Eliminado permanentemente: ${items}`
+        },
+        freed: 'liberados',
+        files: 'Archivos',
+        registryKeys: 'Claves del registro',
+        tasks: 'Tareas programadas',
+        values: (n) => `y ${n} ${n === 1 ? 'valor' : 'valores'}`,
+        where: {
+          quarantine: 'Restáuralos en cualquier momento desde la pantalla Cuarentena.',
+          recycle: 'Los archivos están en la Papelera de reciclaje. Las claves del registro se respaldaron antes en Cuarentena.',
+          permanent: 'Los archivos no se pueden restaurar. Las claves del registro se respaldaron antes en Cuarentena.'
+        }
+      },
       summary: {
-        item: (n) => `${n} elemento${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} clave${n === 1 ? '' : 's'} del registro`,
-        recycle: (files, keys, freed) => `Se envi${'ó'} ${files} a la Papelera de reciclaje y se eliminó ${keys}, respaldados antes en Cuarentena. Se liberaron ${freed}.`,
-        permanent: (files, keys, freed) => `Se eliminó permanentemente ${files} y se eliminó ${keys}, respaldados antes en Cuarentena. Se liberaron ${freed}.`,
-        quarantine: (files, keys, freed) => `Se movieron ${files} y ${keys} a Cuarentena, liberando ${freed}. Restáuralos en cualquier momento desde la pantalla de Cuarentena.`
+        item: (n) => `${n} elemento${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `No se ${n === 1 ? 'pudo' : 'pudieron'} eliminar ${n} elemento${n === 1 ? '' : 's'}:`,
       failedRegistryKeysHeading: (n) => `No se ${n === 1 ? 'pudo' : 'pudieron'} eliminar ${n} clave${n === 1 ? '' : 's'} del registro`,
@@ -10405,7 +10525,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} töötab praegu. Sulge see esmalt — desinstallija ebaõnnestub tavaliselt avatud programmiga ja võib jätta maha faile, mille järgmine käivitamine uuesti loob.`,
       orphanedWarning: (reason) => `${reason} Windows jätkab selle kuvamist, kuni kirje eemaldatakse.`,
       stillInstalledWarning: (name) => `Prune käivitas ${name} desinstallija, kuid see on endiselt installitud.`,
-      doneStats: { folders: `kaustad`, files: `failid`, registryKeys: `registrivõtmed`, registryValues: `registriväärtused` },
       brokenIntro: 'Prune otsib faile ja registrivõtmeid, mis vastavad sellele nimele, sealhulgas selle programmide lisamise/eemaldamise kirjet, ja näitab sulle kõike enne midagi eemaldamist.',
       searchForLabel: 'Otsi',
       searchHint: (name) => `Võetud "${name}" versioonita — installijad nimetavad kaustu toote, mitte väljalaske järgi. Muuda seda, kui tulemused tunduvad valed.`,
@@ -10436,12 +10555,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Eemaldamine ebaõnnestus: ${error}`,
       done: 'Valmis',
+      result: {
+        headline: {
+          quarantine: (items) => `Liigutati karantiini: ${items}`,
+          recycle: (items) => `Saadeti prügikasti: ${items}`,
+          permanent: (items) => `Kustutati jäädavalt: ${items}`
+        },
+        freed: 'vabastatud',
+        files: 'Failid',
+        registryKeys: 'Registrivõtmed',
+        tasks: 'Ajastatud toimingud',
+        values: (n) => `ja ${n} ${n === 1 ? 'väärtus' : 'väärtust'}`,
+        where: {
+          quarantine: 'Taasta need igal ajal karantiini ekraanilt.',
+          recycle: 'Failid on prügikastis. Registrivõtmed varundati enne karantiini.',
+          permanent: 'Faile ei saa taastada. Registrivõtmed varundati enne karantiini.'
+        }
+      },
       summary: {
-        item: (n) => `${n} üksus${n === 1 ? '' : 't'}`,
-        registryKey: (n) => `${n} registrivõti${n === 1 ? '' : 't'}`,
-        recycle: (files, keys, freed) => `Saadeti ${files} prügikasti ja eemaldati ${keys}, eelnevalt karantiini varundatud. Vabanes ${freed}.`,
-        permanent: (files, keys, freed) => `Kustutati jäädavalt ${files} ja eemaldati ${keys}, eelnevalt karantiini varundatud. Vabanes ${freed}.`,
-        quarantine: (files, keys, freed) => `Liigutati ${files} ja ${keys} karantiini, vabastades ${freed}. Taasta need igal ajal karantiini ekraanilt.`
+        item: (n) => `${n} üksus${n === 1 ? '' : 't'}`
       },
       failedFilesHeading: (n) => `${n} üksus${n === 1 ? '' : 't'} ei õnnestunud eemaldada:`,
       failedRegistryKeysHeading: (n) => `${n} registrivõti${n === 1 ? '' : 't'} ei õnnestunud eemaldada`,
@@ -11363,7 +11495,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} on käynnissä juuri nyt. Sulje se ensin — poisto-ohjelma epäonnistuu yleensä avoinna olevan ohjelman kanssa ja voi jättää tiedostoja, jotka seuraava käynnistys luo uudelleen.`,
       orphanedWarning: (reason) => `${reason} Windows näyttää sen edelleen, kunnes merkintä poistetaan.`,
       stillInstalledWarning: (name) => `Prune suoritti ohjelman ${name} poistotoiminnon, mutta se on yhä asennettuna.`,
-      doneStats: { folders: `kansiot`, files: `tiedostot`, registryKeys: `rekisteriavaimet`, registryValues: `rekisteriarvot` },
       brokenIntro: 'Prune etsii tätä nimeä vastaavia tiedostoja ja rekisteriavaimia, mukaan lukien sen Ohjelmat ja toiminnot -merkinnän, ja näyttää sinulle kaiken ennen minkään poistamista.',
       searchForLabel: 'Hae',
       searchHint: (name) => `Otettu nimestä "${name}" ilman versiota — asennusohjelmat nimeävät kansiot tuotteen, ei julkaisun mukaan. Muokkaa sitä, jos tulokset näyttävät väärältä.`,
@@ -11394,12 +11525,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Poistaminen epäonnistui: ${error}`,
       done: 'Valmis',
+      result: {
+        headline: {
+          quarantine: (items) => `Siirrettiin karanteeniin: ${items}`,
+          recycle: (items) => `Lähetettiin roskakoriin: ${items}`,
+          permanent: (items) => `Poistettiin pysyvästi: ${items}`
+        },
+        freed: 'vapautettu',
+        files: 'Tiedostot',
+        registryKeys: 'Rekisteriavaimet',
+        tasks: 'Ajoitetut tehtävät',
+        values: (n) => `ja ${n} ${n === 1 ? 'arvo' : 'arvoa'}`,
+        where: {
+          quarantine: 'Palauta ne milloin tahansa karanteeninäytöltä.',
+          recycle: 'Tiedostot ovat roskakorissa. Rekisteriavaimet varmuuskopioitiin ensin karanteeniin.',
+          permanent: 'Tiedostoja ei voi palauttaa. Rekisteriavaimet varmuuskopioitiin ensin karanteeniin.'
+        }
+      },
       summary: {
-        item: (n) => `${n} kohde${n === 1 ? '' : 'tta'}`,
-        registryKey: (n) => `${n} rekisteriavain${n === 1 ? '' : 'ta'}`,
-        recycle: (files, keys, freed) => `Lähetettiin ${files} roskakoriin ja poistettiin ${keys}, varmuuskopioitu ensin karanteeniin. Vapautettiin ${freed}.`,
-        permanent: (files, keys, freed) => `Poistettiin pysyvästi ${files} ja poistettiin ${keys}, varmuuskopioitu ensin karanteeniin. Vapautettiin ${freed}.`,
-        quarantine: (files, keys, freed) => `Siirrettiin ${files} ja ${keys} karanteeniin, vapauttaen ${freed}. Palauta ne milloin tahansa karanteeninäytöltä.`
+        item: (n) => `${n} kohde${n === 1 ? '' : 'tta'}`
       },
       failedFilesHeading: (n) => `${n} kohdetta ei voitu poistaa:`,
       failedRegistryKeysHeading: (n) => `${n} rekisteriavainta ei voitu poistaa`,
@@ -12321,7 +12465,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} est en cours d'exécution en ce moment. Fermez-le d'abord — un désinstalleur échoue généralement sur un programme ouvert, et peut laisser des fichiers que le prochain lancement recréera.`,
       orphanedWarning: (reason) => `${reason} Windows continuera à le lister tant que l'entrée n'est pas supprimée.`,
       stillInstalledWarning: (name) => `Prune a exécuté le désinstallateur de ${name}, mais il est toujours installé.`,
-      doneStats: { folders: `dossiers`, files: `fichiers`, registryKeys: `clés de registre`, registryValues: `valeurs de registre` },
       brokenIntro: "Prune recherchera les fichiers et clés de registre correspondant à ce nom, y compris son entrée Ajout/Suppression de programmes, et vous montrera tout avant de rien supprimer.",
       searchForLabel: 'Rechercher',
       searchHint: (name) => `Extrait de « ${name} » sans sa version — les installateurs nomment les dossiers d'après le produit, pas la version. Modifiez-le si les résultats semblent incorrects.`,
@@ -12352,12 +12495,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `La suppression a échoué : ${error}`,
       done: 'Terminé',
+      result: {
+        headline: {
+          quarantine: (items) => `Déplacé vers la Quarantaine : ${items}`,
+          recycle: (items) => `Envoyé vers la Corbeille : ${items}`,
+          permanent: (items) => `Supprimé définitivement : ${items}`
+        },
+        freed: 'libérés',
+        files: 'Fichiers',
+        registryKeys: 'Clés de registre',
+        tasks: 'Tâches planifiées',
+        values: (n) => `et ${n} ${n <= 1 ? 'valeur' : 'valeurs'}`,
+        where: {
+          quarantine: "Restaurez-les à tout moment depuis l'écran Quarantaine.",
+          recycle: "Les fichiers sont dans la Corbeille. Les clés de registre ont d'abord été sauvegardées en Quarantaine.",
+          permanent: "Les fichiers ne peuvent pas être restaurés. Les clés de registre ont d'abord été sauvegardées en Quarantaine."
+        }
+      },
       summary: {
-        item: (n) => `${n} élément${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} clé${n === 1 ? '' : 's'} de registre`,
-        recycle: (files, keys, freed) => `${files} envoyé${files === '1 élément' ? '' : 's'} vers la Corbeille et ${keys} supprimé${'s'}, sauvegardés d'abord en Quarantaine. ${freed} libéré${'s'}.`,
-        permanent: (files, keys, freed) => `${files} supprimé${'s'} définitivement et ${keys} supprimé${'s'}, sauvegardés d'abord en Quarantaine. ${freed} libéré${'s'}.`,
-        quarantine: (files, keys, freed) => `${files} et ${keys} déplacés vers la Quarantaine, libérant ${freed}. Restaurez-les à tout moment depuis l'écran Quarantaine.`
+        item: (n) => `${n} élément${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `${n} élément${n === 1 ? '' : 's'} n'${n === 1 ? 'a' : 'ont'} pas pu être supprimé${n === 1 ? '' : 's'} :`,
       failedRegistryKeysHeading: (n) => `${n} clé${n === 1 ? '' : 's'} de registre n'${n === 1 ? 'a' : 'ont'} pas pu être supprimée${n === 1 ? '' : 's'}`,
@@ -13279,7 +13435,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} פועל כרגע. סגור אותו תחילה — תוכנית הסרה בדרך כלל נכשלת בתוכנית פתוחה, ועלולה להשאיר קבצים שההפעלה הבאה תיצור מחדש.`,
       orphanedWarning: (reason) => `${reason} Windows ימשיך לרשום אותו עד שהרשומה תוסר.`,
       stillInstalledWarning: (name) => `Prune הפעיל את תוכנית ההסרה של ${name}, אך היא עדיין מותקנת.`,
-      doneStats: { folders: `תיקיות`, files: `קבצים`, registryKeys: `מפתחות רישום`, registryValues: `ערכי רישום` },
       brokenIntro: 'Prune יחפש קבצים ומפתחות רישום התואמים לשם זה, כולל רשומת ההוספה/הסרה של תוכניות שלו, ויציג לך הכול לפני שיוסר משהו.',
       searchForLabel: 'חפש עבור',
       searchHint: (name) => `נלקח מ-"${name}" ללא הגרסה — תוכניות התקנה קוראות לתיקיות על שם המוצר, לא הגרסה. ערוך זאת אם התוצאות נראות שגויות.`,
@@ -13310,12 +13465,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `ההסרה נכשלה: ${error}`,
       done: 'סיום',
+      result: {
+        headline: {
+          quarantine: (items) => `הועברו להסגר: ${items}`,
+          recycle: (items) => `נשלחו לסל המיחזור: ${items}`,
+          permanent: (items) => `נמחקו לצמיתות: ${items}`
+        },
+        freed: 'שוחררו',
+        files: 'קבצים',
+        registryKeys: 'מפתחות רישום',
+        tasks: 'משימות מתוזמנות',
+        values: (n) => n === 1 ? 'וערך אחד' : n === 2 ? 'ושני ערכים' : `ו-${n} ערכים`,
+        where: {
+          quarantine: 'שחזר אותם בכל עת ממסך ההסגר.',
+          recycle: 'הקבצים נמצאים בסל המיחזור. מפתחות הרישום גובו תחילה בהסגר.',
+          permanent: 'לא ניתן לשחזר את הקבצים. מפתחות הרישום גובו תחילה בהסגר.'
+        }
+      },
       summary: {
-        item: (n) => n === 1 ? 'פריט אחד' : n === 2 ? 'שני פריטים' : `${n} פריטים`,
-        registryKey: (n) => n === 1 ? 'מפתח רישום אחד' : n === 2 ? 'שני מפתחות רישום' : `${n} מפתחות רישום`,
-        recycle: (files, keys, freed) => `נשלחו ${files} לסל המיחזור והוסרו ${keys}, גובו תחילה בהסגר. שוחררו ${freed}.`,
-        permanent: (files, keys, freed) => `נמחקו ${files} לצמיתות והוסרו ${keys}, גובו תחילה בהסגר. שוחררו ${freed}.`,
-        quarantine: (files, keys, freed) => `הועברו ${files} ו-${keys} להסגר, ושוחררו ${freed}. שחזר אותם בכל עת ממסך ההסגר.`
+        item: (n) => n === 1 ? 'פריט אחד' : n === 2 ? 'שני פריטים' : `${n} פריטים`
       },
       failedFilesHeading: (n) => n === 1 ? 'לא ניתן היה להסיר פריט אחד:' : n === 2 ? 'לא ניתן היה להסיר שני פריטים:' : `לא ניתן היה להסיר ${n} פריטים:`,
       failedRegistryKeysHeading: (n) => n === 1 ? 'לא ניתן היה להסיר מפתח רישום אחד' : n === 2 ? 'לא ניתן היה להסיר שני מפתחות רישום' : `לא ניתן היה להסיר ${n} מפתחות רישום`,
@@ -14237,7 +14405,6 @@ export const CATALOG = {
       runningWarning: (name) => `A(z) ${name} éppen fut. Zárd be előbb — egy eltávolító általában sikertelen egy nyitott programnál, és fájlokat hagyhat hátra, amiket a következő indítás újra létrehoz.`,
       orphanedWarning: (reason) => `${reason} A Windows tovább fogja listázni, amíg a bejegyzést el nem távolítják.`,
       stillInstalledWarning: (name) => `A Prune lefuttatta a(z) ${name} eltávolítóját, de az még mindig telepítve van.`,
-      doneStats: { folders: `mappák`, files: `fájlok`, registryKeys: `rendszerleíró kulcsok`, registryValues: `rendszerleíró értékek` },
       brokenIntro: 'A Prune ehhez a névhez illő fájlokat és rendszerleíró kulcsokat fog keresni, beleértve a Programok és szolgáltatások bejegyzést is, és megmutat mindent, mielőtt bármit eltávolítana.',
       searchForLabel: 'Keresés erre',
       searchHint: (name) => `A(z) „${name}” névből véve, verziószám nélkül — a telepítők a terméknek megfelelően nevezik el a mappákat, nem a kiadásnak. Szerkeszd, ha az eredmények hibásnak tűnnek.`,
@@ -14268,12 +14435,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Az eltávolítás sikertelen: ${error}`,
       done: 'Kész',
+      result: {
+        headline: {
+          quarantine: (items) => `${items} karanténba helyezve`,
+          recycle: (items) => `${items} a Lomtárba küldve`,
+          permanent: (items) => `${items} véglegesen törölve`
+        },
+        freed: 'felszabadítva',
+        files: 'Fájlok',
+        registryKeys: 'Rendszerleíró kulcsok',
+        tasks: 'Ütemezett feladatok',
+        values: (n) => `és ${n} érték`,
+        where: {
+          quarantine: 'Bármikor visszaállítható a Karantén képernyőről.',
+          recycle: 'A fájlok a Lomtárban vannak. A rendszerleíró kulcsok előbb a karanténba lettek mentve.',
+          permanent: 'A fájlok nem állíthatók vissza. A rendszerleíró kulcsok előbb a karanténba lettek mentve.'
+        }
+      },
       summary: {
-        item: (n) => `${n} elem`,
-        registryKey: (n) => `${n} rendszerleíró kulcs`,
-        recycle: (files, keys, freed) => `${files} elküldve a Lomtárba, és ${keys} eltávolítva, előbb a karanténba mentve. ${freed} felszabadítva.`,
-        permanent: (files, keys, freed) => `${files} véglegesen törölve, és ${keys} eltávolítva, előbb a karanténba mentve. ${freed} felszabadítva.`,
-        quarantine: (files, keys, freed) => `${files} és ${keys} karanténba helyezve, ${freed} felszabadítva. Bármikor visszaállítható a Karantén képernyőről.`
+        item: (n) => `${n} elem`
       },
       failedFilesHeading: (n) => `${n} elemet nem sikerült eltávolítani:`,
       failedRegistryKeysHeading: (n) => `${n} rendszerleíró kulcsot nem sikerült eltávolítani`,
@@ -15195,7 +15375,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} sedang berjalan sekarang. Tutup dulu — uninstaller biasanya gagal pada program yang terbuka, dan dapat meninggalkan file yang akan dibuat ulang oleh peluncuran berikutnya.`,
       orphanedWarning: (reason) => `${reason} Windows akan terus mencantumkannya sampai entri dihapus.`,
       stillInstalledWarning: (name) => `Prune menjalankan pencopot pemasangan ${name}, tetapi masih terpasang.`,
-      doneStats: { folders: `folder`, files: `file`, registryKeys: `kunci registri`, registryValues: `nilai registri` },
       brokenIntro: 'Prune akan mencari file dan kunci registri yang cocok dengan nama ini, termasuk entri Tambah/Hapus Program-nya, dan menampilkan semuanya sebelum menghapus apa pun.',
       searchForLabel: 'Cari',
       searchHint: (name) => `Diambil dari "${name}" tanpa versinya — installer menamai folder berdasarkan produk, bukan rilis. Edit jika hasilnya terlihat salah.`,
@@ -15226,12 +15405,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Penghapusan gagal: ${error}`,
       done: 'Selesai',
+      result: {
+        headline: {
+          quarantine: (items) => `${items} dipindahkan ke Karantina`,
+          recycle: (items) => `${items} dikirim ke Recycle Bin`,
+          permanent: (items) => `${items} dihapus permanen`
+        },
+        freed: 'dibebaskan',
+        files: 'File',
+        registryKeys: 'Kunci registri',
+        tasks: 'Tugas terjadwal',
+        values: (n) => `dan ${n} nilai`,
+        where: {
+          quarantine: 'Pulihkan kapan saja dari layar Karantina.',
+          recycle: 'File ada di Recycle Bin. Kunci registri dicadangkan dulu di Karantina.',
+          permanent: 'File tidak dapat dipulihkan. Kunci registri dicadangkan dulu di Karantina.'
+        }
+      },
       summary: {
-        item: (n) => `${n} item`,
-        registryKey: (n) => `${n} kunci registri`,
-        recycle: (files, keys, freed) => `Mengirim ${files} ke Recycle Bin dan menghapus ${keys}, dicadangkan dulu di Karantina. Membebaskan ${freed}.`,
-        permanent: (files, keys, freed) => `Menghapus permanen ${files} dan menghapus ${keys}, dicadangkan dulu di Karantina. Membebaskan ${freed}.`,
-        quarantine: (files, keys, freed) => `Memindahkan ${files} dan ${keys} ke Karantina, membebaskan ${freed}. Pulihkan kapan saja dari layar Karantina.`
+        item: (n) => `${n} item`
       },
       failedFilesHeading: (n) => `${n} item tidak dapat dihapus:`,
       failedRegistryKeysHeading: (n) => `${n} kunci registri tidak dapat dihapus`,
@@ -16153,7 +16345,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} er í gangi núna. Lokaðu því fyrst — fjarlægingarforrit mistekst yfirleitt með opið forrit og getur skilið eftir skrár sem næsta ræsing endurskapar.`,
       orphanedWarning: (reason) => `${reason} Windows mun halda áfram að skrá það þar til færslan er fjarlægð.`,
       stillInstalledWarning: (name) => `Prune keyrði afinstallara ${name}, en forritið er enn uppsett.`,
-      doneStats: { folders: `möppur`, files: `skrár`, registryKeys: `skráasafnslyklar`, registryValues: `skráasafnsgildi` },
       brokenIntro: 'Prune mun leita að skrám og skráningarlyklum sem passa við þetta nafn, þar á meðal Bæta við/fjarlægja forrit-færslu þess, og sýna þér allt áður en nokkru er eytt.',
       searchForLabel: 'Leita að',
       searchHint: (name) => `Tekið úr "${name}" án útgáfu þess — uppsetningarforrit nefna möppur eftir vörunni, ekki útgáfunni. Breyttu því ef niðurstöðurnar líta rangt út.`,
@@ -16184,12 +16375,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Fjarlæging mistókst: ${error}`,
       done: 'Lokið',
+      result: {
+        headline: {
+          quarantine: (items) => `Fært í sóttkví: ${items}`,
+          recycle: (items) => `Sent í ruslafötuna: ${items}`,
+          permanent: (items) => `Eytt varanlega: ${items}`
+        },
+        freed: 'losað',
+        files: 'Skrár',
+        registryKeys: 'Skráasafnslyklar',
+        tasks: 'Áætluð verk',
+        values: (n) => `og ${n} gildi`,
+        where: {
+          quarantine: 'Endurheimtu þau hvenær sem er af sóttkvíarskjánum.',
+          recycle: 'Skrárnar eru í ruslafötunni. Skráasafnslyklar voru fyrst afritaðir í sóttkví.',
+          permanent: 'Ekki er hægt að endurheimta skrárnar. Skráasafnslyklar voru fyrst afritaðir í sóttkví.'
+        }
+      },
       summary: {
-        item: (n) => `${n} ${n === 1 ? 'hlut' : 'hluti'}`,
-        registryKey: (n) => `${n} ${n === 1 ? 'skráningarlykil' : 'skráningarlykla'}`,
-        recycle: (files, keys, freed) => `Sendi ${files} í ruslafötuna og fjarlægði ${keys}, áður afritað í sóttkví. Losaði ${freed}.`,
-        permanent: (files, keys, freed) => `Eyddi ${files} varanlega og fjarlægði ${keys}, áður afritað í sóttkví. Losaði ${freed}.`,
-        quarantine: (files, keys, freed) => `Færði ${files} og ${keys} í sóttkví, sem losaði ${freed}. Endurheimtu þau hvenær sem er af sóttkvíarskjánum.`
+        item: (n) => `${n} ${n === 1 ? 'hlut' : 'hluti'}`
       },
       failedFilesHeading: (n) => `Ekki tókst að fjarlægja ${n} hlut${n === 1 ? '' : 'i'}:`,
       failedRegistryKeysHeading: (n) => `Ekki tókst að fjarlægja ${n} skráningarlykil${n === 1 ? '' : 'a'}`,
@@ -17111,7 +17315,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} è in esecuzione in questo momento. Chiudilo prima — un disinstallatore di solito fallisce con un programma aperto e può lasciare file che il prossimo avvio ricreerà.`,
       orphanedWarning: (reason) => `${reason} Windows continuerà a elencarlo finché la voce non verrà rimossa.`,
       stillInstalledWarning: (name) => `Prune ha eseguito il disinstallatore di ${name}, ma è ancora installato.`,
-      doneStats: { folders: `cartelle`, files: `file`, registryKeys: `chiavi di registro`, registryValues: `valori di registro` },
       brokenIntro: "Prune cercherà file e chiavi di registro corrispondenti a questo nome, inclusa la sua voce di Installazione applicazioni, e ti mostrerà tutto prima di rimuovere qualsiasi cosa.",
       searchForLabel: 'Cerca',
       searchHint: (name) => `Preso da "${name}" senza la versione — i programmi di installazione nominano le cartelle in base al prodotto, non alla release. Modificalo se i risultati sembrano sbagliati.`,
@@ -17142,12 +17345,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Rimozione fallita: ${error}`,
       done: 'Fatto',
+      result: {
+        headline: {
+          quarantine: (items) => `Spostati in Quarantena: ${items}`,
+          recycle: (items) => `Inviati al Cestino: ${items}`,
+          permanent: (items) => `Eliminati definitivamente: ${items}`
+        },
+        freed: 'liberati',
+        files: 'File',
+        registryKeys: 'Chiavi di registro',
+        tasks: 'Attività pianificate',
+        values: (n) => `e ${n} ${n === 1 ? 'valore' : 'valori'}`,
+        where: {
+          quarantine: 'Ripristinali in qualsiasi momento dalla schermata Quarantena.',
+          recycle: 'I file sono nel Cestino. Le chiavi di registro sono state salvate prima in Quarantena.',
+          permanent: 'I file non possono essere ripristinati. Le chiavi di registro sono state salvate prima in Quarantena.'
+        }
+      },
       summary: {
-        item: (n) => `${n} element${n === 1 ? 'o' : 'i'}`,
-        registryKey: (n) => `${n} chiav${n === 1 ? 'e' : 'i'} di registro`,
-        recycle: (files, keys, freed) => `Inviat${'i'} ${files} al Cestino e rimoss${'e'} ${keys}, salvat${'e'} prima in Quarantena. Liberat${'i'} ${freed}.`,
-        permanent: (files, keys, freed) => `Eliminat${'i'} definitivamente ${files} e rimoss${'e'} ${keys}, salvat${'e'} prima in Quarantena. Liberat${'i'} ${freed}.`,
-        quarantine: (files, keys, freed) => `Spostat${'i'} ${files} e ${keys} in Quarantena, liberando ${freed}. Ripristinali in qualsiasi momento dalla schermata Quarantena.`
+        item: (n) => `${n} element${n === 1 ? 'o' : 'i'}`
       },
       failedFilesHeading: (n) => `Impossibile rimuovere ${n} element${n === 1 ? 'o' : 'i'}:`,
       failedRegistryKeysHeading: (n) => `Impossibile rimuovere ${n} chiav${n === 1 ? 'e' : 'i'} di registro`,
@@ -18069,7 +18285,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} は現在実行中です。まず終了してください — アンインストーラーは開いているプログラムに対して失敗することが多く、次回の起動時に再作成されるファイルを残す可能性があります。`,
       orphanedWarning: (reason) => `${reason} このエントリが削除されるまで、Windows は表示し続けます。`,
       stillInstalledWarning: (name) => `Prune は ${name} のアンインストーラーを実行しましたが、まだインストールされたままです。`,
-      doneStats: { folders: `フォルダー`, files: `ファイル`, registryKeys: `レジストリキー`, registryValues: `レジストリ値` },
       brokenIntro: 'Prune はこの名前に一致するファイルとレジストリキーを検索します（プログラムと機能のエントリを含む）。何も削除する前にすべてを表示します。',
       searchForLabel: '検索対象',
       searchHint: (name) => `「${name}」からバージョンを除いたものです — インストーラーはリリースではなく製品名でフォルダーに名前を付けます。結果が間違っているように見える場合は編集してください。`,
@@ -18100,12 +18315,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `削除に失敗しました: ${error}`,
       done: '完了',
+      result: {
+        headline: {
+          quarantine: (items) => `${items}を隔離に移動しました`,
+          recycle: (items) => `${items}をごみ箱に送信しました`,
+          permanent: (items) => `${items}を完全に削除しました`
+        },
+        freed: '解放',
+        files: 'ファイル',
+        registryKeys: 'レジストリキー',
+        tasks: 'スケジュールされたタスク',
+        values: (n) => `ほかに値 ${n} 件`,
+        where: {
+          quarantine: '隔離画面からいつでも復元できます。',
+          recycle: 'ファイルはごみ箱にあります。レジストリキーは先に隔離にバックアップされました。',
+          permanent: 'ファイルは復元できません。レジストリキーは先に隔離にバックアップされました。'
+        }
+      },
       summary: {
-        item: (n) => `${n} 件の項目`,
-        registryKey: (n) => `${n} 件のレジストリキー`,
-        recycle: (files, keys, freed) => `${files}をごみ箱に送信し、${keys}を削除しました（先に隔離にバックアップ済み）。${freed}を解放しました。`,
-        permanent: (files, keys, freed) => `${files}を完全に削除し、${keys}を削除しました（先に隔離にバックアップ済み）。${freed}を解放しました。`,
-        quarantine: (files, keys, freed) => `${files}と${keys}を隔離に移動し、${freed}を解放しました。隔離画面からいつでも復元できます。`
+        item: (n) => `${n} 件の項目`
       },
       failedFilesHeading: (n) => `${n} 件の項目を削除できませんでした:`,
       failedRegistryKeysHeading: (n) => `${n} 件のレジストリキーを削除できませんでした`,
@@ -19027,7 +19255,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name}이(가) 현재 실행 중입니다. 먼저 종료하세요 — 제거 프로그램은 실행 중인 프로그램에서 대개 실패하며, 다음 실행 시 다시 생성되는 파일을 남길 수 있습니다.`,
       orphanedWarning: (reason) => `${reason} 이 항목이 제거될 때까지 Windows는 계속 표시합니다.`,
       stillInstalledWarning: (name) => `Prune가 ${name}의 제거 프로그램을 실행했지만 여전히 설치되어 있습니다.`,
-      doneStats: { folders: `폴더`, files: `파일`, registryKeys: `레지스트리 키`, registryValues: `레지스트리 값` },
       brokenIntro: "Prune은 이 이름과 일치하는 파일과 레지스트리 키를 검색합니다(프로그램 추가/제거 항목 포함). 아무것도 제거하기 전에 모든 것을 보여줍니다.",
       searchForLabel: '검색어',
       searchHint: (name) => `"${name}"에서 버전을 뺀 것입니다 — 설치 프로그램은 릴리스가 아니라 제품 이름으로 폴더 이름을 짓습니다. 결과가 잘못되어 보이면 편집하세요.`,
@@ -19058,12 +19285,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `제거 실패: ${error}`,
       done: '완료',
+      result: {
+        headline: {
+          quarantine: (items) => `${items}을(를) 격리로 이동했습니다`,
+          recycle: (items) => `${items}을(를) 휴지통으로 보냈습니다`,
+          permanent: (items) => `${items}을(를) 완전히 삭제했습니다`
+        },
+        freed: '확보됨',
+        files: '파일',
+        registryKeys: '레지스트리 키',
+        tasks: '예약된 작업',
+        values: (n) => `및 값 ${n}개`,
+        where: {
+          quarantine: '격리 화면에서 언제든지 복원할 수 있습니다.',
+          recycle: '파일은 휴지통에 있습니다. 레지스트리 키는 먼저 격리에 백업되었습니다.',
+          permanent: '파일은 복원할 수 없습니다. 레지스트리 키는 먼저 격리에 백업되었습니다.'
+        }
+      },
       summary: {
-        item: (n) => `${n}개 항목`,
-        registryKey: (n) => `${n}개 레지스트리 키`,
-        recycle: (files, keys, freed) => `${files}을(를) 휴지통으로 보내고 ${keys}을(를) 제거했으며, 먼저 격리에 백업되었습니다. ${freed} 확보되었습니다.`,
-        permanent: (files, keys, freed) => `${files}을(를) 완전히 삭제하고 ${keys}을(를) 제거했으며, 먼저 격리에 백업되었습니다. ${freed} 확보되었습니다.`,
-        quarantine: (files, keys, freed) => `${files}와(과) ${keys}을(를) 격리로 이동하여 ${freed}을(를) 확보했습니다. 격리 화면에서 언제든지 복원할 수 있습니다.`
+        item: (n) => `${n}개 항목`
       },
       failedFilesHeading: (n) => `${n}개 항목을 제거할 수 없습니다:`,
       failedRegistryKeysHeading: (n) => `${n}개 레지스트리 키를 제거할 수 없습니다`,
@@ -19985,7 +20225,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} šiuo metu veikia. Pirmiausia uždarykite jį — šalinimo priemonė paprastai nepavyksta su atidaryta programa ir gali palikti failus, kuriuos kitas paleidimas sukurs iš naujo.`,
       orphanedWarning: (reason) => `${reason} „Windows“ ir toliau ją rodys, kol įrašas bus pašalintas.`,
       stillInstalledWarning: (name) => `„Prune“ paleido „${name}“ šalinimo programą, tačiau programa vis dar įdiegta.`,
-      doneStats: { folders: `aplankai`, files: `failai`, registryKeys: `registro raktai`, registryValues: `registro reikšmės` },
       brokenIntro: '„Prune“ ieškos failų ir registro raktų, atitinkančių šį pavadinimą, įskaitant jos programų pridėjimo/šalinimo įrašą, ir parodys jums viską prieš ką nors pašalindama.',
       searchForLabel: 'Ieškoti',
       searchHint: (name) => `Paimta iš „${name}“ be versijos — diegimo programos aplankus pavadina pagal produktą, o ne leidimą. Redaguokite, jei rezultatai atrodo neteisingi.`,
@@ -20016,12 +20255,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Pašalinimas nepavyko: ${error}`,
       done: 'Atlikta',
+      result: {
+        headline: {
+          quarantine: (items) => `Perkelta į karantiną: ${items}`,
+          recycle: (items) => `Išsiųsta į šiukšlinę: ${items}`,
+          permanent: (items) => `Visiškai ištrinta: ${items}`
+        },
+        freed: 'atlaisvinta',
+        files: 'Failai',
+        registryKeys: 'Registro raktai',
+        tasks: 'Suplanuotos užduotys',
+        values: (n) => { const lt = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 === 0 || (k % 100 >= 11 && k % 100 <= 19)) ? c : b; return `ir ${n} ${lt(n, 'reikšmė', 'reikšmės', 'reikšmių')}`; },
+        where: {
+          quarantine: 'Atkurkite juos bet kada iš karantino ekrano.',
+          recycle: 'Failai yra šiukšlinėje. Registro raktai pirmiausia buvo nukopijuoti į karantiną.',
+          permanent: 'Failų atkurti negalima. Registro raktai pirmiausia buvo nukopijuoti į karantiną.'
+        }
+      },
       summary: {
-        item: (n) => { const lt = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 === 0 || (k % 100 >= 11 && k % 100 <= 19)) ? c : b; return `${n} ${lt(n, 'elementas', 'elementai', 'elementų')}`; },
-        registryKey: (n) => { const lt = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 === 0 || (k % 100 >= 11 && k % 100 <= 19)) ? c : b; return `${n} ${lt(n, 'registro raktas', 'registro raktai', 'registro raktų')}`; },
-        recycle: (files, keys, freed) => `Išsiųsta ${files} į šiukšlinę ir pašalinta ${keys}, prieš tai atsargiai nukopijuoti į karantiną. Atlaisvinta ${freed}.`,
-        permanent: (files, keys, freed) => `Visiškai ištrinta ${files} ir pašalinta ${keys}, prieš tai atsargiai nukopijuoti į karantiną. Atlaisvinta ${freed}.`,
-        quarantine: (files, keys, freed) => `Perkelta ${files} ir ${keys} į karantiną, atlaisvinant ${freed}. Atkurkite juos bet kada iš karantino ekrano.`
+        item: (n) => { const lt = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 === 0 || (k % 100 >= 11 && k % 100 <= 19)) ? c : b; return `${n} ${lt(n, 'elementas', 'elementai', 'elementų')}`; }
       },
       failedFilesHeading: (n) => `Nepavyko pašalinti ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'elemento' : 'elementų'}:`,
       failedRegistryKeysHeading: (n) => `Nepavyko pašalinti ${n} registro rakt${n % 10 === 1 && n % 100 !== 11 ? 'o' : 'ų'}`,
@@ -20941,7 +21193,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} sedang berjalan sekarang. Tutup dahulu — penyahpasang biasanya gagal pada program yang terbuka, dan boleh meninggalkan fail yang akan dicipta semula oleh pelancaran seterusnya.`,
       orphanedWarning: (reason) => `${reason} Windows akan terus menyenaraikannya sehingga entri dikeluarkan.`,
       stillInstalledWarning: (name) => `Prune menjalankan pengalih pasang ${name}, tetapi ia masih dipasang.`,
-      doneStats: { folders: `folder`, files: `fail`, registryKeys: `kekunci pendaftaran`, registryValues: `nilai pendaftaran` },
       brokenIntro: 'Prune akan mencari fail dan kekunci registri yang sepadan dengan nama ini, termasuk entri Tambah/Alih Keluar Program, dan menunjukkan semuanya kepada anda sebelum mengeluarkan apa-apa.',
       searchForLabel: 'Cari',
       searchHint: (name) => `Diambil daripada "${name}" tanpa versinya — pemasang menamakan folder mengikut produk, bukan keluaran. Sunting jika hasilnya kelihatan salah.`,
@@ -20972,12 +21223,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Penyingkiran gagal: ${error}`,
       done: 'Selesai',
+      result: {
+        headline: {
+          quarantine: (items) => `${items} dialihkan ke Kuarantin`,
+          recycle: (items) => `${items} dihantar ke Tong Kitar Semula`,
+          permanent: (items) => `${items} dipadam secara kekal`
+        },
+        freed: 'dibebaskan',
+        files: 'Fail',
+        registryKeys: 'Kekunci pendaftaran',
+        tasks: 'Tugas berjadual',
+        values: (n) => `dan ${n} nilai`,
+        where: {
+          quarantine: 'Pulihkan pada bila-bila masa daripada skrin Kuarantin.',
+          recycle: 'Fail berada dalam Tong Kitar Semula. Kekunci pendaftaran disandarkan dahulu dalam Kuarantin.',
+          permanent: 'Fail tidak boleh dipulihkan. Kekunci pendaftaran disandarkan dahulu dalam Kuarantin.'
+        }
+      },
       summary: {
-        item: (n) => `${n} item`,
-        registryKey: (n) => `${n} kekunci registri`,
-        recycle: (files, keys, freed) => `${files} dihantar ke Tong Kitar Semula dan ${keys} dikeluarkan, disandarkan dahulu dalam Kuarantin. ${freed} dibebaskan.`,
-        permanent: (files, keys, freed) => `${files} dipadam secara kekal dan ${keys} dikeluarkan, disandarkan dahulu dalam Kuarantin. ${freed} dibebaskan.`,
-        quarantine: (files, keys, freed) => `${files} dan ${keys} dialihkan ke Kuarantin, ${freed} dibebaskan. Pulihkan pada bila-bila masa daripada skrin Kuarantin.`
+        item: (n) => `${n} item`
       },
       failedFilesHeading: (n) => `${n} item tidak dapat dikeluarkan:`,
       failedRegistryKeysHeading: (n) => `${n} kekunci registri tidak dapat dikeluarkan`,
@@ -21899,7 +22163,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} kjører akkurat nå. Lukk det først — et avinstallasjonsprogram mislykkes vanligvis på et åpent program, og kan etterlate filer som neste oppstart gjenskaper.`,
       orphanedWarning: (reason) => `${reason} Windows vil fortsette å vise det til oppføringen fjernes.`,
       stillInstalledWarning: (name) => `Prune kjørte avinstallasjonsprogrammet til ${name}, men det er fortsatt installert.`,
-      doneStats: { folders: `mapper`, files: `filer`, registryKeys: `registernøkler`, registryValues: `registerverdier` },
       brokenIntro: 'Prune vil søke etter filer og registernøkler som matcher dette navnet, inkludert dets oppføring i Legg til/fjern programmer, og vise deg alt før noe fjernes.',
       searchForLabel: 'Søk etter',
       searchHint: (name) => `Hentet fra "${name}" uten versjonen — installasjonsprogrammer navngir mapper etter produktet, ikke utgivelsen. Rediger det hvis resultatene ser feil ut.`,
@@ -21930,12 +22193,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Fjerning mislyktes: ${error}`,
       done: 'Ferdig',
+      result: {
+        headline: {
+          quarantine: (items) => `Flyttet ${items} til karantene`,
+          recycle: (items) => `Sendte ${items} til papirkurven`,
+          permanent: (items) => `Slettet ${items} permanent`
+        },
+        freed: 'frigjort',
+        files: 'Filer',
+        registryKeys: 'Registernøkler',
+        tasks: 'Planlagte oppgaver',
+        values: (n) => `og ${n} ${n === 1 ? 'verdi' : 'verdier'}`,
+        where: {
+          quarantine: 'Gjenopprett dem når som helst fra Karantene-skjermen.',
+          recycle: 'Filene ligger i papirkurven. Registernøkler ble sikkerhetskopiert i karantene først.',
+          permanent: 'Filene kan ikke gjenopprettes. Registernøkler ble sikkerhetskopiert i karantene først.'
+        }
+      },
       summary: {
-        item: (n) => `${n} element${n === 1 ? '' : 'er'}`,
-        registryKey: (n) => `${n} registernøk${n === 1 ? 'kel' : 'ler'}`,
-        recycle: (files, keys, freed) => `Sendte ${files} til papirkurven og fjernet ${keys}, sikkerhetskopiert i karantene først. Frigjorde ${freed}.`,
-        permanent: (files, keys, freed) => `Slettet ${files} permanent og fjernet ${keys}, sikkerhetskopiert i karantene først. Frigjorde ${freed}.`,
-        quarantine: (files, keys, freed) => `Flyttet ${files} og ${keys} til karantene, og frigjorde ${freed}. Gjenopprett dem når som helst fra Karantene-skjermen.`
+        item: (n) => `${n} element${n === 1 ? '' : 'er'}`
       },
       failedFilesHeading: (n) => `${n} element${n === 1 ? '' : 'er'} kunne ikke fjernes:`,
       failedRegistryKeysHeading: (n) => `${n} registernøk${n === 1 ? 'kel' : 'ler'} kunne ikke fjernes`,
@@ -22855,7 +23131,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} draait op dit moment. Sluit het eerst af — een verwijderprogramma mislukt meestal bij een geopend programma en kan bestanden achterlaten die bij de volgende start opnieuw worden aangemaakt.`,
       orphanedWarning: (reason) => `${reason} Windows blijft het vermelden totdat het item is verwijderd.`,
       stillInstalledWarning: (name) => `Prune heeft het verwijderprogramma van ${name} uitgevoerd, maar het is nog steeds geïnstalleerd.`,
-      doneStats: { folders: `mappen`, files: `bestanden`, registryKeys: `registersleutels`, registryValues: `registerwaarden` },
       brokenIntro: 'Prune zoekt naar bestanden en registersleutels die overeenkomen met deze naam, inclusief het item in Programma\'s en onderdelen, en laat je alles zien voordat er iets wordt verwijderd.',
       searchForLabel: 'Zoeken naar',
       searchHint: (name) => `Overgenomen uit "${name}" zonder de versie — installatieprogramma\'s noemen mappen naar het product, niet naar de release. Bewerk dit als de resultaten er verkeerd uitzien.`,
@@ -22886,12 +23161,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Verwijderen mislukt: ${error}`,
       done: 'Klaar',
+      result: {
+        headline: {
+          quarantine: (items) => `${items} verplaatst naar Quarantaine`,
+          recycle: (items) => `${items} naar de Prullenbak gestuurd`,
+          permanent: (items) => `${items} definitief verwijderd`
+        },
+        freed: 'vrijgemaakt',
+        files: 'Bestanden',
+        registryKeys: 'Registersleutels',
+        tasks: 'Geplande taken',
+        values: (n) => `en ${n} ${n === 1 ? 'waarde' : 'waarden'}`,
+        where: {
+          quarantine: 'Herstel ze op elk moment vanaf het Quarantaine-scherm.',
+          recycle: 'De bestanden staan in de Prullenbak. Registersleutels zijn eerst geback-upt in Quarantaine.',
+          permanent: 'De bestanden kunnen niet worden hersteld. Registersleutels zijn eerst geback-upt in Quarantaine.'
+        }
+      },
       summary: {
-        item: (n) => `${n} item${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} registersleutel${n === 1 ? '' : 's'}`,
-        recycle: (files, keys, freed) => `${files} naar de Prullenbak gestuurd en ${keys} verwijderd, eerst geback-upt in Quarantaine. ${freed} vrijgemaakt.`,
-        permanent: (files, keys, freed) => `${files} definitief verwijderd en ${keys} verwijderd, eerst geback-upt in Quarantaine. ${freed} vrijgemaakt.`,
-        quarantine: (files, keys, freed) => `${files} en ${keys} verplaatst naar Quarantaine, waarbij ${freed} is vrijgemaakt. Herstel ze op elk moment vanaf het Quarantainescherm.`
+        item: (n) => `${n} item${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `${n} item${n === 1 ? '' : 's'} kon${n === 1 ? '' : 'den'} niet worden verwijderd:`,
       failedRegistryKeysHeading: (n) => `${n} registersleutel${n === 1 ? '' : 's'} kon${n === 1 ? '' : 'den'} niet worden verwijderd`,
@@ -23811,7 +24099,6 @@ export const CATALOG = {
       runningWarning: (name) => `Program ${name} jest obecnie uruchomiony. Zamknij go najpierw — dezinstalator zwykle kończy się niepowodzeniem przy otwartym programie i może pozostawić pliki, które następne uruchomienie odtworzy.`,
       orphanedWarning: (reason) => `${reason} Windows będzie nadal go wyświetlać, dopóki wpis nie zostanie usunięty.`,
       stillInstalledWarning: (name) => `Prune uruchomił dezinstalator programu ${name}, ale nadal jest on zainstalowany.`,
-      doneStats: { folders: `foldery`, files: `pliki`, registryKeys: `klucze rejestru`, registryValues: `wartości rejestru` },
       brokenIntro: "Prune wyszuka pliki i klucze rejestru pasujące do tej nazwy, w tym wpis „Dodaj lub usuń programy”, i pokaże Ci wszystko przed usunięciem czegokolwiek.",
       searchForLabel: 'Szukaj',
       searchHint: (name) => `Wzięte z „${name}” bez wersji — instalatory nazywają foldery według produktu, a nie wydania. Edytuj, jeśli wyniki wyglądają błędnie.`,
@@ -23842,12 +24129,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Usunięcie nie powiodło się: ${error}`,
       done: 'Gotowe',
+      result: {
+        headline: {
+          quarantine: (items) => `Przeniesiono do kwarantanny: ${items}`,
+          recycle: (items) => `Wysłano do kosza: ${items}`,
+          permanent: (items) => `Trwale usunięto: ${items}`
+        },
+        freed: 'zwolniono',
+        files: 'Pliki',
+        registryKeys: 'Klucze rejestru',
+        tasks: 'Zaplanowane zadania',
+        values: (n) => `i ${n} ${n === 1 ? 'wartość' : 'wartości'}`,
+        where: {
+          quarantine: 'Przywróć je w dowolnym momencie z ekranu kwarantanny.',
+          recycle: 'Pliki są w koszu. Klucze rejestru zostały najpierw zarchiwizowane w kwarantannie.',
+          permanent: 'Plików nie można przywrócić. Klucze rejestru zostały najpierw zarchiwizowane w kwarantannie.'
+        }
+      },
       summary: {
-        item: (n) => { const m10 = n % 10, m100 = n % 100; const w = n === 1 ? 'element' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'elementy' : 'elementów'; return `${n} ${w}`; },
-        registryKey: (n) => { const m10 = n % 10, m100 = n % 100; const w = n === 1 ? 'klucz' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'klucze' : 'kluczy'; return `${n} ${w} rejestru`; },
-        recycle: (files, keys, freed) => `Wysłano ${files} do kosza i usunięto ${keys}, wcześniej zarchiwizowane w kwarantannie. Zwolniono ${freed}.`,
-        permanent: (files, keys, freed) => `Trwale usunięto ${files} i usunięto ${keys}, wcześniej zarchiwizowane w kwarantannie. Zwolniono ${freed}.`,
-        quarantine: (files, keys, freed) => `Przeniesiono ${files} i ${keys} do kwarantanny, zwalniając ${freed}. Przywróć je w dowolnym momencie z ekranu kwarantanny.`
+        item: (n) => { const m10 = n % 10, m100 = n % 100; const w = n === 1 ? 'element' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'elementy' : 'elementów'; return `${n} ${w}`; }
       },
       failedFilesHeading: (n) => `Nie udało się usunąć ${n} element${n === 1 ? 'u' : (n < 5 ? 'ów' : 'ów')}:`,
       failedRegistryKeysHeading: (n) => `Nie udało się usunąć ${n} klucz${n === 1 ? 'a' : 'y'} rejestru`,
@@ -24767,7 +25067,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} اوس مهال چلیږي. لومړی یې بند کړئ — یو لرې کوونکی معمولاً د خلاص پروګرام سره پاتې راځي، او کولی شي فایلونه پریږدي چې راتلونکی چلونه به یې بیا جوړ کړي.`,
       orphanedWarning: (reason) => `${reason} Windows به یې لا هم لیست کوي تر څو چې ننوتنه لرې نشي.`,
       stillInstalledWarning: (name) => `Prune د ${name} لرې کوونکی پروګرام وچاوه، خو دا لا هم نصب دی.`,
-      doneStats: { folders: `فولډرونه`, files: `دوتنې`, registryKeys: `د راجسټري کيلي`, registryValues: `د راجسټري ارزښتونه` },
       brokenIntro: 'Prune به د دې نوم سره سمون لرونکي فایلونه او د راجستر کیلي ولټوي، په شمول د هغې د پروګرامونو اضافه کول/لرې کول ننوتنه، او تاسو ته به هرڅه وښیي مخکې لدې چې هرڅه لرې شي.',
       searchForLabel: 'د لټون لپاره',
       searchHint: (name) => `له "${name}" څخه اخیستل شوی پرته له نسخې نه — نصبونکي فولډرونه د محصول له مخې نومول کوي، نه د خپرونې. که پایلې غلطې ښکاري یې سمون ورکړئ.`,
@@ -24798,12 +25097,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `لرې کول ناکام شول: ${error}`,
       done: "بشپړ",
+      result: {
+        headline: {
+          quarantine: (items) => `${items} قرنطین ته ولیږدول شول`,
+          recycle: (items) => `${items} ردي بکس ته ولیږل شول`,
+          permanent: (items) => `${items} د تل لپاره ړنګ شول`
+        },
+        freed: 'خلاص شول',
+        files: 'دوتنې',
+        registryKeys: 'د راجسټري کيلي',
+        tasks: 'مهالویش شوې دندې',
+        values: (n) => `او ${n} ارزښتونه`,
+        where: {
+          quarantine: 'دوی په هر وخت کې د قرنطین سکرین څخه بیرته راوړئ.',
+          recycle: 'دوتنې په ردي بکس کې دي. د راجسټري کيلي لومړی په قرنطین کې بیک اپ شوې.',
+          permanent: 'دوتنې بیرته نشي راوستل کیدی. د راجسټري کيلي لومړی په قرنطین کې بیک اپ شوې.'
+        }
+      },
       summary: {
-        item: (n) => n === 1 ? '1 توکی' : `${n} توکي`,
-        registryKey: (n) => n === 1 ? '1 د راجستر کیلۍ' : `${n} د راجستر کیلي`,
-        recycle: (files, keys, freed) => `${files} ردي بکس ته ولیږل شول او ${keys} لرې شول، لومړی په قرنطین کې بیک اپ شوي. ${freed} خلاص شول.`,
-        permanent: (files, keys, freed) => `${files} د تل لپاره ړنګ شول او ${keys} لرې شول، لومړی په قرنطین کې بیک اپ شوي. ${freed} خلاص شول.`,
-        quarantine: (files, keys, freed) => `${files} او ${keys} قرنطین ته ولیږدول شول، ${freed} خلاص شول. دوی په هر وخت کې د قرنطین سکرین څخه بیرته راوړئ.`
+        item: (n) => n === 1 ? '1 توکی' : `${n} توکي`
       },
       failedFilesHeading: (n) => n === 1 ? '1 توکی لرې نشو کیدی:' : `${n} توکي لرې نشول کیدی:`,
       failedRegistryKeysHeading: (n) => n === 1 ? '1 د راجستر کیلۍ لرې نشو کیدی' : `${n} د راجستر کیلي لرې نشوای کیدی`,
@@ -25725,7 +26037,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} está em execução agora. Feche-o primeiro — um desinstalador geralmente falha com um programa aberto, e pode deixar arquivos que a próxima inicialização recriará.`,
       orphanedWarning: (reason) => `${reason} O Windows continuará a listá-lo até que a entrada seja removida.`,
       stillInstalledWarning: (name) => `O Prune executou o desinstalador do ${name}, mas ele ainda está instalado.`,
-      doneStats: { folders: `pastas`, files: `arquivos`, registryKeys: `chaves de registro`, registryValues: `valores de registro` },
       brokenIntro: 'O Prune procurará arquivos e chaves de registro que correspondam a este nome, incluindo sua entrada de Adicionar/Remover Programas, e mostrará tudo antes de remover qualquer coisa.',
       searchForLabel: 'Buscar por',
       searchHint: (name) => `Extraído de "${name}" sem a versão — instaladores nomeiam pastas de acordo com o produto, não com o lançamento. Edite se os resultados parecerem errados.`,
@@ -25756,12 +26067,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `A remoção falhou: ${error}`,
       done: 'Concluído',
+      result: {
+        headline: {
+          quarantine: (items) => `Movido para a Quarentena: ${items}`,
+          recycle: (items) => `Enviado para a Lixeira: ${items}`,
+          permanent: (items) => `Excluído definitivamente: ${items}`
+        },
+        freed: 'liberados',
+        files: 'Arquivos',
+        registryKeys: 'Chaves de registro',
+        tasks: 'Tarefas agendadas',
+        values: (n) => `e ${n} ${n === 1 ? 'valor' : 'valores'}`,
+        where: {
+          quarantine: 'Restaure tudo a qualquer momento pela tela Quarentena.',
+          recycle: 'Os arquivos estão na Lixeira. As chaves de registro tiveram backup feito antes na Quarentena.',
+          permanent: 'Os arquivos não podem ser restaurados. As chaves de registro tiveram backup feito antes na Quarentena.'
+        }
+      },
       summary: {
-        item: (n) => `${n} item${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} chave${n === 1 ? '' : 's'} de registro`,
-        recycle: (files, keys, freed) => `Enviado para a Lixeira: ${files}. Removido: ${keys}, com backup feito antes na Quarentena. Liberado: ${freed}.`,
-        permanent: (files, keys, freed) => `Excluído definitivamente: ${files}. Removido: ${keys}, com backup feito antes na Quarentena. Liberado: ${freed}.`,
-        quarantine: (files, keys, freed) => `Movido para a Quarentena: ${files} e ${keys}, liberando ${freed}. Restaure tudo a qualquer momento pela tela Quarentena.`
+        item: (n) => `${n} item${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `${n} item${n === 1 ? '' : 's'} não p${n === 1 ? 'ôde' : 'uderam'} ser removido${n === 1 ? '' : 's'}:`,
       failedRegistryKeysHeading: (n) => `${n} chave${n === 1 ? '' : 's'} de registro não p${n === 1 ? 'ôde' : 'uderam'} ser removida${n === 1 ? '' : 's'}`,
@@ -26681,7 +27005,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} está em execução neste momento. Feche-o primeiro — um desinstalador normalmente falha com um programa aberto, e pode deixar ficheiros que o próximo arranque recriará.`,
       orphanedWarning: (reason) => `${reason} O Windows continuará a listá-lo até que a entrada seja removida.`,
       stillInstalledWarning: (name) => `O Prune executou o desinstalador de ${name}, mas continua instalado.`,
-      doneStats: { folders: `pastas`, files: `ficheiros`, registryKeys: `chaves de registo`, registryValues: `valores de registo` },
       brokenIntro: 'O Prune procurará ficheiros e chaves de registo que correspondam a este nome, incluindo a sua entrada de Adicionar/Remover Programas, e mostrar-lhe-á tudo antes de remover algo.',
       searchForLabel: 'Procurar por',
       searchHint: (name) => `Retirado de "${name}" sem a versão — os instaladores nomeiam pastas de acordo com o produto, não com o lançamento. Edite se os resultados parecerem errados.`,
@@ -26712,12 +27035,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `A remoção falhou: ${error}`,
       done: 'Concluído',
+      result: {
+        headline: {
+          quarantine: (items) => `Movido para a Quarentena: ${items}`,
+          recycle: (items) => `Enviado para a Reciclagem: ${items}`,
+          permanent: (items) => `Eliminado definitivamente: ${items}`
+        },
+        freed: 'libertados',
+        files: 'Ficheiros',
+        registryKeys: 'Chaves de registo',
+        tasks: 'Tarefas agendadas',
+        values: (n) => `e ${n} ${n === 1 ? 'valor' : 'valores'}`,
+        where: {
+          quarantine: 'Restaure tudo a qualquer momento no ecrã Quarentena.',
+          recycle: 'Os ficheiros estão na Reciclagem. Foi feita antes uma cópia de segurança das chaves de registo na Quarentena.',
+          permanent: 'Os ficheiros não podem ser restaurados. Foi feita antes uma cópia de segurança das chaves de registo na Quarentena.'
+        }
+      },
       summary: {
-        item: (n) => `${n} elemento${n === 1 ? '' : 's'}`,
-        registryKey: (n) => `${n} chave${n === 1 ? '' : 's'} de registo`,
-        recycle: (files, keys, freed) => `Enviado para a Reciclagem: ${files}. Removido: ${keys}, com cópia de segurança feita antes na Quarentena. Libertado: ${freed}.`,
-        permanent: (files, keys, freed) => `Eliminado definitivamente: ${files}. Removido: ${keys}, com cópia de segurança feita antes na Quarentena. Libertado: ${freed}.`,
-        quarantine: (files, keys, freed) => `Movido para a Quarentena: ${files} e ${keys}, libertando ${freed}. Restaure tudo a qualquer momento no ecrã Quarentena.`
+        item: (n) => `${n} elemento${n === 1 ? '' : 's'}`
       },
       failedFilesHeading: (n) => `${n} elemento${n === 1 ? '' : 's'} não p${n === 1 ? 'ôde' : 'uderam'} ser removido${n === 1 ? '' : 's'}:`,
       failedRegistryKeysHeading: (n) => `${n} chave${n === 1 ? '' : 's'} de registo não p${n === 1 ? 'ôde' : 'uderam'} ser removida${n === 1 ? '' : 's'}`,
@@ -27639,7 +27975,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} rulează chiar acum. Închide-l mai întâi — un dezinstalator eșuează de obicei cu un program deschis și poate lăsa fișiere pe care următoarea lansare le va recrea.`,
       orphanedWarning: (reason) => `${reason} Windows va continua să îl listeze până când intrarea este eliminată.`,
       stillInstalledWarning: (name) => `Prune a rulat dezinstalatorul pentru ${name}, dar acesta este încă instalat.`,
-      doneStats: { folders: `foldere`, files: `fișiere`, registryKeys: `chei de registry`, registryValues: `valori de registry` },
       brokenIntro: 'Prune va căuta fișiere și chei de registru care corespund acestui nume, inclusiv intrarea sa Adăugare/Eliminare programe, și îți va arăta totul înainte de a elimina orice.',
       searchForLabel: 'Caută',
       searchHint: (name) => `Preluat din „${name}” fără versiunea sa — programele de instalare denumesc folderele după produs, nu după versiune. Editează-l dacă rezultatele par greșite.`,
@@ -27670,12 +28005,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Eliminarea a eșuat: ${error}`,
       done: 'Terminat',
+      result: {
+        headline: {
+          quarantine: (items) => `Mutat în Carantină: ${items}`,
+          recycle: (items) => `Trimis în Coșul de reciclare: ${items}`,
+          permanent: (items) => `Șters definitiv: ${items}`
+        },
+        freed: 'eliberați',
+        files: 'Fișiere',
+        registryKeys: 'Chei de registry',
+        tasks: 'Activități programate',
+        values: (n) => n === 1 ? 'și 1 valoare' : `și ${n} ${n % 100 >= 1 && n % 100 < 20 ? '' : 'de '}valori`,
+        where: {
+          quarantine: 'Restaurează-le oricând din ecranul Carantină.',
+          recycle: 'Fișierele sunt în Coșul de reciclare. Cheile de registry au fost copiate de rezervă în Carantină mai întâi.',
+          permanent: 'Fișierele nu pot fi restaurate. Cheile de registry au fost copiate de rezervă în Carantină mai întâi.'
+        }
+      },
       summary: {
-        item: (n) => { const d = n % 100 >= 1 && n % 100 < 20 ? '' : 'de '; return n === 1 ? '1 element' : `${n} ${d}elemente`; },
-        registryKey: (n) => { const d = n % 100 >= 1 && n % 100 < 20 ? '' : 'de '; return n === 1 ? '1 cheie de registru' : `${n} ${d}chei de registru`; },
-        recycle: (files, keys, freed) => `S-au trimis ${files} în Coșul de reciclare și s-au eliminat ${keys}, copiate de rezervă în Carantină mai întâi. S-au eliberat ${freed}.`,
-        permanent: (files, keys, freed) => `S-au șters definitiv ${files} și s-au eliminat ${keys}, copiate de rezervă în Carantină mai întâi. S-au eliberat ${freed}.`,
-        quarantine: (files, keys, freed) => `S-au mutat ${files} și ${keys} în Carantină, eliberând ${freed}. Restaurează-le oricând din ecranul Carantină.`
+        item: (n) => { const d = n % 100 >= 1 && n % 100 < 20 ? '' : 'de '; return n === 1 ? '1 element' : `${n} ${d}elemente`; }
       },
       failedFilesHeading: (n) => { const d = n % 100 >= 1 && n % 100 < 20 ? '' : 'de '; return n === 1 ? '1 element nu a putut fi eliminat:' : `${n} ${d}elemente nu au putut fi eliminate:`; },
       failedRegistryKeysHeading: (n) => { const d = n % 100 >= 1 && n % 100 < 20 ? '' : 'de '; return n === 1 ? '1 cheie de registru nu a putut fi eliminată' : `${n} ${d}chei de registru nu au putut fi eliminate`; },
@@ -28597,7 +28945,6 @@ export const CATALOG = {
       runningWarning: (name) => `Сейчас запущена программа ${name}. Сначала закройте её — деинсталлятор обычно завершается с ошибкой при открытой программе и может оставить файлы, которые следующий запуск создаст заново.`,
       orphanedWarning: (reason) => `${reason} Windows продолжит отображать её, пока запись не будет удалена.`,
       stillInstalledWarning: (name) => `Prune запустил деинсталлятор ${name}, но программа всё ещё установлена.`,
-      doneStats: { folders: `папки`, files: `файлы`, registryKeys: `ключи реестра`, registryValues: `значения реестра` },
       brokenIntro: 'Prune найдёт файлы и ключи реестра, соответствующие этому имени, включая запись в списке программ и компонентов, и покажет вам всё перед удалением чего-либо.',
       searchForLabel: 'Искать',
       searchHint: (name) => `Взято из «${name}» без версии — установщики называют папки по продукту, а не по релизу. Отредактируйте, если результаты выглядят неверно.`,
@@ -28628,12 +28975,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Удаление не удалось: ${error}`,
       done: 'Готово',
+      result: {
+        headline: {
+          quarantine: (items) => `Перемещено в карантин: ${items}`,
+          recycle: (items) => `Отправлено в корзину: ${items}`,
+          permanent: (items) => `Безвозвратно удалено: ${items}`
+        },
+        freed: 'освобождено',
+        files: 'Файлы',
+        registryKeys: 'Ключи реестра',
+        tasks: 'Запланированные задачи',
+        values: (n) => `и ${n} значени${n % 10 === 1 && n % 100 !== 11 ? 'е' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'я' : 'й')}`,
+        where: {
+          quarantine: 'Восстановите их в любое время с экрана карантина.',
+          recycle: 'Файлы в корзине. Ключи реестра предварительно сохранены в карантине.',
+          permanent: 'Файлы нельзя восстановить. Ключи реестра предварительно сохранены в карантине.'
+        }
+      },
       summary: {
-        item: (n) => `${n} элемент${n === 1 ? '' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'а' : 'ов')}`,
-        registryKey: (n) => `${n} ключ${n === 1 ? '' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'а' : 'ей')} реестра`,
-        recycle: (files, keys, freed) => `Отправлено ${files} в корзину и удалено ${keys}, предварительно сохранено в карантине. Освобождено ${freed}.`,
-        permanent: (files, keys, freed) => `Безвозвратно удалено ${files} и удалено ${keys}, предварительно сохранено в карантине. Освобождено ${freed}.`,
-        quarantine: (files, keys, freed) => `Перемещено ${files} и ${keys} в карантин, освободив ${freed}. Восстановите их в любое время с экрана карантина.`
+        item: (n) => `${n} элемент${n === 1 ? '' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'а' : 'ов')}`
       },
       failedFilesHeading: (n) => { const m10 = n % 10, m100 = n % 100; const w = m10 === 1 && m100 !== 11 ? 'элемент' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'элемента' : 'элементов'; return `Не удалось удалить ${n} ${w}:`; },
       failedRegistryKeysHeading: (n) => { const m10 = n % 10, m100 = n % 100; const w = m10 === 1 && m100 !== 11 ? 'ключ' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'ключа' : 'ключей'; return `Не удалось удалить ${n} ${w} реестра`; },
@@ -29553,7 +29913,6 @@ export const CATALOG = {
       runningWarning: (name) => `Program ${name} je práve spustený. Najprv ho zatvorte — odinštalátor zvyčajne zlyhá s otvoreným programom a môže zanechať súbory, ktoré ďalšie spustenie znova vytvorí.`,
       orphanedWarning: (reason) => `${reason} Windows ho bude naďalej zobrazovať, kým sa položka neodstráni.`,
       stillInstalledWarning: (name) => `Prune spustil odinštalovací program ${name}, no stále je nainštalovaný.`,
-      doneStats: { folders: `priečinky`, files: `súbory`, registryKeys: `kľúče registra`, registryValues: `hodnoty registra` },
       brokenIntro: "Prune vyhľadá súbory a kľúče registra zodpovedajúce tomuto názvu, vrátane jeho položky „Pridať alebo odobrať programy“, a ukáže vám všetko pred odstránením čohokoľvek.",
       searchForLabel: 'Hľadať',
       searchHint: (name) => `Prevzaté z „${name}“ bez verzie — inštalátory pomenúvajú priečinky podľa produktu, nie podľa vydania. Upravte to, ak výsledky vyzerajú nesprávne.`,
@@ -29584,12 +29943,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Odstránenie zlyhalo: ${error}`,
       done: 'Hotovo',
+      result: {
+        headline: {
+          quarantine: (items) => `Presunuté do karantény: ${items}`,
+          recycle: (items) => `Odoslané do koša: ${items}`,
+          permanent: (items) => `Natrvalo odstránené: ${items}`
+        },
+        freed: 'uvoľnené',
+        files: 'Súbory',
+        registryKeys: 'Kľúče registra',
+        tasks: 'Naplánované úlohy',
+        values: (n) => `a ${n} ${n === 1 ? 'hodnota' : (n >= 2 && n <= 4) ? 'hodnoty' : 'hodnôt'}`,
+        where: {
+          quarantine: 'Obnovte ich kedykoľvek z obrazovky karantény.',
+          recycle: 'Súbory sú v koši. Kľúče registra boli najprv zálohované v karanténe.',
+          permanent: 'Súbory nemožno obnoviť. Kľúče registra boli najprv zálohované v karanténe.'
+        }
+      },
       summary: {
-        item: (n) => `${n} polož${n === 1 ? 'ka' : (n < 5 ? 'ky' : 'iek')}`,
-        registryKey: (n) => `${n} kľúč${n === 1 ? '' : (n < 5 ? 'e' : 'ov')} registra`,
-        recycle: (files, keys, freed) => `Odoslané ${files} do koša a odstránené ${keys}, najprv zálohované v karanténe. Uvoľnené ${freed}.`,
-        permanent: (files, keys, freed) => `Natrvalo odstránené ${files} a odstránené ${keys}, najprv zálohované v karanténe. Uvoľnené ${freed}.`,
-        quarantine: (files, keys, freed) => `Presunuté ${files} a ${keys} do karantény, uvoľnené ${freed}. Obnovte ich kedykoľvek z obrazovky karantény.`
+        item: (n) => `${n} polož${n === 1 ? 'ka' : (n < 5 ? 'ky' : 'iek')}`
       },
       failedFilesHeading: (n) => `Nepodarilo sa odstrániť ${n} polož${n === 1 ? 'ku' : (n < 5 ? 'ky' : 'iek')}:`,
       failedRegistryKeysHeading: (n) => `Nepodarilo sa odstrániť ${n} kľúč${n === 1 ? '' : (n < 5 ? 'e' : 'ov')} registra`,
@@ -30509,7 +30881,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} po ekzekutohet tani. Mbylle së pari — një çinstalues zakonisht dështon me një program të hapur, dhe mund të lërë skedarë që lëshimi tjetër do t'i rikrijojë.`,
       orphanedWarning: (reason) => `${reason} Windows do të vazhdojë ta listojë derisa hyrja të hiqet.`,
       stillInstalledWarning: (name) => `Prune ekzekutoi çinstaluesin e ${name}, por ai është ende i instaluar.`,
-      doneStats: { folders: `dosjet`, files: `skedarët`, registryKeys: `çelësat e regjistrit`, registryValues: `vlerat e regjistrit` },
       brokenIntro: "Prune do të kërkojë skedarë dhe çelësa regjistri që përputhen me këtë emër, duke përfshirë hyrjen e Shto/Hiq Programet, dhe do të të tregojë gjithçka përpara se të hiqet gjë.",
       searchForLabel: 'Kërko për',
       searchHint: (name) => `Marrë nga "${name}" pa versionin e tij — instaluesit i emërtojnë dosjet sipas produktit, jo lëshimit. Redakto nëse rezultatet duken të gabuara.`,
@@ -30540,12 +30911,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Heqja dështoi: ${error}`,
       done: 'Përfundoi',
+      result: {
+        headline: {
+          quarantine: (items) => `Zhvendosur në Karantinë: ${items}`,
+          recycle: (items) => `Dërguar në Koshin e Riciklimit: ${items}`,
+          permanent: (items) => `Fshirë përgjithmonë: ${items}`
+        },
+        freed: 'të liruara',
+        files: 'Skedarët',
+        registryKeys: 'Çelësat e regjistrit',
+        tasks: 'Detyrat e planifikuara',
+        values: (n) => `dhe ${n} ${n === 1 ? 'vlerë' : 'vlera'}`,
+        where: {
+          quarantine: 'Riktheji kurdo nga ekrani i Karantinës.',
+          recycle: 'Skedarët janë në Koshin e Riciklimit. Çelësat e regjistrit u ruajtën më parë në Karantinë.',
+          permanent: 'Skedarët nuk mund të rikthehen. Çelësat e regjistrit u ruajtën më parë në Karantinë.'
+        }
+      },
       summary: {
-        item: (n) => `${n} ${n === 1 ? 'artikull' : 'artikuj'}`,
-        registryKey: (n) => `${n} ${n === 1 ? 'çelës regjistri' : 'çelësa regjistri'}`,
-        recycle: (files, keys, freed) => `Dërguar në Koshin e Riciklimit: ${files}. Hequr, me kopje rezervë të ruajtur më parë në Karantinë: ${keys}. Hapësira e liruar: ${freed}.`,
-        permanent: (files, keys, freed) => `Fshirë përgjithmonë: ${files}. Hequr, me kopje rezervë të ruajtur më parë në Karantinë: ${keys}. Hapësira e liruar: ${freed}.`,
-        quarantine: (files, keys, freed) => `Zhvendosur në Karantinë: ${files} dhe ${keys}. Hapësira e liruar: ${freed}. Riktheji kurdo nga ekrani i Karantinës.`
+        item: (n) => `${n} ${n === 1 ? 'artikull' : 'artikuj'}`
       },
       failedFilesHeading: (n) => `Nuk ${n === 1 ? 'u hoq' : 'u hoqën'} dot ${n} ${n === 1 ? 'artikull' : 'artikuj'}:`,
       failedRegistryKeysHeading: (n) => `Nuk ${n === 1 ? 'u hoq' : 'u hoqën'} dot ${n} ${n === 1 ? 'çelës regjistri' : 'çelësa regjistri'}`,
@@ -31467,7 +31851,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} се тренутно извршава. Прво га затворите — деинсталатер обично не успева са отвореним програмом и може оставити датотеке које ће следеће покретање поново направити.`,
       orphanedWarning: (reason) => `${reason} Windows ће га наставити да приказује док се ставка не уклони.`,
       stillInstalledWarning: (name) => `Prune је покренуо деинсталатер за ${name}, али је још увек инсталиран.`,
-      doneStats: { folders: `фасцикле`, files: `фајлови`, registryKeys: `кључеви регистра`, registryValues: `вредности регистра` },
       brokenIntro: 'Prune ће потражити датотеке и кључеве регистра који одговарају овом имену, укључујући његову ставку Додај/уклони програме, и приказаће вам све пре него што било шта уклони.',
       searchForLabel: 'Тражи',
       searchHint: (name) => `Преузето из „${name}“ без верзије — инсталатери именују фасцикле према производу, не према издању. Уредите ако резултати изгледају погрешно.`,
@@ -31498,12 +31881,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Уклањање није успело: ${error}`,
       done: 'Готово',
+      result: {
+        headline: {
+          quarantine: (items) => `Премештено у карантин: ${items}`,
+          recycle: (items) => `Послато у корпу за отпатке: ${items}`,
+          permanent: (items) => `Трајно обрисано: ${items}`
+        },
+        freed: 'ослобођено',
+        files: 'Фајлови',
+        registryKeys: 'Кључеви регистра',
+        tasks: 'Заказани задаци',
+        values: (n) => `и ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'вредност' : 'вредности'}`,
+        where: {
+          quarantine: 'Вратите их било када са екрана Карантин.',
+          recycle: 'Фајлови су у корпи за отпатке. Кључеви регистра су претходно архивирани у карантину.',
+          permanent: 'Фајлови се не могу вратити. Кључеви регистра су претходно архивирани у карантину.'
+        }
+      },
       summary: {
-        item: (n) => { const p = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? b : c; return `${n} ${p(n, 'ставка', 'ставке', 'ставки')}`; },
-        registryKey: (n) => { const p = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? b : c; return `${n} ${p(n, 'кључ', 'кључа', 'кључева')} регистра`; },
-        recycle: (files, keys, freed) => `Послато ${files} у корпу за отпатке и уклоњено ${keys}, претходно архивирано у карантину. Ослобођено ${freed}.`,
-        permanent: (files, keys, freed) => `Трајно обрисано ${files} и уклоњено ${keys}, претходно архивирано у карантину. Ослобођено ${freed}.`,
-        quarantine: (files, keys, freed) => `Премештено ${files} и ${keys} у карантин, ослобађајући ${freed}. Вратите их било када са екрана Карантин.`
+        item: (n) => { const p = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? b : c; return `${n} ${p(n, 'ставка', 'ставке', 'ставки')}`; }
       },
       failedFilesHeading: (n) => { const p = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? b : c; return `Није могуће уклонити ${n} ${p(n, 'ставку', 'ставке', 'ставки')}:`; },
       failedRegistryKeysHeading: (n) => { const p = (k, a, b, c) => k % 10 === 1 && k % 100 !== 11 ? a : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14)) ? b : c; return `Није могуће уклонити ${n} ${p(n, 'кључ', 'кључа', 'кључева')} регистра`; },
@@ -32423,7 +32819,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} körs just nu. Stäng det först — ett avinstallationsprogram misslyckas vanligtvis med ett öppet program, och kan lämna kvar filer som nästa uppstart återskapar.`,
       orphanedWarning: (reason) => `${reason} Windows kommer att fortsätta lista det tills posten tas bort.`,
       stillInstalledWarning: (name) => `Prune körde ${name}s avinstallationsprogram, men det är fortfarande installerat.`,
-      doneStats: { folders: `mappar`, files: `filer`, registryKeys: `registernycklar`, registryValues: `registervärden` },
       brokenIntro: 'Prune kommer att söka efter filer och registernycklar som matchar detta namn, inklusive dess post i Lägg till/ta bort program, och visa dig allt innan något tas bort.',
       searchForLabel: 'Sök efter',
       searchHint: (name) => `Hämtat från "${name}" utan dess version — installationsprogram namnger mappar efter produkten, inte utgåvan. Redigera det om resultaten ser felaktiga ut.`,
@@ -32454,12 +32849,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Borttagningen misslyckades: ${error}`,
       done: 'Klar',
+      result: {
+        headline: {
+          quarantine: (items) => `Flyttade ${items} till karantän`,
+          recycle: (items) => `Skickade ${items} till papperskorgen`,
+          permanent: (items) => `Raderade ${items} permanent`
+        },
+        freed: 'frigjort',
+        files: 'Filer',
+        registryKeys: 'Registernycklar',
+        tasks: 'Schemalagda aktiviteter',
+        values: (n) => `och ${n} ${n === 1 ? 'värde' : 'värden'}`,
+        where: {
+          quarantine: 'Återställ dem när som helst från karantänskärmen.',
+          recycle: 'Filerna ligger i papperskorgen. Registernycklarna säkerhetskopierades i karantän först.',
+          permanent: 'Filerna kan inte återställas. Registernycklarna säkerhetskopierades i karantän först.'
+        }
+      },
       summary: {
-        item: (n) => `${n} objekt`,
-        registryKey: (n) => `${n} registernyck${n === 1 ? 'el' : 'lar'}`,
-        recycle: (files, keys, freed) => `Skickade ${files} till papperskorgen och tog bort ${keys}, säkerhetskopierade i karantän först. Frigjorde ${freed}.`,
-        permanent: (files, keys, freed) => `Raderade ${files} permanent och tog bort ${keys}, säkerhetskopierade i karantän först. Frigjorde ${freed}.`,
-        quarantine: (files, keys, freed) => `Flyttade ${files} och ${keys} till karantän, och frigjorde ${freed}. Återställ dem när som helst från karantänskärmen.`
+        item: (n) => `${n} objekt`
       },
       failedFilesHeading: (n) => `${n} objekt kunde inte tas bort:`,
       failedRegistryKeysHeading: (n) => `${n} registernyck${n === 1 ? 'el' : 'lar'} kunde inte tas bort`,
@@ -33379,7 +33787,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} กำลังทำงานอยู่ในขณะนี้ กรุณาปิดก่อน — ตัวถอนการติดตั้งมักจะล้มเหลวเมื่อโปรแกรมเปิดอยู่ และอาจทิ้งไฟล์ที่การเปิดครั้งถัดไปจะสร้างขึ้นใหม่`,
       orphanedWarning: (reason) => `${reason} Windows จะยังคงแสดงรายการนี้จนกว่าจะลบรายการนี้ออก`,
       stillInstalledWarning: (name) => `Prune รันตัวถอนการติดตั้งของ ${name} แล้ว แต่ยังคงติดตั้งอยู่`,
-      doneStats: { folders: `โฟลเดอร์`, files: `ไฟล์`, registryKeys: `คีย์รีจิสทรี`, registryValues: `ค่ารีจิสทรี` },
       brokenIntro: 'Prune จะค้นหาไฟล์และคีย์รีจิสทรีที่ตรงกับชื่อนี้ รวมถึงรายการเพิ่ม/ลบโปรแกรม และแสดงทุกอย่างให้คุณเห็นก่อนที่จะลบสิ่งใด',
       searchForLabel: 'ค้นหาสำหรับ',
       searchHint: (name) => `นำมาจาก "${name}" โดยไม่มีเวอร์ชัน — โปรแกรมติดตั้งตั้งชื่อโฟลเดอร์ตามผลิตภัณฑ์ ไม่ใช่รุ่นที่วางจำหน่าย แก้ไขหากผลลัพธ์ดูไม่ถูกต้อง`,
@@ -33410,12 +33817,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `การลบล้มเหลว: ${error}`,
       done: 'เสร็จสิ้น',
+      result: {
+        headline: {
+          quarantine: (items) => `ย้าย ${items} ไปยังกักกันแล้ว`,
+          recycle: (items) => `ส่ง ${items} ไปยังถังรีไซเคิลแล้ว`,
+          permanent: (items) => `ลบ ${items} ถาวรแล้ว`
+        },
+        freed: 'ว่างขึ้น',
+        files: 'ไฟล์',
+        registryKeys: 'คีย์รีจิสทรี',
+        tasks: 'งานที่ตั้งเวลาไว้',
+        values: (n) => `และค่า ${n} รายการ`,
+        where: {
+          quarantine: 'กู้คืนได้ทุกเมื่อจากหน้าจอกักกัน',
+          recycle: 'ไฟล์อยู่ในถังรีไซเคิล คีย์รีจิสทรีถูกสำรองไว้ในกักกันก่อน',
+          permanent: 'ไม่สามารถกู้คืนไฟล์ได้ คีย์รีจิสทรีถูกสำรองไว้ในกักกันก่อน'
+        }
+      },
       summary: {
-        item: (n) => `${n} รายการ`,
-        registryKey: (n) => `${n} คีย์รีจิสทรี`,
-        recycle: (files, keys, freed) => `ส่ง ${files} ไปยังถังรีไซเคิลและลบ ${keys} โดยสำรองข้อมูลไว้ในกักกันก่อน เพิ่มพื้นที่ว่าง ${freed}`,
-        permanent: (files, keys, freed) => `ลบ ${files} ถาวรและลบ ${keys} โดยสำรองข้อมูลไว้ในกักกันก่อน เพิ่มพื้นที่ว่าง ${freed}`,
-        quarantine: (files, keys, freed) => `ย้าย ${files} และ ${keys} ไปยังกักกัน เพิ่มพื้นที่ว่าง ${freed} กู้คืนได้ทุกเมื่อจากหน้าจอกักกัน`
+        item: (n) => `${n} รายการ`
       },
       failedFilesHeading: (n) => `ไม่สามารถลบ ${n} รายการได้:`,
       failedRegistryKeysHeading: (n) => `ไม่สามารถลบ ${n} คีย์รีจิสทรีได้`,
@@ -34337,7 +34757,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} şu anda çalışıyor. Önce kapatın — bir kaldırma programı genellikle açık bir programda başarısız olur ve bir sonraki başlatmanın yeniden oluşturacağı dosyalar bırakabilir.`,
       orphanedWarning: (reason) => `${reason} Girdi kaldırılana kadar Windows onu listelemeye devam edecek.`,
       stillInstalledWarning: (name) => `Prune, ${name} için kaldırma programını çalıştırdı ancak program hâlâ yüklü.`,
-      doneStats: { folders: `klasörler`, files: `dosyalar`, registryKeys: `kayıt defteri anahtarları`, registryValues: `kayıt defteri değerleri` },
       brokenIntro: "Prune, Program Ekle/Kaldır girdisi de dahil olmak üzere bu ada uyan dosyaları ve kayıt defteri anahtarlarını arayacak ve hiçbir şeyi kaldırmadan önce size her şeyi gösterecek.",
       searchForLabel: 'Şunu ara',
       searchHint: (name) => `"${name}" adından sürüm bilgisi çıkarılarak alındı — yükleyiciler klasörleri sürüme göre değil ürüne göre adlandırır. Sonuçlar yanlış görünüyorsa düzenleyin.`,
@@ -34368,12 +34787,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Kaldırma başarısız oldu: ${error}`,
       done: 'Tamamlandı',
+      result: {
+        headline: {
+          quarantine: (items) => `${items} Karantinaya taşındı`,
+          recycle: (items) => `${items} Geri Dönüşüm Kutusuna gönderildi`,
+          permanent: (items) => `${items} kalıcı olarak silindi`
+        },
+        freed: 'boşaltıldı',
+        files: 'Dosyalar',
+        registryKeys: 'Kayıt defteri anahtarları',
+        tasks: 'Zamanlanmış görevler',
+        values: (n) => `ve ${n} değer`,
+        where: {
+          quarantine: 'Bunları istediğiniz zaman Karantina ekranından geri yükleyin.',
+          recycle: 'Dosyalar Geri Dönüşüm Kutusunda. Kayıt defteri anahtarları önce Karantinaya yedeklendi.',
+          permanent: 'Dosyalar geri yüklenemez. Kayıt defteri anahtarları önce Karantinaya yedeklendi.'
+        }
+      },
       summary: {
-        item: (n) => `${n} öğe`,
-        registryKey: (n) => `${n} kayıt defteri anahtarı`,
-        recycle: (files, keys, freed) => `${files} Geri Dönüşüm Kutusuna gönderildi ve ${keys} kaldırıldı, önce Karantinaya yedeklendi. ${freed} boşaltıldı.`,
-        permanent: (files, keys, freed) => `${files} kalıcı olarak silindi ve ${keys} kaldırıldı, önce Karantinaya yedeklendi. ${freed} boşaltıldı.`,
-        quarantine: (files, keys, freed) => `${files} ve ${keys} Karantinaya taşındı, ${freed} boşaltıldı. Bunları istediğiniz zaman Karantina ekranından geri yükleyin.`
+        item: (n) => `${n} öğe`
       },
       failedFilesHeading: (n) => `${n} öğe kaldırılamadı:`,
       failedRegistryKeysHeading: (n) => `${n} kayıt defteri anahtarı kaldırılamadı`,
@@ -35295,7 +35727,6 @@ export const CATALOG = {
       runningWarning: (name) => `Зараз запущено програму ${name}. Спочатку закрийте її — деінсталятор зазвичай завершується невдало з відкритою програмою і може залишити файли, які наступний запуск створить знову.`,
       orphanedWarning: (reason) => `${reason} Windows продовжуватиме відображати його, доки запис не буде видалено.`,
       stillInstalledWarning: (name) => `Prune запустив деінсталятор ${name}, але програма досі встановлена.`,
-      doneStats: { folders: `папки`, files: `файли`, registryKeys: `ключі реєстру`, registryValues: `значення реєстру` },
       brokenIntro: 'Prune шукатиме файли та ключі реєстру, що відповідають цій назві, включно з записом у списку програм і компонентів, і покаже вам усе перед видаленням будь-чого.',
       searchForLabel: 'Шукати',
       searchHint: (name) => `Взято з «${name}» без версії — інсталятори називають папки за продуктом, а не за випуском. Відредагуйте, якщо результати виглядають неправильно.`,
@@ -35326,12 +35757,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Видалення не вдалося: ${error}`,
       done: 'Готово',
+      result: {
+        headline: {
+          quarantine: (items) => `Переміщено в карантин: ${items}`,
+          recycle: (items) => `Надіслано в кошик: ${items}`,
+          permanent: (items) => `Остаточно видалено: ${items}`
+        },
+        freed: 'звільнено',
+        files: 'Файли',
+        registryKeys: 'Ключі реєстру',
+        tasks: 'Заплановані завдання',
+        values: (n) => `і ${n} значен${(n % 10 >= 1 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'ня' : 'ь'}`,
+        where: {
+          quarantine: 'Відновіть їх будь-коли з екрана карантину.',
+          recycle: 'Файли в кошику. Ключі реєстру попередньо збережено в карантині.',
+          permanent: 'Файли не можна відновити. Ключі реєстру попередньо збережено в карантині.'
+        }
+      },
       summary: {
-        item: (n) => `${n} елемент${n === 1 ? '' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'и' : 'ів')}`,
-        registryKey: (n) => `${n} ключ${n === 1 ? '' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'і' : 'ів')} реєстру`,
-        recycle: (files, keys, freed) => `Надіслано ${files} у кошик і видалено ${keys}, попередньо збережено в карантині. Звільнено ${freed}.`,
-        permanent: (files, keys, freed) => `Остаточно видалено ${files} і видалено ${keys}, попередньо збережено в карантині. Звільнено ${freed}.`,
-        quarantine: (files, keys, freed) => `Переміщено ${files} і ${keys} у карантин, звільнивши ${freed}. Відновіть їх будь-коли з екрана карантину.`
+        item: (n) => `${n} елемент${n === 1 ? '' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'и' : 'ів')}`
       },
       failedFilesHeading: (n) => { const m10 = n % 10, m100 = n % 100; const w = m10 === 1 && m100 !== 11 ? 'елемент' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'елементи' : 'елементів'; return `Не вдалося видалити ${n} ${w}:`; },
       failedRegistryKeysHeading: (n) => { const m10 = n % 10, m100 = n % 100; const w = m10 === 1 && m100 !== 11 ? 'ключ' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'ключі' : 'ключів'; return `Не вдалося видалити ${n} ${w} реєстру`; },
@@ -36251,7 +36695,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} hiện đang chạy. Hãy đóng nó trước — trình gỡ cài đặt thường thất bại với một chương trình đang mở, và có thể để lại các tệp mà lần khởi chạy tiếp theo sẽ tạo lại.`,
       orphanedWarning: (reason) => `${reason} Windows sẽ tiếp tục liệt kê nó cho đến khi mục này bị xóa.`,
       stillInstalledWarning: (name) => `Prune đã chạy trình gỡ cài đặt của ${name}, nhưng nó vẫn còn được cài đặt.`,
-      doneStats: { folders: `thư mục`, files: `tệp`, registryKeys: `khóa registry`, registryValues: `giá trị registry` },
       brokenIntro: 'Prune sẽ tìm kiếm các tệp và khóa registry khớp với tên này, bao gồm cả mục Thêm/Gỡ bỏ Chương trình của nó, và hiển thị cho bạn mọi thứ trước khi xóa bất cứ điều gì.',
       searchForLabel: 'Tìm kiếm',
       searchHint: (name) => `Được lấy từ "${name}" không có phiên bản của nó — trình cài đặt đặt tên thư mục theo sản phẩm, không phải theo bản phát hành. Chỉnh sửa nếu kết quả trông không đúng.`,
@@ -36282,12 +36725,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `Xóa thất bại: ${error}`,
       done: 'Xong',
+      result: {
+        headline: {
+          quarantine: (items) => `Đã di chuyển ${items} vào khu cách ly`,
+          recycle: (items) => `Đã gửi ${items} đến Thùng rác`,
+          permanent: (items) => `Đã xóa vĩnh viễn ${items}`
+        },
+        freed: 'đã giải phóng',
+        files: 'Tệp',
+        registryKeys: 'Khóa registry',
+        tasks: 'Tác vụ đã lên lịch',
+        values: (n) => `và ${n} giá trị`,
+        where: {
+          quarantine: 'Khôi phục chúng bất cứ lúc nào từ màn hình khu cách ly.',
+          recycle: 'Các tệp nằm trong Thùng rác. Khóa registry đã được sao lưu trước vào khu cách ly.',
+          permanent: 'Không thể khôi phục các tệp. Khóa registry đã được sao lưu trước vào khu cách ly.'
+        }
+      },
       summary: {
-        item: (n) => `${n} mục`,
-        registryKey: (n) => `${n} khóa registry`,
-        recycle: (files, keys, freed) => `Đã gửi ${files} đến Thùng rác và xóa ${keys}, được sao lưu trước vào khu cách ly. Đã giải phóng ${freed}.`,
-        permanent: (files, keys, freed) => `Đã xóa vĩnh viễn ${files} và xóa ${keys}, được sao lưu trước vào khu cách ly. Đã giải phóng ${freed}.`,
-        quarantine: (files, keys, freed) => `Đã di chuyển ${files} và ${keys} vào khu cách ly, giải phóng ${freed}. Khôi phục chúng bất cứ lúc nào từ màn hình khu cách ly.`
+        item: (n) => `${n} mục`
       },
       failedFilesHeading: (n) => `Không thể xóa ${n} mục:`,
       failedRegistryKeysHeading: (n) => `Không thể xóa ${n} khóa registry`,
@@ -37209,7 +37665,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} 目前正在运行。请先关闭它——卸载程序通常在程序处于打开状态时会失败，并可能留下下次启动时会重新创建的文件。`,
       orphanedWarning: (reason) => `${reason}在该条目被移除之前，Windows 会继续列出它。`,
       stillInstalledWarning: (name) => `Prune 已运行 ${name} 的卸载程序，但它仍处于已安装状态。`,
-      doneStats: { folders: `文件夹`, files: `文件`, registryKeys: `注册表项`, registryValues: `注册表值` },
       brokenIntro: 'Prune 将搜索与此名称匹配的文件和注册表项，包括其"添加/删除程序"条目，并在删除任何内容之前向你展示所有内容。',
       searchForLabel: '搜索',
       searchHint: (name) => `取自"${name}"并去除了版本号——安装程序按产品而非发行版本命名文件夹。如果结果看起来不正确，请编辑它。`,
@@ -37240,12 +37695,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `删除失败：${error}`,
       done: '完成',
+      result: {
+        headline: {
+          quarantine: (items) => `已将 ${items} 移动到隔离区`,
+          recycle: (items) => `已将 ${items} 发送到回收站`,
+          permanent: (items) => `已永久删除 ${items}`
+        },
+        freed: '已释放',
+        files: '文件',
+        registryKeys: '注册表项',
+        tasks: '计划任务',
+        values: (n) => `另有 ${n} 个值`,
+        where: {
+          quarantine: '可随时从隔离区界面恢复它们。',
+          recycle: '文件在回收站中。注册表项已先在隔离区备份。',
+          permanent: '文件无法恢复。注册表项已先在隔离区备份。'
+        }
+      },
       summary: {
-        item: (n) => `${n} 个项目`,
-        registryKey: (n) => `${n} 个注册表项`,
-        recycle: (files, keys, freed) => `已将 ${files} 发送到回收站并删除了 ${keys}，之前已在隔离区备份。释放了 ${freed}。`,
-        permanent: (files, keys, freed) => `已永久删除 ${files} 并删除了 ${keys}，之前已在隔离区备份。释放了 ${freed}。`,
-        quarantine: (files, keys, freed) => `已将 ${files} 和 ${keys} 移动到隔离区，释放了 ${freed}。可随时从隔离区界面恢复它们。`
+        item: (n) => `${n} 个项目`
       },
       failedFilesHeading: (n) => `${n} 个项目无法删除：`,
       failedRegistryKeysHeading: (n) => `${n} 个注册表项无法删除`,
@@ -38167,7 +38635,6 @@ export const CATALOG = {
       runningWarning: (name) => `${name} 目前正在執行。請先關閉它——解除安裝程式通常在程式開啟時會失敗，並可能留下下次啟動時會重新建立的檔案。`,
       orphanedWarning: (reason) => `${reason}在該項目被移除之前，Windows 會持續列出它。`,
       stillInstalledWarning: (name) => `Prune 已執行 ${name} 的解除安裝程式，但它仍處於已安裝狀態。`,
-      doneStats: { folders: `資料夾`, files: `檔案`, registryKeys: `登錄機碼`, registryValues: `登錄值` },
       brokenIntro: 'Prune 將搜尋與此名稱相符的檔案和登錄機碼，包括其「新增/移除程式」項目，並在刪除任何內容之前向你顯示所有內容。',
       searchForLabel: '搜尋',
       searchHint: (name) => `取自「${name}」並移除了版本號——安裝程式依產品而非發行版本命名資料夾。如果結果看起來不正確，請編輯它。`,
@@ -38198,12 +38665,25 @@ export const CATALOG = {
       },
       removalFailed: (error) => `刪除失敗：${error}`,
       done: '完成',
+      result: {
+        headline: {
+          quarantine: (items) => `已將 ${items} 移動到隔離區`,
+          recycle: (items) => `已將 ${items} 傳送到資源回收筒`,
+          permanent: (items) => `已永久刪除 ${items}`
+        },
+        freed: '已釋放',
+        files: '檔案',
+        registryKeys: '登錄機碼',
+        tasks: '排程工作',
+        values: (n) => `另有 ${n} 個值`,
+        where: {
+          quarantine: '可隨時從隔離區畫面還原它們。',
+          recycle: '檔案在資源回收筒中。登錄機碼已先在隔離區備份。',
+          permanent: '檔案無法還原。登錄機碼已先在隔離區備份。'
+        }
+      },
       summary: {
-        item: (n) => `${n} 個項目`,
-        registryKey: (n) => `${n} 個登錄機碼`,
-        recycle: (files, keys, freed) => `已將 ${files} 傳送到資源回收筒並刪除了 ${keys}，先前已在隔離區備份。釋放了 ${freed}。`,
-        permanent: (files, keys, freed) => `已永久刪除 ${files} 並刪除了 ${keys}，先前已在隔離區備份。釋放了 ${freed}。`,
-        quarantine: (files, keys, freed) => `已將 ${files} 和 ${keys} 移動到隔離區，釋放了 ${freed}。可隨時從隔離區畫面還原它們。`
+        item: (n) => `${n} 個項目`
       },
       failedFilesHeading: (n) => `${n} 個項目無法刪除：`,
       failedRegistryKeysHeading: (n) => `${n} 個登錄機碼無法刪除`,

@@ -152,8 +152,9 @@ describe('to the Recycle Bin', () => {
     expect(sendToRecycleBin).toHaveBeenCalledWith([folder, locked]);
     expect(result.destination).toBe('recycle');
     expect(result.files.map((f) => f.originalPath)).toEqual([folder]);
-    // The folder's contents, measured before it went: 3 + 5 bytes.
+    // The folder's contents, measured before it went: 3 + 5 bytes, 2 files.
     expect(result.totalSizeBytes).toBe(8);
+    expect(result).toMatchObject({ folderCount: 1, fileCount: 2 });
     expect(result.failedFiles).toEqual([{ path: locked, reason: expect.any(String) }]);
   });
 
@@ -187,6 +188,7 @@ describe('to the Recycle Bin', () => {
     expect(quarantineAndDelete).toHaveBeenCalledWith({ programName: 'Thing', files: [], registryKeys: ['HKCU\\Software\\Thing'] });
     expect(result.registryKeys).toEqual(['HKCU\\Software\\Thing']);
     expect(result.batchDir).toBe('Q:\\batch');
+    expect(result).toMatchObject({ registryKeyCount: 1, registryValueCount: 0, fileCount: 0 });
   });
 
   it('makes no quarantine batch at all when there are no registry keys', async () => {
@@ -205,8 +207,9 @@ describe('permanently', () => {
 
     expect(existsSync(folder)).toBe(false);
     expect(result.destination).toBe('permanent');
-    expect(result.files).toEqual([{ originalPath: folder, sizeBytes: 8 }]);
+    expect(result.files).toEqual([{ originalPath: folder, sizeBytes: 8, isDirectory: true, fileCount: 2 }]);
     expect(result.totalSizeBytes).toBe(8);
+    expect(result).toMatchObject({ folderCount: 1, fileCount: 2, registryKeyCount: 0, registryValueCount: 0 });
     expect(sendToRecycleBin).not.toHaveBeenCalled();
   });
 

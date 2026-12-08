@@ -11,7 +11,13 @@ const STRING_FIELDS = [
   'programName', 'publisher', 'version', 'scanMode', 'destination', 'outcome', 'kind',
   'quarantineBatch', 'registryBackup'
 ];
-const NUMBER_FIELDS = ['sizeBytes', 'leftoversFound', 'leftoversRemoved', 'bytesFreed', 'tasksRemoved', 'failedCount'];
+const NUMBER_FIELDS = [
+  'sizeBytes', 'leftoversFound', 'leftoversRemoved', 'bytesFreed', 'tasksRemoved', 'failedCount',
+  // What the scan found of each kind, and the real counts the removal made
+  // (files inside removed folders, folders, whole keys, single values).
+  'filesFound', 'registryKeysFound', 'tasksFound',
+  'folderCount', 'fileCount', 'registryKeyCount', 'registryValueCount'
+];
 const MAX_TEXT = 500;
 
 export function cleanEntryFields(input) {

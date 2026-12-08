@@ -260,6 +260,24 @@ describe('quarantineAndDelete', () => {
     expect(manifest.totalSizeBytes).toBe(15);
   });
 
+  it('sizes a quarantined folder by what is inside it, not as 0 B', async () => {
+    /* Real bug, 2026-12-08: stat().size is 0 for a folder on Windows, so a
+     * quarantined install folder was reported as freeing nothing. */
+    const folder = join(scratchDir, 'Vendor');
+    await fsPromises.mkdir(join(folder, 'cache'), { recursive: true });
+    await writeFile(join(folder, 'settings.ini'), 'abc');
+    await writeFile(join(folder, 'cache', 'blob.bin'), '12345');
+    const loose = join(scratchDir, 'loose.log');
+    await writeFile(loose, '1234567');
+
+    const manifest = await quarantineAndDelete({ programName: 'OldApp', files: [folder, loose], registryKeys: [] });
+
+    const entry = manifest.files.find((f) => f.originalPath === folder);
+    expect(entry).toMatchObject({ sizeBytes: 8, isDirectory: true, fileCount: 2 });
+    expect(manifest.totalSizeBytes).toBe(15);
+    expect(manifest).toMatchObject({ folderCount: 1, fileCount: 3, registryKeyCount: 0, registryValueCount: 0 });
+  });
+
   it('does not abort the whole batch when one file is locked -- reports it and keeps going', async () => {
     const lockedPath = join(scratchDir, 'locked.txt');
     const laterPath = join(scratchDir, 'later.txt');

@@ -1,6 +1,5 @@
-import { lstat, readdir, rm } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { quarantineAndDelete, quarantineRoot } from './quarantine.js';
 import { sendToRecycleBin } from './recycleBin.js';
 import { protectionReason } from './pathGuard.js';
@@ -9,6 +8,7 @@ import { removeScheduledTasks } from './scheduledTaskRemoval.js';
 import { osComponentRefusal, buildFootprints, footprintRefusal } from './leftoverProtection.js';
 import { crashArtifactExe } from './crashArtifacts.js';
 import { recordFreed } from './stats.js';
+import { tallyPath, removalCounts } from './pathTally.js';
 
 /** Where an uninstall's leftover files go.
  *
@@ -98,19 +98,6 @@ export function permanentDeletionRefusal(path, options = {}) {
   return null;
 }
 
-/** Bytes under a path, not following links. A junction in AppData can
- * point anywhere, and its target is not what is being removed. */
-async function pathSize(path) {
-  const info = await lstat(path);
-  if (info.isSymbolicLink()) return 0;
-  if (!info.isDirectory()) return info.size;
-  let total = 0;
-  for (const entry of await readdir(path, { withFileTypes: true })) {
-    total += await pathSize(join(path, entry.name)).catch(() => 0);
-  }
-  return total;
-}
-
 /** Deletes each candidate outright -- the one place in the app that does.
  * Uninstall's "Delete permanently" and Deep Clean's "Delete now" both come
  * through here, so there is a single implementation of what "gone" means.
@@ -198,19 +185,24 @@ async function removeFilesAndKeys({
   const removed = [];
   const failedFiles = [...refusedFiles];
   const candidates = [];
+  // What a removed path took with it, as measured before it went.
+  const removedEntry = (path) => {
+    const c = candidates.find((x) => x.path === path);
+    return { originalPath: path, sizeBytes: c?.sizeBytes ?? 0, isDirectory: c?.isDirectory ?? false, fileCount: c?.fileCount ?? 1 };
+  };
 
   // Sized only after the guards, never before. Sizing C:\Windows on the way
   // to refusing it would take minutes.
   for (const path of allowed) {
     if (!existsSync(path)) continue;
-    candidates.push({ path, sizeBytes: await pathSize(path).catch(() => 0) });
+    const tally = await tallyPath(path).catch(() => ({ bytes: 0, files: 1, isDirectory: false }));
+    candidates.push({ path, sizeBytes: tally.bytes, fileCount: tally.files, isDirectory: tally.isDirectory });
   }
 
   if (destination === 'recycle') {
     if (candidates.length > 0) {
-      const sizeOf = new Map(candidates.map((c) => [c.path, c.sizeBytes]));
       const { recycled, failed, error } = await sendToRecycleBin(candidates.map((c) => c.path));
-      for (const path of recycled) removed.push({ originalPath: path, sizeBytes: sizeOf.get(path) ?? 0 });
+      for (const path of recycled) removed.push(removedEntry(path));
       for (const path of failed) {
         failedFiles.push({ path, reason: error ? `could not be recycled: ${error}` : 'could not be recycled' });
       }
@@ -227,7 +219,7 @@ async function removeFilesAndKeys({
     }
   } else {
     const result = await removePermanently(candidates, { overwritePasses });
-    removed.push(...result.removed);
+    removed.push(...result.removed.map((r) => removedEntry(r.originalPath)));
     failedFiles.push(...result.failed);
     // Gone for good, so the space is back: counted here rather than in
     // removePermanently, which Deep Clean's Delete now shares and reports
@@ -251,6 +243,7 @@ async function removeFilesAndKeys({
     files: removed,
     failedFiles,
     ...registry,
-    totalSizeBytes: removed.reduce((sum, f) => sum + f.sizeBytes, 0)
+    totalSizeBytes: removed.reduce((sum, f) => sum + f.sizeBytes, 0),
+    ...removalCounts(removed, registry.registryKeys)
   };
 }

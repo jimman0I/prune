@@ -15,7 +15,7 @@ import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { useQuarantineUndo } from '../hooks/useQuarantineUndo.js';
 import { batchDirOfManifest } from '../lib/undoQuarantine.js';
 import WizardNote from './WizardNote.jsx';
-import { formatBytes as formatSize } from '../lib/formatBytes.js';
+import RemovalResult from './RemovalResult.jsx';
 
 /** Shared spinner + live-command UI for both the "running the native
  * uninstaller" and "scanning for leftovers" phases -- same treatment,
@@ -41,51 +41,6 @@ function ProgressPhase({ title, command }) {
       </div>
     </div>
   );
-}
-
-// A size nobody measured reads 0 B in this dialog, as it always has.
-const formatBytes = (bytes) => formatSize(bytes || 0);
-
-/** One sentence for what a removal did, in the words of where it went.
- * Registry keys are backed up in Quarantine whichever destination the
- * files had, and the sentence says so for the two that are not it. */
-export const DEFAULT_REMOVAL_SUMMARY_MESSAGES = {
-  item: (n) => `${n} item${n === 1 ? '' : 's'}`,
-  registryKey: (n) => `${n} registry key${n === 1 ? '' : 's'}`,
-  recycle: (files, keys, freed) => `Sent ${files} to the Recycle Bin and removed ${keys}, backed up in Quarantine first. Freed ${freed}.`,
-  permanent: (files, keys, freed) => `Deleted ${files} permanently and removed ${keys}, backed up in Quarantine first. Freed ${freed}.`,
-  quarantine: (files, keys, freed) => `Moved ${files} and ${keys} to Quarantine, freeing ${freed}. Restore them any time from the Quarantine screen.`
-};
-
-export function removalSummary(removal, messages = DEFAULT_REMOVAL_SUMMARY_MESSAGES) {
-  const files = messages.item(removal?.files?.length ?? 0);
-  const keys = messages.registryKey(removal?.registryKeys?.length ?? 0);
-  const freed = formatBytes(removal?.totalSizeBytes);
-  if (removal?.destination === 'recycle') return messages.recycle(files, keys, freed);
-  if (removal?.destination === 'permanent') return messages.permanent(files, keys, freed);
-  return messages.quarantine(files, keys, freed);
-}
-
-/** The real counts behind the one-sentence summary above: folders and
- * files counted separately (a quarantined install folder is one entry in
- * `removal.files`, but can be thousands of real files on disk -- see
- * quarantine.js's countFilesRecursive), registry keys and registry
- * values the same way. `?? 0` on every field: a manifest from before this
- * existed (an old quarantine batch reopened, a test's own mock) simply
- * shows nothing here rather than NaN or a crash -- the sentence above it
- * still says what happened either way.
- *
- * Returns null rather than an empty array when there is nothing to show,
- * so a caller can skip the whole row with one check instead of rendering
- * an empty flex container. */
-export function removalStats(removal, labels) {
-  const rows = [
-    [removal?.folderCount ?? 0, labels.folders],
-    [removal?.fileCount ?? 0, labels.files],
-    [removal?.registryKeyCount ?? 0, labels.registryKeys],
-    [removal?.registryValueCount ?? 0, labels.registryValues]
-  ].filter(([count]) => count > 0);
-  return rows.length ? rows : null;
 }
 
 /** Turns the review's "group:index" selection keys back into the real
@@ -658,18 +613,7 @@ export default function UninstallModal({ program, running = false, onClose, onBu
         )}
         {step === 'done' && removal && (
           <div className="py-4">
-            <div className="flex items-start gap-2.5 mb-5 px-3.5 py-3 rounded-xl bg-[color:var(--success)]/10 border border-[color:var(--success)]/25">
-              <div className="text-[12.5px] text-[color:var(--success)] leading-relaxed">
-                <p>{removalSummary(removal, t('uninstallModal.summary'))}</p>
-                {removalStats(removal, t('uninstallModal.doneStats')) && (
-                  <p className="mt-1.5 text-[color:var(--success)]/80 tabular-nums">
-                    {removalStats(removal, t('uninstallModal.doneStats'))
-                      .map(([count, label]) => `${count.toLocaleString()} ${label}`)
-                      .join(' · ')}
-                  </p>
-                )}
-              </div>
-            </div>
+            <RemovalResult removal={removal} t={t} />
 
             {removal.failedFiles?.length > 0 && (
               // Refused by the guard, locked, or already being deleted by

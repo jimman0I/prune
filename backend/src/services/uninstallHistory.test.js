@@ -59,6 +59,22 @@ describe('uninstall history (real file I/O)', () => {
     expect(entry).not.toHaveProperty('sizeBytes');
   });
 
+  it('keeps what was found and removed of each kind, one line per uninstall', async () => {
+    await appendHistoryEntry({
+      programName: 'A', filesFound: 3, registryKeysFound: 2, tasksFound: 1,
+      fileCount: 140, registryKeyCount: 2, registryValueCount: 0, tasksRemoved: 1, bytesFreed: 5000,
+      fileCount2: 9, folderCount: 'one'
+    });
+    const [entry] = await getRecentHistory();
+    expect(entry).toMatchObject({
+      programName: 'A', filesFound: 3, registryKeysFound: 2, tasksFound: 1,
+      fileCount: 140, registryKeyCount: 2, registryValueCount: 0, tasksRemoved: 1, bytesFreed: 5000
+    });
+    expect(entry).not.toHaveProperty('folderCount'); // not a number, so not kept
+    expect(entry).not.toHaveProperty('fileCount2');
+    expect(typeof entry.timestamp).toBe('number');
+  });
+
   it('lists all of them, not only the latest', async () => {
     for (let i = 0; i < 12; i += 1) await appendHistoryEntry({ programName: `App ${i}` });
     expect(await getAllHistory()).toHaveLength(12);

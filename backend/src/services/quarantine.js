@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { isProtectedKey } from './registryLeftovers.js';
 import { schedulePendingDelete } from './pendingReboot.js';
 import { recordFreed } from './stats.js';
+import { tallyPath, removalCounts } from './pathTally.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -24,32 +25,6 @@ export function quarantineRoot() {
 
 function safeSegment(text) {
   return text.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 60) || 'unknown';
-}
-
-/** How many real files sit inside a directory, counted after it has
- * already been moved into quarantine -- the same tree that was just
- * quarantined, not a guess from before the move. A leftover is usually a
- * whole folder (an install directory, a cache folder), and "1 item
- * removed" undercounts what actually happened inside it by orders of
- * magnitude; this is what lets the summary say "1,478 files" instead of
- * "49 folders" and leave the real count unsaid. A directory entry that
- * fails to read (a reparse point, a permissions quirk) counts as zero
- * rather than aborting the whole batch -- same partial-results philosophy
- * every other loop in this file follows. */
-async function countFilesRecursive(dir) {
-  let count = 0;
-  let entries;
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    return 0;
-  }
-  for (const entry of entries) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) count += await countFilesRecursive(full);
-    else count += 1;
-  }
-  return count;
 }
 
 /** `HKCU:\Software\Foo` (PowerShell provider syntax) -> `HKCU\Software\Foo`
@@ -109,15 +84,18 @@ export async function quarantineAndDelete({ programName, files, registryKeys, de
       // (rename never changes size), but stat-ing after would be one more
       // opportunity to race a file that vanishes between the two calls.
       const st = await stat(filePath);
-      const sizeBytes = st.size;
       const isDirectory = st.isDirectory();
       const dest = join(batchDir, `file-${movedFiles.length}-${basename(filePath)}`);
       await rename(filePath, dest);
-      // Counted AFTER the move: the moved tree is the one actually
-      // quarantined, so this is a real count, not an estimate from before
-      // the rename.
-      const fileCount = isDirectory ? await countFilesRecursive(dest) : 1;
-      movedFiles.push({ originalPath: filePath, quarantinedPath: dest, sizeBytes, isDirectory, fileCount });
+      // Measured AFTER the move: the moved tree is the one actually
+      // quarantined, so these are real counts, not an estimate from before
+      // the rename. A folder's own stat().size is 0 on Windows, so its size
+      // is what is inside it (pathTally.js). A tree that cannot be read
+      // still counts as one moved item.
+      const tally = isDirectory
+        ? await tallyPath(dest).catch(() => ({ bytes: 0, files: 0 }))
+        : { bytes: st.size, files: 1 };
+      movedFiles.push({ originalPath: filePath, quarantinedPath: dest, sizeBytes: tally.bytes, isDirectory, fileCount: tally.files });
     } catch (err) {
       // A locked file (EBUSY, occasionally EPERM) must not abort every file
       // after it, or every registry key in the loop below -- same
@@ -182,13 +160,6 @@ export async function quarantineAndDelete({ programName, files, registryKeys, de
     }
   }
 
-  // Registry targets are a bare path string for a whole key, {path,
-  // valueName} for one value inside a shared key -- see toRegistryTarget
-  // above. Splitting the count here, once, rather than in every caller
-  // that wants to show it (the summary screen, history) the way
-  // folderCount/fileCount already are below.
-  const registryValueCount = exportedKeys.filter((e) => typeof e !== 'string' && e.valueName).length;
-
   const manifest = {
     programName, createdAt: Date.now(), batchDir,
     files: movedFiles, failedFiles, scheduledForReboot,
@@ -199,10 +170,7 @@ export async function quarantineAndDelete({ programName, files, registryKeys, de
     // tens of thousands of real files on disk; these are what let the
     // summary say so instead of rounding every quarantined folder down to
     // "1 item" and every leftover value up to "1 registry key".
-    folderCount: movedFiles.filter((f) => f.isDirectory).length,
-    fileCount: movedFiles.reduce((sum, f) => sum + (f.isDirectory ? f.fileCount : 1), 0),
-    registryKeyCount: exportedKeys.length - registryValueCount,
-    registryValueCount
+    ...removalCounts(movedFiles, exportedKeys)
   };
   await writeFile(join(batchDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
   return manifest;
