@@ -93,15 +93,14 @@ pub enum BadgeKind {
     Accent,
 }
 
-/// How wide an 11 px uppercase mono badge with `chars` characters is: the
-/// JetBrains Mono advance (0.6 em) plus `tracking-wider` (0.05 em), 4 px of
-/// padding and a 1 px border each side.
+/// How wide an 11 px mono badge with `chars` characters is: the JetBrains
+/// Mono advance (0.6 em), 4 px of padding and a 1 px border each side.
 pub fn badge_width(chars: usize) -> f32 {
     chars as f32 * 11.0 * 0.6 + 10.0
 }
 
-/// An 11 px uppercase mono chip (`text-[11px] font-mono uppercase tracking-wider
-/// px-1 py-px rounded border`). Letter-spacing is a known fidelity gap.
+/// An 11 px mono chip in sentence case (`text-[11px] font-mono px-1 py-px
+/// rounded border`; capitals and letter-spacing dropped in 3.3.0).
 pub fn badge<'a, M: 'a>(word: &str, kind: BadgeKind, p: &'static Palette) -> Element<'a, M> {
     let (background, ink, edge) = match kind {
         BadgeKind::Neutral => (p.surface_hover, p.text_secondary, p.border_subtle),
@@ -110,7 +109,7 @@ pub fn badge<'a, M: 'a>(word: &str, kind: BadgeKind, p: &'static Palette) -> Ele
         BadgeKind::Success => (p.success_soft, p.success, with_alpha(p.success, 0.25)),
         BadgeKind::Accent => (with_alpha(p.accent_primary, 0.10), p.accent_primary, with_alpha(p.accent_primary, 0.25)),
     };
-    chip_box(word.to_uppercase(), background, ink, edge)
+    chip_box(word.to_owned(), background, ink, edge)
 }
 
 /// The badge shape in any colours (the New column's chip uses the control border).

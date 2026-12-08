@@ -388,7 +388,7 @@ fn header<'a>(s: &'a Applications, c: &Ctx<'a>, cols: &Columns) -> Element<'a, M
     let p = c.palette;
     let head = |w: f32, key: &str, col: SortColumn, right: bool| -> Element<'a, Msg> {
         let active = s.sort.column == col;
-        let mut inner = row![mono_plain(t(c, key).to_uppercase(), 11.0)].spacing(4).align_y(Alignment::Center);
+        let mut inner = row![mono_plain(t(c, key), 11.0)].spacing(4).align_y(Alignment::Center);
         if active {
             inner = inner.push(icon(
                 if s.sort.direction == Direction::Asc { ARROW_UP } else { ARROW_DOWN },
@@ -418,7 +418,7 @@ fn header<'a>(s: &'a Applications, c: &Ctx<'a>, cols: &Columns) -> Element<'a, M
         .into()
     };
     let plain_head =
-        |w: f32, key: &str| -> Element<'a, Msg> { cell(w, mono_label(t(c, key).to_uppercase(), 11.0, p.text_muted)) };
+        |w: f32, key: &str| -> Element<'a, Msg> { cell(w, mono_label(t(c, key), 11.0, p.text_muted)) };
     let selectable = !s.selectable().is_empty();
     let mut r = row![
         cell(cols.select, checkbox(s.all_selected(), selectable, Msg::ToggleAll, p)),
@@ -451,7 +451,9 @@ fn size_look(tone: Tone, p: &Palette) -> (Color, font::Weight) {
     match tone {
         Tone::Low => (p.text_secondary, font::Weight::Normal),
         Tone::Moderate => (p.text_primary, font::Weight::Normal),
-        Tone::High => (p.warning, font::Weight::Normal),
+        // Amber only for the largest band (3.3.0): 2 GB and up was most of
+        // a sorted list, so the colour said nothing.
+        Tone::High => (p.text_primary, font::Weight::Medium),
         Tone::Peak => (p.warning, font::Weight::Semibold),
     }
 }
@@ -541,7 +543,7 @@ fn row_view<'a>(
     let installed_ink = if program.install_date_approximate { p.text_muted } else { p.text_secondary };
     // Blank, not a dash, for everything that is not new.
     let new_cell: Element<'a, Msg> = if is_recently_installed(program, s.today) {
-        chip_box(t(c, "applications.columns.new").to_uppercase(), p.surface_hover, p.text_secondary, p.control_border)
+        chip_box(t(c, "applications.columns.new"), p.surface_hover, p.text_secondary, p.control_border)
     } else {
         space().into()
     };
@@ -837,7 +839,7 @@ fn skeleton<'a>(c: &Ctx<'a>, pane: f32) -> Element<'a, Msg> {
     let widths: Vec<f32> = TRACKS.iter().map(|t| if t.3 > 0.0 { shared.next().unwrap_or(t.2) } else { t.2 }).collect();
 
     let head = TRACKS.iter().zip(&widths).fold(row![].spacing(12), |r, (track, w)| {
-        let word = t(c, &format!("applications.columns.{}", track.0)).to_uppercase();
+        let word = t(c, &format!("applications.columns.{}", track.0));
         r.push(cell(*w, mono_label(word, 11.0, p.text_muted)))
     });
     let head = container(head.padding([8.0, 20.0])).width(Length::Fill).style(move |_| container::Style {
