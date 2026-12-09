@@ -59,6 +59,13 @@ pub struct RegistryItem {
     pub is_uninstall_entry: bool,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub confidence: Option<Confidence>,
+    /// The program's own folder is named in it. Read by the scan's tiering,
+    /// never serialised (3.x deletes it before answering).
+    #[serde(skip)]
+    pub anchored: bool,
+    /// The label or command that matched, for the tiering. Not serialised.
+    #[serde(skip)]
+    pub text: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

@@ -8,4 +8,5 @@ pub mod files;
 pub mod model;
 pub mod modes;
 pub mod pattern;
+pub mod registry;
 pub mod walk;

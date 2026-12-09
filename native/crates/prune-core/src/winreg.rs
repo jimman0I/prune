@@ -7,9 +7,9 @@
 use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_NO_MORE_ITEMS, FILETIME};
 use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
 use windows::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, REG_DWORD, REG_EXPAND_SZ,
-    REG_QWORD, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW, RegQueryInfoKeyW,
-    RegQueryValueExW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, REG_BINARY, REG_DWORD,
+    REG_EXPAND_SZ, REG_MULTI_SZ, REG_QWORD, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW, RegEnumValueW,
+    RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW,
 };
 use windows::core::{HSTRING, PWSTR};
 
@@ -27,7 +27,25 @@ pub enum Value {
     Str(String),
     Dword(u32),
     Qword(u64),
+    MultiStr(Vec<String>),
+    Binary(Vec<u8>),
     Other,
+}
+
+impl Value {
+    /// The value as PowerShell's `[string]` cast renders .NET's
+    /// `RegistryKey.GetValue`: a string as is, a number in decimal, a
+    /// multi-string joined by spaces (`$OFS`), bytes as their type name.
+    pub fn ps_text(&self) -> String {
+        match self {
+            Value::Str(s) => s.clone(),
+            Value::Dword(n) => n.to_string(),
+            Value::Qword(n) => n.to_string(),
+            Value::MultiStr(items) => items.join(" "),
+            Value::Binary(_) => "System.Byte[]".to_owned(),
+            Value::Other => String::new(),
+        }
+    }
 }
 
 pub struct Key(HKEY);
@@ -152,6 +170,14 @@ impl Key {
             }
             k if k == REG_DWORD && data.len() >= 4 => Value::Dword(u32::from_le_bytes(data[..4].try_into().ok()?)),
             k if k == REG_QWORD && data.len() >= 8 => Value::Qword(u64::from_le_bytes(data[..8].try_into().ok()?)),
+            k if k == REG_MULTI_SZ => {
+                let wide: Vec<u16> = data.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes(*b)).collect();
+                // .NET stops at the first empty string (the list's terminator).
+                let items =
+                    wide.split(|c| *c == 0).take_while(|s| !s.is_empty()).map(String::from_utf16_lossy).collect();
+                Value::MultiStr(items)
+            }
+            k if k == REG_BINARY => Value::Binary(data),
             _ => Value::Other,
         })
     }

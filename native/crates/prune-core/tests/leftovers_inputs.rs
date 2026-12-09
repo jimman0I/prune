@@ -397,6 +397,9 @@ fn scan_result_serialises_like_3x() {
                 value_label: Some("C:\\A.exe".into()),
                 is_uninstall_entry: false,
                 confidence: Some(Confidence::Possible),
+                // Never serialised: the JSON below must not show either.
+                anchored: true,
+                text: Some("C:\\A.exe".into()),
             },
             RegistryItem {
                 path: r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\A".into(),
