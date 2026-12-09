@@ -49,6 +49,7 @@ windows = { workspace = true, features = [
     "Win32_System_LibraryLoader",
     "Win32_System_SystemInformation",
     "Win32_UI_Accessibility",
+    "Win32_System_Services",
 ] }
 
 [target.'cfg(windows)'.dev-dependencies]

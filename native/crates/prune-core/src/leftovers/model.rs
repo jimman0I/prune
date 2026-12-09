@@ -76,6 +76,9 @@ pub struct TaskItem {
     pub actions: String,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub confidence: Option<Confidence>,
+    /// Runs from the program's own folder (3.x `how: 'anchor'`). Not serialised.
+    #[serde(skip)]
+    pub anchored: bool,
 }
 
 /// A service the program registered: listed, never removed.
@@ -87,6 +90,9 @@ pub struct ServiceItem {
     pub path_name: String,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub confidence: Option<Confidence>,
+    /// Runs from the program's own folder. Not serialised.
+    #[serde(skip)]
+    pub anchored: bool,
 }
 
 /// The scan's answer, as 3.x's `/leftovers/scan` returns it.

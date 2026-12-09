@@ -9,4 +9,6 @@ pub mod model;
 pub mod modes;
 pub mod pattern;
 pub mod registry;
+pub mod services;
+pub mod tasks;
 pub mod walk;

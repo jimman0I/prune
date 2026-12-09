@@ -414,6 +414,7 @@ fn scan_result_serialises_like_3x() {
             display_name: "A Service".into(),
             path_name: r#""C:\A\svc.exe""#.into(),
             confidence: Some(Confidence::Likely),
+            anchored: true,
         }])),
     };
     assert_eq!(
