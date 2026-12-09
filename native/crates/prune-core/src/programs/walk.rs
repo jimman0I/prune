@@ -12,8 +12,8 @@ use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
-    FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT, FIND_FIRST_EX_LARGE_FETCH, FindClose, FindExInfoBasic,
-    FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, WIN32_FIND_DATAW,
+    FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_REPARSE_POINT, FIND_FIRST_EX_LARGE_FETCH,
+    FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, WIN32_FIND_DATAW,
 };
 use windows::core::HSTRING;
 
@@ -31,6 +31,9 @@ pub struct Entry {
     pub is_dir: bool,
     /// A symlink or junction: neither followed nor counted.
     pub is_link: bool,
+    /// Hidden: PowerShell's `Get-ChildItem` without `-Force` leaves these
+    /// out, which the Moderate leftover search reproduces.
+    pub hidden: bool,
     pub size: u64,
 }
 
@@ -76,6 +79,7 @@ pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
                 name,
                 is_dir: attrs & FILE_ATTRIBUTE_DIRECTORY.0 != 0 && !link,
                 is_link: link,
+                hidden: attrs & FILE_ATTRIBUTE_HIDDEN.0 != 0,
                 size: (u64::from(data.nFileSizeHigh) << 32) | u64::from(data.nFileSizeLow),
             });
         }
@@ -131,8 +135,11 @@ pub fn measure_directory(path: &str, max_entries: usize, budget: Duration) -> u6
     let started = Instant::now();
     let (mut total, mut seen) = (0u64, 0usize);
     let mut stack = vec![path.to_owned()];
-    while let Some(current) = stack.pop() {
-        if seen >= max_entries || started.elapsed() > budget {
+    // 3.x checks the budget before every path it takes off its stack, files
+    // included, so it stops after `max_entries` files even inside one folder.
+    let over = |seen: usize| seen >= max_entries || started.elapsed() > budget;
+    'walk: while let Some(current) = stack.pop() {
+        if over(seen) {
             break;
         }
         let Some(entries) = read_dir(Path::new(&current)) else { continue };
@@ -140,6 +147,9 @@ pub fn measure_directory(path: &str, max_entries: usize, budget: Duration) -> u6
             if entry.is_dir {
                 stack.push(format!(r"{}\{}", current.trim_end_matches('\\'), entry.name));
             } else if !entry.is_link {
+                if over(seen) {
+                    break 'walk;
+                }
                 total += entry.size;
                 seen += 1;
             }

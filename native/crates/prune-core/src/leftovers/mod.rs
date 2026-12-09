@@ -4,6 +4,8 @@
 pub mod anchors;
 pub mod crash;
 pub mod exclusions;
+pub mod files;
 pub mod model;
 pub mod modes;
 pub mod pattern;
+pub mod walk;
