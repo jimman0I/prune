@@ -3,15 +3,102 @@
 //!
 //! The list uses these to decide which Program Files folders are genuinely
 //! "Not registered" programs; 2b's leftover scan and removal use the same
-//! functions between the matching and the disk. Pure functions over paths:
-//! nothing here touches the disk.
+//! functions between the matching and the disk. Pure functions over paths,
+//! apart from `canonical`, which asks Windows for a path's long form.
 //!
-//! One rule is not ported yet: 3.x lets a Prefetch trace, an error report or
-//! a crash dump named for a program through `osComponentRefusal`
-//! (`crashArtifacts.js`). It only applies to files in three folders the list
-//! never looks at; 2b adds it with the leftover scan.
+//! The one exception to the Windows rules is 3.x's: a Prefetch trace, an
+//! error report or a crash dump named for a program, in exactly its own
+//! folder (`leftovers::crash`).
 
 use super::model::Program;
+use crate::leftovers::crash::crash_artifact_exe;
+
+/// The one spelling a removal decision is made on.
+///
+/// Windows accepts many spellings of one folder: 8.3 short names
+/// (`C:\PROGRA~1`), forward slashes, `.` segments, trailing dots and spaces.
+/// The rules below compare strings, so each is turned into the full long
+/// form first (`GetFullPathNameW`, then `GetLongPathNameW` when the path
+/// exists), with no trailing separator. Two kinds are returned as given: a
+/// relative path, which would resolve against the working folder, and one
+/// that climbs (`..`), which the rules refuse as written.
+pub fn canonical(path: &str) -> String {
+    let trimmed = path.trim();
+    if !(has_drive(trimmed) || is_unc(trimmed)) || components(trimmed).contains(&"..") {
+        return path.to_owned();
+    }
+    let full = full_long_path(trimmed).unwrap_or_else(|| trimmed.replace('/', "\\"));
+    let bytes = full.as_bytes();
+    if bytes.len() == 3 && bytes[1] == b':' {
+        return full;
+    }
+    full.trim_end_matches(['\\', '/']).to_owned()
+}
+
+#[cfg(windows)]
+fn full_long_path(path: &str) -> Option<String> {
+    use windows::Win32::Storage::FileSystem::{GetFullPathNameW, GetLongPathNameW};
+    use windows::core::PCWSTR;
+    let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
+    let mut buf = vec![0u16; 32_768];
+    // SAFETY: both buffers are valid for their stated lengths and the input is NUL-terminated.
+    let n = unsafe { GetFullPathNameW(PCWSTR(wide.as_ptr()), Some(&mut buf), None) } as usize;
+    if n == 0 || n >= buf.len() {
+        return None;
+    }
+    let full: Vec<u16> = buf[..n].iter().copied().chain([0]).collect();
+    let mut long = vec![0u16; 32_768];
+    // SAFETY: as above. A path that does not exist fails here and the full form stands.
+    let m = unsafe { GetLongPathNameW(PCWSTR(full.as_ptr()), Some(&mut long)) } as usize;
+    if m > 0 && m < long.len() {
+        Some(String::from_utf16_lossy(&long[..m]))
+    } else {
+        Some(String::from_utf16_lossy(&buf[..n]))
+    }
+}
+
+#[cfg(not(windows))]
+fn full_long_path(_: &str) -> Option<String> {
+    None
+}
+
+/// 3.x's `canonicalKey`: `hklm`/`hkcu` for the long and provider spellings.
+fn canonical_key(key: &str) -> String {
+    let lower = key.to_lowercase();
+    let lower = lower
+        .strip_prefix("hkey_local_machine")
+        .map(|r| format!("hklm{r}"))
+        .or_else(|| lower.strip_prefix("hkey_current_user").map(|r| format!("hkcu{r}")))
+        .unwrap_or(lower);
+    let lower = ["hklm:", "hkcu:"]
+        .into_iter()
+        .find_map(|p| lower.strip_prefix(p).map(|r| format!("{}{r}", &p[..4])))
+        .unwrap_or(lower);
+    let mut out = String::with_capacity(lower.len());
+    for c in lower.chars() {
+        let c = if c == '/' { '\\' } else { c };
+        if !(c == '\\' && out.ends_with('\\')) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Every installed program except the one being removed (`otherPrograms`),
+/// left out by id or by its own registry key: a broken entry being forced
+/// out is still in the list, and its folder is exactly what that scan is for.
+pub fn other_programs(programs: &[Program], self_id: Option<&str>, self_registry_key: Option<&str>) -> Vec<Program> {
+    let self_key = self_registry_key.filter(|k| !k.is_empty()).map(canonical_key);
+    programs
+        .iter()
+        .filter(|p| self_id.is_none_or(|id| id.is_empty() || p.id != id))
+        .filter(|p| match (&self_key, &p.registry_key) {
+            (Some(own), Some(key)) => canonical_key(key) != *own,
+            _ => true,
+        })
+        .cloned()
+        .collect()
+}
 
 /// Lower case, one separator style, every run of separators collapsed to one,
 /// no trailing separator. 3.x's `norm` collapses runs and `paths::norm_path`
@@ -152,6 +239,9 @@ fn is_windows_name(part: &str) -> bool {
 pub fn os_component_refusal(path: &str, env: &Env) -> Option<&'static str> {
     if !has_drive(path) {
         return Some("Only a full path can be a leftover.");
+    }
+    if crash_artifact_exe(path, env).is_some() {
+        return None;
     }
     if is_at_or_under(path, &env.windows_dir()) {
         return Some("That is Windows itself.");
@@ -383,6 +473,11 @@ const PROFILE_FOLDERS: [&str; 22] = [
 /// Program Files, since the folder an uninstaller leaves there is the most
 /// common leftover of all; the folders that hold everyone's are refused by name.
 pub fn permanent_deletion_refusal(path: &str, env: &Env) -> Option<&'static str> {
+    // A program's Prefetch trace sits under Windows; this exact shape is the
+    // one thing there a leftover removal may take.
+    if crash_artifact_exe(path, env).is_some() {
+        return None;
+    }
     let raw = path.trim();
     if raw.is_empty() {
         return Some("That is not a path.");
