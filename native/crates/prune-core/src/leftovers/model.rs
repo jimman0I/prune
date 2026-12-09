@@ -34,6 +34,66 @@ pub struct FileItem {
     pub user_data: bool,
 }
 
+/// What a program itself recorded about where it lives (`leftoverAnchors.js`);
+/// untrusted, so only full paths that pass the protections are used.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Anchors {
+    pub install_location: Option<String>,
+    pub registry_key: Option<String>,
+    pub display_icon: Option<String>,
+    pub uninstall_string: Option<String>,
+}
+
+/// A registry key, or one value inside a shared key.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegistryItem {
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub value_name: Option<String>,
+    /// A readable form of a value name stored encoded (UserAssist's ROT13).
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub value_label: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub is_uninstall_entry: bool,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub confidence: Option<Confidence>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskItem {
+    pub name: String,
+    pub path: String,
+    pub actions: String,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub confidence: Option<Confidence>,
+}
+
+/// A service the program registered: listed, never removed.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceItem {
+    pub name: String,
+    pub display_name: String,
+    pub path_name: String,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub confidence: Option<Confidence>,
+}
+
+/// The scan's answer, as 3.x's `/leftovers/scan` returns it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanResult {
+    pub files: Group<FileItem>,
+    pub registry_keys: Group<RegistryItem>,
+    pub scheduled_tasks: Group<TaskItem>,
+    pub mode: ScanMode,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub services: Option<Group<ServiceItem>>,
+}
+
 /// One group of the result. `ok: false` is a check that could not run.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

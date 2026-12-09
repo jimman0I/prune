@@ -143,6 +143,10 @@ pub struct Env {
     pub local_app_data: Option<String>,
     pub app_data: Option<String>,
     pub quarantine_root: Option<String>,
+    /// The leftover scan's Advanced roots read these three too.
+    pub user_profile: Option<String>,
+    pub temp: Option<String>,
+    pub public: Option<String>,
 }
 
 impl Env {
@@ -158,6 +162,9 @@ impl Env {
             local_app_data: var("LOCALAPPDATA"),
             quarantine_root: app_data.as_ref().map(|a| format!(r"{a}\Prune\quarantine")),
             app_data,
+            user_profile: var("USERPROFILE"),
+            temp: var("TEMP"),
+            public: var("PUBLIC"),
         }
     }
     fn drive(&self) -> String {
