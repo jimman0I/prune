@@ -214,3 +214,12 @@ fn msi_product_codes() {
     );
     assert_eq!(pack_product_code("{nope}"), None);
 }
+
+#[test]
+fn the_vendor_quiet_uninstall_string_is_carried() {
+    let mut r = raw("acme", "Acme");
+    r.quiet_uninstall_string = Some(r#""C:\Acme\unins000.exe" /VERYSILENT"#.into());
+    assert_eq!(normalize_program(&r).quiet_uninstall_string.as_deref(), Some(r#""C:\Acme\unins000.exe" /VERYSILENT"#));
+    r.quiet_uninstall_string = Some(String::new());
+    assert_eq!(normalize_program(&r).quiet_uninstall_string, None);
+}

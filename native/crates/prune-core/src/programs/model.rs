@@ -78,6 +78,9 @@ pub struct Program {
     pub size_bytes: Option<u64>,
     pub size_measured: bool,
     pub uninstall_string: Option<String>,
+    /// The vendor's own silent command (`QuietUninstallString`), which beats
+    /// any flag Prune would add (`silentUninstall.js`).
+    pub quiet_uninstall_string: Option<String>,
     pub install_location: Option<String>,
     /// `HKLM:\...` / `HKCU:\...`, the form Quarantine understands.
     pub registry_key: Option<String>,
@@ -135,6 +138,7 @@ pub struct RawEntry {
     /// some installers write.
     pub estimated_size_kb: Option<EstimatedSize>,
     pub uninstall_string: Option<String>,
+    pub quiet_uninstall_string: Option<String>,
     pub install_location: Option<String>,
     pub display_icon: Option<String>,
     pub url_info_about: Option<String>,
@@ -177,6 +181,7 @@ pub fn normalize_program(raw: &RawEntry) -> Program {
         // EstimatedSize is KB in the registry; the app works in bytes.
         size_bytes: raw.estimated_size_kb.and_then(EstimatedSize::bytes),
         uninstall_string: non_empty(&raw.uninstall_string),
+        quiet_uninstall_string: non_empty(&raw.quiet_uninstall_string),
         install_location: non_empty(&raw.install_location),
         registry_key: raw.hive.map(|h| registry_key_path(h, &raw.subkey_path)),
         display_icon: non_empty(&raw.display_icon),

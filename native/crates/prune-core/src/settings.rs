@@ -115,6 +115,16 @@ fn choice<T: for<'de> Deserialize<'de> + Default>(v: Option<&Value>) -> T {
 }
 
 impl Settings {
+    /// Sets a key this version does not own, keeping the file's key order
+    /// (a new key goes last). How 2b saves the scan mode the uninstall
+    /// dialog remembers, as 3.x's `saveSettings.mutate` does.
+    pub fn set_rest(&mut self, key: &str, value: Value) {
+        if OWNED_KEYS.contains(&key) {
+            return;
+        }
+        self.rest.insert(key.to_owned(), value);
+    }
+
     /// Normalizes a parsed file like 3.x's `getSettings`, remembering key order.
     /// Exceptions: `language` (to one of the 40 codes, else "en") and
     /// `minimizeToTray` (strict `true`) are normalized here where 3.x passes

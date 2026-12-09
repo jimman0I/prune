@@ -65,6 +65,7 @@ mod win {
                         _ => None,
                     },
                     uninstall_string: key.string("UninstallString"),
+                    quiet_uninstall_string: key.string("QuietUninstallString"),
                     install_location: key.string("InstallLocation"),
                     display_icon: key.string("DisplayIcon"),
                     url_info_about: key.string("URLInfoAbout"),
