@@ -19,6 +19,7 @@ fn env() -> Env {
         local_app_data: Some(r"C:\Users\u\AppData\Local".into()),
         app_data: Some(r"C:\Users\u\AppData\Roaming".into()),
         quarantine_root: Some(r"C:\Users\u\AppData\Roaming\Prune\quarantine".into()),
+        ..Env::default()
     }
 }
 
