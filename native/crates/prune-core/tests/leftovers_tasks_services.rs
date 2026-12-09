@@ -97,14 +97,14 @@ fn a_service_matches_by_name_display_name_path_publisher_or_token() {
 
 #[test]
 fn list_tasks_reads_real_scheduler() {
-    let tasks = list_tasks();
+    let tasks = list_tasks().expect("the Task Scheduler answers");
     assert!(!tasks.is_empty());
     assert!(tasks.iter().all(|t| t.path.starts_with('\\') && t.path.ends_with('\\')));
 }
 
 #[test]
 fn list_services_reads_the_real_service_list() {
-    let all = list_services();
+    let all = list_services().expect("the Service Control Manager answers");
     assert!(all.iter().any(|s| s.name.eq_ignore_ascii_case("EventLog")));
     // Drivers are not services: Win32_Service never lists them.
     assert!(!all.iter().any(|s| s.name.eq_ignore_ascii_case("Disk")));

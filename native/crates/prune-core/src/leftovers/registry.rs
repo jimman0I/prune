@@ -15,8 +15,9 @@ use super::model::{Group, RegistryItem};
 use super::pattern::Pattern;
 pub use crate::programs::chocolatey::canonical_key_path;
 
-/// Every list of roots the scan reads, as PowerShell provider paths.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Every list of roots the scan reads, as PowerShell provider paths. The
+/// default reads nothing (tests fill in only what they plant).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RegistryRoots {
     pub software: Vec<String>,
     pub classes: Vec<String>,
@@ -349,6 +350,30 @@ pub fn scan_registry_anchor(registry_key: Option<&str>) -> Group<RegistryItem> {
     }
     #[cfg(not(windows))]
     Group::empty()
+}
+
+/// Whether a key (any spelling: `HKEY_CURRENT_USER\...`, `HKCU:\...`,
+/// `HKLM\...`) exists, and when `value` is given whether that value does.
+pub fn key_exists(path: &str, value: Option<&str>) -> bool {
+    #[cfg(windows)]
+    {
+        use crate::winreg::{Key, Root};
+        let canonical = canonical_key_path(path);
+        let (root, rest) = match canonical.split_once('\\') {
+            Some(("HKLM", rest)) => (Root::LocalMachine, rest.to_owned()),
+            Some(("HKCU", rest)) => (Root::CurrentUser, rest.to_owned()),
+            Some(("HKU", rest)) => (Root::Users, rest.to_owned()),
+            _ => return false,
+        };
+        // canonical_key_path upper-cases; registry names are case-insensitive.
+        let Some(key) = Key::open(root, &rest) else { return false };
+        value.is_none_or(|v| key.value(v).is_some())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (path, value);
+        false
+    }
 }
 
 /// ROT13 on ASCII letters, its own inverse (UserAssist's encoding).

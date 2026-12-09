@@ -54,9 +54,10 @@ pub fn scan_scheduled_tasks(name: &str, anchor_dirs: &[String], all: &[TaskRecor
 
 /// Every task, hidden ones included, through Task Scheduler's COM interface
 /// (what `Get-ScheduledTask` wraps). A task or folder that cannot be read
-/// is skipped.
+/// is skipped; `None` when the service itself is out of reach, which the
+/// scan reports as a check that could not run.
 #[cfg(windows)]
-pub fn list_tasks() -> Vec<TaskRecord> {
+pub fn list_tasks() -> Option<Vec<TaskRecord>> {
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
     };
@@ -110,22 +111,17 @@ pub fn list_tasks() -> Vec<TaskRecord> {
         }
     }
 
-    fn read() -> Vec<TaskRecord> {
+    fn read() -> Option<Vec<TaskRecord>> {
         let mut out = Vec::new();
         // SAFETY: the interfaces live for this function and nothing outlives them.
         unsafe {
-            let Ok(service) = CoCreateInstance::<_, ITaskService>(&TaskScheduler, None, CLSCTX_INPROC_SERVER) else {
-                return out;
-            };
+            let service = CoCreateInstance::<_, ITaskService>(&TaskScheduler, None, CLSCTX_INPROC_SERVER).ok()?;
             let empty = VARIANT::default();
-            if service.Connect(&empty, &empty, &empty, &empty).is_err() {
-                return out;
-            }
-            if let Ok(root) = service.GetFolder(&BSTR::from("\\")) {
-                walk(&root, &mut out);
-            }
+            service.Connect(&empty, &empty, &empty, &empty).ok()?;
+            let root = service.GetFolder(&BSTR::from("\\")).ok()?;
+            walk(&root, &mut out);
         }
-        out
+        Some(out)
     }
 
     // SAFETY: COM is initialized before any interface exists and, when this
@@ -141,6 +137,6 @@ pub fn list_tasks() -> Vec<TaskRecord> {
 }
 
 #[cfg(not(windows))]
-pub fn list_tasks() -> Vec<TaskRecord> {
-    Vec::new()
+pub fn list_tasks() -> Option<Vec<TaskRecord>> {
+    None
 }

@@ -58,7 +58,7 @@ pub fn scan_services(
 /// SCM itself (an `@file.dll,-id` or `@oemN.inf,%Name%;Fallback` reference
 /// becomes its text), the path as `QueryServiceConfig` reports it.
 #[cfg(windows)]
-pub fn list_services() -> Vec<ServiceRecord> {
+pub fn list_services() -> Option<Vec<ServiceRecord>> {
     use windows::Win32::System::Services::{
         CloseServiceHandle, ENUM_SERVICE_STATUS_PROCESSW, EnumServicesStatusExW, OpenSCManagerW, OpenServiceW,
         QUERY_SERVICE_CONFIGW, QueryServiceConfigW, SC_ENUM_PROCESS_INFO, SC_MANAGER_ENUMERATE_SERVICE,
@@ -66,11 +66,20 @@ pub fn list_services() -> Vec<ServiceRecord> {
     };
     use windows::core::PCWSTR;
 
+    /// A byte buffer aligned for the structs Windows writes into it.
+    fn aligned(bytes: usize) -> Vec<u64> {
+        vec![0u64; bytes.div_ceil(8) + 1]
+    }
+    fn as_bytes(buf: &mut [u64]) -> &mut [u8] {
+        // SAFETY: a u64 slice is valid as bytes of eight times its length.
+        unsafe { std::slice::from_raw_parts_mut(buf.as_mut_ptr().cast::<u8>(), buf.len() * 8) }
+    }
+
     let mut out = Vec::new();
     // SAFETY: every handle is closed below; the buffers are sized from the
-    // calls' own answers and outlive every pointer read out of them.
+    // calls' own answers, aligned, and outlive every pointer read out of them.
     unsafe {
-        let Ok(scm) = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_ENUMERATE_SERVICE) else { return out };
+        let scm = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_ENUMERATE_SERVICE).ok()?;
         let (mut needed, mut returned, mut resume) = (0u32, 0u32, 0u32);
         let _ = EnumServicesStatusExW(
             scm,
@@ -83,21 +92,21 @@ pub fn list_services() -> Vec<ServiceRecord> {
             Some(&mut resume),
             PCWSTR::null(),
         );
-        let mut buf = vec![0u8; needed as usize + 4096];
+        let mut buf = aligned(needed as usize + 4096);
         resume = 0;
-        if EnumServicesStatusExW(
+        let listed = EnumServicesStatusExW(
             scm,
             SC_ENUM_PROCESS_INFO,
             SERVICE_WIN32,
             SERVICE_STATE_ALL,
-            Some(&mut buf),
+            Some(as_bytes(&mut buf)),
             &mut needed,
             &mut returned,
             Some(&mut resume),
             PCWSTR::null(),
         )
-        .is_ok()
-        {
+        .is_ok();
+        if listed {
             let entries =
                 std::slice::from_raw_parts(buf.as_ptr().cast::<ENUM_SERVICE_STATUS_PROCESSW>(), returned as usize);
             for e in entries {
@@ -107,9 +116,9 @@ pub fn list_services() -> Vec<ServiceRecord> {
                 if let Ok(svc) = OpenServiceW(scm, PCWSTR(e.lpServiceName.0), SERVICE_QUERY_CONFIG) {
                     let mut size = 0u32;
                     let _ = QueryServiceConfigW(svc, None, 0, &mut size);
-                    let mut cfg = vec![0u8; size as usize + 64];
+                    let mut cfg = aligned(size as usize + 64);
                     let ptr = cfg.as_mut_ptr().cast::<QUERY_SERVICE_CONFIGW>();
-                    if QueryServiceConfigW(svc, Some(ptr), cfg.len() as u32, &mut size).is_ok() {
+                    if QueryServiceConfigW(svc, Some(ptr), (cfg.len() * 8) as u32, &mut size).is_ok() {
                         path_name = (*ptr).lpBinaryPathName.to_string().unwrap_or_default();
                     }
                     let _ = CloseServiceHandle(svc);
@@ -118,11 +127,11 @@ pub fn list_services() -> Vec<ServiceRecord> {
             }
         }
         let _ = CloseServiceHandle(scm);
+        listed.then_some(out)
     }
-    out
 }
 
 #[cfg(not(windows))]
-pub fn list_services() -> Vec<ServiceRecord> {
-    Vec::new()
+pub fn list_services() -> Option<Vec<ServiceRecord>> {
+    None
 }
