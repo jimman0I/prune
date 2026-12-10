@@ -5,6 +5,8 @@ param([string]$Out = "$env:TEMP\prune-3x", [switch]$Leftovers)
 New-Item -ItemType Directory -Force $Out | Out-Null
 $env:UNREVO_SETTINGS_PATH = "$Out\settings.json"
 $env:UNREVO_BACKEND_PORT = '3199'
+# Where the packaged app keeps it, so 3.x protects the same folders 4.0 does (run from source it would use %LOCALAPPDATA%).
+$env:UNREVO_QUARANTINE_ROOT = "$env:APPDATA\Prune\quarantine"
 $proc = Start-Process node -ArgumentList 'src/index.js' -WorkingDirectory "$PWD\backend" -PassThru -WindowStyle Hidden
 try {
   Start-Sleep 6

@@ -8,12 +8,22 @@
 //! and truncated counts. A size that differs is printed and not failed: a
 //! folder's size moves between two scans of a live machine, and deliberate
 //! difference 3 (a junction inside a matched folder) is a size difference.
+//! 4.0 reaches a folder's true size within the 8 s budget where 3.x's
+//! per-file lstat ran out of time (Siege: 12.5 GB in 3.x, 64.7 GB in 4.0,
+//! which is the folder's real total), so most size lines are 3.x short.
+//!
+//! One deliberate difference is allowed and printed: 4.0 holds back a folder
+//! holding EITHER place Prune keeps a quarantine (`%APPDATA%\Prune` for the
+//! packaged app, `%LOCALAPPDATA%\Prune` for a run from source or the CLI);
+//! 3.x protects only the one it is configured with and offers the other,
+//! quarantined backups included, as a leftover of Prune itself.
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use prune_core::leftovers::model::{Anchors, ScanMode};
 use prune_core::leftovers::registry::canonical_key_path;
 use prune_core::leftovers::scan::{ScanRequest, ScanSources, scan_for_leftovers};
+use prune_core::programs::protection::is_at_or_under;
 use prune_core::programs::registry::list_installed_programs;
 use serde_json::Value;
 
@@ -47,6 +57,33 @@ fn items(group: &Value, kind: &str) -> Items {
 fn counts(group: &Value) -> String {
     let n = |k: &str| group.get(k).map(Value::to_string).unwrap_or_else(|| "-".into());
     format!("ok={} protected={} excluded={} truncated={}", n("ok"), n("protected"), n("excluded"), n("truncated"))
+}
+
+/// A folder that holds one of the two places Prune keeps a quarantine.
+fn holds_a_quarantine(path: &str) -> bool {
+    ["APPDATA", "LOCALAPPDATA"].iter().filter_map(|v| std::env::var(v).ok()).any(|base| {
+        let q = format!(r"{base}\Prune\quarantine");
+        is_at_or_under(&q, path)
+    })
+}
+
+/// The protected count, less the folders 4.0 holds back on purpose.
+fn counts_less(group: &Value, allowed: u64) -> String {
+    if allowed == 0 {
+        return counts(group);
+    }
+    let mut g = group.clone();
+    let left = g.get("protected").and_then(Value::as_u64).unwrap_or(0).saturating_sub(allowed);
+    match g.as_object_mut() {
+        Some(o) if left == 0 => {
+            o.remove("protected");
+        }
+        Some(o) => {
+            o.insert("protected".into(), left.into());
+        }
+        None => {}
+    }
+    counts(&g)
 }
 
 fn mode_of(text: &str) -> ScanMode {
@@ -88,13 +125,15 @@ fn every_programs_leftover_scan_matches_3x() {
                     continue;
                 }
                 let at = format!("[{mode}] {id} {group}");
-                if counts(a) != counts(b) {
-                    differences.push(format!("{at}: 3.x {} / 4.0 {}", counts(a), counts(b)));
-                }
                 let (x, y) = (items(a, group), items(b, group));
+                let mut allowed = 0;
                 for (key, (conf, size)) in &x {
                     compared_items += 1;
                     match y.get(key) {
+                        None if group == "files" && holds_a_quarantine(key) => {
+                            allowed += 1;
+                            eprintln!("{at}: deliberate: 4.0 holds back {key}, which holds a Prune quarantine");
+                        }
                         None => differences.push(format!("{at}: only 3.x has {key} ({conf})")),
                         Some((c, sz)) => {
                             if c != conf {
@@ -109,6 +148,9 @@ fn every_programs_leftover_scan_matches_3x() {
                 }
                 for key in y.keys().filter(|k| !x.contains_key(*k)) {
                     differences.push(format!("{at}: only 4.0 has {key} ({})", y[key].0));
+                }
+                if counts(a) != counts_less(b, allowed) {
+                    differences.push(format!("{at}: 3.x {} / 4.0 {}", counts(a), counts(b)));
                 }
             }
         }
