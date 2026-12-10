@@ -10,4 +10,5 @@ pub mod pre;
 pub mod restore_point;
 pub mod run;
 pub mod silent;
+pub mod sources;
 pub mod wizard;

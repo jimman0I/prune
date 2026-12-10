@@ -43,7 +43,7 @@ pub fn is_protected_feature(name: &str) -> bool {
     lower.starts_with("netfx4") || lower.starts_with("windows-defender")
 }
 
-fn is_feature_name(name: &str) -> bool {
+pub fn is_feature_name(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_alphanumeric())
         && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
@@ -58,6 +58,7 @@ pub fn feature_rows(features: &[(String, String)]) -> Vec<Program> {
             name: if caption.is_empty() { name.clone() } else { caption.clone() },
             publisher: "Microsoft".to_owned(),
             feature_protected: is_protected_feature(name),
+            feature_name: Some(name.clone()),
             source: Source::Feature,
             ..Program::default()
         })
@@ -67,7 +68,7 @@ pub fn feature_rows(features: &[(String, String)]) -> Vec<Program> {
 }
 
 /// `KB` in any case and 6 to 8 digits (3.x: `/^KB(\d{6,8})$/i`).
-fn kb_digits(id: &str) -> Option<String> {
+pub fn kb_digits(id: &str) -> Option<String> {
     let (prefix, rest) = id.split_at_checked(2)?;
     if !prefix.eq_ignore_ascii_case("kb") {
         return None;
@@ -89,6 +90,7 @@ pub fn update_rows(updates: &[(String, String, Option<String>)]) -> Vec<Program>
                 name: if description.is_empty() { upper } else { format!("{description} {upper}") },
                 publisher: "Microsoft".to_owned(),
                 install_date: installed.clone(),
+                kb: Some(kb),
                 source: Source::Update,
                 ..Program::default()
             })

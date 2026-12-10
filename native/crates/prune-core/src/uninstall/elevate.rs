@@ -70,10 +70,73 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
                 if matches!(request, ElevatedRequest::RemoveTasks { .. }) { Mode::Remove } else { Mode::Restore };
             serde_json::to_value(run_items(&work, mode)).map_err(|e| e.to_string())
         }
-        // Filled in by the module that owns them (Windows features and
-        // updates, Chocolatey) when it is built.
-        other => Err(format!("{other:?} cannot run elevated in this build")),
+        ElevatedRequest::DisableFeature { name, allow_without_restore_point } => {
+            use crate::uninstall::sources::{dism_args, feature_refusal};
+            if let Some(why) = feature_refusal(name) {
+                return Err(why.into());
+            }
+            let guard = crate::uninstall::restore_point::guard(&format!("Prune: turn off {name}"));
+            if !guard.created && !guard.recent && !allow_without_restore_point {
+                return Ok(json!({ "changed": false, "restorePoint": guard }));
+            }
+            Ok(match run_tool("dism.exe", &dism_args(name), true) {
+                Ok(0) => json!({ "changed": true, "restartNeeded": false, "restorePoint": guard }),
+                Ok(3010) => json!({ "changed": true, "restartNeeded": true, "restorePoint": guard }),
+                Ok(code) => {
+                    json!({ "changed": false, "error": format!("Windows could not turn the feature off (DISM exit code {code})."), "restorePoint": guard })
+                }
+                Err(e) => json!({ "changed": false, "error": e, "restorePoint": guard }),
+            })
+        }
+        ElevatedRequest::UninstallUpdate { kb, allow_without_restore_point } => {
+            if !(6..=8).contains(&kb.len()) || !kb.bytes().all(|b| b.is_ascii_digit()) {
+                return Err("That is not an update number.".into());
+            }
+            let guard = crate::uninstall::restore_point::guard(&format!("Prune: remove update KB{kb}"));
+            if !guard.created && !guard.recent && !allow_without_restore_point {
+                return Ok(json!({ "changed": false, "restorePoint": guard }));
+            }
+            Ok(match run_tool("wusa.exe", &crate::uninstall::sources::wusa_args(kb), false) {
+                Ok(code) => json!({ "changed": true, "exitCode": code, "restorePoint": guard }),
+                Err(e) => json!({ "changed": false, "error": e, "restorePoint": guard }),
+            })
+        }
+        ElevatedRequest::ChocolateyUninstall { id } => {
+            use crate::uninstall::sources::{choco_args, is_chocolatey_id};
+            if !is_chocolatey_id(id) {
+                return Err("That is not a Chocolatey package name.".into());
+            }
+            let choco = crate::programs::chocolatey::chocolatey_root().join(r"bin\choco.exe");
+            let code = run_path(&choco, &choco_args(id), true)?;
+            Ok(json!({ "exitCode": code }))
+        }
     }
+}
+
+/// A Windows tool from System32, by full path: elevated, a bare name is
+/// looked for in Prune's own folder first.
+fn run_tool(name: &str, args: &[String], hidden: bool) -> Result<i64, String> {
+    let path = crate::system::system_program(name).ok_or_else(|| format!("{name} was not found"))?;
+    run_path(&path, args, hidden)
+}
+
+/// Runs a program to its end; its exit code. `hidden` for console tools.
+fn run_path(path: &Path, args: &[String], hidden: bool) -> Result<i64, String> {
+    let mut command = std::process::Command::new(path);
+    command
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    if hidden {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    #[cfg(not(windows))]
+    let _ = hidden;
+    let status = command.status().map_err(|e| format!("Could not start {}: {e}", path.display()))?;
+    Ok(status.code().map_or(-1, i64::from))
 }
 
 /// `Prune.exe --elevated <request> <response>`: one request file in, its

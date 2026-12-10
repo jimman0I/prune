@@ -106,6 +106,12 @@ pub struct Program {
     pub owner: Option<String>,
     // Windows features
     pub feature_protected: bool,
+    /// The feature's own name (`Microsoft-Windows-Subsystem-Linux`), which
+    /// turning it off needs; the row shows its caption.
+    pub feature_name: Option<String>,
+    // Windows updates
+    /// The update's number without `KB`, which removing it needs.
+    pub kb: Option<String>,
 }
 
 impl Program {
