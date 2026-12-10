@@ -23,7 +23,9 @@ use crate::leftovers::registry::is_protected_key;
 #[serde(rename_all = "camelCase", default)]
 pub struct Manifest {
     pub program_name: String,
-    pub created_at: u64,
+    /// `None` in a manifest that lost it: an age nobody knows, which no
+    /// limit treats as old (`quarantineRetention.expiredBatches`).
+    pub created_at: Option<u64>,
     pub batch_dir: String,
     pub files: Vec<MovedFile>,
     pub failed_files: Vec<FailedFile>,
@@ -202,7 +204,7 @@ impl Store {
         let counts = removal_counts(&moved, &exported);
         let manifest = Manifest {
             program_name: program_name.to_owned(),
-            created_at,
+            created_at: Some(created_at),
             batch_dir: batch.display().to_string(),
             total_size_bytes: Some(moved.iter().map(|f| f.size_bytes).sum()),
             files: moved,
@@ -219,17 +221,28 @@ impl Store {
         manifest
     }
 
-    /// Every batch, newest first. A manifest that does not parse is skipped:
-    /// one corrupt file must not hide the others.
+    /// Every batch, newest first (one with no date last). A manifest that
+    /// does not parse is skipped: one corrupt file must not hide the others.
     pub fn list_batches(&self) -> Vec<Manifest> {
-        let Ok(entries) = std::fs::read_dir(&self.root) else { return Vec::new() };
+        self.try_list_batches().unwrap_or_default()
+    }
+
+    /// The same, but a folder that cannot be read is an error rather than an
+    /// empty quarantine, so a limit never deletes on a guess. A quarantine
+    /// that was never made is empty.
+    pub fn try_list_batches(&self) -> io::Result<Vec<Manifest>> {
+        let entries = match std::fs::read_dir(&self.root) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e),
+        };
         let mut batches: Vec<Manifest> = entries
             .flatten()
             .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
             .filter_map(|e| serde_json::from_str(&std::fs::read_to_string(e.path().join("manifest.json")).ok()?).ok())
             .collect();
         batches.sort_by_key(|m| std::cmp::Reverse(m.created_at));
-        batches
+        Ok(batches)
     }
 
     /// Files back where they were, keys re-imported, the batch folder gone.
