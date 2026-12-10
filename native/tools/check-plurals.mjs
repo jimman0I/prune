@@ -38,6 +38,9 @@ const KEYS = [
   'applications.footer.uninstallCount',
 ];
 const NUMERIC = new Set(['count', 'days', 'n']);
+/** True/false parameters (fix-flags.mjs): 3.x is called with a boolean, 4.0
+ * with the string "true" or "false"; both values are checked. */
+const FLAGS = new Set(['more', 'hasStore']);
 const COUNTS = [...Array.from({ length: 121 }, (_, n) => n), 1000, 1001, 1234, 100000];
 const DAYS_AT = [0, 1, 2, 5, 101];
 const SIZE = '1.5 GB';
@@ -72,15 +75,19 @@ const codes = LANGUAGES.map((l) => l.code);
 const cases = [];
 for (const key of keys) {
   const names = parameters(resolve(CATALOG.en, key));
-  const argsFor = (count, days) => Object.fromEntries(names.map((n) => [n, n === 'days' ? days : NUMERIC.has(n) ? count : SIZE]));
+  const argsFor = (count, days, flag = 'true') =>
+    Object.fromEntries(names.map((n) => [n, n === 'days' ? days : NUMERIC.has(n) ? count : FLAGS.has(n) ? flag : SIZE]));
+  const flagValues = names.some((n) => FLAGS.has(n)) ? ['true', 'false'] : ['true'];
   for (const lang of codes) {
-    for (const count of COUNTS) cases.push({ group: 'counts', lang, key, args: argsFor(count, RECENT_DAYS) });
+    for (const flag of flagValues) {
+      for (const count of COUNTS) cases.push({ group: 'counts', lang, key, args: argsFor(count, RECENT_DAYS, flag) });
+    }
     if (names.includes('days')) {
       for (const count of DAYS_AT) for (const days of COUNTS) cases.push({ group: 'days', lang, key, args: argsFor(count, days) });
     }
   }
 }
-for (const c of cases) c.expected = String(t(c.lang, c.key, ...Object.values(c.args)));
+for (const c of cases) c.expected = String(t(c.lang, c.key, ...Object.entries(c.args).map(([n, v]) => (FLAGS.has(n) ? v === 'true' : v))));
 for (const c of cases) for (const [name, value] of Object.entries(c.args)) if (NUMERIC.has(name) !== (typeof value === 'number')) throw new Error(`${name} is ${typeof value}`);
 
 const dir = mkdtempSync(join(tmpdir(), 'prune-plurals-'));
