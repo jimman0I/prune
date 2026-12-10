@@ -63,8 +63,15 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
                 .map(|f| json!({ "file": f, "ok": crate::removal::regexe::import_file(Path::new(f)).is_ok() }))
                 .collect(),
         )),
-        // Filled in by the modules that own them (scheduled tasks, Windows
-        // features and updates, Chocolatey) as they are built.
+        ElevatedRequest::RemoveTasks { items } | ElevatedRequest::RestoreTasks { items } => {
+            use crate::removal::tasks::{Mode, TaskWork, run_items};
+            let work: Vec<TaskWork> = items.iter().filter_map(|v| serde_json::from_value(v.clone()).ok()).collect();
+            let mode =
+                if matches!(request, ElevatedRequest::RemoveTasks { .. }) { Mode::Remove } else { Mode::Restore };
+            serde_json::to_value(run_items(&work, mode)).map_err(|e| e.to_string())
+        }
+        // Filled in by the module that owns them (Windows features and
+        // updates, Chocolatey) when it is built.
         other => Err(format!("{other:?} cannot run elevated in this build")),
     }
 }

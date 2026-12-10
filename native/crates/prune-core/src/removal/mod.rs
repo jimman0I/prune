@@ -7,3 +7,4 @@ pub mod model;
 pub mod quarantine;
 pub mod regexe;
 pub mod tally;
+pub mod tasks;
