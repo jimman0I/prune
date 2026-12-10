@@ -733,23 +733,37 @@ uninstallModal-failedRegistryKeysNote = tieto zvyčajne vyžadujú, aby Prune be
 uninstallModal-noRestorePoint = Nebol vytvorený žiadny bod obnovenia systému ({ $reason }).
 uninstallModal-quarantineStillWorks = Obnovenie z karantény stále funguje.
 uninstallModal-autoRemoveLeftovers = Automaticky odstrániť všetko, čo nájde skenovanie, bez predchádzajúcej kontroly
-# needs-review
-batchUninstallModal-title = Odinštalovať { $n } programov
+batchUninstallModal-title =
+    { $n ->
+        [0] Odinštalovať { $n } programy
+        [one] Odinštalovať { $n } program
+        [few] Odinštalovať { $n } programy
+       *[other] Odinštalovať { $n } programov
+    }
 batchUninstallModal-historyLabel = Dávkové odinštalovanie, programov: { $n }
 batchUninstallModal-close = Zavrieť
 batchUninstallModal-cancel = Zrušiť
-# needs-review
-batchUninstallModal-stillWaiting = Stále čakáme na tento odinštalátor. Jeho vlastné okno môže byť za Prune. Vyberte „Zastaviť po tomto“ a zvyšné programy sa po jeho dokončení preskočia.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Stále čakáme na tento odinštalátor. Jeho vlastné okno môže byť za Prune. Vyberte „Zastaviť po tomto“ a zvyšné programy sa po jeho dokončení preskočia.
+       *[false] Stále čakáme na tento odinštalátor. Jeho vlastné okno môže byť za Prune.
+    }
 batchUninstallModal-stopAfterThis = Zastaviť po tomto
 batchUninstallModal-stopping = Zastaví sa po tomto…
 batchUninstallModal-statusSkipped = preskočené
 batchUninstallModal-stoppedNote = Zastavené predčasne. Nespustené: { $n }.
 batchUninstallModal-registryOnlyIntro = Každá aplikácia sa postupne odstráni prostredníctvom Windows a potom nenasleduje skenovanie zvyškov: Windows odstráni vlastné údaje aplikácie spolu s ňou.
-# needs-review
-batchUninstallModal-mixedIntro = Vlastný odinštalátor každého programu sa spustí postupne, potom Prune skenuje, čo po sebe zanechajú, a ukáže vám všetko pred odstránením čohokoľvek z toho. Aplikácie zo Store sa namiesto toho odstránia prostredníctvom Windows, bez následného skenovania zvyškov.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Vlastný odinštalátor každého programu sa spustí postupne, potom Prune skenuje, čo po sebe zanechajú, a ukáže vám všetko pred odstránením čohokoľvek z toho. Aplikácie zo Store sa namiesto toho odstránia prostredníctvom Windows, bez následného skenovania zvyškov.
+       *[false] Vlastný odinštalátor každého programu sa spustí postupne, potom Prune skenuje, čo po sebe zanechajú, a ukáže vám všetko pred odstránením čohokoľvek z toho.
+    }
 batchUninstallModal-oneAtATime = Postupne po jednej, pretože Windows povoľuje iba jednu inštaláciu alebo odinštalovanie naraz. Niektoré odinštalátory zobrazia vlastné okná a položia vám otázky.
-# needs-review
-batchUninstallModal-storeWarning = Aplikácie zo Store v tejto dávke ({ $count }) nemožno obnoviť z karantény: po odstránení zmizne aplikácia spolu s uloženými údajmi a jej získanie späť znamená preinštalovanie zo Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Aplikáciu zo Store v tejto dávke nemožno obnoviť z karantény: po odstránení zmizne aplikácia spolu s uloženými údajmi a jej získanie späť znamená preinštalovanie zo Store.
+       *[other] Aplikácie zo Store v tejto dávke ({ $count }) nemožno obnoviť z karantény: po odstránení zmizne aplikácia spolu s uloženými údajmi a jej získanie späť znamená preinštalovanie zo Store.
+    }
 batchUninstallModal-runsBefore = spustí sa pred { $name }
 batchUninstallModal-reported = { $bytes } podľa programu
 batchUninstallModal-unknownSizeSuffix = , { $n } neznámej veľkosti
@@ -773,15 +787,30 @@ batchUninstallModal-done = Hotovo
 batchUninstallModal-summary-recycle = Odinštalovaných { $programs } a odoslaných { $items } do koša, uvoľnené { $freed }.
 batchUninstallModal-summary-permanent = Odinštalovaných { $programs } a natrvalo odstránených { $items }, uvoľnené { $freed }.
 batchUninstallModal-summary-quarantine = Odinštalovaných { $programs } a presunutých { $items } do karantény, uvoľnené { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programov
-# needs-review
-batchUninstallModal-summary-items = { $n } zvyškov
+batchUninstallModal-summary-programs =
+    { $n ->
+        [0] { $n } programy
+        [one] { $n } program
+        [few] { $n } programy
+       *[other] { $n } programov
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [0] { $n } zvyšky
+        [one] { $n } zvyšok
+        [few] { $n } zvyšky
+       *[other] { $n } zvyškov
+    }
 batchUninstallModal-noRestorePoint = Nebol vytvorený žiadny bod obnovenia systému ({ $reason }).
 batchUninstallModal-restorePointFallback = nie je k dispozícii
 batchUninstallModal-quarantineNote = Všetko vyššie je stále v karanténe a možno to vrátiť späť.
-# needs-review
-batchUninstallModal-failedRegistryKeys = Nepodarilo sa odstrániť { $n } kľúčov registra — tieto zvyčajne vyžadujú, aby Prune bežal ako správca.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [0] Nepodarilo sa odstrániť { $n } kľúče registra — tieto zvyčajne vyžadujú, aby Prune bežal ako správca.
+        [one] Nepodarilo sa odstrániť { $n } kľúč registra — tieto zvyčajne vyžadujú, aby Prune bežal ako správca.
+        [few] Nepodarilo sa odstrániť { $n } kľúče registra — tieto zvyčajne vyžadujú, aby Prune bežal ako správca.
+       *[other] Nepodarilo sa odstrániť { $n } kľúčov registra — tieto zvyčajne vyžadujú, aby Prune bežal ako správca.
+    }
 bugReport-title = Nahlásiť chybu
 bugReport-intro = Otvorí na GitHube predvyplnené hlásenie. Prune sám nič neodosiela a všetko uvidíte skôr, než to niekam odíde.
 bugReport-summaryLabel = Zhrnutie (voliteľné)

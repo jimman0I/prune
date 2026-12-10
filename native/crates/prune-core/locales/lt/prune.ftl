@@ -820,24 +820,55 @@ uninstallModal-failedRegistryKeysNote = jiems paprastai reikia, kad „Prune“ 
 uninstallModal-noRestorePoint = Sistemos atkūrimo taškas nesukurtas ({ $reason }).
 uninstallModal-quarantineStillWorks = Atkūrimas iš karantino vis dar veikia.
 uninstallModal-autoRemoveLeftovers = Automatiškai pašalinti viską, ką randa nuskaitymas, be išankstinės peržiūros
-# needs-review
-batchUninstallModal-title = Pašalinti { $n } programas
+batchUninstallModal-title =
+    { MOD($n, 100) ->
+        [0] Pašalinti { $n } programų
+        [10] Pašalinti { $n } programų
+        [11] Pašalinti { $n } programų
+        [12] Pašalinti { $n } programų
+        [13] Pašalinti { $n } programų
+        [14] Pašalinti { $n } programų
+        [15] Pašalinti { $n } programų
+        [16] Pašalinti { $n } programų
+        [17] Pašalinti { $n } programų
+        [18] Pašalinti { $n } programų
+        [19] Pašalinti { $n } programų
+        [20] Pašalinti { $n } programų
+        [30] Pašalinti { $n } programų
+        [40] Pašalinti { $n } programų
+        [50] Pašalinti { $n } programų
+        [60] Pašalinti { $n } programų
+        [70] Pašalinti { $n } programų
+        [80] Pašalinti { $n } programų
+        [90] Pašalinti { $n } programų
+        [one] Pašalinti { $n } programą
+       *[other] Pašalinti { $n } programas
+    }
 # needs-review
 batchUninstallModal-historyLabel = Paketinis šalinimas: { $n } programos
 batchUninstallModal-close = Uždaryti
 batchUninstallModal-cancel = Atšaukti
-# needs-review
-batchUninstallModal-stillWaiting = Vis dar laukiama šios šalinimo priemonės. Jos langas gali būti paslėptas už Prune. Pasirinkite „Sustoti po šios“, kad pabaigus šią likusios būtų praleistos.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Vis dar laukiama šios šalinimo priemonės. Jos langas gali būti paslėptas už Prune. Pasirinkite „Sustoti po šios“, kad pabaigus šią likusios būtų praleistos.
+       *[false] Vis dar laukiama šios šalinimo priemonės. Jos langas gali būti paslėptas už Prune.
+    }
 batchUninstallModal-stopAfterThis = Sustoti po šios
 batchUninstallModal-stopping = Sustos po šios…
 batchUninstallModal-statusSkipped = praleista
 batchUninstallModal-stoppedNote = Sustabdyta anksčiau. Nepradėta: { $n }.
 batchUninstallModal-registryOnlyIntro = Kiekviena programa paeiliui pašalinama per „Windows“, ir po to jokio liekanų nuskaitymo nėra: „Windows“ pašalina nuosavus programos duomenis kartu su ja.
-# needs-review
-batchUninstallModal-mixedIntro = Kiekvienos programos pati šalinimo priemonė paleidžiama paeiliui, tada „Prune“ nuskaito, ką jos palieka, ir parodo jums viską prieš ką nors iš to pašalindama. Parduotuvės programos vietoj to pašalinamos per „Windows“, be vėlesnio liekanų nuskaitymo.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Kiekvienos programos pati šalinimo priemonė paleidžiama paeiliui, tada „Prune“ nuskaito, ką jos palieka, ir parodo jums viską prieš ką nors iš to pašalindama. Parduotuvės programos vietoj to pašalinamos per „Windows“, be vėlesnio liekanų nuskaitymo.
+       *[false] Kiekvienos programos pati šalinimo priemonė paleidžiama paeiliui, tada „Prune“ nuskaito, ką jos palieka, ir parodo jums viską prieš ką nors iš to pašalindama.
+    }
 batchUninstallModal-oneAtATime = Po vieną, nes „Windows“ vienu metu leidžia tik vieną diegimą ar šalinimą. Kai kurios šalinimo priemonės rodys savo langus ir užduos jums klausimų.
-# needs-review
-batchUninstallModal-storeWarning = Šio paketo parduotuvės programų ({ $count }) negalima atkurti iš karantino: vienos pašalinimas pasiima programą ir jos išsaugotus duomenis, o susigrąžinti reiškia įdiegti ją iš naujo iš „Microsoft Store“.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] Šio paketo parduotuvės programos negalima atkurti iš karantino: jos pašalinimas pasiima programą ir jos išsaugotus duomenis, o susigrąžinti reiškia įdiegti ją iš naujo iš „Microsoft Store“.
+       *[other] Šio paketo parduotuvės programų ({ $count }) negalima atkurti iš karantino: vienos pašalinimas pasiima programą ir jos išsaugotus duomenis, o susigrąžinti reiškia įdiegti ją iš naujo iš „Microsoft Store“.
+    }
 batchUninstallModal-runsBefore = vykdoma prieš { $name }
 batchUninstallModal-reported = { $bytes } praneštas
 batchUninstallModal-unknownSizeSuffix = , { $n } nežinomo dydžio
@@ -850,12 +881,18 @@ batchUninstallModal-removingLine-quarantine = Liekanos perkeliamos į karantiną
 batchUninstallModal-removingLine-recycle = Liekanos siunčiamos į šiukšlinę…
 batchUninstallModal-removingLine-permanent = Liekanos visiškai ištrinamos…
 batchUninstallModal-scanningLine = Nuskaitomos liekanos…
-# needs-review
-batchUninstallModal-readyToScan-body = Šalinimo priemonių, baigusių darbą: { $n }. Kai kurios — ypač žaidimų paleidyklės — toliau šalina failus fone, net kai jų pačių langas jau uždarytas. Jei nesate tikri, palaukite akimirką, tada spustelėkite Nuskaityti liekanas, kad patikrintumėte, ar kas nors liko.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [1] Šalinimo priemonė baigė darbą. Kai kurios — ypač žaidimų paleidyklės — toliau šalina failus fone, net kai jų pačių langas jau uždarytas. Jei nesate tikri, palaukite akimirką, tada spustelėkite Nuskaityti liekanas, kad patikrintumėte, ar kas nors liko.
+       *[other] Šalinimo priemonių, baigusių darbą: { $n }. Kai kurios — ypač žaidimų paleidyklės — toliau šalina failus fone, net kai jų pačių langas jau uždarytas. Jei nesate tikri, palaukite akimirką, tada spustelėkite Nuskaityti liekanas, kad patikrintumėte, ar kas nors liko.
+    }
 batchUninstallModal-readyToScan-scanButton = Nuskaityti liekanas
 batchUninstallModal-uninstalledOf = Pašalinta { $removed } iš { $total }.
-# needs-review
-batchUninstallModal-failedHeading = Nepavyko pašalinti { $n } programų, jos paliekamos nepakeistos:
+batchUninstallModal-failedHeading =
+    { MOD($n, 100) ->
+        [one] Nepavyko pašalinti { $n } programos, ji paliekama nepakeista:
+       *[other] Nepavyko pašalinti { $n } programų, jos paliekamos nepakeistos:
+    }
 batchUninstallModal-removeLeftoversFailed = Nepavyko pašalinti liekanų: { $error }
 batchUninstallModal-noScanSettingsOff = Liekanų nuskaitymas nustatymuose išjungtas, todėl nieko nebuvo ieškoma.
 batchUninstallModal-noScanStore = Po parduotuvės programos liekanų nuskaitymo nėra: „Windows“ pašalina nuosavus programos duomenis kartu su ja.
@@ -863,14 +900,39 @@ batchUninstallModal-done = Atlikta
 batchUninstallModal-summary-recycle = Pašalinta { $programs } ir išsiųsta { $items } į šiukšlinę, atlaisvinant { $freed }.
 batchUninstallModal-summary-permanent = Pašalinta { $programs } ir visiškai ištrinta { $items }, atlaisvinant { $freed }.
 batchUninstallModal-summary-quarantine = Pašalinta { $programs } ir perkelta { $items } į karantiną, atlaisvinant { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programos
+batchUninstallModal-summary-programs =
+    { MOD($n, 100) ->
+        [0] { $n } programų
+        [10] { $n } programų
+        [11] { $n } programų
+        [12] { $n } programų
+        [13] { $n } programų
+        [14] { $n } programų
+        [15] { $n } programų
+        [16] { $n } programų
+        [17] { $n } programų
+        [18] { $n } programų
+        [19] { $n } programų
+        [20] { $n } programų
+        [30] { $n } programų
+        [40] { $n } programų
+        [50] { $n } programų
+        [60] { $n } programų
+        [70] { $n } programų
+        [80] { $n } programų
+        [90] { $n } programų
+        [one] { $n } programa
+       *[other] { $n } programos
+    }
 batchUninstallModal-summary-items = Liekanų: { $n }
 batchUninstallModal-noRestorePoint = Sistemos atkūrimo taškas nesukurtas ({ $reason }).
 batchUninstallModal-restorePointFallback = nepasiekiama
 batchUninstallModal-quarantineNote = Visa tai, kas aukščiau, vis dar yra karantine ir gali būti atkurta.
-# needs-review
-batchUninstallModal-failedRegistryKeys = Nepavyko pašalinti { $n } registro raktų — jiems paprastai reikia, kad „Prune“ veiktų administratoriaus teisėmis.
+batchUninstallModal-failedRegistryKeys =
+    { MOD($n, 100) ->
+        [one] Nepavyko pašalinti { $n } registro rakto — jiems paprastai reikia, kad „Prune“ veiktų administratoriaus teisėmis.
+       *[other] Nepavyko pašalinti { $n } registro raktų — jiems paprastai reikia, kad „Prune“ veiktų administratoriaus teisėmis.
+    }
 bugReport-title = Pranešti apie klaidą
 bugReport-intro = Atidaro iš anksto užpildytą pranešimą „GitHub“. „Prune“ pats nieko nesiunčia, o viską pamatysite prieš išsiunčiant.
 bugReport-summaryLabel = Santrauka (neprivaloma)

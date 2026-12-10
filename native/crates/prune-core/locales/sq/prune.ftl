@@ -745,23 +745,35 @@ uninstallModal-failedRegistryKeysNote = këto zakonisht kërkojnë që Prune të
 uninstallModal-noRestorePoint = Nuk u krijua asnjë pikë rikthimi sistemi ({ $reason }).
 uninstallModal-quarantineStillWorks = Rikthimi nga Karantina ende funksionon.
 uninstallModal-autoRemoveLeftovers = Hiq automatikisht gjithçka që gjen skanimi, pa e rishikuar më parë
-# needs-review
-batchUninstallModal-title = Çinstalo { $n } programe
+batchUninstallModal-title =
+    { $n ->
+        [one] Çinstalo { $n } program
+       *[other] Çinstalo { $n } programe
+    }
 batchUninstallModal-historyLabel = Çinstalim në grup: { $n } programe
 batchUninstallModal-close = Mbyll
 batchUninstallModal-cancel = Anulo
-# needs-review
-batchUninstallModal-stillWaiting = Ende po pritet ky çinstalues. Dritarja e tij mund të jetë pas Prune. Zgjidh «Ndalo pas këtij» për të anashkaluar të tjerët kur të mbarojë.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Ende po pritet ky çinstalues. Dritarja e tij mund të jetë pas Prune. Zgjidh «Ndalo pas këtij» për të anashkaluar të tjerët kur të mbarojë.
+       *[false] Ende po pritet ky çinstalues. Dritarja e tij mund të jetë pas Prune.
+    }
 batchUninstallModal-stopAfterThis = Ndalo pas këtij
 batchUninstallModal-stopping = Do të ndalojë pas këtij…
 batchUninstallModal-statusSkipped = u anashkalua
 batchUninstallModal-stoppedNote = U ndal herët. Pa filluar: { $n }.
 batchUninstallModal-registryOnlyIntro = Çdo aplikacion hiqet përmes Windows me radhë, dhe nuk ka skanim mbetjesh më pas: Windows heq të dhënat e veta të aplikacionit bashkë me të.
-# needs-review
-batchUninstallModal-mixedIntro = Çinstaluesi i vetë çdo programi ekzekutohet me radhë, pastaj Prune skanon çfarë lënë pas dhe të tregon gjithçka përpara se të hiqet gjë prej saj. Aplikacionet e Store hiqen përmes Windows në vend të kësaj, pa skanim mbetjesh më pas.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Çinstaluesi i vetë çdo programi ekzekutohet me radhë, pastaj Prune skanon çfarë lënë pas dhe të tregon gjithçka përpara se të hiqet gjë prej saj. Aplikacionet e Store hiqen përmes Windows në vend të kësaj, pa skanim mbetjesh më pas.
+       *[false] Çinstaluesi i vetë çdo programi ekzekutohet me radhë, pastaj Prune skanon çfarë lënë pas dhe të tregon gjithçka përpara se të hiqet gjë prej saj.
+    }
 batchUninstallModal-oneAtATime = Një nga një, sepse Windows lejon vetëm një instalim ose çinstalim në një kohë. Disa çinstalues do të shfaqin dritaret e tyre dhe do të të bëjnë pyetje.
-# needs-review
-batchUninstallModal-storeWarning = { $count } aplikacionet e Store në këtë grup nuk mund të rikthehen nga Karantina: heqja e njërit merr aplikacionin dhe të dhënat e tij të ruajtura, dhe rimarrja e tij do të thotë ta instalosh përsëri nga Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Aplikacioni i Store në këtë grup nuk mund të rikthehet nga Karantina: heqja e tij merr aplikacionin dhe të dhënat e tij të ruajtura, dhe rimarrja e tij do të thotë ta instalosh përsëri nga Store.
+       *[other] { $count } aplikacionet e Store në këtë grup nuk mund të rikthehen nga Karantina: heqja e njërit merr aplikacionin dhe të dhënat e tij të ruajtura, dhe rimarrja e tij do të thotë ta instalosh përsëri nga Store.
+    }
 batchUninstallModal-runsBefore = ekzekutohet përpara { $name }
 batchUninstallModal-reported = { $bytes } raportuar
 batchUninstallModal-unknownSizeSuffix = , { $n } me madhësi të panjohur
@@ -774,12 +786,18 @@ batchUninstallModal-removingLine-quarantine = Duke lëvizur mbetjet në Karantin
 batchUninstallModal-removingLine-recycle = Duke dërguar mbetjet në Koshin e Riciklimit…
 batchUninstallModal-removingLine-permanent = Duke fshirë mbetjet përgjithmonë…
 batchUninstallModal-scanningLine = Duke skanuar mbetje…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } çinstalues kanë përfunduar ekzekutimin. Disa — sidomos nisësit e lojërave — vazhdojnë të heqin skedarë në sfond edhe pasi dritarja e tyre është mbyllur. Prit pak nëse nuk je i sigurt, pastaj kliko Skano mbetjet për të kontrolluar nëse ka mbetur diçka.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [one] { $n } çinstalues ka përfunduar ekzekutimin. Disa — sidomos nisësit e lojërave — vazhdojnë të heqin skedarë në sfond edhe pasi dritarja e tyre është mbyllur. Prit pak nëse nuk je i sigurt, pastaj kliko Skano mbetjet për të kontrolluar nëse ka mbetur diçka.
+       *[other] { $n } çinstalues kanë përfunduar ekzekutimin. Disa — sidomos nisësit e lojërave — vazhdojnë të heqin skedarë në sfond edhe pasi dritarja e tyre është mbyllur. Prit pak nëse nuk je i sigurt, pastaj kliko Skano mbetjet për të kontrolluar nëse ka mbetur diçka.
+    }
 batchUninstallModal-readyToScan-scanButton = Skano mbetjet
 batchUninstallModal-uninstalledOf = Çinstaluar: { $removed } nga { $total }.
-# needs-review
-batchUninstallModal-failedHeading = { $n } nuk u çinstaluan dot dhe u lanë ashtu siç ishin:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] { $n } nuk u çinstalua dot dhe u la ashtu siç ishte:
+       *[other] { $n } nuk u çinstaluan dot dhe u lanë ashtu siç ishin:
+    }
 batchUninstallModal-removeLeftoversFailed = Nuk u hoqën dot mbetjet: { $error }
 batchUninstallModal-noScanSettingsOff = Skanimi i mbetjeve është çaktivizuar në Cilësimet, kështu që nuk u kërkua asgjë.
 batchUninstallModal-noScanStore = Nuk ka skanim mbetjesh pas një aplikacioni Store: Windows heq të dhënat e veta të aplikacionit bashkë me të.
@@ -787,14 +805,20 @@ batchUninstallModal-done = Përfundoi
 batchUninstallModal-summary-recycle = Çinstaluar: { $programs }. Dërguar në Koshin e Riciklimit: { $items }. Hapësira e liruar: { $freed }.
 batchUninstallModal-summary-permanent = Çinstaluar: { $programs }. Fshirë përgjithmonë: { $items }. Hapësira e liruar: { $freed }.
 batchUninstallModal-summary-quarantine = Çinstaluar: { $programs }. Zhvendosur në Karantinë: { $items }. Hapësira e liruar: { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programe
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } program
+       *[other] { $n } programe
+    }
 batchUninstallModal-summary-items = { $n } mbetje
 batchUninstallModal-noRestorePoint = Nuk u krijua asnjë pikë rikthimi sistemi ({ $reason }).
 batchUninstallModal-restorePointFallback = jo i disponueshëm
 batchUninstallModal-quarantineNote = Gjithçka më sipër është ende në Karantinë dhe mund të vendoset përsëri.
-# needs-review
-batchUninstallModal-failedRegistryKeys = Nuk u hoqën dot { $n } çelësa regjistri — këto zakonisht kërkojnë që Prune të ekzekutohet si administrator.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] Nuk u hoq dot { $n } çelës regjistri — këto zakonisht kërkojnë që Prune të ekzekutohet si administrator.
+       *[other] Nuk u hoqën dot { $n } çelësa regjistri — këto zakonisht kërkojnë që Prune të ekzekutohet si administrator.
+    }
 bugReport-title = Raporto një defekt
 bugReport-intro = Hap një çështje të plotësuar paraprakisht në GitHub. Vetë Prune nuk dërgon asgjë dhe ti sheh gjithçka para se të dërgohet diku.
 bugReport-summaryLabel = Përmbledhje (opsionale)

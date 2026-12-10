@@ -778,23 +778,37 @@ uninstallModal-failedRegistryKeysNote = estas geralmente exigem que o Prune seja
 uninstallModal-noRestorePoint = Nenhum ponto de restauração do sistema foi criado ({ $reason }).
 uninstallModal-quarantineStillWorks = A restauração da Quarentena ainda funciona.
 uninstallModal-autoRemoveLeftovers = Remover automaticamente tudo o que a verificação encontrar, sem revisar antes
-# needs-review
-batchUninstallModal-title = Desinstalar { $n } programas
+batchUninstallModal-title =
+    { $n ->
+        [0] Desinstalar { $n } programas
+        [one] Desinstalar { $n } programa
+       *[other] Desinstalar { $n } programas
+    }
 batchUninstallModal-historyLabel = Desinstalação em lote: { $n } programas
 batchUninstallModal-close = Fechar
 batchUninstallModal-cancel = Cancelar
-# needs-review
-batchUninstallModal-stillWaiting = Ainda aguardando este desinstalador. A janela dele pode estar atrás do Prune. Escolha "Parar depois deste" para pular o restante quando ele terminar.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Ainda aguardando este desinstalador. A janela dele pode estar atrás do Prune. Escolha "Parar depois deste" para pular o restante quando ele terminar.
+       *[false] Ainda aguardando este desinstalador. A janela dele pode estar atrás do Prune.
+    }
 batchUninstallModal-stopAfterThis = Parar depois deste
 batchUninstallModal-stopping = Parando depois deste…
 batchUninstallModal-statusSkipped = ignorado
 batchUninstallModal-stoppedNote = Interrompido antes do fim. Não iniciados: { $n }.
 batchUninstallModal-registryOnlyIntro = Cada aplicativo é removido pelo Windows por vez, e não há verificação de resíduos depois: o Windows remove os próprios dados do aplicativo junto com ele.
-# needs-review
-batchUninstallModal-mixedIntro = O próprio desinstalador de cada programa é executado por vez, depois o Prune verifica o que eles deixam para trás e mostra tudo antes de remover qualquer coisa. Aplicativos da Store são removidos pelo Windows em vez disso, sem verificação de resíduos depois.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] O próprio desinstalador de cada programa é executado por vez, depois o Prune verifica o que eles deixam para trás e mostra tudo antes de remover qualquer coisa. Aplicativos da Store são removidos pelo Windows em vez disso, sem verificação de resíduos depois.
+       *[false] O próprio desinstalador de cada programa é executado por vez, depois o Prune verifica o que eles deixam para trás e mostra tudo antes de remover qualquer coisa.
+    }
 batchUninstallModal-oneAtATime = Um de cada vez, porque o Windows só permite uma instalação ou desinstalação por vez. Alguns desinstaladores mostrarão suas próprias janelas e farão perguntas a você.
-# needs-review
-batchUninstallModal-storeWarning = Os { $count } aplicativos da Store neste lote não podem ser restaurados da Quarentena: remover um leva o aplicativo e seus dados salvos, e recuperá-lo significa reinstalá-lo pela Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [0] Os { $count } aplicativos da Store neste lote não podem ser restaurados da Quarentena: remover um leva o aplicativo e seus dados salvos, e recuperá-lo significa reinstalá-lo pela Store.
+        [one] O aplicativo da Store neste lote não pode ser restaurado da Quarentena: removê-lo leva o aplicativo e seus dados salvos, e recuperá-lo significa reinstalá-lo pela Store.
+       *[other] Os { $count } aplicativos da Store neste lote não podem ser restaurados da Quarentena: remover um leva o aplicativo e seus dados salvos, e recuperá-lo significa reinstalá-lo pela Store.
+    }
 batchUninstallModal-runsBefore = executa antes de { $name }
 batchUninstallModal-reported = { $bytes } reportados
 batchUninstallModal-unknownSizeSuffix = , { $n } de tamanho desconhecido
@@ -807,12 +821,20 @@ batchUninstallModal-removingLine-quarantine = Movendo resíduos para a Quarenten
 batchUninstallModal-removingLine-recycle = Enviando resíduos para a Lixeira…
 batchUninstallModal-removingLine-permanent = Excluindo resíduos permanentemente…
 batchUninstallModal-scanningLine = Verificando resíduos…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } desinstaladores terminouram de rodar. Alguns — especialmente os launchers de jogos — continuam removendo arquivos em segundo plano depois que a própria janela é fechada. Dê um tempo se não tiver certeza e depois clique em Verificar resíduos para checar se sobrou algo.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [0] { $n } desinstaladores terminouram de rodar. Alguns — especialmente os launchers de jogos — continuam removendo arquivos em segundo plano depois que a própria janela é fechada. Dê um tempo se não tiver certeza e depois clique em Verificar resíduos para checar se sobrou algo.
+        [one] { $n } desinstalador terminou de rodar. Alguns — especialmente os launchers de jogos — continuam removendo arquivos em segundo plano depois que a própria janela é fechada. Dê um tempo se não tiver certeza e depois clique em Verificar resíduos para checar se sobrou algo.
+       *[other] { $n } desinstaladores terminouram de rodar. Alguns — especialmente os launchers de jogos — continuam removendo arquivos em segundo plano depois que a própria janela é fechada. Dê um tempo se não tiver certeza e depois clique em Verificar resíduos para checar se sobrou algo.
+    }
 batchUninstallModal-readyToScan-scanButton = Verificar resíduos
 batchUninstallModal-uninstalledOf = { $removed } de { $total } desinstalados.
-# needs-review
-batchUninstallModal-failedHeading = { $n } não puderam ser desinstalados e foram deixados de lado:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [0] { $n } não puderam ser desinstalados e foram deixados de lado:
+        [one] { $n } não pôde ser desinstalado e foi deixado de lado:
+       *[other] { $n } não puderam ser desinstalados e foram deixados de lado:
+    }
 batchUninstallModal-removeLeftoversFailed = Não foi possível remover os resíduos: { $error }
 batchUninstallModal-noScanSettingsOff = A verificação de resíduos está desativada nas Configurações, então nada foi procurado.
 batchUninstallModal-noScanStore = Não há verificação de resíduos após um aplicativo da Store: o Windows remove os próprios dados do aplicativo junto com ele.
@@ -820,15 +842,27 @@ batchUninstallModal-done = Concluído
 batchUninstallModal-summary-recycle = Desinstalado: { $programs }. Enviado para a Lixeira: { $items }. Liberado: { $freed }.
 batchUninstallModal-summary-permanent = Desinstalado: { $programs }. Excluído permanentemente: { $items }. Liberado: { $freed }.
 batchUninstallModal-summary-quarantine = Desinstalado: { $programs }. Movido para a Quarentena: { $items }. Liberado: { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programas
-# needs-review
-batchUninstallModal-summary-items = { $n } resíduos
+batchUninstallModal-summary-programs =
+    { $n ->
+        [0] { $n } programas
+        [one] { $n } programa
+       *[other] { $n } programas
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [0] { $n } resíduos
+        [one] { $n } resíduo
+       *[other] { $n } resíduos
+    }
 batchUninstallModal-noRestorePoint = Nenhum ponto de restauração do sistema foi criado ({ $reason }).
 batchUninstallModal-restorePointFallback = não disponível
 batchUninstallModal-quarantineNote = Tudo acima ainda está na Quarentena e pode ser devolvido.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } chaves de registro não puderam ser removidas — estas geralmente exigem que o Prune seja executado como administrador.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [0] { $n } chaves de registro não puderam ser removidas — estas geralmente exigem que o Prune seja executado como administrador.
+        [one] { $n } chave de registro não pôde ser removida — estas geralmente exigem que o Prune seja executado como administrador.
+       *[other] { $n } chaves de registro não puderam ser removidas — estas geralmente exigem que o Prune seja executado como administrador.
+    }
 bugReport-title = Relatar um bug
 bugReport-intro = Abre uma issue pré-preenchida no GitHub. O Prune não envia nada por conta própria, e você vê tudo antes de qualquer envio.
 bugReport-summaryLabel = Resumo (opcional)

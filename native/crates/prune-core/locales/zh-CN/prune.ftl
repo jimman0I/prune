@@ -709,18 +709,27 @@ batchUninstallModal-title = 卸载 { $n } 个程序
 batchUninstallModal-historyLabel = 批量卸载：{ $n } 个程序
 batchUninstallModal-close = 关闭
 batchUninstallModal-cancel = 取消
-# needs-review
-batchUninstallModal-stillWaiting = 仍在等待此卸载程序完成。它自己的窗口可能在 Prune 后面。选择“完成当前项后停止”，可在它完成后跳过其余程序。
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] 仍在等待此卸载程序完成。它自己的窗口可能在 Prune 后面。选择“完成当前项后停止”，可在它完成后跳过其余程序。
+       *[false] 仍在等待此卸载程序完成。它自己的窗口可能在 Prune 后面。
+    }
 batchUninstallModal-stopAfterThis = 完成当前项后停止
 batchUninstallModal-stopping = 将在当前项后停止…
 batchUninstallModal-statusSkipped = 已跳过
 batchUninstallModal-stoppedNote = 已提前停止，未开始：{ $n } 项。
 batchUninstallModal-registryOnlyIntro = 每个应用都会依次通过 Windows 移除，之后不会进行残留项扫描：Windows 会连同应用自身的数据一起删除。
-# needs-review
-batchUninstallModal-mixedIntro = 每个程序自己的卸载程序会依次运行，然后 Prune 会扫描它们遗留下的内容，并在删除任何内容之前向你展示所有内容。应用商店的应用会改为通过 Windows 移除，之后不进行残留项扫描。
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] 每个程序自己的卸载程序会依次运行，然后 Prune 会扫描它们遗留下的内容，并在删除任何内容之前向你展示所有内容。应用商店的应用会改为通过 Windows 移除，之后不进行残留项扫描。
+       *[false] 每个程序自己的卸载程序会依次运行，然后 Prune 会扫描它们遗留下的内容，并在删除任何内容之前向你展示所有内容。
+    }
 batchUninstallModal-oneAtATime = 逐一进行，因为 Windows 一次只允许一个安装或卸载操作。一些卸载程序会显示自己的窗口并向你提问。
-# needs-review
-batchUninstallModal-storeWarning = 此批次中的 { $count } 个应用商店应用无法从隔离区恢复：删除其中一个会连同应用及其保存的数据一起消失，找回它意味着需要从应用商店重新安装。
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] 此批次中的应用商店应用无法从隔离区恢复：删除它会连同应用及其保存的数据一起消失，找回它意味着需要从应用商店重新安装。
+       *[other] 此批次中的 { $count } 个应用商店应用无法从隔离区恢复：删除其中一个会连同应用及其保存的数据一起消失，找回它意味着需要从应用商店重新安装。
+    }
 batchUninstallModal-runsBefore = 在 { $name } 之前运行
 batchUninstallModal-reported = 已报告 { $bytes }
 batchUninstallModal-unknownSizeSuffix = ，{ $n } 个大小未知

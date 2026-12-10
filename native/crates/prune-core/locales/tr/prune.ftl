@@ -709,18 +709,27 @@ batchUninstallModal-title = { $n } program kaldır
 batchUninstallModal-historyLabel = Toplu kaldırma: { $n } program
 batchUninstallModal-close = Kapat
 batchUninstallModal-cancel = İptal
-# needs-review
-batchUninstallModal-stillWaiting = Bu kaldırma programı hâlâ bekleniyor. Kendi penceresi Prune'un arkasında olabilir. Bu bittikten sonra kalan programları atlamak için "Bundan sonra durdur" seçeneğini kullanın.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Bu kaldırma programı hâlâ bekleniyor. Kendi penceresi Prune'un arkasında olabilir. Bu bittikten sonra kalan programları atlamak için "Bundan sonra durdur" seçeneğini kullanın.
+       *[false] Bu kaldırma programı hâlâ bekleniyor. Kendi penceresi Prune'un arkasında olabilir.
+    }
 batchUninstallModal-stopAfterThis = Bundan sonra durdur
 batchUninstallModal-stopping = Bundan sonra duracak…
 batchUninstallModal-statusSkipped = atlandı
 batchUninstallModal-stoppedNote = Erken durduruldu. Başlamayan: { $n }.
 batchUninstallModal-registryOnlyIntro = Her uygulama sırayla Windows aracılığıyla kaldırılır ve sonrasında artık taraması yapılmaz: Windows, uygulamanın kendi verilerini de onunla birlikte kaldırır.
-# needs-review
-batchUninstallModal-mixedIntro = Her programın kendi kaldırma programı sırayla çalışır, ardından Prune geride bıraktıklarını tarar ve herhangi birini kaldırmadan önce size her şeyi gösterir. Store uygulamaları bunun yerine Windows aracılığıyla kaldırılır, sonrasında artık taraması yapılmaz.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Her programın kendi kaldırma programı sırayla çalışır, ardından Prune geride bıraktıklarını tarar ve herhangi birini kaldırmadan önce size her şeyi gösterir. Store uygulamaları bunun yerine Windows aracılığıyla kaldırılır, sonrasında artık taraması yapılmaz.
+       *[false] Her programın kendi kaldırma programı sırayla çalışır, ardından Prune geride bıraktıklarını tarar ve herhangi birini kaldırmadan önce size her şeyi gösterir.
+    }
 batchUninstallModal-oneAtATime = Birer birer, çünkü Windows aynı anda yalnızca bir kurulum veya kaldırma işlemine izin verir. Bazı kaldırma programları kendi pencerelerini gösterecek ve size sorular soracaktır.
-# needs-review
-batchUninstallModal-storeWarning = Bu gruptaki { $count } Store uygulaması Karantinadan geri yüklenemez: birinin kaldırılması uygulamayı ve kayıtlı verilerini götürür, geri almak ise onu Store'dan yeniden yüklemek anlamına gelir.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Bu gruptaki Store uygulaması Karantinadan geri yüklenemez: kaldırılması uygulamayı ve kayıtlı verilerini götürür, geri almak ise onu Store'dan yeniden yüklemek anlamına gelir.
+       *[other] Bu gruptaki { $count } Store uygulaması Karantinadan geri yüklenemez: birinin kaldırılması uygulamayı ve kayıtlı verilerini götürür, geri almak ise onu Store'dan yeniden yüklemek anlamına gelir.
+    }
 batchUninstallModal-runsBefore = Şundan önce çalışır: { $name }
 batchUninstallModal-reported = { $bytes } bildirildi
 batchUninstallModal-unknownSizeSuffix = , { $n } bilinmeyen boyutta

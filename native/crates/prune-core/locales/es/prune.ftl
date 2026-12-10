@@ -765,23 +765,35 @@ uninstallModal-failedRegistryKeysNote = estas suelen necesitar que Prune se ejec
 uninstallModal-noRestorePoint = No se creó ningún punto de restauración del sistema ({ $reason }).
 uninstallModal-quarantineStillWorks = La restauración desde Cuarentena sigue funcionando.
 uninstallModal-autoRemoveLeftovers = Eliminar automáticamente todo lo que encuentre el escaneo, sin revisarlo antes
-# needs-review
-batchUninstallModal-title = Desinstalar { $n } programas
+batchUninstallModal-title =
+    { $n ->
+        [one] Desinstalar { $n } programa
+       *[other] Desinstalar { $n } programas
+    }
 batchUninstallModal-historyLabel = Desinstalación por lotes: { $n } programas
 batchUninstallModal-close = Cerrar
 batchUninstallModal-cancel = Cancelar
-# needs-review
-batchUninstallModal-stillWaiting = Aún se espera a este desinstalador. Su propia ventana puede estar detrás de Prune. Elige «Detener después de este» para omitir el resto cuando termine.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Aún se espera a este desinstalador. Su propia ventana puede estar detrás de Prune. Elige «Detener después de este» para omitir el resto cuando termine.
+       *[false] Aún se espera a este desinstalador. Su propia ventana puede estar detrás de Prune.
+    }
 batchUninstallModal-stopAfterThis = Detener después de este
 batchUninstallModal-stopping = Se detendrá después de este…
 batchUninstallModal-statusSkipped = omitido
 batchUninstallModal-stoppedNote = Detenido antes de tiempo. Sin iniciar: { $n }.
 batchUninstallModal-registryOnlyIntro = Cada aplicación se elimina a través de Windows por turnos, y no hay escaneo de restos después: Windows elimina los datos propios de la aplicación junto con ella.
-# needs-review
-batchUninstallModal-mixedIntro = El propio desinstalador de cada programa se ejecuta por turnos, luego Prune escanea lo que dejan atrás y te muestra todo antes de eliminar nada de ello. Las aplicaciones de la Store se eliminan a través de Windows en su lugar, sin escaneo de restos después.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] El propio desinstalador de cada programa se ejecuta por turnos, luego Prune escanea lo que dejan atrás y te muestra todo antes de eliminar nada de ello. Las aplicaciones de la Store se eliminan a través de Windows en su lugar, sin escaneo de restos después.
+       *[false] El propio desinstalador de cada programa se ejecuta por turnos, luego Prune escanea lo que dejan atrás y te muestra todo antes de eliminar nada de ello.
+    }
 batchUninstallModal-oneAtATime = De una en una, porque Windows solo permite una instalación o desinstalación a la vez. Algunos desinstaladores mostrarán sus propias ventanas y te harán preguntas.
-# needs-review
-batchUninstallModal-storeWarning = Las { $count } aplicaciones de la Store en este lote no se pueden restaurar desde Cuarentena: eliminar una se lleva la aplicación y sus datos guardados, y recuperarla significa reinstalarla desde la Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] La aplicación de la Store en este lote no se puede restaurar desde Cuarentena: eliminarla se lleva la aplicación y sus datos guardados, y recuperarla significa reinstalarla desde la Store.
+       *[other] Las { $count } aplicaciones de la Store en este lote no se pueden restaurar desde Cuarentena: eliminar una se lleva la aplicación y sus datos guardados, y recuperarla significa reinstalarla desde la Store.
+    }
 batchUninstallModal-runsBefore = se ejecuta antes de { $name }
 batchUninstallModal-reported = { $bytes } reportados
 batchUninstallModal-unknownSizeSuffix = , { $n } de tamaño desconocido
@@ -794,13 +806,19 @@ batchUninstallModal-removingLine-quarantine = Moviendo restos a Cuarentena…
 batchUninstallModal-removingLine-recycle = Enviando restos a la Papelera de reciclaje…
 batchUninstallModal-removingLine-permanent = Eliminando restos permanentemente…
 batchUninstallModal-scanningLine = Escaneando restos…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } desinstaladores terminaron de ejecutarse. Algunos — sobre todo los lanzadores de juegos — siguen eliminando archivos en segundo plano después de cerrar su ventana. Si no estás seguro, espera un momento y haz clic en «Escanear restos» para comprobar si ha quedado algo.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [one] { $n } desinstalador terminó de ejecutarse. Algunos — sobre todo los lanzadores de juegos — siguen eliminando archivos en segundo plano después de cerrar su ventana. Si no estás seguro, espera un momento y haz clic en «Escanear restos» para comprobar si ha quedado algo.
+       *[other] { $n } desinstaladores terminaron de ejecutarse. Algunos — sobre todo los lanzadores de juegos — siguen eliminando archivos en segundo plano después de cerrar su ventana. Si no estás seguro, espera un momento y haz clic en «Escanear restos» para comprobar si ha quedado algo.
+    }
 batchUninstallModal-readyToScan-scanButton = Escanear restos
 # needs-review
 batchUninstallModal-uninstalledOf = Se desinstalaron { $removed } de { $total }.
-# needs-review
-batchUninstallModal-failedHeading = No se pudieron desinstalar { $n } y se dejaron tal cual:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] No se pudo desinstalar { $n } y se dejó tal cual:
+       *[other] No se pudieron desinstalar { $n } y se dejaron tal cual:
+    }
 batchUninstallModal-removeLeftoversFailed = No se pudieron eliminar los restos: { $error }
 batchUninstallModal-noScanSettingsOff = El escaneo de restos está desactivado en Configuración, así que no se buscó nada.
 batchUninstallModal-noScanStore = No hay escaneo de restos después de una aplicación de la Store: Windows elimina los datos propios de la aplicación junto con ella.
@@ -808,15 +826,24 @@ batchUninstallModal-done = Listo
 batchUninstallModal-summary-recycle = Se desinstalaron { $programs } y se enviaron { $items } a la Papelera de reciclaje, liberando { $freed }.
 batchUninstallModal-summary-permanent = Se desinstalaron { $programs } y se eliminaron { $items } permanentemente, liberando { $freed }.
 batchUninstallModal-summary-quarantine = Se desinstalaron { $programs } y se movieron { $items } a Cuarentena, liberando { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programas
-# needs-review
-batchUninstallModal-summary-items = { $n } restos
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } programa
+       *[other] { $n } programas
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } resto
+       *[other] { $n } restos
+    }
 batchUninstallModal-noRestorePoint = No se creó ningún punto de restauración del sistema ({ $reason }).
 batchUninstallModal-restorePointFallback = no disponible
 batchUninstallModal-quarantineNote = Todo lo anterior sigue en Cuarentena y se puede restaurar.
-# needs-review
-batchUninstallModal-failedRegistryKeys = No se pudieron eliminar { $n } claves del registro — estas suelen necesitar que Prune se ejecute como administrador.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] No se pudo eliminar { $n } clave del registro — estas suelen necesitar que Prune se ejecute como administrador.
+       *[other] No se pudieron eliminar { $n } claves del registro — estas suelen necesitar que Prune se ejecute como administrador.
+    }
 bugReport-title = Informar de un error
 bugReport-intro = Abre una incidencia prellenada en GitHub. Prune no envía nada por sí mismo y ves todo antes de que se envíe a ninguna parte.
 bugReport-summaryLabel = Resumen (opcional)

@@ -733,23 +733,35 @@ uninstallModal-failedRegistryKeysNote = nämä vaativat yleensä, että Prune to
 uninstallModal-noRestorePoint = Järjestelmän palautuspistettä ei luotu ({ $reason }).
 uninstallModal-quarantineStillWorks = Karanteenista palauttaminen toimii edelleen.
 uninstallModal-autoRemoveLeftovers = Poista automaattisesti kaikki, mitä skannaus löytää, tarkistamatta sitä ensin
-# needs-review
-batchUninstallModal-title = Poista { $n } ohjelmaa
+batchUninstallModal-title =
+    { $n ->
+        [one] Poista { $n } ohjelma
+       *[other] Poista { $n } ohjelmaa
+    }
 batchUninstallModal-historyLabel = Erän poisto: { $n } ohjelmaa
 batchUninstallModal-close = Sulje
 batchUninstallModal-cancel = Peruuta
-# needs-review
-batchUninstallModal-stillWaiting = Odotetaan yhä tätä poisto-ohjelmaa. Sen oma ikkuna voi olla Prunen takana. Valitse ”Pysäytä tämän jälkeen”, niin loput ohitetaan sen valmistuttua.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Odotetaan yhä tätä poisto-ohjelmaa. Sen oma ikkuna voi olla Prunen takana. Valitse ”Pysäytä tämän jälkeen”, niin loput ohitetaan sen valmistuttua.
+       *[false] Odotetaan yhä tätä poisto-ohjelmaa. Sen oma ikkuna voi olla Prunen takana.
+    }
 batchUninstallModal-stopAfterThis = Pysäytä tämän jälkeen
 batchUninstallModal-stopping = Pysähtyy tämän jälkeen…
 batchUninstallModal-statusSkipped = ohitettu
 batchUninstallModal-stoppedNote = Pysäytetty ennenaikaisesti. Ei aloitettu: { $n }.
 batchUninstallModal-registryOnlyIntro = Jokainen sovellus poistetaan Windowsin kautta vuorotellen, eikä sen jälkeen tehdä jäänteiden skannausta: Windows poistaa sovelluksen omat tiedot sen mukana.
-# needs-review
-batchUninstallModal-mixedIntro = Jokaisen ohjelman oma poisto-ohjelma suoritetaan vuorotellen, minkä jälkeen Prune skannaa, mitä ne jättävät jälkeensä, ja näyttää sinulle kaiken ennen minkään poistamista. Store-sovellukset poistetaan sen sijaan Windowsin kautta, ilman jäänteiden skannausta jälkeenpäin.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Jokaisen ohjelman oma poisto-ohjelma suoritetaan vuorotellen, minkä jälkeen Prune skannaa, mitä ne jättävät jälkeensä, ja näyttää sinulle kaiken ennen minkään poistamista. Store-sovellukset poistetaan sen sijaan Windowsin kautta, ilman jäänteiden skannausta jälkeenpäin.
+       *[false] Jokaisen ohjelman oma poisto-ohjelma suoritetaan vuorotellen, minkä jälkeen Prune skannaa, mitä ne jättävät jälkeensä, ja näyttää sinulle kaiken ennen minkään poistamista.
+    }
 batchUninstallModal-oneAtATime = Yksi kerrallaan, koska Windows sallii vain yhden asennuksen tai poiston kerrallaan. Jotkin poisto-ohjelmat näyttävät omat ikkunansa ja esittävät sinulle kysymyksiä.
-# needs-review
-batchUninstallModal-storeWarning = Tämän erän { $count } Store-sovellusta ei voi palauttaa karanteenista: yhden poistaminen vie mukanaan sovelluksen ja sen tallennetut tiedot, ja sen saaminen takaisin tarkoittaa sen asentamista uudelleen Storesta.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Tämän erän Store-sovellusta ei voi palauttaa karanteenista: sen poistaminen vie mukanaan sovelluksen ja sen tallennetut tiedot, ja sen saaminen takaisin tarkoittaa sen asentamista uudelleen Storesta.
+       *[other] Tämän erän { $count } Store-sovellusta ei voi palauttaa karanteenista: yhden poistaminen vie mukanaan sovelluksen ja sen tallennetut tiedot, ja sen saaminen takaisin tarkoittaa sen asentamista uudelleen Storesta.
+    }
 batchUninstallModal-runsBefore = suoritetaan ennen kohdetta { $name }
 batchUninstallModal-reported = { $bytes } ilmoitettu
 batchUninstallModal-unknownSizeSuffix = , { $n } kokoa ei tiedossa
@@ -765,8 +777,11 @@ batchUninstallModal-scanningLine = Skannataan jäänteitä…
 batchUninstallModal-readyToScan-body = Poisto-ohjelmia ajettu: { $n }. Jotkin, erityisesti pelien käynnistysohjelmat, poistavat tiedostoja vielä taustalla, vaikka niiden oma ikkuna on jo sulkeutunut. Odota hetki, jos et ole varma, ja etsi sitten mahdolliset jäänteet valitsemalla Skannaa jäänteet.
 batchUninstallModal-readyToScan-scanButton = Skannaa jäänteet
 batchUninstallModal-uninstalledOf = Poistettiin { $removed }/{ $total }.
-# needs-review
-batchUninstallModal-failedHeading = Poistamatta jäi { $n }, ja ne jätettiin ennalleen:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] Poistamatta jäi { $n }, ja se jätettiin ennalleen:
+       *[other] Poistamatta jäi { $n }, ja ne jätettiin ennalleen:
+    }
 batchUninstallModal-removeLeftoversFailed = Jäänteiden poistaminen epäonnistui: { $error }
 batchUninstallModal-noScanSettingsOff = Jäänteiden skannaus on pois päältä asetuksissa, joten mitään ei etsitty.
 batchUninstallModal-noScanStore = Store-sovelluksen jälkeen ei tehdä jäänteiden skannausta: Windows poistaa sovelluksen omat tiedot sen mukana.
@@ -774,10 +789,16 @@ batchUninstallModal-done = Valmis
 batchUninstallModal-summary-recycle = Poistettiin { $programs } ja lähetettiin { $items } roskakoriin, vapauttaen { $freed }.
 batchUninstallModal-summary-permanent = Poistettiin { $programs } ja poistettiin pysyvästi { $items }, vapauttaen { $freed }.
 batchUninstallModal-summary-quarantine = Poistettiin { $programs } ja siirrettiin { $items } karanteeniin, vapauttaen { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } ohjelmaa
-# needs-review
-batchUninstallModal-summary-items = { $n } jäännettä
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } ohjelma
+       *[other] { $n } ohjelmaa
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } jäänne
+       *[other] { $n } jäännettä
+    }
 batchUninstallModal-noRestorePoint = Järjestelmän palautuspistettä ei luotu ({ $reason }).
 batchUninstallModal-restorePointFallback = ei saatavilla
 batchUninstallModal-quarantineNote = Kaikki yllä oleva on edelleen karanteenissa ja voidaan palauttaa.

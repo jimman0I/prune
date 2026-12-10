@@ -709,18 +709,27 @@ batchUninstallModal-title = { $n } program eltávolítása
 batchUninstallModal-historyLabel = Kötegelt eltávolítás: { $n } program
 batchUninstallModal-close = Bezárás
 batchUninstallModal-cancel = Mégse
-# needs-review
-batchUninstallModal-stillWaiting = Még várunk erre az eltávolítóra. A saját ablaka a Prune mögött lehet. A „Leállítás e program után” lehetőséggel kihagyhatod a többit, ha ez végzett.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Még várunk erre az eltávolítóra. A saját ablaka a Prune mögött lehet. A „Leállítás e program után” lehetőséggel kihagyhatod a többit, ha ez végzett.
+       *[false] Még várunk erre az eltávolítóra. A saját ablaka a Prune mögött lehet.
+    }
 batchUninstallModal-stopAfterThis = Leállítás e program után
 batchUninstallModal-stopping = Leáll e program után…
 batchUninstallModal-statusSkipped = kihagyva
 batchUninstallModal-stoppedNote = Idő előtt leállítva. Nem indult el: { $n }.
 batchUninstallModal-registryOnlyIntro = Minden alkalmazást sorban távolít el a Windows, és utána nincs maradványvizsgálat: a Windows az alkalmazás saját adatait is eltávolítja vele együtt.
-# needs-review
-batchUninstallModal-mixedIntro = Minden program saját eltávolítója sorban lefut, majd a Prune megvizsgálja, mit hagynak hátra, és megmutat mindent, mielőtt bármit is eltávolítana belőle. A Store-alkalmazásokat helyette a Windows távolítja el, utólagos maradványvizsgálat nélkül.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Minden program saját eltávolítója sorban lefut, majd a Prune megvizsgálja, mit hagynak hátra, és megmutat mindent, mielőtt bármit is eltávolítana belőle. A Store-alkalmazásokat helyette a Windows távolítja el, utólagos maradványvizsgálat nélkül.
+       *[false] Minden program saját eltávolítója sorban lefut, majd a Prune megvizsgálja, mit hagynak hátra, és megmutat mindent, mielőtt bármit is eltávolítana belőle.
+    }
 batchUninstallModal-oneAtATime = Egyenként, mert a Windows egyszerre csak egy telepítést vagy eltávolítást engedélyez. Egyes eltávolítók saját ablakokat jelenítenek meg, és kérdéseket tesznek fel.
-# needs-review
-batchUninstallModal-storeWarning = Az ebben a kötegben lévő { $count } Store-alkalmazás nem állítható vissza a karanténból: egy eltávolítása magával viszi az alkalmazást és mentett adatait, visszaszerzése pedig újratelepítést jelent a Store-ból.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Az ebben a kötegben lévő Store-alkalmazás nem állítható vissza a karanténból: eltávolítása magával viszi az alkalmazást és mentett adatait, visszaszerzése pedig újratelepítést jelent a Store-ból.
+       *[other] Az ebben a kötegben lévő { $count } Store-alkalmazás nem állítható vissza a karanténból: egy eltávolítása magával viszi az alkalmazást és mentett adatait, visszaszerzése pedig újratelepítést jelent a Store-ból.
+    }
 batchUninstallModal-runsBefore = előbb fut, mint { $name }
 batchUninstallModal-reported = { $bytes } jelentve
 batchUninstallModal-unknownSizeSuffix = , { $n } ismeretlen méretű
@@ -736,8 +745,11 @@ batchUninstallModal-scanningLine = Maradványok vizsgálata…
 batchUninstallModal-readyToScan-body = { $n } eltávolító lefutott. Egyesek — főleg a játékindítók — a saját ablakuk bezárása után is a háttérben törlik tovább a fájlokat. Ha nem vagy biztos benne, várj egy kicsit, aztán kattints a Maradványok vizsgálata gombra, hogy lásd, maradt-e valami.
 batchUninstallModal-readyToScan-scanButton = Maradványok vizsgálata
 batchUninstallModal-uninstalledOf = { $removed }/{ $total } eltávolítva.
-# needs-review
-batchUninstallModal-failedHeading = { $n } eltávolítása sikertelen volt, és érintetlenül maradtak:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] { $n } eltávolítása sikertelen volt, és érintetlenül maradt:
+       *[other] { $n } eltávolítása sikertelen volt, és érintetlenül maradtak:
+    }
 batchUninstallModal-removeLeftoversFailed = Nem sikerült eltávolítani a maradványokat: { $error }
 batchUninstallModal-noScanSettingsOff = A maradványvizsgálat ki van kapcsolva a Beállításokban, így semmit nem kerestünk.
 batchUninstallModal-noScanStore = Egy Store-alkalmazás után nincs maradványvizsgálat: a Windows az alkalmazás saját adatait is eltávolítja vele együtt.

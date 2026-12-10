@@ -758,23 +758,35 @@ uninstallModal-failedRegistryKeysNote = disse krever vanligvis at Prune kjører 
 uninstallModal-noRestorePoint = Ingen systemgjenopprettingspunkt ble opprettet ({ $reason }).
 uninstallModal-quarantineStillWorks = Gjenoppretting fra karantene fungerer fortsatt.
 uninstallModal-autoRemoveLeftovers = Fjern automatisk alt skanningen finner, uten å gjennomgå det først
-# needs-review
-batchUninstallModal-title = Avinstaller { $n } programmer
+batchUninstallModal-title =
+    { $n ->
+        [one] Avinstaller { $n } program
+       *[other] Avinstaller { $n } programmer
+    }
 batchUninstallModal-historyLabel = Batchavinstallering: { $n } programmer
 batchUninstallModal-close = Lukk
 batchUninstallModal-cancel = Avbryt
-# needs-review
-batchUninstallModal-stillWaiting = Venter fortsatt på dette avinstallasjonsprogrammet. Vinduet kan ligge bak Prune. Velg «Stopp etter denne» for å hoppe over resten når det er ferdig.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Venter fortsatt på dette avinstallasjonsprogrammet. Vinduet kan ligge bak Prune. Velg «Stopp etter denne» for å hoppe over resten når det er ferdig.
+       *[false] Venter fortsatt på dette avinstallasjonsprogrammet. Vinduet kan ligge bak Prune.
+    }
 batchUninstallModal-stopAfterThis = Stopp etter denne
 batchUninstallModal-stopping = Stopper etter denne…
 batchUninstallModal-statusSkipped = hoppet over
 batchUninstallModal-stoppedNote = Stoppet tidlig. Ikke startet: { $n }.
 batchUninstallModal-registryOnlyIntro = Hvert program fjernes gjennom Windows etter tur, og det er ingen restskanning etterpå: Windows fjerner programmets egne data sammen med det.
-# needs-review
-batchUninstallModal-mixedIntro = Hvert programs eget avinstallasjonsprogram kjører etter tur, deretter skanner Prune etter hva de etterlater og viser deg alt før noe av det fjernes. Store-programmer fjernes i stedet gjennom Windows, uten restskanning etterpå.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Hvert programs eget avinstallasjonsprogram kjører etter tur, deretter skanner Prune etter hva de etterlater og viser deg alt før noe av det fjernes. Store-programmer fjernes i stedet gjennom Windows, uten restskanning etterpå.
+       *[false] Hvert programs eget avinstallasjonsprogram kjører etter tur, deretter skanner Prune etter hva de etterlater og viser deg alt før noe av det fjernes.
+    }
 batchUninstallModal-oneAtATime = Én om gangen, fordi Windows kun tillater én installasjon eller avinstallasjon om gangen. Noen avinstallasjonsprogrammer vil vise egne vinduer og stille deg spørsmål.
-# needs-review
-batchUninstallModal-storeWarning = De { $count } Store-programmene i denne batchen kan ikke gjenopprettes fra karantene: å fjerne ett tar med seg programmet og dets lagrede data, og å få det tilbake betyr å installere det på nytt fra Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Store-programmet i denne batchen kan ikke gjenopprettes fra karantene: å fjerne det tar med seg programmet og dets lagrede data, og å få det tilbake betyr å installere det på nytt fra Store.
+       *[other] De { $count } Store-programmene i denne batchen kan ikke gjenopprettes fra karantene: å fjerne ett tar med seg programmet og dets lagrede data, og å få det tilbake betyr å installere det på nytt fra Store.
+    }
 batchUninstallModal-runsBefore = kjører før { $name }
 batchUninstallModal-reported = { $bytes } rapportert
 batchUninstallModal-unknownSizeSuffix = , { $n } av ukjent størrelse
@@ -787,8 +799,11 @@ batchUninstallModal-removingLine-quarantine = Flytter rester til karantene…
 batchUninstallModal-removingLine-recycle = Sender rester til papirkurven…
 batchUninstallModal-removingLine-permanent = Sletter rester permanent…
 batchUninstallModal-scanningLine = Skanner etter rester…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } avinstallasjonsprogrammer er ferdig kjørt. Noen — særlig spillstartere — fortsetter å fjerne filer i bakgrunnen etter at vinduet deres er lukket. Vent litt hvis du er usikker, og klikk deretter Skann etter rester for å sjekke om noe ble liggende igjen.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [one] { $n } avinstallasjonsprogram er ferdig kjørt. Noen — særlig spillstartere — fortsetter å fjerne filer i bakgrunnen etter at vinduet deres er lukket. Vent litt hvis du er usikker, og klikk deretter Skann etter rester for å sjekke om noe ble liggende igjen.
+       *[other] { $n } avinstallasjonsprogrammer er ferdig kjørt. Noen — særlig spillstartere — fortsetter å fjerne filer i bakgrunnen etter at vinduet deres er lukket. Vent litt hvis du er usikker, og klikk deretter Skann etter rester for å sjekke om noe ble liggende igjen.
+    }
 batchUninstallModal-readyToScan-scanButton = Skann etter rester
 batchUninstallModal-uninstalledOf = Avinstallerte { $removed } av { $total }.
 batchUninstallModal-failedHeading = { $n } kunne ikke avinstalleres og ble latt være:
@@ -799,15 +814,24 @@ batchUninstallModal-done = Ferdig
 batchUninstallModal-summary-recycle = Avinstallerte { $programs } og sendte { $items } til papirkurven, og frigjorde { $freed }.
 batchUninstallModal-summary-permanent = Avinstallerte { $programs } og slettet { $items } permanent, og frigjorde { $freed }.
 batchUninstallModal-summary-quarantine = Avinstallerte { $programs } og flyttet { $items } til karantene, og frigjorde { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programmer
-# needs-review
-batchUninstallModal-summary-items = { $n } rester
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } program
+       *[other] { $n } programmer
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } rest
+       *[other] { $n } rester
+    }
 batchUninstallModal-noRestorePoint = Ingen systemgjenopprettingspunkt ble opprettet ({ $reason }).
 batchUninstallModal-restorePointFallback = ikke tilgjengelig
 batchUninstallModal-quarantineNote = Alt over er fortsatt i karantene og kan settes tilbake.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } registernøkler kunne ikke fjernes — disse krever vanligvis at Prune kjører som administrator.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] { $n } registernøkkel kunne ikke fjernes — disse krever vanligvis at Prune kjører som administrator.
+       *[other] { $n } registernøkler kunne ikke fjernes — disse krever vanligvis at Prune kjører som administrator.
+    }
 bugReport-title = Rapporter en feil
 bugReport-intro = Åpner en forhåndsutfylt sak på GitHub. Prune sender ingenting selv, og du ser alt før noe sendes videre.
 bugReport-summaryLabel = Sammendrag (valgfritt)

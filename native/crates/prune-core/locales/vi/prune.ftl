@@ -709,18 +709,27 @@ batchUninstallModal-title = Gỡ cài đặt { $n } chương trình
 batchUninstallModal-historyLabel = Gỡ cài đặt hàng loạt: { $n } chương trình
 batchUninstallModal-close = Đóng
 batchUninstallModal-cancel = Hủy
-# needs-review
-batchUninstallModal-stillWaiting = Vẫn đang chờ trình gỡ cài đặt này. Cửa sổ của nó có thể nằm sau Prune. Chọn “Dừng sau mục này” để bỏ qua các chương trình còn lại khi nó xong.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Vẫn đang chờ trình gỡ cài đặt này. Cửa sổ của nó có thể nằm sau Prune. Chọn “Dừng sau mục này” để bỏ qua các chương trình còn lại khi nó xong.
+       *[false] Vẫn đang chờ trình gỡ cài đặt này. Cửa sổ của nó có thể nằm sau Prune.
+    }
 batchUninstallModal-stopAfterThis = Dừng sau mục này
 batchUninstallModal-stopping = Sẽ dừng sau mục này…
 batchUninstallModal-statusSkipped = đã bỏ qua
 batchUninstallModal-stoppedNote = Đã dừng sớm. Chưa bắt đầu: { $n } mục.
 batchUninstallModal-registryOnlyIntro = Mỗi ứng dụng được gỡ bỏ lần lượt thông qua Windows, và không có quét tệp sót lại sau đó: Windows xóa dữ liệu riêng của ứng dụng cùng với nó.
-# needs-review
-batchUninstallModal-mixedIntro = Trình gỡ cài đặt riêng của mỗi chương trình chạy lần lượt, sau đó Prune quét những gì chúng để lại và hiển thị cho bạn mọi thứ trước khi xóa bất cứ thứ gì trong đó. Các ứng dụng Store thay vào đó được gỡ bỏ thông qua Windows, không có quét tệp sót lại sau đó.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Trình gỡ cài đặt riêng của mỗi chương trình chạy lần lượt, sau đó Prune quét những gì chúng để lại và hiển thị cho bạn mọi thứ trước khi xóa bất cứ thứ gì trong đó. Các ứng dụng Store thay vào đó được gỡ bỏ thông qua Windows, không có quét tệp sót lại sau đó.
+       *[false] Trình gỡ cài đặt riêng của mỗi chương trình chạy lần lượt, sau đó Prune quét những gì chúng để lại và hiển thị cho bạn mọi thứ trước khi xóa bất cứ thứ gì trong đó.
+    }
 batchUninstallModal-oneAtATime = Từng cái một, vì Windows chỉ cho phép một lần cài đặt hoặc gỡ cài đặt tại một thời điểm. Một số trình gỡ cài đặt sẽ hiển thị cửa sổ riêng của chúng và đặt câu hỏi cho bạn.
-# needs-review
-batchUninstallModal-storeWarning = { $count } ứng dụng Store trong đợt này không thể khôi phục từ khu cách ly: việc xóa một ứng dụng sẽ lấy đi ứng dụng và dữ liệu đã lưu của nó, và lấy lại nó có nghĩa là cài đặt lại từ Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] Ứng dụng Store trong đợt này không thể khôi phục từ khu cách ly: việc xóa nó sẽ lấy đi ứng dụng và dữ liệu đã lưu của nó, và lấy lại nó có nghĩa là cài đặt lại từ Store.
+       *[other] { $count } ứng dụng Store trong đợt này không thể khôi phục từ khu cách ly: việc xóa một ứng dụng sẽ lấy đi ứng dụng và dữ liệu đã lưu của nó, và lấy lại nó có nghĩa là cài đặt lại từ Store.
+    }
 batchUninstallModal-runsBefore = chạy trước { $name }
 batchUninstallModal-reported = { $bytes } đã báo cáo
 batchUninstallModal-unknownSizeSuffix = , { $n } kích thước không xác định

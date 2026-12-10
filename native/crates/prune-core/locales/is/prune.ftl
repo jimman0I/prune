@@ -741,18 +741,27 @@ batchUninstallModal-title = Fjarlægja { $n } forrit
 batchUninstallModal-historyLabel = Fjarlæging í hópum: { $n } forrit
 batchUninstallModal-close = Loka
 batchUninstallModal-cancel = Hætta við
-# needs-review
-batchUninstallModal-stillWaiting = Enn beðið eftir þessu fjarlægingarforriti. Gluggi þess gæti verið á bak við Prune. Veldu „Stöðva eftir þetta“ til að sleppa hinum þegar það lýkur.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Enn beðið eftir þessu fjarlægingarforriti. Gluggi þess gæti verið á bak við Prune. Veldu „Stöðva eftir þetta“ til að sleppa hinum þegar það lýkur.
+       *[false] Enn beðið eftir þessu fjarlægingarforriti. Gluggi þess gæti verið á bak við Prune.
+    }
 batchUninstallModal-stopAfterThis = Stöðva eftir þetta
 batchUninstallModal-stopping = Stöðvar eftir þetta…
 batchUninstallModal-statusSkipped = sleppt
 batchUninstallModal-stoppedNote = Stöðvað snemma. Ekki hafið: { $n }.
 batchUninstallModal-registryOnlyIntro = Hvert forrit er fjarlægt í gegnum Windows í röð, og engin leifaskönnun fer fram á eftir: Windows fjarlægir eigin gögn forritsins með því.
-# needs-review
-batchUninstallModal-mixedIntro = Eigið fjarlægingarforrit hvers forrits keyrir í röð, síðan skannar Prune eftir því sem þau skilja eftir og sýnir þér allt áður en nokkru af því er eytt. Store-forrit eru fjarlægð í gegnum Windows í staðinn, án leifaskönnunar á eftir.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Eigið fjarlægingarforrit hvers forrits keyrir í röð, síðan skannar Prune eftir því sem þau skilja eftir og sýnir þér allt áður en nokkru af því er eytt. Store-forrit eru fjarlægð í gegnum Windows í staðinn, án leifaskönnunar á eftir.
+       *[false] Eigið fjarlægingarforrit hvers forrits keyrir í röð, síðan skannar Prune eftir því sem þau skilja eftir og sýnir þér allt áður en nokkru af því er eytt.
+    }
 batchUninstallModal-oneAtATime = Eitt í einu, því Windows leyfir aðeins eina uppsetningu eða fjarlægingu í einu. Sum fjarlægingarforrit munu sýna eigin glugga og spyrja þig spurninga.
-# needs-review
-batchUninstallModal-storeWarning = Ekki er hægt að endurheimta { $count } Store-forritin í þessari lotu úr sóttkví: að fjarlægja eitt tekur forritið og vistuðu gögnin þess, og að fá það aftur þýðir að setja það upp aftur úr Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] Ekki er hægt að endurheimta Store-forritið í þessari lotu úr sóttkví: að fjarlægja það tekur forritið og vistuðu gögnin þess, og að fá það aftur þýðir að setja það upp aftur úr Store.
+       *[other] Ekki er hægt að endurheimta { $count } Store-forritin í þessari lotu úr sóttkví: að fjarlægja eitt tekur forritið og vistuðu gögnin þess, og að fá það aftur þýðir að setja það upp aftur úr Store.
+    }
 batchUninstallModal-runsBefore = keyrir á undan { $name }
 batchUninstallModal-reported = { $bytes } tilkynnt
 batchUninstallModal-unknownSizeSuffix = , { $n } af óþekktri stærð
@@ -768,8 +777,11 @@ batchUninstallModal-scanningLine = Skannar leifar…
 batchUninstallModal-readyToScan-body = Fjarlægingarforrit sem lokið er: { $n }. Sum — sérstaklega leikjaræsar — halda áfram að fjarlægja skrár í bakgrunni eftir að þeirra eigin gluggi lokast. Bíddu aðeins ef þú ert ekki viss og smelltu svo á Skanna eftir leifum til að athuga hvort eitthvað varð eftir.
 batchUninstallModal-readyToScan-scanButton = Skanna eftir leifum
 batchUninstallModal-uninstalledOf = Fjarlægði { $removed } af { $total }.
-# needs-review
-batchUninstallModal-failedHeading = Ekki tókst að fjarlægja { $n } og voru þau látin eiga sig:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [1] Ekki tókst að fjarlægja { $n } og var það látið eiga sig:
+       *[other] Ekki tókst að fjarlægja { $n } og voru þau látin eiga sig:
+    }
 batchUninstallModal-removeLeftoversFailed = Ekki tókst að fjarlægja leifar: { $error }
 batchUninstallModal-noScanSettingsOff = Leifaskönnun er slökkt í Stillingum, svo ekkert var leitað að.
 batchUninstallModal-noScanStore = Engin leifaskönnun fer fram eftir Store-forrit: Windows fjarlægir eigin gögn forritsins með því.
@@ -778,13 +790,19 @@ batchUninstallModal-summary-recycle = Fjarlægði { $programs } og sendi { $item
 batchUninstallModal-summary-permanent = Fjarlægði { $programs } og eyddi { $items } varanlega, sem losaði { $freed }.
 batchUninstallModal-summary-quarantine = Fjarlægði { $programs } og færði { $items } í sóttkví, sem losaði { $freed }.
 batchUninstallModal-summary-programs = { $n } forrit
-# needs-review
-batchUninstallModal-summary-items = { $n } leifar
+batchUninstallModal-summary-items =
+    { $n ->
+        [1] { $n } leif
+       *[other] { $n } leifar
+    }
 batchUninstallModal-noRestorePoint = Enginn endurheimtunarpunktur kerfis var búinn til ({ $reason }).
 batchUninstallModal-restorePointFallback = ekki tiltækt
 batchUninstallModal-quarantineNote = Allt hér að ofan er enn í sóttkví og hægt er að setja það aftur.
-# needs-review
-batchUninstallModal-failedRegistryKeys = Ekki tókst að fjarlægja { $n } skráningarlykila — þessir þurfa yfirleitt að Prune keyri sem stjórnandi.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [1] Ekki tókst að fjarlægja { $n } skráningarlykil — þessir þurfa yfirleitt að Prune keyri sem stjórnandi.
+       *[other] Ekki tókst að fjarlægja { $n } skráningarlykila — þessir þurfa yfirleitt að Prune keyri sem stjórnandi.
+    }
 bugReport-title = Tilkynna villu
 bugReport-intro = Opnar forútfyllt mál á GitHub. Prune sendir sjálft ekkert og þú sérð allt áður en nokkuð er sent.
 bugReport-summaryLabel = Samantekt (valfrjálst)

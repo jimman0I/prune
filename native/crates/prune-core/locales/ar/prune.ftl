@@ -746,17 +746,28 @@ batchUninstallModal-historyLabel = إلغاء تثبيت دفعي: { $n } برن
 batchUninstallModal-close = إغلاق
 batchUninstallModal-cancel = إلغاء
 # needs-review
-batchUninstallModal-stillWaiting = ما زال Prune ينتظر برنامج إلغاء التثبيت هذا. قد تكون نافذته خلف Prune. اختر «التوقف بعد هذا البرنامج» لتخطي بقية البرامج بعد انتهائه.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] ما زال Prune ينتظر برنامج إلغاء التثبيت هذا. قد تكون نافذته خلف Prune. اختر «التوقف بعد هذا البرنامج» لتخطي بقية البرامج بعد انتهائه.
+       *[false] ما زال Prune ينتظر برنامج إلغاء التثبيت هذا. قد تكون نافذته خلف Prune.
+    }
 batchUninstallModal-stopAfterThis = التوقف بعد هذا البرنامج
 batchUninstallModal-stopping = سيتوقف بعد هذا البرنامج…
 batchUninstallModal-statusSkipped = تم التخطي
 batchUninstallModal-stoppedNote = تم الإيقاف مبكرًا. لم يبدأ: { $n }.
 batchUninstallModal-registryOnlyIntro = تتم إزالة كل تطبيق عبر Windows بالتتابع، ولا يوجد فحص للمخلفات بعد ذلك: يزيل Windows بيانات التطبيق الخاصة به معه.
 # needs-review
-batchUninstallModal-mixedIntro = يعمل برنامج إلغاء التثبيت الخاص بكل برنامج بالتتابع، ثم يفحص Prune ما تتركه ويعرض لك كل شيء قبل إزالة أي منه. تتم إزالة تطبيقات المتجر عبر Windows بدلًا من ذلك، دون فحص مخلفات بعد ذلك.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] يعمل برنامج إلغاء التثبيت الخاص بكل برنامج بالتتابع، ثم يفحص Prune ما تتركه ويعرض لك كل شيء قبل إزالة أي منه. تتم إزالة تطبيقات المتجر عبر Windows بدلًا من ذلك، دون فحص مخلفات بعد ذلك.
+       *[false] يعمل برنامج إلغاء التثبيت الخاص بكل برنامج بالتتابع، ثم يفحص Prune ما تتركه ويعرض لك كل شيء قبل إزالة أي منه.
+    }
 batchUninstallModal-oneAtATime = واحدًا تلو الآخر، لأن Windows يسمح بتثبيت أو إلغاء تثبيت واحد فقط في كل مرة. ستعرض بعض برامج إلغاء التثبيت نوافذها الخاصة وتطرح عليك أسئلة.
-# needs-review
-batchUninstallModal-storeWarning = لا يمكن استعادة تطبيقات المتجر ({ $count }) الموجودة في هذه الدفعة من الحجر الصحي: إزالة أي منها تأخذ التطبيق وبياناته المحفوظة، واستعادته تعني إعادة تثبيته من المتجر.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] لا يمكن استعادة تطبيق المتجر في هذه الدفعة من الحجر الصحي: إزالته تأخذ التطبيق وبياناته المحفوظة، واستعادته تعني إعادة تثبيته من المتجر.
+       *[other] لا يمكن استعادة تطبيقات المتجر ({ $count }) الموجودة في هذه الدفعة من الحجر الصحي: إزالة أي منها تأخذ التطبيق وبياناته المحفوظة، واستعادته تعني إعادة تثبيته من المتجر.
+    }
 batchUninstallModal-runsBefore = يعمل قبل { $name }
 batchUninstallModal-reported = { $bytes } تم الإبلاغ عنها
 batchUninstallModal-unknownSizeSuffix = ، { $n } بحجم غير معروف
@@ -780,10 +791,24 @@ batchUninstallModal-done = تم
 batchUninstallModal-summary-recycle = تم إلغاء تثبيت { $programs } وإرسال { $items } إلى سلة المحذوفات، مما حرر { $freed }.
 batchUninstallModal-summary-permanent = تم إلغاء تثبيت { $programs } وحذف { $items } نهائيًا، مما حرر { $freed }.
 batchUninstallModal-summary-quarantine = تم إلغاء تثبيت { $programs } ونقل { $items } إلى الحجر الصحي، مما حرر { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } برنامجًا
-# needs-review
-batchUninstallModal-summary-items = { $n } عنصرًا من المخلفات
+batchUninstallModal-summary-programs =
+    { $n ->
+        [1] برنامج واحد
+        [2] برنامجين
+       *[other] { MOD($n, 100) ->
+            [few] { $n } برامج
+           *[other] { $n } برنامجًا
+        }
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [1] عنصر واحد من المخلفات
+        [2] عنصرين من المخلفات
+       *[other] { MOD($n, 100) ->
+            [few] { $n } عناصر من المخلفات
+           *[other] { $n } عنصرًا من المخلفات
+        }
+    }
 batchUninstallModal-noRestorePoint = لم يتم إنشاء نقطة استعادة للنظام ({ $reason }).
 batchUninstallModal-restorePointFallback = غير متاح
 batchUninstallModal-quarantineNote = كل ما سبق لا يزال في الحجر الصحي ويمكن استعادته.

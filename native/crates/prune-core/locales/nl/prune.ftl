@@ -756,23 +756,35 @@ uninstallModal-failedRegistryKeysNote = deze vereisen meestal dat Prune als behe
 uninstallModal-noRestorePoint = Er is geen systeemherstelpunt gemaakt ({ $reason }).
 uninstallModal-quarantineStillWorks = Herstellen vanuit Quarantaine werkt nog steeds.
 uninstallModal-autoRemoveLeftovers = Verwijder automatisch alles wat de scan vindt, zonder het eerst te controleren
-# needs-review
-batchUninstallModal-title = { $n } programma's verwijderen
+batchUninstallModal-title =
+    { $n ->
+        [one] { $n } programma verwijderen
+       *[other] { $n } programma's verwijderen
+    }
 batchUninstallModal-historyLabel = Batchverwijdering: { $n } programma's
 batchUninstallModal-close = Sluiten
 batchUninstallModal-cancel = Annuleren
-# needs-review
-batchUninstallModal-stillWaiting = Wacht nog op dit verwijderprogramma. Het eigen venster staat mogelijk achter Prune. Kies „Stoppen na deze” om de rest over te slaan zodra het klaar is.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Wacht nog op dit verwijderprogramma. Het eigen venster staat mogelijk achter Prune. Kies „Stoppen na deze” om de rest over te slaan zodra het klaar is.
+       *[false] Wacht nog op dit verwijderprogramma. Het eigen venster staat mogelijk achter Prune.
+    }
 batchUninstallModal-stopAfterThis = Stoppen na deze
 batchUninstallModal-stopping = Stoppen na deze…
 batchUninstallModal-statusSkipped = overgeslagen
 batchUninstallModal-stoppedNote = Vroegtijdig gestopt. Niet gestart: { $n }.
 batchUninstallModal-registryOnlyIntro = Elke toepassing wordt om de beurt via Windows verwijderd, en daarna is er geen restantenscan: Windows verwijdert de eigen gegevens van de toepassing samen met de toepassing.
-# needs-review
-batchUninstallModal-mixedIntro = Het eigen verwijderprogramma van elk programma wordt om de beurt uitgevoerd, waarna Prune scant op wat ze achterlaten en je alles laat zien voordat er iets van wordt verwijderd. Store-toepassingen worden in plaats daarvan via Windows verwijderd, zonder restantenscan achteraf.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Het eigen verwijderprogramma van elk programma wordt om de beurt uitgevoerd, waarna Prune scant op wat ze achterlaten en je alles laat zien voordat er iets van wordt verwijderd. Store-toepassingen worden in plaats daarvan via Windows verwijderd, zonder restantenscan achteraf.
+       *[false] Het eigen verwijderprogramma van elk programma wordt om de beurt uitgevoerd, waarna Prune scant op wat ze achterlaten en je alles laat zien voordat er iets van wordt verwijderd.
+    }
 batchUninstallModal-oneAtATime = Eén voor één, omdat Windows slechts één installatie of verwijdering tegelijk toestaat. Sommige verwijderprogramma's tonen hun eigen vensters en stellen je vragen.
-# needs-review
-batchUninstallModal-storeWarning = De { $count } Store-toepassingen in deze batch kunnen niet worden hersteld vanuit Quarantaine: het verwijderen van één neemt de toepassing en de opgeslagen gegevens mee, en het terugkrijgen ervan betekent opnieuw installeren vanuit de Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] De Store-toepassing in deze batch kan niet worden hersteld vanuit Quarantaine: het verwijderen ervan neemt de toepassing en de opgeslagen gegevens mee, en het terugkrijgen ervan betekent opnieuw installeren vanuit de Store.
+       *[other] De { $count } Store-toepassingen in deze batch kunnen niet worden hersteld vanuit Quarantaine: het verwijderen van één neemt de toepassing en de opgeslagen gegevens mee, en het terugkrijgen ervan betekent opnieuw installeren vanuit de Store.
+    }
 batchUninstallModal-runsBefore = wordt uitgevoerd voor { $name }
 batchUninstallModal-reported = { $bytes } gemeld
 batchUninstallModal-unknownSizeSuffix = , { $n } van onbekende grootte
@@ -785,12 +797,18 @@ batchUninstallModal-removingLine-quarantine = Restanten worden verplaatst naar Q
 batchUninstallModal-removingLine-recycle = Restanten worden naar de Prullenbak gestuurd…
 batchUninstallModal-removingLine-permanent = Restanten worden definitief verwijderd…
 batchUninstallModal-scanningLine = Restanten worden gescand…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } verwijderprogramma's zijn klaar. Sommige — vooral gamelaunchers — blijven ook nadat hun eigen venster is gesloten nog op de achtergrond bestanden verwijderen. Wacht even als je het niet zeker weet en klik dan op Scannen op restanten om te controleren of er iets is achtergebleven.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [one] { $n } verwijderprogramma is klaar. Sommige — vooral gamelaunchers — blijven ook nadat hun eigen venster is gesloten nog op de achtergrond bestanden verwijderen. Wacht even als je het niet zeker weet en klik dan op Scannen op restanten om te controleren of er iets is achtergebleven.
+       *[other] { $n } verwijderprogramma's zijn klaar. Sommige — vooral gamelaunchers — blijven ook nadat hun eigen venster is gesloten nog op de achtergrond bestanden verwijderen. Wacht even als je het niet zeker weet en klik dan op Scannen op restanten om te controleren of er iets is achtergebleven.
+    }
 batchUninstallModal-readyToScan-scanButton = Scannen op restanten
 batchUninstallModal-uninstalledOf = { $removed } van { $total } verwijderd.
-# needs-review
-batchUninstallModal-failedHeading = { $n } konden niet worden verwijderd en zijn met rust gelaten:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] { $n } kon niet worden verwijderd en is met rust gelaten:
+       *[other] { $n } konden niet worden verwijderd en zijn met rust gelaten:
+    }
 batchUninstallModal-removeLeftoversFailed = Kon restanten niet verwijderen: { $error }
 batchUninstallModal-noScanSettingsOff = De restantenscan staat uit in Instellingen, dus er is niets gezocht.
 batchUninstallModal-noScanStore = Er is geen restantenscan na een Store-toepassing: Windows verwijdert de eigen gegevens van de toepassing samen met de toepassing.
@@ -798,15 +816,24 @@ batchUninstallModal-done = Klaar
 batchUninstallModal-summary-recycle = { $programs } verwijderd en { $items } naar de Prullenbak gestuurd, waarbij { $freed } is vrijgemaakt.
 batchUninstallModal-summary-permanent = { $programs } verwijderd en { $items } definitief verwijderd, waarbij { $freed } is vrijgemaakt.
 batchUninstallModal-summary-quarantine = { $programs } verwijderd en { $items } verplaatst naar Quarantaine, waarbij { $freed } is vrijgemaakt.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programma's
-# needs-review
-batchUninstallModal-summary-items = { $n } restanten
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } programma
+       *[other] { $n } programma's
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } restant
+       *[other] { $n } restanten
+    }
 batchUninstallModal-noRestorePoint = Er is geen systeemherstelpunt gemaakt ({ $reason }).
 batchUninstallModal-restorePointFallback = niet beschikbaar
 batchUninstallModal-quarantineNote = Alles hierboven staat nog in Quarantaine en kan worden teruggezet.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } registersleutels konden niet worden verwijderd — deze vereisen meestal dat Prune als beheerder wordt uitgevoerd.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] { $n } registersleutel kon niet worden verwijderd — deze vereisen meestal dat Prune als beheerder wordt uitgevoerd.
+       *[other] { $n } registersleutels konden niet worden verwijderd — deze vereisen meestal dat Prune als beheerder wordt uitgevoerd.
+    }
 bugReport-title = Een bug melden
 bugReport-intro = Opent een vooraf ingevuld issue op GitHub. Prune verstuurt zelf niets en je ziet alles voordat het ergens heen gaat.
 bugReport-summaryLabel = Samenvatting (optioneel)

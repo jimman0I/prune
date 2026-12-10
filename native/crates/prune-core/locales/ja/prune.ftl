@@ -709,18 +709,27 @@ batchUninstallModal-title = { $n } 件のプログラムをアンインストー
 batchUninstallModal-historyLabel = 一括アンインストール: { $n } 件のプログラム
 batchUninstallModal-close = 閉じる
 batchUninstallModal-cancel = キャンセル
-# needs-review
-batchUninstallModal-stillWaiting = このアンインストーラーの完了を待っています。専用のウィンドウが Prune の背面にある可能性があります。「この1件のあとで停止」を選ぶと、完了後に残りのプログラムをスキップします。
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] このアンインストーラーの完了を待っています。専用のウィンドウが Prune の背面にある可能性があります。「この1件のあとで停止」を選ぶと、完了後に残りのプログラムをスキップします。
+       *[false] このアンインストーラーの完了を待っています。専用のウィンドウが Prune の背面にある可能性があります。
+    }
 batchUninstallModal-stopAfterThis = この1件のあとで停止
 batchUninstallModal-stopping = この1件のあとで停止します…
 batchUninstallModal-statusSkipped = スキップ
 batchUninstallModal-stoppedNote = 途中で停止しました。未開始: { $n } 件。
 batchUninstallModal-registryOnlyIntro = 各アプリは順番に Windows を通じて削除され、その後の残留物スキャンはありません。Windows はアプリ自身のデータもあわせて削除します。
-# needs-review
-batchUninstallModal-mixedIntro = 各プログラム自身のアンインストーラーが順番に実行され、その後 Prune が残されたものをスキャンし、何も削除する前にすべてを表示します。 ストアアプリは代わりに Windows を通じて削除され、その後の残留物スキャンはありません。
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] 各プログラム自身のアンインストーラーが順番に実行され、その後 Prune が残されたものをスキャンし、何も削除する前にすべてを表示します。 ストアアプリは代わりに Windows を通じて削除され、その後の残留物スキャンはありません。
+       *[false] 各プログラム自身のアンインストーラーが順番に実行され、その後 Prune が残されたものをスキャンし、何も削除する前にすべてを表示します。
+    }
 batchUninstallModal-oneAtATime = Windows は一度に1つのインストールまたはアンインストールしか許可しないため、1つずつ実行されます。一部のアンインストーラーは独自のウィンドウを表示し、質問をしてきます。
-# needs-review
-batchUninstallModal-storeWarning = このバッチ内の{ $count }個のストアアプリは隔離から復元できません。1つを削除するとアプリとその保存データが失われ、取り戻すにはストアから再インストールする必要があります。
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] このバッチ内のストアアプリは隔離から復元できません。削除するとアプリとその保存データが失われ、取り戻すにはストアから再インストールする必要があります。
+       *[other] このバッチ内の{ $count }個のストアアプリは隔離から復元できません。1つを削除するとアプリとその保存データが失われ、取り戻すにはストアから再インストールする必要があります。
+    }
 batchUninstallModal-runsBefore = { $name }の前に実行
 batchUninstallModal-reported = { $bytes }を報告
 batchUninstallModal-unknownSizeSuffix = 、サイズ不明が{ $n }件

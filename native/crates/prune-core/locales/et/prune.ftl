@@ -742,23 +742,35 @@ uninstallModal-failedRegistryKeysNote = need vajavad tavaliselt, et Prune tööt
 uninstallModal-noRestorePoint = Süsteemi taastepunkti ei loodud ({ $reason }).
 uninstallModal-quarantineStillWorks = Karantiinist taastamine töötab endiselt.
 uninstallModal-autoRemoveLeftovers = Eemalda automaatselt kõik, mida skannimine leiab, ilma seda enne üle vaatamata
-# needs-review
-batchUninstallModal-title = Desinstalli { $n } programmi
+batchUninstallModal-title =
+    { $n ->
+        [one] Desinstalli { $n } programm
+       *[other] Desinstalli { $n } programmi
+    }
 batchUninstallModal-historyLabel = Rühmadesinstallimine: { $n } programmi
 batchUninstallModal-close = Sulge
 batchUninstallModal-cancel = Tühista
-# needs-review
-batchUninstallModal-stillWaiting = Ootame endiselt seda desinstallijat. Selle enda aken võib olla Prune'i taga. Vali „Peata pärast seda“, et ülejäänud lõpetamisel vahele jätta.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Ootame endiselt seda desinstallijat. Selle enda aken võib olla Prune'i taga. Vali „Peata pärast seda“, et ülejäänud lõpetamisel vahele jätta.
+       *[false] Ootame endiselt seda desinstallijat. Selle enda aken võib olla Prune'i taga.
+    }
 batchUninstallModal-stopAfterThis = Peata pärast seda
 batchUninstallModal-stopping = Peatub pärast seda…
 batchUninstallModal-statusSkipped = vahele jäetud
 batchUninstallModal-stoppedNote = Peatati enneaegselt. Alustamata: { $n }.
 batchUninstallModal-registryOnlyIntro = Iga rakendus eemaldatakse Windowsi kaudu järjekorras ning pärast seda jääkide skannimist ei toimu: Windows eemaldab rakenduse enda andmed koos sellega.
-# needs-review
-batchUninstallModal-mixedIntro = Iga programmi enda desinstallija käivitub järjekorras, seejärel skannib Prune, mis nad maha jätavad, ja näitab sulle kõike enne mille tahes eemaldamist. Store'i rakendused eemaldatakse selle asemel Windowsi kaudu, ilma järgneva jääkide skannimiseta.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Iga programmi enda desinstallija käivitub järjekorras, seejärel skannib Prune, mis nad maha jätavad, ja näitab sulle kõike enne mille tahes eemaldamist. Store'i rakendused eemaldatakse selle asemel Windowsi kaudu, ilma järgneva jääkide skannimiseta.
+       *[false] Iga programmi enda desinstallija käivitub järjekorras, seejärel skannib Prune, mis nad maha jätavad, ja näitab sulle kõike enne mille tahes eemaldamist.
+    }
 batchUninstallModal-oneAtATime = Üks korraga, sest Windows lubab korraga ainult ühte installimist või desinstallimist. Mõned desinstallijad näitavad oma aknaid ja esitavad küsimusi.
-# needs-review
-batchUninstallModal-storeWarning = Selle partii { $count } Store'i rakendust ei saa karantiinist taastada: ühe eemaldamine võtab kaasa rakenduse ja selle salvestatud andmed ning selle tagasisaamine tähendab selle uuesti installimist Store'ist.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Selle partii Store'i rakendust ei saa karantiinist taastada: selle eemaldamine võtab kaasa rakenduse ja selle salvestatud andmed ning selle tagasisaamine tähendab selle uuesti installimist Store'ist.
+       *[other] Selle partii { $count } Store'i rakendust ei saa karantiinist taastada: ühe eemaldamine võtab kaasa rakenduse ja selle salvestatud andmed ning selle tagasisaamine tähendab selle uuesti installimist Store'ist.
+    }
 batchUninstallModal-runsBefore = käivitub enne { $name }
 batchUninstallModal-reported = { $bytes } teatatud
 batchUninstallModal-unknownSizeSuffix = , { $n } teadmata suurusega
@@ -774,8 +786,11 @@ batchUninstallModal-scanningLine = Jääkide skannimine…
 batchUninstallModal-readyToScan-body = Desinstallijaid lõpetas töö: { $n }. Mõned — eriti mängukäivitajad — jätkavad failide eemaldamist taustal ka pärast oma akna sulgemist. Kui pole kindel, oota hetk ja klõpsa siis nupul Skanni jääke, et kontrollida, kas midagi jäi maha.
 batchUninstallModal-readyToScan-scanButton = Skanni jääke
 batchUninstallModal-uninstalledOf = Desinstalliti { $removed } { $total }-st.
-# needs-review
-batchUninstallModal-failedHeading = { $n } ei õnnestunud desinstallida ja need jäeti rahule:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] { $n } ei õnnestunud desinstallida ja see jäeti rahule:
+       *[other] { $n } ei õnnestunud desinstallida ja need jäeti rahule:
+    }
 batchUninstallModal-removeLeftoversFailed = Jääkide eemaldamine ebaõnnestus: { $error }
 batchUninstallModal-noScanSettingsOff = Jääkide skannimine on seadetes välja lülitatud, seega ei otsitud midagi.
 batchUninstallModal-noScanStore = Store'i rakenduse järel jääkide skannimist ei toimu: Windows eemaldab rakenduse enda andmed koos sellega.
@@ -783,15 +798,24 @@ batchUninstallModal-done = Valmis
 batchUninstallModal-summary-recycle = Desinstalliti { $programs } ja saadeti { $items } prügikasti, vabastades { $freed }.
 batchUninstallModal-summary-permanent = Desinstalliti { $programs } ja kustutati jäädavalt { $items }, vabastades { $freed }.
 batchUninstallModal-summary-quarantine = Desinstalliti { $programs } ja liigutati { $items } karantiini, vabastades { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programmi
-# needs-review
-batchUninstallModal-summary-items = { $n } jääki
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } programm
+       *[other] { $n } programmi
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } jääk
+       *[other] { $n } jääki
+    }
 batchUninstallModal-noRestorePoint = Süsteemi taastepunkti ei loodud ({ $reason }).
 batchUninstallModal-restorePointFallback = pole saadaval
 batchUninstallModal-quarantineNote = Kõik ülaltoodu on endiselt karantiinis ja saab tagasi panna.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } registrivõtit ei õnnestunud eemaldada — need vajavad tavaliselt, et Prune töötaks administraatorina.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] { $n } registrivõti ei õnnestunud eemaldada — need vajavad tavaliselt, et Prune töötaks administraatorina.
+       *[other] { $n } registrivõtit ei õnnestunud eemaldada — need vajavad tavaliselt, et Prune töötaks administraatorina.
+    }
 bugReport-title = Teata veast
 bugReport-intro = Avab GitHubis eeltäidetud teate. Prune ise midagi ei saada ja sa näed kõike enne, kui see kuhugi jõuab.
 bugReport-summaryLabel = Kokkuvõte (valikuline)

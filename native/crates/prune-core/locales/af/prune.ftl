@@ -748,23 +748,35 @@ uninstallModal-failedRegistryKeysNote = hierdie het gewoonlik nodig dat Prune as
 uninstallModal-noRestorePoint = Geen herstelpunt is geskep nie ({ $reason }).
 uninstallModal-quarantineStillWorks = Die Karantyn-herstel werk steeds.
 uninstallModal-autoRemoveLeftovers = Verwyder outomaties alles wat die skandering vind, sonder om dit eers te hersien
-# needs-review
-batchUninstallModal-title = Deïnstalleer { $n } programme
+batchUninstallModal-title =
+    { $n ->
+        [one] Deïnstalleer { $n } program
+       *[other] Deïnstalleer { $n } programme
+    }
 batchUninstallModal-historyLabel = Groepsdeïnstallering: { $n } programme
 batchUninstallModal-close = Sluit
 batchUninstallModal-cancel = Kanselleer
-# needs-review
-batchUninstallModal-stillWaiting = Nog aan die wag vir hierdie deïnstalleerder. Sy eie venster is dalk agter Prune. Kies Stop na hierdie een om die res oor te slaan sodra dit klaar is.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Nog aan die wag vir hierdie deïnstalleerder. Sy eie venster is dalk agter Prune. Kies Stop na hierdie een om die res oor te slaan sodra dit klaar is.
+       *[false] Nog aan die wag vir hierdie deïnstalleerder. Sy eie venster is dalk agter Prune.
+    }
 batchUninstallModal-stopAfterThis = Stop na hierdie een
 batchUninstallModal-stopping = Sal na hierdie een stop…
 batchUninstallModal-statusSkipped = oorgeslaan
 batchUninstallModal-stoppedNote = Vroeg gestop. Nie begin nie: { $n }.
 batchUninstallModal-registryOnlyIntro = Elke app word een vir een deur Windows verwyder, en daar is geen oorblyfsel-skandering daarna nie: Windows verwyder 'n app se eie data saam daarmee.
-# needs-review
-batchUninstallModal-mixedIntro = Elke program se eie deïnstalleerder loop een vir een, dan skandeer Prune vir wat hulle agterlaat en wys jou alles voordat enigiets verwyder word. Store-programme word eerder deur Windows verwyder, sonder oorblyfsel-skandering daarna.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Elke program se eie deïnstalleerder loop een vir een, dan skandeer Prune vir wat hulle agterlaat en wys jou alles voordat enigiets verwyder word. Store-programme word eerder deur Windows verwyder, sonder oorblyfsel-skandering daarna.
+       *[false] Elke program se eie deïnstalleerder loop een vir een, dan skandeer Prune vir wat hulle agterlaat en wys jou alles voordat enigiets verwyder word.
+    }
 batchUninstallModal-oneAtATime = Een op 'n slag, want Windows laat net een installering of deïnstallering op 'n slag toe. Sommige deïnstalleerders sal hul eie vensters wys en jou vrae vra.
-# needs-review
-batchUninstallModal-storeWarning = Die { $count } Store-programme in hierdie bondel kan nie van Karantyn af herstel word nie: om een te verwyder neem die app en sy gestoorde data, en om dit terug te kry beteken dit moet weer vanaf die Store geïnstalleer word.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Die Store-program in hierdie bondel kan nie van Karantyn af herstel word nie: om dit te verwyder neem die app en sy gestoorde data, en om dit terug te kry beteken dit moet weer vanaf die Store geïnstalleer word.
+       *[other] Die { $count } Store-programme in hierdie bondel kan nie van Karantyn af herstel word nie: om een te verwyder neem die app en sy gestoorde data, en om dit terug te kry beteken dit moet weer vanaf die Store geïnstalleer word.
+    }
 batchUninstallModal-runsBefore = loop voor { $name }
 batchUninstallModal-reported = { $bytes } aangemeld
 batchUninstallModal-unknownSizeSuffix = , { $n } van onbekende grootte
@@ -777,11 +789,13 @@ batchUninstallModal-removingLine-quarantine = Oorblyfsels word na Karantyn gesku
 batchUninstallModal-removingLine-recycle = Oorblyfsels word na die Asblik gestuur…
 batchUninstallModal-removingLine-permanent = Oorblyfsels word permanent verwyder…
 batchUninstallModal-scanningLine = Skandeer vir oorblyfsels…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } deïnstalleerders het klaar gehardloop. Sommige — veral speletjielanseerders — hou aan om lêers in die agtergrond te verwyder nadat hul eie venster toegemaak het. Gee dit 'n oomblik as jy nie seker is nie, en klik dan Skandeer vir oorblyfsels om te kyk of iets agtergelaat is.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [one] { $n } deïnstalleerder het klaar gehardloop. Sommige — veral speletjielanseerders — hou aan om lêers in die agtergrond te verwyder nadat hul eie venster toegemaak het. Gee dit 'n oomblik as jy nie seker is nie, en klik dan Skandeer vir oorblyfsels om te kyk of iets agtergelaat is.
+       *[other] { $n } deïnstalleerders het klaar gehardloop. Sommige — veral speletjielanseerders — hou aan om lêers in die agtergrond te verwyder nadat hul eie venster toegemaak het. Gee dit 'n oomblik as jy nie seker is nie, en klik dan Skandeer vir oorblyfsels om te kyk of iets agtergelaat is.
+    }
 batchUninstallModal-readyToScan-scanButton = Skandeer vir oorblyfsels
 batchUninstallModal-uninstalledOf = { $removed } van { $total } gedeïnstalleer.
-# needs-review
 batchUninstallModal-failedHeading = { $n } kon nie gedeïnstalleer word nie en is alleen gelaat:
 batchUninstallModal-removeLeftoversFailed = Kon nie oorblyfsels verwyder nie: { $error }
 batchUninstallModal-noScanSettingsOff = Die oorblyfsel-skandering is af in Instellings, so niks is gesoek nie.
@@ -790,15 +804,24 @@ batchUninstallModal-done = Klaar
 batchUninstallModal-summary-recycle = { $programs } gedeïnstalleer en { $items } na die Asblik gestuur, { $freed } vrygemaak.
 batchUninstallModal-summary-permanent = { $programs } gedeïnstalleer en { $items } permanent verwyder, { $freed } vrygemaak.
 batchUninstallModal-summary-quarantine = { $programs } gedeïnstalleer en { $items } na Karantyn geskuif, { $freed } vrygemaak.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programme
-# needs-review
-batchUninstallModal-summary-items = { $n } oorblyfsels
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } program
+       *[other] { $n } programme
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } oorblyfsel
+       *[other] { $n } oorblyfsels
+    }
 batchUninstallModal-noRestorePoint = Geen herstelpunt is geskep nie ({ $reason }).
 batchUninstallModal-restorePointFallback = nie beskikbaar nie
 batchUninstallModal-quarantineNote = Alles hierbo is steeds in Karantyn en kan teruggesit word.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } registersleutels kon nie verwyder word nie — hierdie het gewoonlik nodig dat Prune as administrateur loop.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] { $n } registersleutel kon nie verwyder word nie — hierdie het gewoonlik nodig dat Prune as administrateur loop.
+       *[other] { $n } registersleutels kon nie verwyder word nie — hierdie het gewoonlik nodig dat Prune as administrateur loop.
+    }
 bugReport-title = Rapporteer 'n fout
 bugReport-intro = Maak 'n vooraf ingevulde kwessie op GitHub oop. Prune self stuur niks, en jy sien alles voordat enigiets gestuur word.
 bugReport-summaryLabel = Opsomming (opsioneel)

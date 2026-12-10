@@ -742,18 +742,27 @@ batchUninstallModal-title = Avinstallera { $n } program
 batchUninstallModal-historyLabel = Batchavinstallation: { $n } program
 batchUninstallModal-close = Stäng
 batchUninstallModal-cancel = Avbryt
-# needs-review
-batchUninstallModal-stillWaiting = Väntar fortfarande på det här avinstallationsprogrammet. Dess eget fönster kan ligga bakom Prune. Välj ”Stoppa efter denna” för att hoppa över resten när det är klart.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Väntar fortfarande på det här avinstallationsprogrammet. Dess eget fönster kan ligga bakom Prune. Välj ”Stoppa efter denna” för att hoppa över resten när det är klart.
+       *[false] Väntar fortfarande på det här avinstallationsprogrammet. Dess eget fönster kan ligga bakom Prune.
+    }
 batchUninstallModal-stopAfterThis = Stoppa efter denna
 batchUninstallModal-stopping = Stoppar efter denna…
 batchUninstallModal-statusSkipped = hoppades över
 batchUninstallModal-stoppedNote = Stoppades i förtid. Inte startade: { $n }.
 batchUninstallModal-registryOnlyIntro = Varje program tas bort via Windows i tur och ordning, och det finns ingen restskanning efteråt: Windows tar bort programmets egna data tillsammans med det.
-# needs-review
-batchUninstallModal-mixedIntro = Varje programs eget avinstallationsprogram körs i tur och ordning, sedan skannar Prune efter vad de lämnar kvar och visar dig allt innan något av det tas bort. Store-program tas istället bort via Windows, utan restskanning efteråt.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Varje programs eget avinstallationsprogram körs i tur och ordning, sedan skannar Prune efter vad de lämnar kvar och visar dig allt innan något av det tas bort. Store-program tas istället bort via Windows, utan restskanning efteråt.
+       *[false] Varje programs eget avinstallationsprogram körs i tur och ordning, sedan skannar Prune efter vad de lämnar kvar och visar dig allt innan något av det tas bort.
+    }
 batchUninstallModal-oneAtATime = En i taget, eftersom Windows bara tillåter en installation eller avinstallation åt gången. Vissa avinstallationsprogram visar sina egna fönster och ställer frågor till dig.
-# needs-review
-batchUninstallModal-storeWarning = De { $count } Store-programmen i den här omgången kan inte återställas från karantän: att ta bort ett tar med sig programmet och dess sparade data, och att få tillbaka det innebär att installera om det från Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Store-programmet i den här omgången kan inte återställas från karantän: att ta bort det tar med sig programmet och dess sparade data, och att få tillbaka det innebär att installera om det från Store.
+       *[other] De { $count } Store-programmen i den här omgången kan inte återställas från karantän: att ta bort ett tar med sig programmet och dess sparade data, och att få tillbaka det innebär att installera om det från Store.
+    }
 batchUninstallModal-runsBefore = körs före { $name }
 batchUninstallModal-reported = { $bytes } rapporterat
 batchUninstallModal-unknownSizeSuffix = , { $n } av okänd storlek
@@ -778,13 +787,19 @@ batchUninstallModal-summary-recycle = Avinstallerade { $programs } och skickade 
 batchUninstallModal-summary-permanent = Avinstallerade { $programs } och raderade { $items } permanent, vilket frigjorde { $freed }.
 batchUninstallModal-summary-quarantine = Avinstallerade { $programs } och flyttade { $items } till karantän, vilket frigjorde { $freed }.
 batchUninstallModal-summary-programs = { $n } program
-# needs-review
-batchUninstallModal-summary-items = { $n } rester
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } rest
+       *[other] { $n } rester
+    }
 batchUninstallModal-noRestorePoint = Ingen systemåterställningspunkt skapades ({ $reason }).
 batchUninstallModal-restorePointFallback = inte tillgänglig
 batchUninstallModal-quarantineNote = Allt ovan finns fortfarande i karantän och kan sättas tillbaka.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } registernycklar kunde inte tas bort — dessa kräver vanligtvis att Prune körs som administratör.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] { $n } registernyckel kunde inte tas bort — dessa kräver vanligtvis att Prune körs som administratör.
+       *[other] { $n } registernycklar kunde inte tas bort — dessa kräver vanligtvis att Prune körs som administratör.
+    }
 bugReport-title = Rapportera ett fel
 bugReport-intro = Öppnar ett förifyllt ärende på GitHub. Prune skickar ingenting själv, och du ser allt innan något skickas vidare.
 bugReport-summaryLabel = Sammanfattning (valfritt)

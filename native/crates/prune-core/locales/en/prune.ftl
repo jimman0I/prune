@@ -749,23 +749,35 @@ uninstallModal-failedRegistryKeysNote = these usually need Prune to be running a
 uninstallModal-noRestorePoint = No system restore point was created ({ $reason }).
 uninstallModal-quarantineStillWorks = The Quarantine restore still works.
 uninstallModal-autoRemoveLeftovers = Automatically remove everything the scan finds, without reviewing it first
-# needs-review
-batchUninstallModal-title = Uninstall { $n } programs
+batchUninstallModal-title =
+    { $n ->
+        [one] Uninstall { $n } program
+       *[other] Uninstall { $n } programs
+    }
 batchUninstallModal-historyLabel = Batch uninstall: { $n } programs
 batchUninstallModal-close = Close
 batchUninstallModal-cancel = Cancel
-# needs-review
-batchUninstallModal-stillWaiting = Still waiting on this uninstaller. Its own window may be behind Prune. Choose Stop after this one to skip the remaining programs once it finishes.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Still waiting on this uninstaller. Its own window may be behind Prune. Choose Stop after this one to skip the remaining programs once it finishes.
+       *[false] Still waiting on this uninstaller. Its own window may be behind Prune.
+    }
 batchUninstallModal-stopAfterThis = Stop after this one
 batchUninstallModal-stopping = Stopping after this one…
 batchUninstallModal-statusSkipped = skipped
 batchUninstallModal-stoppedNote = Stopped early. Not started: { $n }.
 batchUninstallModal-registryOnlyIntro = Each app is removed through Windows in turn, and there is no leftover scan afterwards: Windows removes an app's own data along with it.
-# needs-review
-batchUninstallModal-mixedIntro = Each program's own uninstaller runs in turn, then Prune scans for what they leave behind and shows you everything before removing any of it. Store apps are removed through Windows instead, with no leftover scan afterwards.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Each program's own uninstaller runs in turn, then Prune scans for what they leave behind and shows you everything before removing any of it. Store apps are removed through Windows instead, with no leftover scan afterwards.
+       *[false] Each program's own uninstaller runs in turn, then Prune scans for what they leave behind and shows you everything before removing any of it.
+    }
 batchUninstallModal-oneAtATime = One at a time, because Windows only allows one install or uninstall at once. Some uninstallers will show their own windows and ask you questions.
-# needs-review
-batchUninstallModal-storeWarning = The { $count } Store apps in this batch cannot be restored from Quarantine: removing one takes the app and its saved data, and getting it back means reinstalling it from the Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] The Store app in this batch cannot be restored from Quarantine: removing it takes the app and its saved data, and getting it back means reinstalling it from the Store.
+       *[other] The { $count } Store apps in this batch cannot be restored from Quarantine: removing one takes the app and its saved data, and getting it back means reinstalling it from the Store.
+    }
 batchUninstallModal-runsBefore = runs before { $name }
 batchUninstallModal-reported = { $bytes } reported
 batchUninstallModal-unknownSizeSuffix = , { $n } of unknown size
@@ -778,12 +790,18 @@ batchUninstallModal-removingLine-quarantine = Moving leftovers to Quarantine…
 batchUninstallModal-removingLine-recycle = Sending leftovers to the Recycle Bin…
 batchUninstallModal-removingLine-permanent = Deleting leftovers permanently…
 batchUninstallModal-scanningLine = Scanning for leftovers…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } uninstallers finished running. Some — game launchers especially — keep removing files in the background after their own window closes. Give it a moment if you're not sure, then click Scan for leftovers to check for anything left behind.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [one] { $n } uninstaller finished running. Some — game launchers especially — keep removing files in the background after their own window closes. Give it a moment if you're not sure, then click Scan for leftovers to check for anything left behind.
+       *[other] { $n } uninstallers finished running. Some — game launchers especially — keep removing files in the background after their own window closes. Give it a moment if you're not sure, then click Scan for leftovers to check for anything left behind.
+    }
 batchUninstallModal-readyToScan-scanButton = Scan for leftovers
 batchUninstallModal-uninstalledOf = Uninstalled { $removed } of { $total }.
-# needs-review
-batchUninstallModal-failedHeading = { $n } couldn't be uninstalled and were left alone:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] { $n } couldn't be uninstalled and was left alone:
+       *[other] { $n } couldn't be uninstalled and were left alone:
+    }
 batchUninstallModal-removeLeftoversFailed = Couldn't remove leftovers: { $error }
 batchUninstallModal-noScanSettingsOff = The leftover scan is turned off in Settings, so nothing was looked for.
 batchUninstallModal-noScanStore = There is no leftover scan after a Store app: Windows removes an app's own data along with it.
@@ -791,15 +809,24 @@ batchUninstallModal-done = Done
 batchUninstallModal-summary-recycle = Uninstalled { $programs } and sent { $items } to the Recycle Bin, freeing { $freed }.
 batchUninstallModal-summary-permanent = Uninstalled { $programs } and deleted { $items } permanently, freeing { $freed }.
 batchUninstallModal-summary-quarantine = Uninstalled { $programs } and moved { $items } to Quarantine, freeing { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } programs
-# needs-review
-batchUninstallModal-summary-items = { $n } leftover items
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } program
+       *[other] { $n } programs
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } leftover item
+       *[other] { $n } leftover items
+    }
 batchUninstallModal-noRestorePoint = No system restore point was created ({ $reason }).
 batchUninstallModal-restorePointFallback = not available
 batchUninstallModal-quarantineNote = Everything above is still in Quarantine and can be put back.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } registry keys couldn't be removed — these usually need Prune to be running as administrator.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] { $n } registry key couldn't be removed — these usually need Prune to be running as administrator.
+       *[other] { $n } registry keys couldn't be removed — these usually need Prune to be running as administrator.
+    }
 bugReport-title = Report a bug
 bugReport-intro = Opens a pre-filled issue on GitHub. Nothing is sent by Prune itself, and you see everything before it goes anywhere.
 bugReport-summaryLabel = Summary (optional)

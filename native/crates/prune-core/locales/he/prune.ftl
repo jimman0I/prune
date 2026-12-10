@@ -779,24 +779,37 @@ uninstallModal-failedRegistryKeysNote = אלה בדרך כלל דורשים ש-P
 uninstallModal-noRestorePoint = לא נוצרה נקודת שחזור מערכת ({ $reason }).
 uninstallModal-quarantineStillWorks = שחזור ההסגר עדיין עובד.
 uninstallModal-autoRemoveLeftovers = הסר אוטומטית את כל מה שהסריקה מוצאת, מבלי לבדוק זאת קודם
-# needs-review
-batchUninstallModal-title = הסר { $n } תוכניות
+batchUninstallModal-title =
+    { $n ->
+        [one] הסר תוכנית אחת
+        [two] הסר שתי תוכניות
+       *[other] הסר { $n } תוכניות
+    }
 # needs-review
 batchUninstallModal-historyLabel = הסרה קבוצתית: { $n } תוכניות
 batchUninstallModal-close = סגור
 batchUninstallModal-cancel = ביטול
-# needs-review
-batchUninstallModal-stillWaiting = Prune עדיין ממתין לתוכנית ההסרה הזו. ייתכן שהחלון שלה מאחורי Prune. בחר ״עצור אחרי הנוכחית״ כדי לדלג על שאר התוכניות כשתסתיים.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Prune עדיין ממתין לתוכנית ההסרה הזו. ייתכן שהחלון שלה מאחורי Prune. בחר ״עצור אחרי הנוכחית״ כדי לדלג על שאר התוכניות כשתסתיים.
+       *[false] Prune עדיין ממתין לתוכנית ההסרה הזו. ייתכן שהחלון שלה מאחורי Prune.
+    }
 batchUninstallModal-stopAfterThis = עצור אחרי הנוכחית
 batchUninstallModal-stopping = ייעצר אחרי הנוכחית…
 batchUninstallModal-statusSkipped = דולג
 batchUninstallModal-stoppedNote = נעצר מוקדם. לא הופעלו: { $n }.
 batchUninstallModal-registryOnlyIntro = כל אפליקציה מוסרת דרך Windows בתורה, ואין סריקת שאריות לאחר מכן: Windows מסיר את הנתונים של האפליקציה עצמה יחד איתה.
-# needs-review
-batchUninstallModal-mixedIntro = תוכנית ההסרה של כל תוכנית פועלת בתורה, ואז Prune סורק את מה שהן משאירות מאחור ומציג לך הכול לפני הסרת משהו ממנו. אפליקציות מהחנות מוסרות דרך Windows במקום זאת, ללא סריקת שאריות לאחר מכן.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] תוכנית ההסרה של כל תוכנית פועלת בתורה, ואז Prune סורק את מה שהן משאירות מאחור ומציג לך הכול לפני הסרת משהו ממנו. אפליקציות מהחנות מוסרות דרך Windows במקום זאת, ללא סריקת שאריות לאחר מכן.
+       *[false] תוכנית ההסרה של כל תוכנית פועלת בתורה, ואז Prune סורק את מה שהן משאירות מאחור ומציג לך הכול לפני הסרת משהו ממנו.
+    }
 batchUninstallModal-oneAtATime = אחת בכל פעם, כי Windows מאפשר רק התקנה או הסרה אחת בכל פעם. חלק מתוכניות ההסרה יציגו את חלונותיהן שלהן וישאלו אותך שאלות.
-# needs-review
-batchUninstallModal-storeWarning = לא ניתן לשחזר את { $count } אפליקציות החנות באצווה זו מההסגר: הסרת אחת מהן לוקחת את האפליקציה והנתונים השמורים שלה, והחזרתה משמעה התקנה מחדש מהחנות.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] לא ניתן לשחזר את אפליקציית החנות באצווה זו מההסגר: הסרתה לוקחת את האפליקציה והנתונים השמורים שלה, והחזרתה משמעה התקנה מחדש מהחנות.
+       *[other] לא ניתן לשחזר את { $count } אפליקציות החנות באצווה זו מההסגר: הסרת אחת מהן לוקחת את האפליקציה והנתונים השמורים שלה, והחזרתה משמעה התקנה מחדש מהחנות.
+    }
 batchUninstallModal-runsBefore = רץ לפני { $name }
 batchUninstallModal-reported = { $bytes } דווח
 batchUninstallModal-unknownSizeSuffix = , { $n } בגודל לא ידוע
@@ -812,8 +825,12 @@ batchUninstallModal-scanningLine = סורק שאריות…
 batchUninstallModal-readyToScan-body = הרצת תוכניות ההסרה ({ $n }) הסתיימה. חלקן — במיוחד משגרי משחקים — ממשיכות למחוק קבצים ברקע גם אחרי שהחלון שלהן נסגר. תן להן רגע אם אינך בטוח, ואז לחץ על ״סרוק שאריות״ כדי לבדוק אם נשאר משהו.
 batchUninstallModal-readyToScan-scanButton = סרוק שאריות
 batchUninstallModal-uninstalledOf = הוסרו { $removed } מתוך { $total }.
-# needs-review
-batchUninstallModal-failedHeading = לא ניתן היה להסיר { $n } תוכניות והן נותרו כפי שהן:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] לא ניתן היה להסיר תוכנית אחת והיא נותרה כפי שהיא:
+        [two] לא ניתן היה להסיר שתי תוכניות והן נותרו כפי שהן:
+       *[other] לא ניתן היה להסיר { $n } תוכניות והן נותרו כפי שהן:
+    }
 batchUninstallModal-removeLeftoversFailed = לא ניתן היה להסיר שאריות: { $error }
 batchUninstallModal-noScanSettingsOff = סריקת השאריות כבויה בהגדרות, כך שלא בוצע חיפוש.
 batchUninstallModal-noScanStore = אין סריקת שאריות אחרי אפליקציית חנות: Windows מסיר את הנתונים של האפליקציה עצמה יחד איתה.
@@ -821,15 +838,26 @@ batchUninstallModal-done = סיום
 batchUninstallModal-summary-recycle = הוסרו { $programs } ונשלחו { $items } לסל המיחזור, ששחרר { $freed }.
 batchUninstallModal-summary-permanent = הוסרו { $programs } ונמחקו { $items } לצמיתות, ששחרר { $freed }.
 batchUninstallModal-summary-quarantine = הוסרו { $programs } והועברו { $items } להסגר, ששחרר { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } תוכניות
-# needs-review
-batchUninstallModal-summary-items = { $n } שאריות
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] תוכנית אחת
+        [two] שתי תוכניות
+       *[other] { $n } תוכניות
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] שארית אחת
+       *[other] { $n } שאריות
+    }
 batchUninstallModal-noRestorePoint = לא נוצרה נקודת שחזור מערכת ({ $reason }).
 batchUninstallModal-restorePointFallback = לא זמין
 batchUninstallModal-quarantineNote = כל האמור לעיל עדיין נמצא בהסגר וניתן לשחזרו.
-# needs-review
-batchUninstallModal-failedRegistryKeys = לא ניתן היה להסיר { $n } מפתחות רישום — בדרך כלל זה דורש ש-Prune ירוץ כמנהל.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] לא ניתן היה להסיר מפתח רישום אחד — בדרך כלל זה דורש ש-Prune ירוץ כמנהל.
+        [two] לא ניתן היה להסיר שני מפתחות רישום — בדרך כלל זה דורש ש-Prune ירוץ כמנהל.
+       *[other] לא ניתן היה להסיר { $n } מפתחות רישום — בדרך כלל זה דורש ש-Prune ירוץ כמנהל.
+    }
 bugReport-title = דיווח על באג
 bugReport-intro = פותח דיווח ממולא מראש ב-GitHub. Prune עצמו לא שולח דבר, ואתה רואה הכול לפני שמשהו נשלח לכל מקום.
 bugReport-summaryLabel = סיכום (אופציונלי)

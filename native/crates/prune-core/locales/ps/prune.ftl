@@ -755,24 +755,36 @@ uninstallModal-failedRegistryKeysNote = دا معمولاً اړتیا لري چ
 uninstallModal-noRestorePoint = د سیسټم بیارغونې نقطه جوړه نشوه ({ $reason }).
 uninstallModal-quarantineStillWorks = د قرنطین بیرته راوستل لاهم کار کوي.
 uninstallModal-autoRemoveLeftovers = هرڅه چې سکین یې مومي، پرته له مخکینۍ کتنې، په اتوماتيک ډول لرې کړئ
-# needs-review
-batchUninstallModal-title = { $n } پروګرامونه لرې کول
+batchUninstallModal-title =
+    { $n ->
+        [one] { $n } پروګرام لرې کول
+       *[other] { $n } پروګرامونه لرې کول
+    }
 # needs-review
 batchUninstallModal-historyLabel = ډله ییز لرې کول: { $n } پروګرامونه
 batchUninstallModal-close = بندول
 batchUninstallModal-cancel = لغوه کول
-# needs-review
-batchUninstallModal-stillWaiting = Prune لا هم د دې لرې کوونکي ته انتظار باسي. د هغه کړکۍ ښایي د Prune شاته وي. «د دې وروسته ودرول» وټاکئ ترڅو د دې له پای ته رسېدو وروسته پاتې پروګرامونه پرېښودل شي.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Prune لا هم د دې لرې کوونکي ته انتظار باسي. د هغه کړکۍ ښایي د Prune شاته وي. «د دې وروسته ودرول» وټاکئ ترڅو د دې له پای ته رسېدو وروسته پاتې پروګرامونه پرېښودل شي.
+       *[false] Prune لا هم د دې لرې کوونکي ته انتظار باسي. د هغه کړکۍ ښایي د Prune شاته وي.
+    }
 batchUninstallModal-stopAfterThis = د دې وروسته ودرول
 batchUninstallModal-stopping = د دې وروسته به ودریږي…
 batchUninstallModal-statusSkipped = پرېښودل شو
 batchUninstallModal-stoppedNote = مخکې له وخته ودرول شو. نه دي پیل شوي: { $n }.
 batchUninstallModal-registryOnlyIntro = هر غوښتنلیک په وار سره د Windows له لارې لرې کیږي، او له هغې وروسته د پاتې شونو سکین نشته: Windows د غوښتنلیک خپل ډاټا لرې کوي.
-# needs-review
-batchUninstallModal-mixedIntro = د هر پروګرام خپل لرې کوونکی په وار سره چلیږي، بیا Prune هغه څه سکین کوي چې دوی یې پریږدي او تاسو ته هرڅه ښیي مخکې لدې چې هرڅه لرې شي. د پلورنځي غوښتنلیکونه پرځای یې د Windows له لارې لرې کیږي، پرته له وروستي پاتې شونو سکین نه.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] د هر پروګرام خپل لرې کوونکی په وار سره چلیږي، بیا Prune هغه څه سکین کوي چې دوی یې پریږدي او تاسو ته هرڅه ښیي مخکې لدې چې هرڅه لرې شي. د پلورنځي غوښتنلیکونه پرځای یې د Windows له لارې لرې کیږي، پرته له وروستي پاتې شونو سکین نه.
+       *[false] د هر پروګرام خپل لرې کوونکی په وار سره چلیږي، بیا Prune هغه څه سکین کوي چې دوی یې پریږدي او تاسو ته هرڅه ښیي مخکې لدې چې هرڅه لرې شي.
+    }
 batchUninstallModal-oneAtATime = یو په وار، ځکه چې Windows یوازې یو نصبول یا لرې کول په یو وخت کې اجازه ورکوي. ځینې لرې کوونکي به خپل کړکۍ ښیي او له تاسو نه به پوښتنې وکړي.
-# needs-review
-batchUninstallModal-storeWarning = د دې بستې { $count } د پلورنځي غوښتنلیکونه د قرنطین څخه بیرته راوستل کیدی نشي: د یوه لرې کول غوښتنلیک او د هغه خوندي شوي ډاټا اخلي، او د دې بیرته ترلاسه کول د پلورنځي څخه بیا نصبول معنی لري.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] د دې بستې د پلورنځي غوښتنلیک د قرنطین څخه بیرته راوستل کیدی نشي: د دې لرې کول غوښتنلیک او د هغه خوندي شوي ډاټا اخلي، او د دې بیرته ترلاسه کول د پلورنځي څخه بیا نصبول معنی لري.
+       *[other] د دې بستې { $count } د پلورنځي غوښتنلیکونه د قرنطین څخه بیرته راوستل کیدی نشي: د یوه لرې کول غوښتنلیک او د هغه خوندي شوي ډاټا اخلي، او د دې بیرته ترلاسه کول د پلورنځي څخه بیا نصبول معنی لري.
+    }
 batchUninstallModal-runsBefore = د { $name } دمخه چلیږي
 batchUninstallModal-reported = { $bytes } راپور شوي
 batchUninstallModal-unknownSizeSuffix = ، { $n } ناڅرګنده اندازه
@@ -788,8 +800,11 @@ batchUninstallModal-scanningLine = پاتې شوني سکین کیږي…
 batchUninstallModal-readyToScan-body = د لرې کوونکو چلول پای ته ورسېدل ({ $n }). ځینې — په ځانګړي توګه د لوبو لانچرونه — د خپلې کړکۍ تړلو وروسته هم په شاليد کې فایلونه لرې کوي. که ډاډه نه یاست یو څه صبر وکړئ، بیا «پاتې شوني سکین کړئ» کېکاږئ ترڅو وګورئ چې څه پاتې دي.
 batchUninstallModal-readyToScan-scanButton = پاتې شوني سکین کړئ
 batchUninstallModal-uninstalledOf = { $removed } د { $total } څخه لرې شول.
-# needs-review
-batchUninstallModal-failedHeading = { $n } لرې نشوای کیدی او یوازې پریښودل شول:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] { $n } لرې نشو کیدی او یوازې پریښودل شو:
+       *[other] { $n } لرې نشوای کیدی او یوازې پریښودل شول:
+    }
 batchUninstallModal-removeLeftoversFailed = پاتې شونې لرې نشوای: { $error }
 batchUninstallModal-noScanSettingsOff = د پاتې شونو سکین په تنظیماتو کې بند دی، نو هیڅ ونه لټول شو.
 batchUninstallModal-noScanStore = د پلورنځي غوښتنلیک وروسته د پاتې شونو سکین نشته: Windows د غوښتنلیک خپل ډاټا لرې کوي.
@@ -797,15 +812,24 @@ batchUninstallModal-done = بشپړ
 batchUninstallModal-summary-recycle = { $programs } لرې شول او { $items } ردي بکس ته ولیږل شول، { $freed } خلاص شول.
 batchUninstallModal-summary-permanent = { $programs } لرې شول او { $items } د تل لپاره ړنګ شول، { $freed } خلاص شول.
 batchUninstallModal-summary-quarantine = { $programs } لرې شول او { $items } قرنطین ته ولیږدول شول، { $freed } خلاص شول.
-# needs-review
-batchUninstallModal-summary-programs = { $n } پروګرامونه
-# needs-review
-batchUninstallModal-summary-items = { $n } پاتې شونې
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } پروګرام
+       *[other] { $n } پروګرامونه
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } پاتې شونه
+       *[other] { $n } پاتې شونې
+    }
 batchUninstallModal-noRestorePoint = د سیسټم بیارغونې نقطه جوړه نشوه ({ $reason }).
 batchUninstallModal-restorePointFallback = شتون نلري
 batchUninstallModal-quarantineNote = پورته ټول لا هم په قرنطین کې دي او بیرته راوستل کیدی شي.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } د راجستر کیلي لرې نشوای کیدی — دا معمولاً اړتیا لري چې Prune د اډمین په توګه وچلیږي.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] { $n } د راجستر کیلۍ لرې نشو کیدی — دا معمولاً اړتیا لري چې Prune د اډمین په توګه وچلیږي.
+       *[other] { $n } د راجستر کیلي لرې نشوای کیدی — دا معمولاً اړتیا لري چې Prune د اډمین په توګه وچلیږي.
+    }
 bugReport-title = د بګ راپور ورکړئ
 bugReport-intro = په GitHub کې یو مخکې ډک شوی Issue پرانیزي. Prune پخپله هیڅ نه لیږي، او تاسو هر څه مخکې له لیږلو وینئ.
 bugReport-summaryLabel = لنډیز (اختیاري)

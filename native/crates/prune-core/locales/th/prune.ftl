@@ -709,18 +709,27 @@ batchUninstallModal-title = ถอนการติดตั้ง { $n } โ�
 batchUninstallModal-historyLabel = ถอนการติดตั้งแบบชุด: { $n } โปรแกรม
 batchUninstallModal-close = ปิด
 batchUninstallModal-cancel = ยกเลิก
-# needs-review
-batchUninstallModal-stillWaiting = ยังรอตัวถอนการติดตั้งนี้อยู่ หน้าต่างของโปรแกรมอาจอยู่หลัง Prune เลือก "หยุดหลังรายการนี้" เพื่อข้ามรายการที่เหลือเมื่อเสร็จ
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] ยังรอตัวถอนการติดตั้งนี้อยู่ หน้าต่างของโปรแกรมอาจอยู่หลัง Prune เลือก "หยุดหลังรายการนี้" เพื่อข้ามรายการที่เหลือเมื่อเสร็จ
+       *[false] ยังรอตัวถอนการติดตั้งนี้อยู่ หน้าต่างของโปรแกรมอาจอยู่หลัง Prune
+    }
 batchUninstallModal-stopAfterThis = หยุดหลังรายการนี้
 batchUninstallModal-stopping = จะหยุดหลังรายการนี้…
 batchUninstallModal-statusSkipped = ข้ามแล้ว
 batchUninstallModal-stoppedNote = หยุดก่อนกำหนด ยังไม่เริ่ม: { $n }
 batchUninstallModal-registryOnlyIntro = แต่ละแอปจะถูกลบผ่าน Windows ตามลำดับ และไม่มีการสแกนสิ่งตกค้างหลังจากนั้น: Windows จะลบข้อมูลของแอปเองไปพร้อมกัน
-# needs-review
-batchUninstallModal-mixedIntro = ตัวถอนการติดตั้งของแต่ละโปรแกรมจะทำงานตามลำดับ จากนั้น Prune จะสแกนหาสิ่งที่ทิ้งไว้และแสดงทุกอย่างให้คุณเห็นก่อนที่จะลบสิ่งใด แอปจาก Store จะถูกลบผ่าน Windows แทน โดยไม่มีการสแกนสิ่งตกค้างหลังจากนั้น
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] ตัวถอนการติดตั้งของแต่ละโปรแกรมจะทำงานตามลำดับ จากนั้น Prune จะสแกนหาสิ่งที่ทิ้งไว้และแสดงทุกอย่างให้คุณเห็นก่อนที่จะลบสิ่งใด แอปจาก Store จะถูกลบผ่าน Windows แทน โดยไม่มีการสแกนสิ่งตกค้างหลังจากนั้น
+       *[false] ตัวถอนการติดตั้งของแต่ละโปรแกรมจะทำงานตามลำดับ จากนั้น Prune จะสแกนหาสิ่งที่ทิ้งไว้และแสดงทุกอย่างให้คุณเห็นก่อนที่จะลบสิ่งใด
+    }
 batchUninstallModal-oneAtATime = ทีละรายการ เนื่องจาก Windows อนุญาตให้ติดตั้งหรือถอนการติดตั้งได้ครั้งละหนึ่งรายการเท่านั้น ตัวถอนการติดตั้งบางตัวจะแสดงหน้าต่างของตัวเองและถามคำถามคุณ
-# needs-review
-batchUninstallModal-storeWarning = แอป Store { $count } รายการในชุดนี้ไม่สามารถกู้คืนจากกักกันได้ การลบรายการใดรายการหนึ่งจะนำแอปและข้อมูลที่บันทึกไว้ไปด้วย และการได้กลับคืนหมายถึงการติดตั้งใหม่จาก Store
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] แอป Store ในชุดนี้ไม่สามารถกู้คืนจากกักกันได้ การลบจะนำแอปและข้อมูลที่บันทึกไว้ไปด้วย และการได้กลับคืนหมายถึงการติดตั้งใหม่จาก Store
+       *[other] แอป Store { $count } รายการในชุดนี้ไม่สามารถกู้คืนจากกักกันได้ การลบรายการใดรายการหนึ่งจะนำแอปและข้อมูลที่บันทึกไว้ไปด้วย และการได้กลับคืนหมายถึงการติดตั้งใหม่จาก Store
+    }
 batchUninstallModal-runsBefore = ทำงานก่อน { $name }
 batchUninstallModal-reported = รายงาน { $bytes }
 batchUninstallModal-unknownSizeSuffix = , { $n } รายการที่ไม่ทราบขนาด

@@ -758,24 +758,36 @@ uninstallModal-failedRegistryKeysNote = ово обично захтева да 
 uninstallModal-noRestorePoint = Није направљена тачка опоравка система ({ $reason }).
 uninstallModal-quarantineStillWorks = Враћање из карантина и даље ради.
 uninstallModal-autoRemoveLeftovers = Аутоматски уклони све што пронађе скенирање, без претходног прегледа
-# needs-review
-batchUninstallModal-title = Деинсталирај { $n } програма
+batchUninstallModal-title =
+    { $n ->
+        [one] Деинсталирај { $n } програм
+       *[other] Деинсталирај { $n } програма
+    }
 # needs-review
 batchUninstallModal-historyLabel = Групна деинсталација: { $n } програма
 batchUninstallModal-close = Затвори
 batchUninstallModal-cancel = Откажи
-# needs-review
-batchUninstallModal-stillWaiting = Још се чека овај деинсталатер. Његов прозор може бити иза Prune-а. Изаберите „Заустави после овог“ да се остали програми прескоче када заврши.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Још се чека овај деинсталатер. Његов прозор може бити иза Prune-а. Изаберите „Заустави после овог“ да се остали програми прескоче када заврши.
+       *[false] Још се чека овај деинсталатер. Његов прозор може бити иза Prune-а.
+    }
 batchUninstallModal-stopAfterThis = Заустави после овог
 batchUninstallModal-stopping = Зауставља се после овог…
 batchUninstallModal-statusSkipped = прескочено
 batchUninstallModal-stoppedNote = Заустављено раније. Није покренуто: { $n }.
 batchUninstallModal-registryOnlyIntro = Свака апликација се уклања преко Windows-а редом, а после тога нема скенирања остатака: Windows уклања сопствене податке апликације заједно са њом.
-# needs-review
-batchUninstallModal-mixedIntro = Сопствени деинсталатер сваког програма се извршава редом, а затим Prune скенира шта остављају иза себе и приказује вам све пре него што било шта од тога уклони. Апликације из продавнице се уместо тога уклањају преко Windows-а, без скенирања остатака после тога.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Сопствени деинсталатер сваког програма се извршава редом, а затим Prune скенира шта остављају иза себе и приказује вам све пре него што било шта од тога уклони. Апликације из продавнице се уместо тога уклањају преко Windows-а, без скенирања остатака после тога.
+       *[false] Сопствени деинсталатер сваког програма се извршава редом, а затим Prune скенира шта остављају иза себе и приказује вам све пре него што било шта од тога уклони.
+    }
 batchUninstallModal-oneAtATime = Једно по једно, јер Windows дозвољава само једну инсталацију или деинсталацију у једном тренутку. Неки деинсталатери ће приказати сопствене прозоре и поставити вам питања.
-# needs-review
-batchUninstallModal-storeWarning = Апликације из продавнице у овој серији ({ $count }) не могу се вратити из карантина: уклањањем једне нестају апликација и њени сачувани подаци, а њено враћање значи поновну инсталацију из продавнице.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] Апликација из продавнице у овој серији не може се вратити из карантина: њеним уклањањем нестају апликација и њени сачувани подаци, а њено враћање значи поновну инсталацију из продавнице.
+       *[other] Апликације из продавнице у овој серији ({ $count }) не могу се вратити из карантина: уклањањем једне нестају апликација и њени сачувани подаци, а њено враћање значи поновну инсталацију из продавнице.
+    }
 batchUninstallModal-runsBefore = извршава се пре { $name }
 batchUninstallModal-reported = { $bytes } пријављено
 batchUninstallModal-unknownSizeSuffix = , { $n } непознате величине
@@ -788,8 +800,11 @@ batchUninstallModal-removingLine-quarantine = Премештају се оста
 batchUninstallModal-removingLine-recycle = Шаљу се остаци у корпу за отпатке…
 batchUninstallModal-removingLine-permanent = Трајно се бришу остаци…
 batchUninstallModal-scanningLine = Скенирају се остаци…
-# needs-review
-batchUninstallModal-readyToScan-body = Завршено деинсталатера: { $n }. Неки — посебно покретачи игара — настављају да уклањају датотеке у позадини и након затварања сопственог прозора. Ако нисте сигурни, сачекајте тренутак, а затим кликните на Скенирај остатке да проверите да ли је нешто остало.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [1] Деинсталатер је завршио рад. Неки — посебно покретачи игара — настављају да уклањају датотеке у позадини и након затварања сопственог прозора. Ако нисте сигурни, сачекајте тренутак, а затим кликните на Скенирај остатке да проверите да ли је нешто остало.
+       *[other] Завршено деинсталатера: { $n }. Неки — посебно покретачи игара — настављају да уклањају датотеке у позадини и након затварања сопственог прозора. Ако нисте сигурни, сачекајте тренутак, а затим кликните на Скенирај остатке да проверите да ли је нешто остало.
+    }
 batchUninstallModal-readyToScan-scanButton = Скенирај остатке
 batchUninstallModal-uninstalledOf = Деинсталирано { $removed } од { $total }.
 batchUninstallModal-failedHeading = { $n } није могло да се деинсталира и остало је нетакнуто:
@@ -800,15 +815,26 @@ batchUninstallModal-done = Готово
 batchUninstallModal-summary-recycle = Деинсталирано { $programs } и послато { $items } у корпу за отпатке, ослобађајући { $freed }.
 batchUninstallModal-summary-permanent = Деинсталирано { $programs } и трајно обрисано { $items }, ослобађајући { $freed }.
 batchUninstallModal-summary-quarantine = Деинсталирано { $programs } и премештено { $items } у карантин, ослобађајући { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } програма
-# needs-review
-batchUninstallModal-summary-items = { $n } остатака
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } програм
+       *[other] { $n } програма
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } остатак
+        [few] { $n } остатка
+       *[other] { $n } остатака
+    }
 batchUninstallModal-noRestorePoint = Није направљена тачка опоравка система ({ $reason }).
 batchUninstallModal-restorePointFallback = није доступно
 batchUninstallModal-quarantineNote = Све горе наведено је и даље у карантину и може се вратити.
-# needs-review
-batchUninstallModal-failedRegistryKeys = Није могуће уклонити { $n } кључева регистра — ово обично захтева да Prune буде покренут као администратор.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] Није могуће уклонити { $n } кључ регистра — ово обично захтева да Prune буде покренут као администратор.
+        [few] Није могуће уклонити { $n } кључа регистра — ово обично захтева да Prune буде покренут као администратор.
+       *[other] Није могуће уклонити { $n } кључева регистра — ово обично захтева да Prune буде покренут као администратор.
+    }
 bugReport-title = Пријави грешку
 bugReport-intro = Отвара унапред попуњену пријаву на GitHub-у. Сам Prune не шаље ништа, а ви све видите пре него што било шта оде било где.
 bugReport-summaryLabel = Кратак опис (опционо)

@@ -824,24 +824,41 @@ uninstallModal-failedRegistryKeysNote = acestea necesită de obicei ca Prune să
 uninstallModal-noRestorePoint = Nu s-a creat niciun punct de restaurare a sistemului ({ $reason }).
 uninstallModal-quarantineStillWorks = Restaurarea din Carantină funcționează în continuare.
 uninstallModal-autoRemoveLeftovers = Elimină automat tot ce găsește scanarea, fără a-l revizui mai întâi
-# needs-review
-batchUninstallModal-title = Dezinstalează { $n } de programe
+batchUninstallModal-title =
+    { $n ->
+        [1] Dezinstalează { $n } program
+       *[other] { MOD($n, 100) ->
+            [0] Dezinstalează { $n } de programe
+            [one] Dezinstalează { $n } programe
+            [few] Dezinstalează { $n } programe
+           *[other] Dezinstalează { $n } de programe
+        }
+    }
 # needs-review
 batchUninstallModal-historyLabel = Dezinstalare în lot: { $n } de programe
 batchUninstallModal-close = Închide
 batchUninstallModal-cancel = Anulează
-# needs-review
-batchUninstallModal-stillWaiting = Acest dezinstalator este încă așteptat. Fereastra lui poate fi în spatele Prune. Alege „Oprește după acesta” pentru a omite restul după ce se termină.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Acest dezinstalator este încă așteptat. Fereastra lui poate fi în spatele Prune. Alege „Oprește după acesta” pentru a omite restul după ce se termină.
+       *[false] Acest dezinstalator este încă așteptat. Fereastra lui poate fi în spatele Prune.
+    }
 batchUninstallModal-stopAfterThis = Oprește după acesta
 batchUninstallModal-stopping = Se oprește după acesta…
 batchUninstallModal-statusSkipped = omis
 batchUninstallModal-stoppedNote = Oprit mai devreme. Neîncepute: { $n }.
 batchUninstallModal-registryOnlyIntro = Fiecare aplicație este eliminată prin Windows pe rând, și nu există scanare de resturi după: Windows elimină datele proprii ale aplicației odată cu ea.
-# needs-review
-batchUninstallModal-mixedIntro = Propriul dezinstalator al fiecărui program rulează pe rând, apoi Prune scanează ce lasă în urmă și îți arată totul înainte de a elimina orice din asta. Aplicațiile din Store sunt eliminate prin Windows în schimb, fără scanare de resturi după.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Propriul dezinstalator al fiecărui program rulează pe rând, apoi Prune scanează ce lasă în urmă și îți arată totul înainte de a elimina orice din asta. Aplicațiile din Store sunt eliminate prin Windows în schimb, fără scanare de resturi după.
+       *[false] Propriul dezinstalator al fiecărui program rulează pe rând, apoi Prune scanează ce lasă în urmă și îți arată totul înainte de a elimina orice din asta.
+    }
 batchUninstallModal-oneAtATime = Câte una, pentru că Windows permite doar o instalare sau dezinstalare la un moment dat. Unele dezinstalatoare vor afișa propriile ferestre și îți vor pune întrebări.
-# needs-review
-batchUninstallModal-storeWarning = Cele { $count } aplicații din Store din acest lot nu pot fi restaurate din Carantină: eliminarea uneia ia aplicația și datele salvate, iar recuperarea ei înseamnă reinstalarea din Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Aplicația din Store din acest lot nu poate fi restaurată din Carantină: eliminarea ei ia aplicația și datele salvate, iar recuperarea ei înseamnă reinstalarea din Store.
+       *[other] Cele { $count } aplicații din Store din acest lot nu pot fi restaurate din Carantină: eliminarea uneia ia aplicația și datele salvate, iar recuperarea ei înseamnă reinstalarea din Store.
+    }
 batchUninstallModal-runsBefore = rulează înainte de { $name }
 batchUninstallModal-reported = { $bytes } raportate
 batchUninstallModal-unknownSizeSuffix = , { $n } de dimensiune necunoscută
@@ -854,12 +871,23 @@ batchUninstallModal-removingLine-quarantine = Se mută resturile în Carantină�
 batchUninstallModal-removingLine-recycle = Se trimit resturile în Coșul de reciclare…
 batchUninstallModal-removingLine-permanent = Se șterg resturile definitiv…
 batchUninstallModal-scanningLine = Se scanează resturi…
-# needs-review
-batchUninstallModal-readyToScan-body = { $n } de dezinstalatoare au terminat rularea. Unele — mai ales launcherele de jocuri — continuă să șteargă fișiere în fundal după ce propria fereastră s-a închis. Dă-le un moment dacă nu ești sigur, apoi apasă Scanează resturi ca să verifici dacă a rămas ceva.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [1] Dezinstalatorul a terminat rularea. Unele — mai ales launcherele de jocuri — continuă să șteargă fișiere în fundal după ce propria fereastră s-a închis. Dă-le un moment dacă nu ești sigur, apoi apasă Scanează resturi ca să verifici dacă a rămas ceva.
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de dezinstalatoare au terminat rularea. Unele — mai ales launcherele de jocuri — continuă să șteargă fișiere în fundal după ce propria fereastră s-a închis. Dă-le un moment dacă nu ești sigur, apoi apasă Scanează resturi ca să verifici dacă a rămas ceva.
+            [one] { $n } dezinstalatoare au terminat rularea. Unele — mai ales launcherele de jocuri — continuă să șteargă fișiere în fundal după ce propria fereastră s-a închis. Dă-le un moment dacă nu ești sigur, apoi apasă Scanează resturi ca să verifici dacă a rămas ceva.
+            [few] { $n } dezinstalatoare au terminat rularea. Unele — mai ales launcherele de jocuri — continuă să șteargă fișiere în fundal după ce propria fereastră s-a închis. Dă-le un moment dacă nu ești sigur, apoi apasă Scanează resturi ca să verifici dacă a rămas ceva.
+           *[other] { $n } de dezinstalatoare au terminat rularea. Unele — mai ales launcherele de jocuri — continuă să șteargă fișiere în fundal după ce propria fereastră s-a închis. Dă-le un moment dacă nu ești sigur, apoi apasă Scanează resturi ca să verifici dacă a rămas ceva.
+        }
+    }
 batchUninstallModal-readyToScan-scanButton = Scanează resturi
 batchUninstallModal-uninstalledOf = S-au dezinstalat { $removed } din { $total }.
-# needs-review
-batchUninstallModal-failedHeading = { $n } nu au putut fi dezinstalate și au fost lăsate deoparte:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] { $n } nu a putut fi dezinstalat și a fost lăsat deoparte:
+       *[other] { $n } nu au putut fi dezinstalate și au fost lăsate deoparte:
+    }
 batchUninstallModal-removeLeftoversFailed = Nu s-au putut elimina resturile: { $error }
 batchUninstallModal-noScanSettingsOff = Scanarea resturilor este dezactivată în Setări, deci nu s-a căutat nimic.
 batchUninstallModal-noScanStore = Nu există scanare de resturi după o aplicație din Store: Windows elimină datele proprii ale aplicației odată cu ea.
@@ -867,15 +895,39 @@ batchUninstallModal-done = Terminat
 batchUninstallModal-summary-recycle = S-au dezinstalat { $programs } și s-au trimis { $items } în Coșul de reciclare, eliberând { $freed }.
 batchUninstallModal-summary-permanent = S-au dezinstalat { $programs } și s-au șters definitiv { $items }, eliberând { $freed }.
 batchUninstallModal-summary-quarantine = S-au dezinstalat { $programs } și s-au mutat { $items } în Carantină, eliberând { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } de programe
-# needs-review
-batchUninstallModal-summary-items = { $n } de resturi
+batchUninstallModal-summary-programs =
+    { $n ->
+        [1] { $n } program
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de programe
+            [one] { $n } programe
+            [few] { $n } programe
+           *[other] { $n } de programe
+        }
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [1] { $n } rest
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de resturi
+            [one] { $n } resturi
+            [few] { $n } resturi
+           *[other] { $n } de resturi
+        }
+    }
 batchUninstallModal-noRestorePoint = Nu s-a creat niciun punct de restaurare a sistemului ({ $reason }).
 batchUninstallModal-restorePointFallback = indisponibil
 batchUninstallModal-quarantineNote = Tot ce este mai sus este încă în Carantină și poate fi restaurat.
-# needs-review
-batchUninstallModal-failedRegistryKeys = { $n } de chei de registru nu au putut fi eliminate — acestea necesită de obicei ca Prune să ruleze ca administrator.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [1] { $n } cheie de registru nu a putut fi eliminată — acestea necesită de obicei ca Prune să ruleze ca administrator.
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de chei de registru nu au putut fi eliminate — acestea necesită de obicei ca Prune să ruleze ca administrator.
+            [one] { $n } chei de registru nu au putut fi eliminate — acestea necesită de obicei ca Prune să ruleze ca administrator.
+            [few] { $n } chei de registru nu au putut fi eliminate — acestea necesită de obicei ca Prune să ruleze ca administrator.
+           *[other] { $n } de chei de registru nu au putut fi eliminate — acestea necesită de obicei ca Prune să ruleze ca administrator.
+        }
+    }
 bugReport-title = Raportează o eroare
 bugReport-intro = Deschide un issue precompletat pe GitHub. Prune nu trimite nimic singur, iar tu vezi totul înainte ca ceva să plece oriunde.
 bugReport-summaryLabel = Rezumat (opțional)

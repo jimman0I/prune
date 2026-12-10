@@ -722,23 +722,36 @@ uninstallModal-failedRegistryKeysNote = зазвичай для цього по�
 uninstallModal-noRestorePoint = Точку відновлення системи не було створено ({ $reason }).
 uninstallModal-quarantineStillWorks = Відновлення з карантину все ще працює.
 uninstallModal-autoRemoveLeftovers = Автоматично видаляти все, що знайде сканування, без попереднього перегляду
-# needs-review
-batchUninstallModal-title = Видалити { $n } програм
+batchUninstallModal-title =
+    { $n ->
+        [one] Видалити { $n } програму
+        [few] Видалити { $n } програми
+       *[other] Видалити { $n } програм
+    }
 batchUninstallModal-historyLabel = Пакетне видалення, програм: { $n }
 batchUninstallModal-close = Закрити
 batchUninstallModal-cancel = Скасувати
-# needs-review
-batchUninstallModal-stillWaiting = Усе ще чекаємо цей деінсталятор. Його вікно може бути за вікном Prune. Виберіть «Зупинити після цього», щоб пропустити решту програм після його завершення.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Усе ще чекаємо цей деінсталятор. Його вікно може бути за вікном Prune. Виберіть «Зупинити після цього», щоб пропустити решту програм після його завершення.
+       *[false] Усе ще чекаємо цей деінсталятор. Його вікно може бути за вікном Prune.
+    }
 batchUninstallModal-stopAfterThis = Зупинити після цього
 batchUninstallModal-stopping = Зупинка після цієї…
 batchUninstallModal-statusSkipped = пропущено
 batchUninstallModal-stoppedNote = Зупинено достроково. Не розпочато: { $n }.
 batchUninstallModal-registryOnlyIntro = Кожен застосунок видаляється через Windows по черзі, і після цього сканування залишків не виконується: Windows видаляє власні дані застосунку разом з ним.
-# needs-review
-batchUninstallModal-mixedIntro = Власний деінсталятор кожної програми запускається по черзі, потім Prune сканує, що вони залишають після себе, і показує вам усе перед видаленням будь-чого з цього. Застосунки зі Store натомість видаляються через Windows, без подальшого сканування залишків.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Власний деінсталятор кожної програми запускається по черзі, потім Prune сканує, що вони залишають після себе, і показує вам усе перед видаленням будь-чого з цього. Застосунки зі Store натомість видаляються через Windows, без подальшого сканування залишків.
+       *[false] Власний деінсталятор кожної програми запускається по черзі, потім Prune сканує, що вони залишають після себе, і показує вам усе перед видаленням будь-чого з цього.
+    }
 batchUninstallModal-oneAtATime = По одному, оскільки Windows дозволяє лише одне встановлення чи видалення одночасно. Деякі деінсталятори покажуть власні вікна та поставлять вам запитання.
-# needs-review
-batchUninstallModal-storeWarning = Застосунки Store у цьому пакеті ({ $count }) не можна відновити з карантину: після видалення застосунок зникає разом зі збереженими даними, а щоб повернути його, потрібно перевстановити його зі Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] Застосунок Store у цьому пакеті не можна відновити з карантину: після видалення він зникає разом зі збереженими даними, а щоб повернути його, потрібно перевстановити його зі Store.
+       *[other] Застосунки Store у цьому пакеті ({ $count }) не можна відновити з карантину: після видалення застосунок зникає разом зі збереженими даними, а щоб повернути його, потрібно перевстановити його зі Store.
+    }
 batchUninstallModal-runsBefore = виконується перед { $name }
 batchUninstallModal-reported = { $bytes } за даними програми
 batchUninstallModal-unknownSizeSuffix = , { $n } невідомого розміру
@@ -762,15 +775,27 @@ batchUninstallModal-done = Готово
 batchUninstallModal-summary-recycle = Видалено { $programs } і надіслано { $items } у кошик, звільнивши { $freed }.
 batchUninstallModal-summary-permanent = Видалено { $programs } і остаточно видалено { $items }, звільнивши { $freed }.
 batchUninstallModal-summary-quarantine = Видалено { $programs } і переміщено { $items } у карантин, звільнивши { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } програм
-# needs-review
-batchUninstallModal-summary-items = { $n } залишків
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } програму
+        [few] { $n } програми
+       *[other] { $n } програм
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } залишок
+        [few] { $n } залишки
+       *[other] { $n } залишків
+    }
 batchUninstallModal-noRestorePoint = Точку відновлення системи не було створено ({ $reason }).
 batchUninstallModal-restorePointFallback = недоступно
 batchUninstallModal-quarantineNote = Усе вищезазначене все ще перебуває в карантині і може бути повернуто.
-# needs-review
-batchUninstallModal-failedRegistryKeys = Не вдалося видалити { $n } ключів реєстру — зазвичай для цього потрібно, щоб Prune було запущено від імені адміністратора.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] Не вдалося видалити { $n } ключ реєстру — зазвичай для цього потрібно, щоб Prune було запущено від імені адміністратора.
+        [few] Не вдалося видалити { $n } ключі реєстру — зазвичай для цього потрібно, щоб Prune було запущено від імені адміністратора.
+       *[other] Не вдалося видалити { $n } ключів реєстру — зазвичай для цього потрібно, щоб Prune було запущено від імені адміністратора.
+    }
 bugReport-title = Повідомити про помилку
 bugReport-intro = Відкриває на GitHub уже заповнене звернення. Сам Prune нічого не надсилає, і ви бачите все до того, як воно кудись потрапить.
 bugReport-summaryLabel = Короткий опис (необов'язково)

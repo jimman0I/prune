@@ -719,18 +719,27 @@ batchUninstallModal-title = Dadosod { $n } rhaglen
 batchUninstallModal-historyLabel = Dadosod swp: { $n } rhaglen
 batchUninstallModal-close = Cau
 batchUninstallModal-cancel = Diddymu
-# needs-review
-batchUninstallModal-stillWaiting = Yn dal i aros am y dadosodwr hwn. Gall ei ffenestr ei hun fod y tu ôl i Prune. Dewiswch “Stopio ar ôl yr un hwn” i hepgor y gweddill unwaith y bydd wedi gorffen.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Yn dal i aros am y dadosodwr hwn. Gall ei ffenestr ei hun fod y tu ôl i Prune. Dewiswch “Stopio ar ôl yr un hwn” i hepgor y gweddill unwaith y bydd wedi gorffen.
+       *[false] Yn dal i aros am y dadosodwr hwn. Gall ei ffenestr ei hun fod y tu ôl i Prune.
+    }
 batchUninstallModal-stopAfterThis = Stopio ar ôl yr un hwn
 batchUninstallModal-stopping = Yn stopio ar ôl yr un hwn…
 batchUninstallModal-statusSkipped = wedi hepgor
 batchUninstallModal-stoppedNote = Stopiwyd yn gynnar. Heb ddechrau: { $n }.
 batchUninstallModal-registryOnlyIntro = Mae pob ap yn cael ei dynnu drwy Windows yn ei dro, ac nid oes sgan olion wedyn: mae Windows yn tynnu data ei hun yr ap gydag ef.
-# needs-review
-batchUninstallModal-mixedIntro = Mae dadosodwr ei hun pob rhaglen yn rhedeg yn ei dro, yna mae Prune yn sganio am yr hyn y maen nhw'n ei adael ar ôl ac yn dangos popeth i chi cyn tynnu dim ohono. Mae apiau'r Store yn cael eu tynnu drwy Windows yn lle hynny, heb sgan olion wedyn.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Mae dadosodwr ei hun pob rhaglen yn rhedeg yn ei dro, yna mae Prune yn sganio am yr hyn y maen nhw'n ei adael ar ôl ac yn dangos popeth i chi cyn tynnu dim ohono. Mae apiau'r Store yn cael eu tynnu drwy Windows yn lle hynny, heb sgan olion wedyn.
+       *[false] Mae dadosodwr ei hun pob rhaglen yn rhedeg yn ei dro, yna mae Prune yn sganio am yr hyn y maen nhw'n ei adael ar ôl ac yn dangos popeth i chi cyn tynnu dim ohono.
+    }
 batchUninstallModal-oneAtATime = Un ar y tro, oherwydd bod Windows ond yn caniatáu un gosodiad neu ddadosodiad ar y tro. Bydd rhai dadosodwyr yn dangos eu ffenestri eu hunain ac yn gofyn cwestiynau i chi.
-# needs-review
-batchUninstallModal-storeWarning = Ni ellir adfer y { $count } ap Store yn y swp hwn o'r Cwarantin: mae tynnu un yn cymryd yr ap a'i ddata wedi'i gadw, ac mae ei gael yn ôl yn golygu ei ailosod o'r Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Ni ellir adfer ap y Store yn y swp hwn o'r Cwarantin: mae ei dynnu'n cymryd yr ap a'i ddata wedi'i gadw, ac mae ei gael yn ôl yn golygu ei ailosod o'r Store.
+       *[other] Ni ellir adfer y { $count } ap Store yn y swp hwn o'r Cwarantin: mae tynnu un yn cymryd yr ap a'i ddata wedi'i gadw, ac mae ei gael yn ôl yn golygu ei ailosod o'r Store.
+    }
 batchUninstallModal-runsBefore = yn rhedeg cyn { $name }
 batchUninstallModal-reported = { $bytes } wedi'u hadrodd
 batchUninstallModal-unknownSizeSuffix = , { $n } o faint anhysbys
@@ -746,8 +755,11 @@ batchUninstallModal-scanningLine = Yn sganio am olion…
 batchUninstallModal-readyToScan-body = Mae { $n } dadosodwr wedi gorffen rhedeg. Mae rhai — lansiwyr gemau yn arbennig — yn parhau i ddileu ffeiliau yn y cefndir ar ôl i'w ffenestr eu hunain gau. Rhowch eiliad iddo os nad ydych yn siŵr, yna cliciwch Sganio am olion i wirio am unrhyw beth sydd ar ôl.
 batchUninstallModal-readyToScan-scanButton = Sganio am olion
 batchUninstallModal-uninstalledOf = Dadosodwyd { $removed } o { $total }.
-# needs-review
-batchUninstallModal-failedHeading = Methwyd dadosod { $n } a chawsant eu gadael ar eu pennau eu hunain:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] Methwyd dadosod { $n } a chafodd ei adael ar ei ben ei hun:
+       *[other] Methwyd dadosod { $n } a chawsant eu gadael ar eu pennau eu hunain:
+    }
 batchUninstallModal-removeLeftoversFailed = Methwyd tynnu olion: { $error }
 batchUninstallModal-noScanSettingsOff = Mae'r sgan olion wedi'i ddiffodd yn y Gosodiadau, felly ni chwiliwyd am ddim byd.
 batchUninstallModal-noScanStore = Nid oes sgan olion ar ôl ap Store: mae Windows yn tynnu data ei hun yr ap gydag ef.

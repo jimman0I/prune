@@ -709,18 +709,27 @@ batchUninstallModal-title = Uninstal { $n } program
 batchUninstallModal-historyLabel = Uninstal massal: { $n } program
 batchUninstallModal-close = Tutup
 batchUninstallModal-cancel = Batal
-# needs-review
-batchUninstallModal-stillWaiting = Masih menunggu uninstaller ini. Jendelanya mungkin ada di belakang Prune. Pilih "Berhenti setelah ini" untuk melewati program lainnya setelah selesai.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Masih menunggu uninstaller ini. Jendelanya mungkin ada di belakang Prune. Pilih "Berhenti setelah ini" untuk melewati program lainnya setelah selesai.
+       *[false] Masih menunggu uninstaller ini. Jendelanya mungkin ada di belakang Prune.
+    }
 batchUninstallModal-stopAfterThis = Berhenti setelah ini
 batchUninstallModal-stopping = Akan berhenti setelah ini…
 batchUninstallModal-statusSkipped = dilewati
 batchUninstallModal-stoppedNote = Dihentikan lebih awal. Belum dimulai: { $n }.
 batchUninstallModal-registryOnlyIntro = Setiap aplikasi dihapus melalui Windows secara bergiliran, dan tidak ada pemindaian sisa sesudahnya: Windows menghapus data milik aplikasi bersamanya.
-# needs-review
-batchUninstallModal-mixedIntro = Uninstaller masing-masing program berjalan bergiliran, lalu Prune memindai apa yang mereka tinggalkan dan menampilkan semuanya sebelum menghapus apa pun. Aplikasi Store dihapus melalui Windows sebagai gantinya, tanpa pemindaian sisa sesudahnya.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Uninstaller masing-masing program berjalan bergiliran, lalu Prune memindai apa yang mereka tinggalkan dan menampilkan semuanya sebelum menghapus apa pun. Aplikasi Store dihapus melalui Windows sebagai gantinya, tanpa pemindaian sisa sesudahnya.
+       *[false] Uninstaller masing-masing program berjalan bergiliran, lalu Prune memindai apa yang mereka tinggalkan dan menampilkan semuanya sebelum menghapus apa pun.
+    }
 batchUninstallModal-oneAtATime = Satu per satu, karena Windows hanya mengizinkan satu instalasi atau uninstal pada satu waktu. Beberapa uninstaller akan menampilkan jendela mereka sendiri dan mengajukan pertanyaan kepadamu.
-# needs-review
-batchUninstallModal-storeWarning = { $count } aplikasi Store dalam batch ini tidak dapat dipulihkan dari Karantina: menghapus salah satu membawa serta aplikasi dan data tersimpannya, dan mendapatkannya kembali berarti menginstal ulang dari Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] Aplikasi Store dalam batch ini tidak dapat dipulihkan dari Karantina: menghapusnya membawa serta aplikasi dan data tersimpannya, dan mendapatkannya kembali berarti menginstal ulang dari Store.
+       *[other] { $count } aplikasi Store dalam batch ini tidak dapat dipulihkan dari Karantina: menghapus salah satu membawa serta aplikasi dan data tersimpannya, dan mendapatkannya kembali berarti menginstal ulang dari Store.
+    }
 batchUninstallModal-runsBefore = berjalan sebelum { $name }
 batchUninstallModal-reported = { $bytes } dilaporkan
 batchUninstallModal-unknownSizeSuffix = , { $n } berukuran tidak diketahui

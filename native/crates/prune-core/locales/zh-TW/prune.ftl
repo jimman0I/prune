@@ -709,18 +709,27 @@ batchUninstallModal-title = 解除安裝 { $n } 個程式
 batchUninstallModal-historyLabel = 批次解除安裝：{ $n } 個程式
 batchUninstallModal-close = 關閉
 batchUninstallModal-cancel = 取消
-# needs-review
-batchUninstallModal-stillWaiting = 仍在等待此解除安裝程式完成。它自己的視窗可能在 Prune 後面。選擇「完成目前項目後停止」，可在它完成後略過其餘程式。
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] 仍在等待此解除安裝程式完成。它自己的視窗可能在 Prune 後面。選擇「完成目前項目後停止」，可在它完成後略過其餘程式。
+       *[false] 仍在等待此解除安裝程式完成。它自己的視窗可能在 Prune 後面。
+    }
 batchUninstallModal-stopAfterThis = 完成目前項目後停止
 batchUninstallModal-stopping = 將在目前項目後停止…
 batchUninstallModal-statusSkipped = 已略過
 batchUninstallModal-stoppedNote = 已提前停止，未開始：{ $n } 項。
 batchUninstallModal-registryOnlyIntro = 每個應用程式都會依序透過 Windows 移除，之後不會進行殘留項目掃描：Windows 會連同應用程式自身的資料一起刪除。
-# needs-review
-batchUninstallModal-mixedIntro = 每個程式自己的解除安裝程式會依序執行，然後 Prune 會掃描它們遺留下的內容，並在刪除任何內容之前向你顯示所有內容。市集應用程式會改為透過 Windows 移除，之後不進行殘留項目掃描。
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] 每個程式自己的解除安裝程式會依序執行，然後 Prune 會掃描它們遺留下的內容，並在刪除任何內容之前向你顯示所有內容。市集應用程式會改為透過 Windows 移除，之後不進行殘留項目掃描。
+       *[false] 每個程式自己的解除安裝程式會依序執行，然後 Prune 會掃描它們遺留下的內容，並在刪除任何內容之前向你顯示所有內容。
+    }
 batchUninstallModal-oneAtATime = 逐一進行，因為 Windows 一次只允許一個安裝或解除安裝作業。有些解除安裝程式會顯示自己的視窗並向你提問。
-# needs-review
-batchUninstallModal-storeWarning = 此批次中的 { $count } 個市集應用程式無法從隔離區還原：刪除其中一個會連同應用程式及其儲存的資料一起消失，找回它代表需要從市集重新安裝。
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] 此批次中的市集應用程式無法從隔離區還原：刪除它會連同應用程式及其儲存的資料一起消失，找回它代表需要從市集重新安裝。
+       *[other] 此批次中的 { $count } 個市集應用程式無法從隔離區還原：刪除其中一個會連同應用程式及其儲存的資料一起消失，找回它代表需要從市集重新安裝。
+    }
 batchUninstallModal-runsBefore = 在 { $name } 之前執行
 batchUninstallModal-reported = 已回報 { $bytes }
 batchUninstallModal-unknownSizeSuffix = ，{ $n } 個大小未知

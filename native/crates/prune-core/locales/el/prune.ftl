@@ -764,23 +764,35 @@ uninstallModal-failedRegistryKeysNote = αυτά συνήθως απαιτούν
 uninstallModal-noRestorePoint = Δεν δημιουργήθηκε σημείο επαναφοράς συστήματος ({ $reason }).
 uninstallModal-quarantineStillWorks = Η επαναφορά από την Καραντίνα εξακολουθεί να λειτουργεί.
 uninstallModal-autoRemoveLeftovers = Αφαίρεση αυτόματα όλων των καταλοίπων που βρίσκει η σάρωση, χωρίς να τα ελέγξετε πρώτα
-# needs-review
-batchUninstallModal-title = Απεγκατάσταση { $n } προγραμμάτων
+batchUninstallModal-title =
+    { $n ->
+        [one] Απεγκατάσταση { $n } προγράμματος
+       *[other] Απεγκατάσταση { $n } προγραμμάτων
+    }
 batchUninstallModal-historyLabel = Ομαδική απεγκατάσταση: { $n } προγράμματα
 batchUninstallModal-close = Κλείσιμο
 batchUninstallModal-cancel = Ακύρωση
-# needs-review
-batchUninstallModal-stillWaiting = Αναμονή για αυτόν τον απεγκαταστάτη. Το δικό του παράθυρο μπορεί να βρίσκεται πίσω από το Prune. Επιλέξτε «Διακοπή μετά από αυτό» για να παραλειφθούν τα υπόλοιπα όταν τελειώσει.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Αναμονή για αυτόν τον απεγκαταστάτη. Το δικό του παράθυρο μπορεί να βρίσκεται πίσω από το Prune. Επιλέξτε «Διακοπή μετά από αυτό» για να παραλειφθούν τα υπόλοιπα όταν τελειώσει.
+       *[false] Αναμονή για αυτόν τον απεγκαταστάτη. Το δικό του παράθυρο μπορεί να βρίσκεται πίσω από το Prune.
+    }
 batchUninstallModal-stopAfterThis = Διακοπή μετά από αυτό
 batchUninstallModal-stopping = Διακοπή μετά από αυτό…
 batchUninstallModal-statusSkipped = παραλείφθηκε
 batchUninstallModal-stoppedNote = Διακόπηκε πριν ολοκληρωθεί. Δεν ξεκίνησαν: { $n }.
 batchUninstallModal-registryOnlyIntro = Κάθε εφαρμογή αφαιρείται μέσω των Windows με τη σειρά, και δεν υπάρχει σάρωση καταλοίπων μετά: τα Windows αφαιρούν τα δικά της δεδομένα της εφαρμογής μαζί της.
-# needs-review
-batchUninstallModal-mixedIntro = Ο δικός του απεγκαταστάτης κάθε προγράμματος εκτελείται με τη σειρά, έπειτα το Prune σαρώνει για ό,τι αφήνουν πίσω και σας δείχνει τα πάντα πριν αφαιρέσει οτιδήποτε από αυτά. Οι εφαρμογές Store αφαιρούνται μέσω των Windows αντ' αυτού, χωρίς σάρωση καταλοίπων μετά.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Ο δικός του απεγκαταστάτης κάθε προγράμματος εκτελείται με τη σειρά, έπειτα το Prune σαρώνει για ό,τι αφήνουν πίσω και σας δείχνει τα πάντα πριν αφαιρέσει οτιδήποτε από αυτά. Οι εφαρμογές Store αφαιρούνται μέσω των Windows αντ' αυτού, χωρίς σάρωση καταλοίπων μετά.
+       *[false] Ο δικός του απεγκαταστάτης κάθε προγράμματος εκτελείται με τη σειρά, έπειτα το Prune σαρώνει για ό,τι αφήνουν πίσω και σας δείχνει τα πάντα πριν αφαιρέσει οτιδήποτε από αυτά.
+    }
 batchUninstallModal-oneAtATime = Ένα τη φορά, επειδή τα Windows επιτρέπουν μόνο μία εγκατάσταση ή απεγκατάσταση τη φορά. Ορισμένοι απεγκαταστάτες θα εμφανίσουν τα δικά τους παράθυρα και θα σας κάνουν ερωτήσεις.
-# needs-review
-batchUninstallModal-storeWarning = Οι { $count } εφαρμογές Store σε αυτήν την παρτίδα δεν μπορούν να επαναφερθούν από την Καραντίνα: η αφαίρεση μιας παίρνει μαζί την εφαρμογή και τα αποθηκευμένα δεδομένα της, και η επαναφορά της σημαίνει επανεγκατάστασή της από το Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [one] Η εφαρμογή Store σε αυτήν την παρτίδα δεν μπορεί να επαναφερθεί από την Καραντίνα: η αφαίρεσή της παίρνει μαζί την εφαρμογή και τα αποθηκευμένα δεδομένα της, και η επαναφορά της σημαίνει επανεγκατάστασή της από το Store.
+       *[other] Οι { $count } εφαρμογές Store σε αυτήν την παρτίδα δεν μπορούν να επαναφερθούν από την Καραντίνα: η αφαίρεση μιας παίρνει μαζί την εφαρμογή και τα αποθηκευμένα δεδομένα της, και η επαναφορά της σημαίνει επανεγκατάστασή της από το Store.
+    }
 batchUninstallModal-runsBefore = εκτελείται πριν από το { $name }
 batchUninstallModal-reported = { $bytes } αναφέρθηκαν
 batchUninstallModal-unknownSizeSuffix = , { $n } με άγνωστο μέγεθος
@@ -793,12 +805,18 @@ batchUninstallModal-removingLine-quarantine = Μεταφορά καταλοίπ�
 batchUninstallModal-removingLine-recycle = Αποστολή καταλοίπων στον Κάδο Ανακύκλωσης…
 batchUninstallModal-removingLine-permanent = Οριστική διαγραφή καταλοίπων…
 batchUninstallModal-scanningLine = Σάρωση καταλοίπων…
-# needs-review
-batchUninstallModal-readyToScan-body = Ολοκληρώθηκε η εκτέλεση { $n } απεγκαταστατών. Ορισμένοι από αυτούς — ειδικά οι εκκινητές παιχνιδιών — συνεχίζουν να αφαιρούν αρχεία στο παρασκήνιο και μετά το κλείσιμο του παραθύρου τους. Αν δεν είστε σίγουροι, περιμένετε λίγο και κάντε κλικ στο «Σάρωση για κατάλοιπα» για να δείτε αν έμεινε κάτι.
+batchUninstallModal-readyToScan-body =
+    { $n ->
+        [one] Ολοκληρώθηκε η εκτέλεση { $n } απεγκαταστάτη. Ορισμένοι από αυτούς — ειδικά οι εκκινητές παιχνιδιών — συνεχίζουν να αφαιρούν αρχεία στο παρασκήνιο και μετά το κλείσιμο του παραθύρου τους. Αν δεν είστε σίγουροι, περιμένετε λίγο και κάντε κλικ στο «Σάρωση για κατάλοιπα» για να δείτε αν έμεινε κάτι.
+       *[other] Ολοκληρώθηκε η εκτέλεση { $n } απεγκαταστατών. Ορισμένοι από αυτούς — ειδικά οι εκκινητές παιχνιδιών — συνεχίζουν να αφαιρούν αρχεία στο παρασκήνιο και μετά το κλείσιμο του παραθύρου τους. Αν δεν είστε σίγουροι, περιμένετε λίγο και κάντε κλικ στο «Σάρωση για κατάλοιπα» για να δείτε αν έμεινε κάτι.
+    }
 batchUninstallModal-readyToScan-scanButton = Σάρωση για κατάλοιπα
 batchUninstallModal-uninstalledOf = Απεγκαταστάθηκαν { $removed } από { $total }.
-# needs-review
-batchUninstallModal-failedHeading = Αποτυχία απεγκατάστασης { $n } και παρέμειναν ανέγγιχτα:
+batchUninstallModal-failedHeading =
+    { $n ->
+        [one] Αποτυχία απεγκατάστασης { $n } και παρέμεινε ανέγγιχτο:
+       *[other] Αποτυχία απεγκατάστασης { $n } και παρέμειναν ανέγγιχτα:
+    }
 batchUninstallModal-removeLeftoversFailed = Αδυναμία αφαίρεσης καταλοίπων: { $error }
 batchUninstallModal-noScanSettingsOff = Η σάρωση καταλοίπων είναι απενεργοποιημένη στις Ρυθμίσεις, οπότε δεν αναζητήθηκε τίποτα.
 batchUninstallModal-noScanStore = Δεν υπάρχει σάρωση καταλοίπων μετά από μια εφαρμογή Store: τα Windows αφαιρούν τα δικά της δεδομένα της εφαρμογής μαζί της.
@@ -806,15 +824,24 @@ batchUninstallModal-done = Τέλος
 batchUninstallModal-summary-recycle = Απεγκαταστάθηκαν { $programs } και στάλθηκαν { $items } στον Κάδο Ανακύκλωσης, ελευθερώνοντας { $freed }.
 batchUninstallModal-summary-permanent = Απεγκαταστάθηκαν { $programs } και διαγράφηκαν οριστικά { $items }, ελευθερώνοντας { $freed }.
 batchUninstallModal-summary-quarantine = Απεγκαταστάθηκαν { $programs } και μεταφέρθηκαν { $items } στην Καραντίνα, ελευθερώνοντας { $freed }.
-# needs-review
-batchUninstallModal-summary-programs = { $n } προγράμματα
-# needs-review
-batchUninstallModal-summary-items = { $n } στοιχεία καταλοίπων
+batchUninstallModal-summary-programs =
+    { $n ->
+        [one] { $n } πρόγραμμα
+       *[other] { $n } προγράμματα
+    }
+batchUninstallModal-summary-items =
+    { $n ->
+        [one] { $n } στοιχείο καταλοίπων
+       *[other] { $n } στοιχεία καταλοίπων
+    }
 batchUninstallModal-noRestorePoint = Δεν δημιουργήθηκε σημείο επαναφοράς συστήματος ({ $reason }).
 batchUninstallModal-restorePointFallback = μη διαθέσιμο
 batchUninstallModal-quarantineNote = Όλα τα παραπάνω παραμένουν στην Καραντίνα και μπορούν να επαναφερθούν.
-# needs-review
-batchUninstallModal-failedRegistryKeys = Αποτυχία αφαίρεσης { $n } κλειδιών μητρώου — αυτά συνήθως απαιτούν το Prune να εκτελείται ως διαχειριστής.
+batchUninstallModal-failedRegistryKeys =
+    { $n ->
+        [one] Αποτυχία αφαίρεσης { $n } κλειδιού μητρώου — αυτά συνήθως απαιτούν το Prune να εκτελείται ως διαχειριστής.
+       *[other] Αποτυχία αφαίρεσης { $n } κλειδιών μητρώου — αυτά συνήθως απαιτούν το Prune να εκτελείται ως διαχειριστής.
+    }
 bugReport-title = Αναφορά σφάλματος
 bugReport-intro = Ανοίγει ένα προσυμπληρωμένο ζήτημα στο GitHub. Το ίδιο το Prune δεν στέλνει τίποτα και βλέπετε τα πάντα προτού σταλεί οτιδήποτε.
 bugReport-summaryLabel = Περίληψη (προαιρετική)

@@ -709,18 +709,27 @@ batchUninstallModal-title = Nyahpasang { $n } program
 batchUninstallModal-historyLabel = Nyahpasang kelompok: { $n } program
 batchUninstallModal-close = Tutup
 batchUninstallModal-cancel = Batal
-# needs-review
-batchUninstallModal-stillWaiting = Masih menunggu penyahpasang ini. Tetingkapnya sendiri mungkin di belakang Prune. Pilih «Berhenti selepas ini» untuk melangkau yang lain apabila selesai.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] Masih menunggu penyahpasang ini. Tetingkapnya sendiri mungkin di belakang Prune. Pilih «Berhenti selepas ini» untuk melangkau yang lain apabila selesai.
+       *[false] Masih menunggu penyahpasang ini. Tetingkapnya sendiri mungkin di belakang Prune.
+    }
 batchUninstallModal-stopAfterThis = Berhenti selepas ini
 batchUninstallModal-stopping = Akan berhenti selepas ini…
 batchUninstallModal-statusSkipped = dilangkau
 batchUninstallModal-stoppedNote = Dihentikan awal. Belum bermula: { $n }.
 batchUninstallModal-registryOnlyIntro = Setiap apl dikeluarkan melalui Windows secara bergilir, dan tiada imbasan baki selepas itu: Windows mengeluarkan data sendiri apl bersamanya.
-# needs-review
-batchUninstallModal-mixedIntro = Penyahpasang sendiri setiap program berjalan secara bergilir, kemudian Prune mengimbas apa yang mereka tinggalkan dan menunjukkan semuanya kepada anda sebelum mengeluarkan apa-apa daripadanya. Apl Store dikeluarkan melalui Windows sebagai gantinya, tanpa imbasan baki selepas itu.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] Penyahpasang sendiri setiap program berjalan secara bergilir, kemudian Prune mengimbas apa yang mereka tinggalkan dan menunjukkan semuanya kepada anda sebelum mengeluarkan apa-apa daripadanya. Apl Store dikeluarkan melalui Windows sebagai gantinya, tanpa imbasan baki selepas itu.
+       *[false] Penyahpasang sendiri setiap program berjalan secara bergilir, kemudian Prune mengimbas apa yang mereka tinggalkan dan menunjukkan semuanya kepada anda sebelum mengeluarkan apa-apa daripadanya.
+    }
 batchUninstallModal-oneAtATime = Satu demi satu, kerana Windows hanya membenarkan satu pemasangan atau penyahpasangan pada satu masa. Sesetengah penyahpasang akan menunjukkan tetingkap mereka sendiri dan menanya anda soalan.
-# needs-review
-batchUninstallModal-storeWarning = { $count } apl Store dalam kelompok ini tidak boleh dipulihkan daripada Kuarantin: mengeluarkan satu mengambil apl dan data tersimpannya, dan mendapatkannya semula bermakna memasangnya semula daripada Store.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] Apl Store dalam kelompok ini tidak boleh dipulihkan daripada Kuarantin: mengeluarkannya mengambil apl dan data tersimpannya, dan mendapatkannya semula bermakna memasangnya semula daripada Store.
+       *[other] { $count } apl Store dalam kelompok ini tidak boleh dipulihkan daripada Kuarantin: mengeluarkan satu mengambil apl dan data tersimpannya, dan mendapatkannya semula bermakna memasangnya semula daripada Store.
+    }
 batchUninstallModal-runsBefore = berjalan sebelum { $name }
 batchUninstallModal-reported = { $bytes } dilaporkan
 batchUninstallModal-unknownSizeSuffix = , { $n } bersaiz tidak diketahui

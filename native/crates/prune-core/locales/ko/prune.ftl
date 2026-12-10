@@ -709,18 +709,27 @@ batchUninstallModal-title = 프로그램 { $n }개 제거
 batchUninstallModal-historyLabel = 일괄 제거: 프로그램 { $n }개
 batchUninstallModal-close = 닫기
 batchUninstallModal-cancel = 취소
-# needs-review
-batchUninstallModal-stillWaiting = 이 제거 프로그램이 끝나기를 기다리는 중입니다. 제거 프로그램 창이 Prune 뒤에 있을 수 있습니다. “이 항목 후 중지”를 선택하면 이 항목이 끝난 뒤 나머지를 건너뜁니다.
+batchUninstallModal-stillWaiting =
+    { $more ->
+        [true] 이 제거 프로그램이 끝나기를 기다리는 중입니다. 제거 프로그램 창이 Prune 뒤에 있을 수 있습니다. “이 항목 후 중지”를 선택하면 이 항목이 끝난 뒤 나머지를 건너뜁니다.
+       *[false] 이 제거 프로그램이 끝나기를 기다리는 중입니다. 제거 프로그램 창이 Prune 뒤에 있을 수 있습니다.
+    }
 batchUninstallModal-stopAfterThis = 이 항목 후 중지
 batchUninstallModal-stopping = 이 항목 후 중지하는 중…
 batchUninstallModal-statusSkipped = 건너뜀
 batchUninstallModal-stoppedNote = 중간에 중지했습니다. 시작하지 않은 항목: { $n }개.
 batchUninstallModal-registryOnlyIntro = 각 앱은 순서대로 Windows를 통해 제거되며, 그 후 남은 항목 검사는 없습니다. Windows는 앱 자체 데이터도 함께 제거합니다.
-# needs-review
-batchUninstallModal-mixedIntro = 각 프로그램 자체의 제거 프로그램이 순서대로 실행된 다음, Prune이 남기는 것을 검사하여 무엇이든 제거하기 전에 모두 보여줍니다. 스토어 앱은 대신 Windows를 통해 제거되며, 이후 남은 항목 검사는 없습니다.
+batchUninstallModal-mixedIntro =
+    { $hasStore ->
+        [true] 각 프로그램 자체의 제거 프로그램이 순서대로 실행된 다음, Prune이 남기는 것을 검사하여 무엇이든 제거하기 전에 모두 보여줍니다. 스토어 앱은 대신 Windows를 통해 제거되며, 이후 남은 항목 검사는 없습니다.
+       *[false] 각 프로그램 자체의 제거 프로그램이 순서대로 실행된 다음, Prune이 남기는 것을 검사하여 무엇이든 제거하기 전에 모두 보여줍니다.
+    }
 batchUninstallModal-oneAtATime = Windows는 한 번에 하나의 설치 또는 제거만 허용하므로 한 번에 하나씩 진행됩니다. 일부 제거 프로그램은 자체 창을 표시하고 질문을 할 수 있습니다.
-# needs-review
-batchUninstallModal-storeWarning = 이 배치의 스토어 앱 { $count }개는 격리에서 복원할 수 없습니다. 하나를 제거하면 앱과 저장된 데이터가 함께 사라지며, 되찾으려면 스토어에서 다시 설치해야 합니다.
+batchUninstallModal-storeWarning =
+    { $count ->
+        [1] 이 배치의 스토어 앱은 격리에서 복원할 수 없습니다. 제거하면 앱과 저장된 데이터가 함께 사라지며, 되찾으려면 스토어에서 다시 설치해야 합니다.
+       *[other] 이 배치의 스토어 앱 { $count }개는 격리에서 복원할 수 없습니다. 하나를 제거하면 앱과 저장된 데이터가 함께 사라지며, 되찾으려면 스토어에서 다시 설치해야 합니다.
+    }
 batchUninstallModal-runsBefore = { $name } 전에 실행됨
 batchUninstallModal-reported = { $bytes } 보고됨
 batchUninstallModal-unknownSizeSuffix = , { $n }개는 크기 알 수 없음
