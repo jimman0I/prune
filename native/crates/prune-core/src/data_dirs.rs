@@ -48,8 +48,12 @@ pub fn history_file() -> PathBuf {
     var("UNREVO_HISTORY_FILE").unwrap_or_else(|| known("LOCALAPPDATA").join("Prune").join("uninstall-history.jsonl"))
 }
 
-/// `stats.json`, beside `settings.json` (`stats.statsPath`).
+/// `UNREVO_STATS_PATH`, else `stats.json` beside `settings.json`
+/// (`stats.statsPath`).
 pub fn stats_file() -> PathBuf {
+    if let Some(p) = var("UNREVO_STATS_PATH") {
+        return p;
+    }
     let settings = settings_path();
     settings.parent().unwrap_or(Path::new("")).join("stats.json")
 }

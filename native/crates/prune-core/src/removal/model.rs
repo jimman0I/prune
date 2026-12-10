@@ -12,3 +12,66 @@ pub enum Destination {
     Recycle,
     Permanent,
 }
+
+/// A registry target as 3.x writes it: a bare key path for a whole key, or
+/// `{ path, valueName }` for one value inside a key shared by every program
+/// (Run, SharedDLLs). Every manifest on disk spells keys the first way.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RegistryTarget {
+    Key(String),
+    #[serde(rename_all = "camelCase")]
+    Value {
+        path: String,
+        value_name: String,
+    },
+}
+
+impl RegistryTarget {
+    pub fn path(&self) -> &str {
+        match self {
+            RegistryTarget::Key(p) | RegistryTarget::Value { path: p, .. } => p,
+        }
+    }
+}
+
+/// A scheduled task, as the removal takes it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TaskRef {
+    pub name: String,
+    pub path: String,
+}
+
+/// One removed path, as Quarantine's manifest records it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MovedFile {
+    pub original_path: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub quarantined_path: String,
+    #[serde(default)]
+    pub size_bytes: u64,
+    #[serde(default)]
+    pub is_directory: bool,
+    /// The files inside (one for a file). Absent in manifests written before
+    /// counts existed, which count as one file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_count: Option<u64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FailedFile {
+    pub path: String,
+    pub reason: String,
+}
+
+/// The real counts a removal reports (`removalCounts`): files inside removed
+/// folders, the folders, whole keys and single values, each apart.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Counts {
+    pub folder_count: u64,
+    pub file_count: u64,
+    pub registry_key_count: u64,
+    pub registry_value_count: u64,
+}

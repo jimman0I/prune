@@ -6,6 +6,7 @@ pub mod leftovers;
 pub mod programs;
 pub mod removal;
 pub mod settings;
+pub mod stats;
 pub mod system;
 pub mod uninstall;
 #[cfg(windows)]
