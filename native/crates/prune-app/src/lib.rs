@@ -4,6 +4,7 @@
 pub mod app;
 pub mod applications;
 pub mod aurora;
+pub mod dialog;
 pub mod listener;
 pub mod motion;
 pub mod overflow;
@@ -14,6 +15,7 @@ pub mod shortcut;
 pub mod single_instance;
 pub mod theme;
 pub mod titlebar;
+pub mod toast;
 pub mod tray;
 pub mod uninstall;
 pub mod window_state;

@@ -147,7 +147,7 @@ fn over(src: Color, dst: Color) -> Color {
 /// `.glass-panel` without the backdrop blur: iced has none, so the glass is
 /// painted opaque over the page colour. Unblurred translucency would let
 /// the page's text show through the expanded rail, which 3.x's blur hides.
-fn glass(p: &Palette, dark: bool) -> container::Style {
+pub(crate) fn glass(p: &Palette, dark: bool) -> container::Style {
     let shadow = if dark {
         Shadow { color: Color::from_rgba8(0, 0, 0, 0.2), offset: Vector::new(0.0, 8.0), blur_radius: 32.0 }
     } else {

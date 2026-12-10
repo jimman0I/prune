@@ -16,6 +16,8 @@ use iced::{Background, Element, Event, Length, Size, Subscription, Task, mouse, 
 use serde_json::Value;
 
 use prune_core::i18n::Catalog;
+
+use crate::toast::{NewToast, ToastAction, Toasts, Tone};
 use prune_core::settings::{self, Settings, ThemeChoice};
 
 use crate::applications::{self, Applications};
@@ -162,6 +164,10 @@ pub enum Message {
     Applications(applications::Msg),
     /// Whether the search box has the keyboard, from the focus query run after a click.
     SearchFocus(bool),
+    /// The toasts' own messages.
+    Toast(crate::toast::Msg),
+    /// Quarantine batches an Undo tried to bring back, and how it went.
+    Undone(crate::uninstall::flow::Restored, usize),
 }
 
 pub struct App {
@@ -216,6 +222,11 @@ pub struct App {
     /// Maximized: the maximize button shows the restore glyph.
     maximized: bool,
     applications: Applications,
+    toasts: Toasts,
+    /// The toasts' clock: milliseconds are counted from here.
+    epoch: Instant,
+    /// The wake-up already scheduled for the toasts, in their milliseconds.
+    toast_wake: Option<u64>,
 }
 
 impl App {
@@ -233,6 +244,9 @@ impl App {
             theme,
             dark: theme::is_dark(theme, os_light),
             reduced_motion,
+            toasts: Toasts::with_reduced_motion(reduced_motion),
+            epoch: Instant::now(),
+            toast_wake: None,
             rail_hover: false,
             item_hover: None,
             focus: None,
@@ -424,6 +438,8 @@ impl App {
                 }
             }
             Message::Key(key) => return self.key(&key),
+            Message::Toast(msg) => return self.toast_msg(msg),
+            Message::Undone(outcome, total) => return self.undone(&outcome, total),
             Message::Modifiers(m) => {
                 if !m.control() {
                     self.wheel_travel = 0.0;
@@ -541,6 +557,7 @@ impl App {
         // Both are Windows settings the person may have just changed.
         self.recheck_os_theme();
         self.reduced_motion = crate::motion::reduced_motion();
+        self.toasts.reduced = self.reduced_motion;
         let away = self.away_since.take().map_or(Duration::ZERO, |left| now.saturating_duration_since(left));
         // Who is running may have changed while the window was away, and
         // after a real absence what is installed may have too.
@@ -710,6 +727,96 @@ impl App {
         self.applications.update(applications::Msg::MoveRow(to)).map(Message::Applications)
     }
 
+    fn now_ms(&self) -> u64 {
+        self.epoch.elapsed().as_millis() as u64
+    }
+
+    /// Shows a toast, and wakes up for it when it needs to.
+    pub fn toast(&mut self, toast: NewToast) -> Task<Message> {
+        let now = self.now_ms();
+        self.toasts.add(toast, now);
+        self.schedule_toasts(now)
+    }
+
+    /// The toasts on screen, newest first.
+    pub fn toasts(&self) -> &Toasts {
+        &self.toasts
+    }
+
+    /// One wake-up for the next thing a toast does on its own; none while
+    /// no toast is shown or the one already scheduled comes first.
+    fn schedule_toasts(&mut self, now: u64) -> Task<Message> {
+        let Some(wait) = self.toasts.next_wake(now) else { return Task::none() };
+        let at = now + wait.as_millis() as u64;
+        if self.toast_wake.is_some_and(|pending| pending <= at) {
+            return Task::none();
+        }
+        self.toast_wake = Some(at);
+        after(wait, Message::Toast(crate::toast::Msg::Wake))
+    }
+
+    fn toast_msg(&mut self, msg: crate::toast::Msg) -> Task<Message> {
+        use crate::toast::Msg;
+        let now = self.now_ms();
+        match msg {
+            Msg::Hover(id, on) => self.toasts.hover(&id, on, now),
+            Msg::Dismiss(id) => {
+                self.toasts.dismiss(&id);
+            }
+            Msg::Press(id) => {
+                if let Some(action) = self.toasts.press(&id, now) {
+                    let task = self.toast_action(action);
+                    return Task::batch([task, self.schedule_toasts(now)]);
+                }
+            }
+            Msg::Wake => {
+                if self.toast_wake.is_some_and(|at| at <= now) {
+                    self.toast_wake = None;
+                }
+                self.toasts.expire(now);
+            }
+        }
+        self.schedule_toasts(now)
+    }
+
+    /// What a toast's button does.
+    fn toast_action(&mut self, action: ToastAction) -> Task<Message> {
+        match action {
+            ToastAction::Undo(dirs) => {
+                let total = dirs.len();
+                Task::future(async move {
+                    let (tx, rx) = iced::futures::channel::oneshot::channel();
+                    std::thread::spawn(move || {
+                        let store = prune_core::removal::quarantine::Store::system();
+                        let restore =
+                            |dir: &str| store.restore(std::path::Path::new(dir)).map(|_| ()).map_err(|e| e.to_string());
+                        let _ = tx.send(crate::uninstall::flow::restore_batches(&dirs, &restore));
+                    });
+                    let outcome = rx.await.unwrap_or_default();
+                    Message::Undone(outcome, total)
+                })
+            }
+        }
+    }
+
+    /// The toast that says how an Undo went (3.x `useQuarantineUndo`).
+    fn undone(&mut self, outcome: &crate::uninstall::flow::Restored, total: usize) -> Task<Message> {
+        use prune_core::i18n::FluentValue;
+        let restored = outcome.restored.len();
+        let toast = if restored == total {
+            NewToast { tone: Tone::Success, ..NewToast::new(self.catalog.t("dashboardQolV3.undo.done", &[])) }
+        } else if restored > 0 {
+            let args = [("a", FluentValue::from(restored)), ("b", FluentValue::from(total))];
+            NewToast { tone: Tone::Warning, ..NewToast::new(self.catalog.t("dashboardQolV3.undo.partial", &args)) }
+        } else if let Some((_, error)) = outcome.failed.first() {
+            let args = [("a", FluentValue::from(error.as_str()))];
+            NewToast { tone: Tone::Danger, ..NewToast::new(self.catalog.t("dashboardQolV3.undo.failed", &args)) }
+        } else {
+            NewToast { tone: Tone::Warning, ..NewToast::new(self.catalog.t("dashboardQolV3.undo.gone", &[])) }
+        };
+        self.toast(toast)
+    }
+
     /// Tab / Shift+Tab move keyboard focus through the rail (the only
     /// focusable things in Phase 1) and wrap; Enter or Space opens the
     /// focused screen.
@@ -842,7 +949,9 @@ impl App {
         // 3.x's washes are fixed to the whole window, under the bar as well
         // (which is opaque, so they show below it only).
         let washes = aurora::aurora(p.bg_base, [p.aurora_1, p.aurora_2, p.aurora_3]);
-        let root = container(stack![washes, column![bar, body].width(Length::Fill).height(Length::Fill)])
+        let toasts =
+            crate::toast::view(&self.toasts, self.now_ms(), p, crate::rail::glass(p, self.dark)).map(Message::Toast);
+        let root = container(stack![washes, column![bar, body].width(Length::Fill).height(Length::Fill), toasts])
             .width(Length::Fill)
             .height(Length::Fill)
             .style(move |_| container::Style {
