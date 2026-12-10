@@ -2,4 +2,8 @@
 //! elevation, and removing Store apps, Chocolatey packages, features and
 //! updates.
 
+pub mod elevate;
+pub mod model;
 pub mod options;
+pub mod pre;
+pub mod restore_point;

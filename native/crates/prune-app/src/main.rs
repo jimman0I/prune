@@ -34,6 +34,16 @@ fn main() -> iced::Result {
         trace(traced, "font-scan-done");
     });
     let args: Vec<String> = std::env::args().collect();
+    // The elevated copy Prune starts for work that needs administrator
+    // rights (prune_core::uninstall::elevate): one request, its answer, and
+    // gone, before any window or the single-instance mutex.
+    if args.get(1).map(String::as_str) == Some("--elevated") {
+        let (Some(request), Some(response)) = (args.get(2), args.get(3)) else { std::process::exit(2) };
+        std::process::exit(prune_core::uninstall::elevate::serve(
+            std::path::Path::new(request),
+            std::path::Path::new(response),
+        ));
+    }
     // A render needs no window and must not claim the single-instance
     // mutex, so it runs beside a Prune that is open.
     if let Some(parsed) = prune_app::render::parse_args(&args) {

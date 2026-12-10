@@ -95,7 +95,7 @@ pub struct Store {
 }
 
 /// `[^a-zA-Z0-9._-]+` to `_`, at most 60 characters, `unknown` when empty.
-fn safe_segment(text: &str) -> String {
+pub(crate) fn safe_segment(text: &str) -> String {
     let mut out = String::new();
     let mut in_run = false;
     for c in text.chars() {
