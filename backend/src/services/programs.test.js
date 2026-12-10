@@ -39,6 +39,18 @@ describe('toPowerShellRegistryPath', () => {
 });
 
 describe('normalizeProgram', () => {
+  it('reads each registry string only up to its first NUL', () => {
+    const program = normalizeProgram({
+      id: 'roblox-player',
+      name: 'Roblox Player for alex\u0000',
+      publisher: 'Roblox Corporation\u0000junk',
+      uninstallString: '"C:\\Roblox\\RobloxPlayerInstaller.exe" -uninstall',
+      psPath: 'Microsoft.PowerShell.Core\\Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\roblox-player'
+    });
+    expect(program.name).toBe('Roblox Player for alex');
+    expect(program.publisher).toBe('Roblox Corporation');
+  });
+
   it('maps raw registry fields to the app shape, converting KB to bytes', () => {
     const result = normalizeProgram({
       id: '{GUID}', name: 'Google Chrome', publisher: 'Google LLC', version: '129.0',

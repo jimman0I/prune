@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { registryText } from '../lib/registryText.js';
 import { scanForLeftovers } from '../services/leftoverScan.js';
 import { normalizeScanMode } from '../services/leftoverModes.js';
 import { listInstalledPrograms } from '../services/programs.js';
@@ -21,7 +22,10 @@ export function anchorsFrom(value) {
 const ANCHOR_KEYS = ['installLocation', 'registryKey', 'displayIcon', 'uninstallString'];
 
 router.post('/scan', async (req, res) => {
-  const { name, publisher, mode, anchors, programId, traceId } = req.body || {};
+  const { name: rawName, publisher, mode, anchors, programId, traceId } = req.body || {};
+  // Registry text ends at its first NUL; past it, a name broke every part
+  // of the scan (see registryText in services/programs.js).
+  const name = registryText(rawName);
   if (!name) { res.status(400).json({ error: 'name is required' }); return; }
   try {
     const settings = await getSettings().catch(() => ({}));

@@ -1,4 +1,5 @@
 import { runPowerShellJson } from './powershell.js';
+import { registryText } from '../lib/registryText.js';
 import { assessProgramHealth } from './programHealth.js';
 import { listInstalledProgramsViaReg } from './programsRegFallback.js';
 
@@ -89,7 +90,10 @@ async function enumerateInstalledPrograms() {
   // The health check is a couple of existsSync calls per program -- a few
   // milliseconds across a whole machine's worth of entries, cheap enough
   // to run on every list rather than making callers ask for it separately.
-  return dedupeIds(items.map(normalizeProgram)).map((program) => ({
+  // A name that was nothing but a NUL is no name: the PowerShell filter
+  // above took it for one.
+  const named = items.map(normalizeProgram).filter((program) => typeof program.name === 'string' && program.name.trim());
+  return dedupeIds(named).map((program) => ({
     ...program,
     health: assessProgramHealth(program)
   }));
@@ -124,7 +128,8 @@ export function dedupeIds(programs) {
 
 /** Exported for direct testing — the raw-registry-shape-to-app-shape
  * mapping is the part worth unit-testing on its own. */
-export function normalizeProgram(raw) {
+export function normalizeProgram(input) {
+  const raw = Object.fromEntries(Object.entries(input ?? {}).map(([k, v]) => [k, registryText(v)]));
   return {
     id: raw.id,
     name: raw.name,

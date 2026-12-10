@@ -55,6 +55,14 @@ const scan = (extra = {}) => server.call('/leftovers/scan', {
 });
 
 describe('POST /leftovers/scan: mode and anchors', () => {
+  it('searches for a name only up to its first NUL, as Windows reads it', async () => {
+    // Roblox's DisplayName ends in a NUL; carried into the scan, every part
+    // of it failed.
+    await scan({ name: 'Roblox Player for alex\u0000' });
+    expect(scanForLeftovers).toHaveBeenCalledWith(expect.objectContaining({ name: 'Roblox Player for alex' }));
+    expect((await scan({ name: '\u0000' })).status).toBe(400);
+  });
+
   it('uses the mode in the request', async () => {
     await scan({ mode: 'advanced' });
     expect(scanForLeftovers).toHaveBeenCalledWith(expect.objectContaining({ mode: 'advanced' }));
