@@ -695,8 +695,12 @@ uninstallModal-readyToScan-body = Якщо деінсталятор { $name } щ
 uninstallModal-readyToScan-scanButton = Сканувати залишки
 uninstallModal-removalFailed = Видалення не вдалося: { $error }
 uninstallModal-done = Готово
-# needs-review
-uninstallModal-summary-item = { $n } елементів
+uninstallModal-summary-item =
+    { $n ->
+        [1] { $n } елемент
+        [few] { $n } елементи
+       *[other] { $n } елементів
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } ключів реєстру
 uninstallModal-summary-recycle = Надіслано { $files } у кошик і видалено { $keys }, попередньо збережено в карантині. Звільнено { $freed }.
@@ -1528,3 +1532,19 @@ whatsNewV32-cards-sizeUnits-title = Виберіть, як записувати 
 whatsNewV32-cards-sizeUnits-description = За 1024, як у Провіднику, ті самі числа з KiB і MiB або за 1000, як у виробників дисків, — тоді диск на 1 TB показує 1 TB.
 whatsNewV32-cards-startupDisabled-title = Видалення всіх вимкнених записів
 whatsNewV32-cards-startupDisabled-description = Одне клацання видаляє всі вимкнені вами записи Run і ярлики в папці автозавантаження одним пакетом з одним скасуванням.
+uninstallModal-result-headline-quarantine = Переміщено в карантин: { $items }
+uninstallModal-result-headline-recycle = Надіслано в кошик: { $items }
+uninstallModal-result-headline-permanent = Остаточно видалено: { $items }
+uninstallModal-result-freed = звільнено
+uninstallModal-result-files = Файли
+uninstallModal-result-registryKeys = Ключі реєстру
+uninstallModal-result-tasks = Заплановані завдання
+uninstallModal-result-values =
+    { $n ->
+        [one] і { $n } значення
+        [few] і { $n } значення
+       *[other] і { $n } значень
+    }
+uninstallModal-result-where-quarantine = Відновіть їх будь-коли з екрана карантину.
+uninstallModal-result-where-recycle = Файли в кошику. Ключі реєстру попередньо збережено в карантині.
+uninstallModal-result-where-permanent = Файли не можна відновити. Ключі реєстру попередньо збережено в карантині.

@@ -743,8 +743,12 @@ uninstallModal-readyToScan-body = Se o desinstalador de { $name } ainda estiver 
 uninstallModal-readyToScan-scanButton = Analisar resíduos
 uninstallModal-removalFailed = A remoção falhou: { $error }
 uninstallModal-done = Concluído
-# needs-review
-uninstallModal-summary-item = { $n } elementos
+uninstallModal-summary-item =
+    { $n ->
+        [0] { $n } elementos
+        [one] { $n } elemento
+       *[other] { $n } elementos
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } chaves de registo
 uninstallModal-summary-recycle = Enviado para a Reciclagem: { $files }. Removido: { $keys }, com cópia de segurança feita antes na Quarentena. Libertado: { $freed }.
@@ -1584,3 +1588,19 @@ whatsNewV32-cards-sizeUnits-title = Escolha como os tamanhos são escritos
 whatsNewV32-cards-sizeUnits-description = Na base 1024 como o Explorador de Ficheiros, os mesmos números com KiB e MiB, ou na base 1000 como os fabricantes de unidades, para que uma unidade de 1 TB mostre 1 TB.
 whatsNewV32-cards-startupDisabled-title = Remover todas as entradas desativadas
 whatsNewV32-cards-startupDisabled-description = Um clique remove todas as entradas de Run e atalhos da pasta Arranque que desativou, como um único lote com um único Anular.
+uninstallModal-result-headline-quarantine = Movido para a Quarentena: { $items }
+uninstallModal-result-headline-recycle = Enviado para a Reciclagem: { $items }
+uninstallModal-result-headline-permanent = Eliminado definitivamente: { $items }
+uninstallModal-result-freed = libertados
+uninstallModal-result-files = Ficheiros
+uninstallModal-result-registryKeys = Chaves de registo
+uninstallModal-result-tasks = Tarefas agendadas
+uninstallModal-result-values =
+    { $n ->
+        [0] e { $n } valores
+        [one] e { $n } valor
+       *[other] e { $n } valores
+    }
+uninstallModal-result-where-quarantine = Restaure tudo a qualquer momento no ecrã Quarentena.
+uninstallModal-result-where-recycle = Os ficheiros estão na Reciclagem. Foi feita antes uma cópia de segurança das chaves de registo na Quarentena.
+uninstallModal-result-where-permanent = Os ficheiros não podem ser restaurados. Foi feita antes uma cópia de segurança das chaves de registo na Quarentena.

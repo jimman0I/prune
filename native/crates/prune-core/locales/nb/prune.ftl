@@ -728,8 +728,11 @@ uninstallModal-readyToScan-body = Hvis avinstallasjonsprogrammet til { $name } f
 uninstallModal-readyToScan-scanButton = Skann etter rester
 uninstallModal-removalFailed = Fjerning mislyktes: { $error }
 uninstallModal-done = Ferdig
-# needs-review
-uninstallModal-summary-item = { $n } elementer
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } element
+       *[other] { $n } elementer
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } registernøkler
 uninstallModal-summary-recycle = Sendte { $files } til papirkurven og fjernet { $keys }, sikkerhetskopiert i karantene først. Frigjorde { $freed }.
@@ -1567,3 +1570,18 @@ whatsNewV32-cards-sizeUnits-title = Velg hvordan størrelser skrives
 whatsNewV32-cards-sizeUnits-description = 1024-basert som Filutforsker, de samme tallene med KiB og MiB, eller 1000-basert som en stasjonsprodusent, så en stasjon på 1 TB viser 1 TB.
 whatsNewV32-cards-startupDisabled-title = Fjern alle deaktiverte oppføringer
 whatsNewV32-cards-startupDisabled-description = Ett klikk fjerner alle Run-oppføringer og snarveier i oppstartsmappen du har slått av, som én samlet handling med én Angre.
+uninstallModal-result-headline-quarantine = Flyttet { $items } til karantene
+uninstallModal-result-headline-recycle = Sendte { $items } til papirkurven
+uninstallModal-result-headline-permanent = Slettet { $items } permanent
+uninstallModal-result-freed = frigjort
+uninstallModal-result-files = Filer
+uninstallModal-result-registryKeys = Registernøkler
+uninstallModal-result-tasks = Planlagte oppgaver
+uninstallModal-result-values =
+    { $n ->
+        [one] og { $n } verdi
+       *[other] og { $n } verdier
+    }
+uninstallModal-result-where-quarantine = Gjenopprett dem når som helst fra Karantene-skjermen.
+uninstallModal-result-where-recycle = Filene ligger i papirkurven. Registernøkler ble sikkerhetskopiert i karantene først.
+uninstallModal-result-where-permanent = Filene kan ikke gjenopprettes. Registernøkler ble sikkerhetskopiert i karantene først.

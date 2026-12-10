@@ -695,8 +695,12 @@ uninstallModal-readyToScan-body = Если деинсталлятор { $name } 
 uninstallModal-readyToScan-scanButton = Сканировать остатки
 uninstallModal-removalFailed = Удаление не удалось: { $error }
 uninstallModal-done = Готово
-# needs-review
-uninstallModal-summary-item = { $n } элементов
+uninstallModal-summary-item =
+    { $n ->
+        [1] { $n } элемент
+        [few] { $n } элемента
+       *[other] { $n } элементов
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } ключей реестра
 uninstallModal-summary-recycle = Отправлено { $files } в корзину и удалено { $keys }, предварительно сохранено в карантине. Освобождено { $freed }.
@@ -1528,3 +1532,19 @@ whatsNewV32-cards-sizeUnits-title = Выберите, как записыват�
 whatsNewV32-cards-sizeUnits-description = По 1024, как в Проводнике, те же числа с KiB и MiB или по 1000, как у производителей дисков, — тогда диск на 1 TB показывает 1 TB.
 whatsNewV32-cards-startupDisabled-title = Удаление всех отключённых записей
 whatsNewV32-cards-startupDisabled-description = Один щелчок удаляет все отключённые вами записи Run и ярлыки в папке автозагрузки одним пакетом с одной отменой.
+uninstallModal-result-headline-quarantine = Перемещено в карантин: { $items }
+uninstallModal-result-headline-recycle = Отправлено в корзину: { $items }
+uninstallModal-result-headline-permanent = Безвозвратно удалено: { $items }
+uninstallModal-result-freed = освобождено
+uninstallModal-result-files = Файлы
+uninstallModal-result-registryKeys = Ключи реестра
+uninstallModal-result-tasks = Запланированные задачи
+uninstallModal-result-values =
+    { $n ->
+        [one] и { $n } значение
+        [few] и { $n } значения
+       *[other] и { $n } значений
+    }
+uninstallModal-result-where-quarantine = Восстановите их в любое время с экрана карантина.
+uninstallModal-result-where-recycle = Файлы в корзине. Ключи реестра предварительно сохранены в карантине.
+uninstallModal-result-where-permanent = Файлы нельзя восстановить. Ключи реестра предварительно сохранены в карантине.

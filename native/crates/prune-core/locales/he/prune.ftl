@@ -748,8 +748,12 @@ uninstallModal-readyToScan-body = אם תוכנית ההסרה של { $name } ע
 uninstallModal-readyToScan-scanButton = סרוק שאריות
 uninstallModal-removalFailed = ההסרה נכשלה: { $error }
 uninstallModal-done = סיום
-# needs-review
-uninstallModal-summary-item = { $n } פריטים
+uninstallModal-summary-item =
+    { $n ->
+        [one] פריט אחד
+        [two] שני פריטים
+       *[other] { $n } פריטים
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } מפתחות רישום
 uninstallModal-summary-recycle = נשלחו { $files } לסל המיחזור והוסרו { $keys }, גובו תחילה בהסגר. שוחררו { $freed }.
@@ -1584,3 +1588,19 @@ whatsNewV32-cards-sizeUnits-title = בחר איך נכתבים גדלים
 whatsNewV32-cards-sizeUnits-description = לפי 1024 כמו סייר הקבצים, אותם מספרים עם KiB ו-MiB, או לפי 1000 כמו יצרני כוננים, כך שכונן של 1 TB מציג 1 TB.
 whatsNewV32-cards-startupDisabled-title = הסרת כל הרשומות המושבתות
 whatsNewV32-cards-startupDisabled-description = לחיצה אחת מסירה כל רשומת Run וכל קיצור דרך בתיקיית ההפעלה שכיבית, כאצווה אחת עם ביטול אחד.
+uninstallModal-result-headline-quarantine = הועברו להסגר: { $items }
+uninstallModal-result-headline-recycle = נשלחו לסל המיחזור: { $items }
+uninstallModal-result-headline-permanent = נמחקו לצמיתות: { $items }
+uninstallModal-result-freed = שוחררו
+uninstallModal-result-files = קבצים
+uninstallModal-result-registryKeys = מפתחות רישום
+uninstallModal-result-tasks = משימות מתוזמנות
+uninstallModal-result-values =
+    { $n ->
+        [one] וערך אחד
+        [two] ושני ערכים
+       *[other] ו-{ $n } ערכים
+    }
+uninstallModal-result-where-quarantine = שחזר אותם בכל עת ממסך ההסגר.
+uninstallModal-result-where-recycle = הקבצים נמצאים בסל המיחזור. מפתחות הרישום גובו תחילה בהסגר.
+uninstallModal-result-where-permanent = לא ניתן לשחזר את הקבצים. מפתחות הרישום גובו תחילה בהסגר.

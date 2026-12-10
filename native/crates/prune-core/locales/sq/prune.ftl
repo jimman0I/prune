@@ -715,8 +715,11 @@ uninstallModal-readyToScan-body = Nëse çinstaluesi i { $name } po përfundon e
 uninstallModal-readyToScan-scanButton = Skano mbetjet
 uninstallModal-removalFailed = Heqja dështoi: { $error }
 uninstallModal-done = Përfundoi
-# needs-review
-uninstallModal-summary-item = { $n } artikuj
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } artikull
+       *[other] { $n } artikuj
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } çelësa regjistri
 uninstallModal-summary-recycle = Dërguar në Koshin e Riciklimit: { $files }. Hequr, me kopje rezervë të ruajtur më parë në Karantinë: { $keys }. Hapësira e liruar: { $freed }.
@@ -1550,3 +1553,18 @@ whatsNewV32-cards-sizeUnits-title = Zgjidhni si shkruhen madhësitë
 whatsNewV32-cards-sizeUnits-description = Me bazë 1024 si Eksploruesi i skedarëve, të njëjtat shifra me KiB dhe MiB, ose me bazë 1000 si prodhuesit e disqeve, që një disk 1 TB të tregojë 1 TB.
 whatsNewV32-cards-startupDisabled-title = Hiqni të gjitha hyrjet e çaktivizuara
 whatsNewV32-cards-startupDisabled-description = Një klikim heq çdo hyrje Run dhe shkurtore të dosjes së Nisjes që keni çaktivizuar, si një grup i vetëm me një Zhbëj të vetëm.
+uninstallModal-result-headline-quarantine = Zhvendosur në Karantinë: { $items }
+uninstallModal-result-headline-recycle = Dërguar në Koshin e Riciklimit: { $items }
+uninstallModal-result-headline-permanent = Fshirë përgjithmonë: { $items }
+uninstallModal-result-freed = të liruara
+uninstallModal-result-files = Skedarët
+uninstallModal-result-registryKeys = Çelësat e regjistrit
+uninstallModal-result-tasks = Detyrat e planifikuara
+uninstallModal-result-values =
+    { $n ->
+        [one] dhe { $n } vlerë
+       *[other] dhe { $n } vlera
+    }
+uninstallModal-result-where-quarantine = Riktheji kurdo nga ekrani i Karantinës.
+uninstallModal-result-where-recycle = Skedarët janë në Koshin e Riciklimit. Çelësat e regjistrit u ruajtën më parë në Karantinë.
+uninstallModal-result-where-permanent = Skedarët nuk mund të rikthehen. Çelësat e regjistrit u ruajtën më parë në Karantinë.

@@ -755,8 +755,30 @@ uninstallModal-readyToScan-body = Jei { $name } šalinimo priemonė vis dar baig
 uninstallModal-readyToScan-scanButton = Nuskaityti liekanas
 uninstallModal-removalFailed = Pašalinimas nepavyko: { $error }
 uninstallModal-done = Atlikta
-# needs-review
-uninstallModal-summary-item = { $n } elementai
+uninstallModal-summary-item =
+    { MOD($n, 100) ->
+        [0] { $n } elementų
+        [10] { $n } elementų
+        [11] { $n } elementų
+        [12] { $n } elementų
+        [13] { $n } elementų
+        [14] { $n } elementų
+        [15] { $n } elementų
+        [16] { $n } elementų
+        [17] { $n } elementų
+        [18] { $n } elementų
+        [19] { $n } elementų
+        [20] { $n } elementų
+        [30] { $n } elementų
+        [40] { $n } elementų
+        [50] { $n } elementų
+        [60] { $n } elementų
+        [70] { $n } elementų
+        [80] { $n } elementų
+        [90] { $n } elementų
+        [one] { $n } elementas
+       *[other] { $n } elementai
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } registro raktai
 uninstallModal-summary-recycle = Išsiųsta { $files } į šiukšlinę ir pašalinta { $keys }, prieš tai atsargiai nukopijuoti į karantiną. Atlaisvinta { $freed }.
@@ -1590,3 +1612,37 @@ whatsNewV32-cards-sizeUnits-title = Pasirinkite, kaip rašomi dydžiai
 whatsNewV32-cards-sizeUnits-description = Pagal 1024 kaip failų naršyklėje, tie patys skaičiai su KiB ir MiB, arba pagal 1000 kaip diskų gamintojai, kad 1 TB diskas rodytų 1 TB.
 whatsNewV32-cards-startupDisabled-title = Pašalinti visus išjungtus įrašus
 whatsNewV32-cards-startupDisabled-description = Vienu spustelėjimu pašalinami visi išjungti Run įrašai ir paleisties aplanko nuorodos, kaip vienas paketas su vienu anuliavimu.
+uninstallModal-result-headline-quarantine = Perkelta į karantiną: { $items }
+uninstallModal-result-headline-recycle = Išsiųsta į šiukšlinę: { $items }
+uninstallModal-result-headline-permanent = Visiškai ištrinta: { $items }
+uninstallModal-result-freed = atlaisvinta
+uninstallModal-result-files = Failai
+uninstallModal-result-registryKeys = Registro raktai
+uninstallModal-result-tasks = Suplanuotos užduotys
+uninstallModal-result-values =
+    { MOD($n, 100) ->
+        [0] ir { $n } reikšmių
+        [10] ir { $n } reikšmių
+        [11] ir { $n } reikšmių
+        [12] ir { $n } reikšmių
+        [13] ir { $n } reikšmių
+        [14] ir { $n } reikšmių
+        [15] ir { $n } reikšmių
+        [16] ir { $n } reikšmių
+        [17] ir { $n } reikšmių
+        [18] ir { $n } reikšmių
+        [19] ir { $n } reikšmių
+        [20] ir { $n } reikšmių
+        [30] ir { $n } reikšmių
+        [40] ir { $n } reikšmių
+        [50] ir { $n } reikšmių
+        [60] ir { $n } reikšmių
+        [70] ir { $n } reikšmių
+        [80] ir { $n } reikšmių
+        [90] ir { $n } reikšmių
+        [one] ir { $n } reikšmė
+       *[other] ir { $n } reikšmės
+    }
+uninstallModal-result-where-quarantine = Atkurkite juos bet kada iš karantino ekrano.
+uninstallModal-result-where-recycle = Failai yra šiukšlinėje. Registro raktai pirmiausia buvo nukopijuoti į karantiną.
+uninstallModal-result-where-permanent = Failų atkurti negalima. Registro raktai pirmiausia buvo nukopijuoti į karantiną.

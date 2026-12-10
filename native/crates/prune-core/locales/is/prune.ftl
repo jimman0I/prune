@@ -710,8 +710,11 @@ uninstallModal-readyToScan-body = Ef fjarlægingarforrit { $name } er enn að lj
 uninstallModal-readyToScan-scanButton = Skanna eftir leifum
 uninstallModal-removalFailed = Fjarlæging mistókst: { $error }
 uninstallModal-done = Lokið
-# needs-review
-uninstallModal-summary-item = { $n } hluti
+uninstallModal-summary-item =
+    { $n ->
+        [1] { $n } hlut
+       *[other] { $n } hluti
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } skráningarlykla
 uninstallModal-summary-recycle = Sendi { $files } í ruslafötuna og fjarlægði { $keys }, áður afritað í sóttkví. Losaði { $freed }.
@@ -1543,3 +1546,14 @@ whatsNewV32-cards-sizeUnits-title = Veldu hvernig stærðir eru skrifaðar
 whatsNewV32-cards-sizeUnits-description = Miðað við 1024 eins og skráavafrinn, sömu tölur með KiB og MiB, eða miðað við 1000 eins og drifaframleiðendur, svo 1 TB drif sýnir 1 TB.
 whatsNewV32-cards-startupDisabled-title = Fjarlægja allar óvirkar færslur
 whatsNewV32-cards-startupDisabled-description = Einn smellur fjarlægir allar Run-færslur og flýtileiðir í ræsimöppunni sem þú slökktir á, sem eina lotu með einni afturköllun.
+uninstallModal-result-headline-quarantine = Fært í sóttkví: { $items }
+uninstallModal-result-headline-recycle = Sent í ruslafötuna: { $items }
+uninstallModal-result-headline-permanent = Eytt varanlega: { $items }
+uninstallModal-result-freed = losað
+uninstallModal-result-files = Skrár
+uninstallModal-result-registryKeys = Skráasafnslyklar
+uninstallModal-result-tasks = Áætluð verk
+uninstallModal-result-values = og { $n } gildi
+uninstallModal-result-where-quarantine = Endurheimtu þau hvenær sem er af sóttkvíarskjánum.
+uninstallModal-result-where-recycle = Skrárnar eru í ruslafötunni. Skráasafnslyklar voru fyrst afritaðir í sóttkví.
+uninstallModal-result-where-permanent = Ekki er hægt að endurheimta skrárnar. Skráasafnslyklar voru fyrst afritaðir í sóttkví.

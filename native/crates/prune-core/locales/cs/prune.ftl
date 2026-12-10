@@ -708,8 +708,12 @@ uninstallModal-readyToScan-body = Pokud odinstalátor programu { $name } ještě
 uninstallModal-readyToScan-scanButton = Skenovat zbytky
 uninstallModal-removalFailed = Odstranění selhalo: { $error }
 uninstallModal-done = Hotovo
-# needs-review
-uninstallModal-summary-item = { $n } položek
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } položka
+        [few] { $n } položky
+       *[other] { $n } položek
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } klíčů registru
 uninstallModal-summary-recycle = Odesláno { $files } do koše a odstraněno { $keys }, nejprve zálohováno v karanténě. Uvolněno { $freed }.
@@ -1542,3 +1546,19 @@ whatsNewV32-cards-sizeUnits-title = Zvolte, jak se píšou velikosti
 whatsNewV32-cards-sizeUnits-description = Po 1024 jako Průzkumník souborů, stejná čísla s KiB a MiB, nebo po 1000 jako výrobci disků, takže disk 1 TB ukazuje 1 TB.
 whatsNewV32-cards-startupDisabled-title = Odebrání všech vypnutých položek
 whatsNewV32-cards-startupDisabled-description = Jedním kliknutím odeberete všechny položky Run a zástupce ve složce Po spuštění, které jste vypnuli, jako jednu dávku s jedním Zpět.
+uninstallModal-result-headline-quarantine = Přesunuto do karantény: { $items }
+uninstallModal-result-headline-recycle = Odesláno do koše: { $items }
+uninstallModal-result-headline-permanent = Trvale smazáno: { $items }
+uninstallModal-result-freed = uvolněno
+uninstallModal-result-files = Soubory
+uninstallModal-result-registryKeys = Klíče registru
+uninstallModal-result-tasks = Naplánované úlohy
+uninstallModal-result-values =
+    { $n ->
+        [one] a { $n } hodnota
+        [few] a { $n } hodnoty
+       *[other] a { $n } hodnot
+    }
+uninstallModal-result-where-quarantine = Kdykoliv je obnovte z obrazovky karantény.
+uninstallModal-result-where-recycle = Soubory jsou v koši. Klíče registru byly nejprve zálohovány v karanténě.
+uninstallModal-result-where-permanent = Soubory nelze obnovit. Klíče registru byly nejprve zálohovány v karanténě.

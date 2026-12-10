@@ -714,8 +714,11 @@ uninstallModal-readyToScan-body = Jos sovelluksen { $name } oma poisto-ohjelma o
 uninstallModal-readyToScan-scanButton = Skannaa jäänteet
 uninstallModal-removalFailed = Poistaminen epäonnistui: { $error }
 uninstallModal-done = Valmis
-# needs-review
-uninstallModal-summary-item = { $n } kohdetta
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } kohde
+       *[other] { $n } kohdetta
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } rekisteriavainta
 uninstallModal-summary-recycle = Lähetettiin { $files } roskakoriin ja poistettiin { $keys }, varmuuskopioitu ensin karanteeniin. Vapautettiin { $freed }.
@@ -1546,3 +1549,18 @@ whatsNewV32-cards-sizeUnits-title = Valitse, miten koot kirjoitetaan
 whatsNewV32-cards-sizeUnits-description = 1024-pohjaisesti kuten Resurssienhallinta, samat luvut KiB- ja MiB-yksiköin, tai 1000-pohjaisesti kuten levyvalmistajat, jolloin 1 TB:n levy näyttää 1 TB.
 whatsNewV32-cards-startupDisabled-title = Poista kaikki käytöstä poistetut merkinnät
 whatsNewV32-cards-startupDisabled-description = Yksi napsautus poistaa kaikki pois kytkemäsi Run-merkinnät ja Käynnistys-kansion pikakuvakkeet yhtenä eränä, jonka voi kumota kerralla.
+uninstallModal-result-headline-quarantine = Siirrettiin karanteeniin: { $items }
+uninstallModal-result-headline-recycle = Lähetettiin roskakoriin: { $items }
+uninstallModal-result-headline-permanent = Poistettiin pysyvästi: { $items }
+uninstallModal-result-freed = vapautettu
+uninstallModal-result-files = Tiedostot
+uninstallModal-result-registryKeys = Rekisteriavaimet
+uninstallModal-result-tasks = Ajoitetut tehtävät
+uninstallModal-result-values =
+    { $n ->
+        [one] ja { $n } arvo
+       *[other] ja { $n } arvoa
+    }
+uninstallModal-result-where-quarantine = Palauta ne milloin tahansa karanteeninäytöltä.
+uninstallModal-result-where-recycle = Tiedostot ovat roskakorissa. Rekisteriavaimet varmuuskopioitiin ensin karanteeniin.
+uninstallModal-result-where-permanent = Tiedostoja ei voi palauttaa. Rekisteriavaimet varmuuskopioitiin ensin karanteeniin.

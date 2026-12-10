@@ -720,8 +720,11 @@ uninstallModal-readyToScan-body = Si el desinstal·lador de { $name } encara est
 uninstallModal-readyToScan-scanButton = Escaneja restes
 uninstallModal-removalFailed = L'eliminació ha fallat: { $error }
 uninstallModal-done = Fet
-# needs-review
-uninstallModal-summary-item = { $n } elements
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } element
+       *[other] { $n } elements
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } claus del registre
 # needs-review
@@ -1561,3 +1564,18 @@ whatsNewV32-cards-sizeUnits-title = Tria com s'escriuen les mides
 whatsNewV32-cards-sizeUnits-description = En base 1024 com l'Explorador de fitxers, les mateixes xifres amb KiB i MiB, o en base 1000 com un fabricant de discos, perquè un disc d'1 TB marqui 1 TB.
 whatsNewV32-cards-startupDisabled-title = Elimina totes les entrades desactivades
 whatsNewV32-cards-startupDisabled-description = Un clic elimina totes les entrades de Run i les dreceres de la carpeta d'inici que has desactivat, en un sol lot amb un sol Desfés.
+uninstallModal-result-headline-quarantine = Mogut a la Quarantena: { $items }
+uninstallModal-result-headline-recycle = Enviat a la Paperera de reciclatge: { $items }
+uninstallModal-result-headline-permanent = Suprimit definitivament: { $items }
+uninstallModal-result-freed = alliberats
+uninstallModal-result-files = Fitxers
+uninstallModal-result-registryKeys = Claus del registre
+uninstallModal-result-tasks = Tasques programades
+uninstallModal-result-values =
+    { $n ->
+        [one] i { $n } valor
+       *[other] i { $n } valors
+    }
+uninstallModal-result-where-quarantine = Restaura'ls en qualsevol moment des de la pantalla Quarantena.
+uninstallModal-result-where-recycle = Els fitxers són a la Paperera de reciclatge. Abans es va fer una còpia de seguretat de les claus del registre a la Quarantena.
+uninstallModal-result-where-permanent = Els fitxers no es poden restaurar. Abans es va fer una còpia de seguretat de les claus del registre a la Quarantena.

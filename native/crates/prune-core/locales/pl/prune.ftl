@@ -708,8 +708,12 @@ uninstallModal-readyToScan-body = Jeśli dezinstalator programu { $name } jeszcz
 uninstallModal-readyToScan-scanButton = Skanuj pozostałości
 uninstallModal-removalFailed = Usunięcie nie powiodło się: { $error }
 uninstallModal-done = Gotowe
-# needs-review
-uninstallModal-summary-item = { $n } elementów
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } element
+        [few] { $n } elementy
+       *[other] { $n } elementów
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } kluczy rejestru
 uninstallModal-summary-recycle = Wysłano { $files } do kosza i usunięto { $keys }, wcześniej zarchiwizowane w kwarantannie. Zwolniono { $freed }.
@@ -1542,3 +1546,18 @@ whatsNewV32-cards-sizeUnits-title = Wybierz zapis rozmiarów
 whatsNewV32-cards-sizeUnits-description = Według 1024 jak Eksplorator plików, te same liczby z KiB i MiB albo według 1000 jak producenci dysków, aby dysk 1 TB pokazywał 1 TB.
 whatsNewV32-cards-startupDisabled-title = Usuń wszystkie wyłączone wpisy
 whatsNewV32-cards-startupDisabled-description = Jedno kliknięcie usuwa każdy wyłączony wpis Run i skrót w folderze Autostart jako jedną partię z jednym Cofnij.
+uninstallModal-result-headline-quarantine = Przeniesiono do kwarantanny: { $items }
+uninstallModal-result-headline-recycle = Wysłano do kosza: { $items }
+uninstallModal-result-headline-permanent = Trwale usunięto: { $items }
+uninstallModal-result-freed = zwolniono
+uninstallModal-result-files = Pliki
+uninstallModal-result-registryKeys = Klucze rejestru
+uninstallModal-result-tasks = Zaplanowane zadania
+uninstallModal-result-values =
+    { $n ->
+        [one] i { $n } wartość
+       *[other] i { $n } wartości
+    }
+uninstallModal-result-where-quarantine = Przywróć je w dowolnym momencie z ekranu kwarantanny.
+uninstallModal-result-where-recycle = Pliki są w koszu. Klucze rejestru zostały najpierw zarchiwizowane w kwarantannie.
+uninstallModal-result-where-permanent = Plików nie można przywrócić. Klucze rejestru zostały najpierw zarchiwizowane w kwarantannie.

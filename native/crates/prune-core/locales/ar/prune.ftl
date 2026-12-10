@@ -721,7 +721,15 @@ uninstallModal-readyToScan-scanButton = فحص المخلفات
 uninstallModal-removalFailed = فشلت الإزالة: { $error }
 uninstallModal-done = تم
 # needs-review
-uninstallModal-summary-item = { $n } عنصرًا
+uninstallModal-summary-item =
+    { $n ->
+        [1] عنصر واحد
+        [2] عنصرين
+       *[other] { MOD($n, 100) ->
+            [few] { $n } عناصر
+           *[other] { $n } عنصرًا
+        }
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } مفتاح سجل
 uninstallModal-summary-recycle = تم إرسال { $files } إلى سلة المحذوفات وإزالة { $keys }، مع نسخ احتياطي في الحجر الصحي أولًا. تم تحرير { $freed }.
@@ -1550,3 +1558,22 @@ whatsNewV32-cards-sizeUnits-title = اختر طريقة كتابة الأحجا�
 whatsNewV32-cards-sizeUnits-description = على أساس 1024 مثل مستكشف الملفات، أو الأرقام نفسها بوحدتي KiB وMiB، أو على أساس 1000 مثل صانعي الأقراص، فيظهر قرص سعته 1 TB بحجم 1 TB.
 whatsNewV32-cards-startupDisabled-title = إزالة كل الإدخالات المعطّلة
 whatsNewV32-cards-startupDisabled-description = بنقرة واحدة تُزال كل إدخالات Run واختصارات مجلد بدء التشغيل التي أوقفتها، كدفعة واحدة بتراجع واحد.
+uninstallModal-result-headline-quarantine = تم نقل { $items } إلى الحجر الصحي
+uninstallModal-result-headline-recycle = تم إرسال { $items } إلى سلة المحذوفات
+uninstallModal-result-headline-permanent = تم حذف { $items } نهائيًا
+uninstallModal-result-freed = تم تحريرها
+uninstallModal-result-files = الملفات
+uninstallModal-result-registryKeys = مفاتيح التسجيل
+uninstallModal-result-tasks = المهام المجدولة
+uninstallModal-result-values =
+    { $n ->
+        [1] وقيمة واحدة
+        [2] وقيمتان
+       *[other] { MOD($n, 100) ->
+            [few] و{ $n } قيم
+           *[other] و{ $n } قيمة
+        }
+    }
+uninstallModal-result-where-quarantine = استعدها في أي وقت من شاشة الحجر الصحي.
+uninstallModal-result-where-recycle = الملفات في سلة المحذوفات. نُسخت مفاتيح التسجيل احتياطيًا في الحجر الصحي أولًا.
+uninstallModal-result-where-permanent = لا يمكن استعادة الملفات. نُسخت مفاتيح التسجيل احتياطيًا في الحجر الصحي أولًا.

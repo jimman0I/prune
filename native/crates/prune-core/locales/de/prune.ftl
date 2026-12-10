@@ -721,8 +721,11 @@ uninstallModal-readyToScan-body = Falls der Deinstaller von { $name } noch nicht
 uninstallModal-readyToScan-scanButton = Nach Rückständen scannen
 uninstallModal-removalFailed = Entfernen fehlgeschlagen: { $error }
 uninstallModal-done = Fertig
-# needs-review
-uninstallModal-summary-item = { $n } Elemente
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } Element
+       *[other] { $n } Elemente
+    }
 uninstallModal-summary-registryKey = { $n } Registrierungsschlüssel
 uninstallModal-summary-recycle = { $files } in den Papierkorb verschoben und { $keys } entfernt, zuvor in der Quarantäne gesichert. { $freed } freigegeben.
 uninstallModal-summary-permanent = { $files } endgültig gelöscht und { $keys } entfernt, zuvor in der Quarantäne gesichert. { $freed } freigegeben.
@@ -1560,3 +1563,18 @@ whatsNewV32-cards-sizeUnits-title = Wählen, wie Größen geschrieben werden
 whatsNewV32-cards-sizeUnits-description = Auf Basis 1024 wie der Explorer, dieselben Zahlen mit KiB und MiB, oder auf Basis 1000 wie Laufwerkshersteller, sodass ein 1-TB-Laufwerk 1 TB anzeigt.
 whatsNewV32-cards-startupDisabled-title = Alle deaktivierten Einträge entfernen
 whatsNewV32-cards-startupDisabled-description = Ein Klick entfernt alle Run-Einträge und Verknüpfungen im Autostart-Ordner, die Sie ausgeschaltet haben, als einen Stapel mit einem Rückgängig.
+uninstallModal-result-headline-quarantine = { $items } in die Quarantäne verschoben
+uninstallModal-result-headline-recycle = { $items } in den Papierkorb verschoben
+uninstallModal-result-headline-permanent = { $items } endgültig gelöscht
+uninstallModal-result-freed = freigegeben
+uninstallModal-result-files = Dateien
+uninstallModal-result-registryKeys = Registrierungsschlüssel
+uninstallModal-result-tasks = Geplante Aufgaben
+uninstallModal-result-values =
+    { $n ->
+        [one] und { $n } Wert
+       *[other] und { $n } Werte
+    }
+uninstallModal-result-where-quarantine = Jederzeit über den Bildschirm Quarantäne wiederherstellbar.
+uninstallModal-result-where-recycle = Die Dateien liegen im Papierkorb. Die Registrierungsschlüssel wurden vorher in der Quarantäne gesichert.
+uninstallModal-result-where-permanent = Die Dateien lassen sich nicht wiederherstellen. Die Registrierungsschlüssel wurden vorher in der Quarantäne gesichert.

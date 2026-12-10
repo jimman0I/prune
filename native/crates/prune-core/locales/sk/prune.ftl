@@ -703,8 +703,13 @@ uninstallModal-readyToScan-body = Ak odinštalátor programu { $name } ešte dok
 uninstallModal-readyToScan-scanButton = Skenovať zvyšky
 uninstallModal-removalFailed = Odstránenie zlyhalo: { $error }
 uninstallModal-done = Hotovo
-# needs-review
-uninstallModal-summary-item = { $n } položiek
+uninstallModal-summary-item =
+    { $n ->
+        [0] { $n } položky
+        [one] { $n } položka
+        [few] { $n } položky
+       *[other] { $n } položiek
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } kľúčov registra
 uninstallModal-summary-recycle = Odoslané { $files } do koša a odstránené { $keys }, najprv zálohované v karanténe. Uvoľnené { $freed }.
@@ -1536,3 +1541,19 @@ whatsNewV32-cards-sizeUnits-title = Zvoľte, ako sa píšu veľkosti
 whatsNewV32-cards-sizeUnits-description = Po 1024 ako Prieskumník, rovnaké čísla s KiB a MiB, alebo po 1000 ako výrobcovia diskov, takže disk 1 TB ukazuje 1 TB.
 whatsNewV32-cards-startupDisabled-title = Odstránenie všetkých vypnutých položiek
 whatsNewV32-cards-startupDisabled-description = Jedným kliknutím odstránite všetky položky Run a odkazy v priečinku Po spustení, ktoré ste vypli, ako jednu dávku s jedným Späť.
+uninstallModal-result-headline-quarantine = Presunuté do karantény: { $items }
+uninstallModal-result-headline-recycle = Odoslané do koša: { $items }
+uninstallModal-result-headline-permanent = Natrvalo odstránené: { $items }
+uninstallModal-result-freed = uvoľnené
+uninstallModal-result-files = Súbory
+uninstallModal-result-registryKeys = Kľúče registra
+uninstallModal-result-tasks = Naplánované úlohy
+uninstallModal-result-values =
+    { $n ->
+        [one] a { $n } hodnota
+        [few] a { $n } hodnoty
+       *[other] a { $n } hodnôt
+    }
+uninstallModal-result-where-quarantine = Obnovte ich kedykoľvek z obrazovky karantény.
+uninstallModal-result-where-recycle = Súbory sú v koši. Kľúče registra boli najprv zálohované v karanténe.
+uninstallModal-result-where-permanent = Súbory nemožno obnoviť. Kľúče registra boli najprv zálohované v karanténe.

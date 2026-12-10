@@ -733,8 +733,11 @@ uninstallModal-readyToScan-body = Αν ο απεγκαταστάτης του { 
 uninstallModal-readyToScan-scanButton = Σάρωση για κατάλοιπα
 uninstallModal-removalFailed = Η αφαίρεση απέτυχε: { $error }
 uninstallModal-done = Τέλος
-# needs-review
-uninstallModal-summary-item = { $n } στοιχεία
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } στοιχείο
+       *[other] { $n } στοιχεία
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } κλειδιά μητρώου
 # needs-review
@@ -1574,3 +1577,18 @@ whatsNewV32-cards-sizeUnits-title = Επιλέξτε πώς γράφονται �
 whatsNewV32-cards-sizeUnits-description = Με βάση το 1024 όπως η Εξερεύνηση αρχείων, τα ίδια νούμερα με KiB και MiB, ή με βάση το 1000 όπως οι κατασκευαστές δίσκων, ώστε ένας δίσκος 1 TB να δείχνει 1 TB.
 whatsNewV32-cards-startupDisabled-title = Κατάργηση όλων των απενεργοποιημένων καταχωρίσεων
 whatsNewV32-cards-startupDisabled-description = Ένα κλικ καταργεί κάθε καταχώριση Run και συντόμευση του φακέλου Εκκίνησης που έχετε απενεργοποιήσει, ως μία δέσμη με μία Αναίρεση.
+uninstallModal-result-headline-quarantine = Μεταφέρθηκαν στην Καραντίνα: { $items }
+uninstallModal-result-headline-recycle = Στάλθηκαν στον Κάδο Ανακύκλωσης: { $items }
+uninstallModal-result-headline-permanent = Διαγράφηκαν οριστικά: { $items }
+uninstallModal-result-freed = ελευθερώθηκαν
+uninstallModal-result-files = Αρχεία
+uninstallModal-result-registryKeys = Κλειδιά μητρώου
+uninstallModal-result-tasks = Προγραμματισμένες εργασίες
+uninstallModal-result-values =
+    { $n ->
+        [one] και { $n } τιμή
+       *[other] και { $n } τιμές
+    }
+uninstallModal-result-where-quarantine = Επαναφέρετέ τα οποτεδήποτε από την οθόνη Καραντίνα.
+uninstallModal-result-where-recycle = Τα αρχεία βρίσκονται στον Κάδο Ανακύκλωσης. Τα κλειδιά μητρώου αντιγράφηκαν πρώτα στην Καραντίνα.
+uninstallModal-result-where-permanent = Τα αρχεία δεν μπορούν να επαναφερθούν. Τα κλειδιά μητρώου αντιγράφηκαν πρώτα στην Καραντίνα.

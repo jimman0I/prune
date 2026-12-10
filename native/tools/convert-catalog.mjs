@@ -12,6 +12,14 @@
 // are source from then on (some entries were rewritten by hand afterwards).
 // It refuses to overwrite them unless given --force.
 //
+//   node native/tools/convert-catalog.mjs --only <key>[,<key>...]
+//
+// writes just those prune.ftl keys (3.x dotted paths) into every language's
+// existing file: a message already there is replaced (with the
+// "# needs-review" line above it, if any), a new one is appended, and
+// needs-review.json is updated for those keys only. Nothing else in the files
+// changes. For strings 3.x added after the one-shot (3.3.0's summary).
+//
 // Keys: a 3.x dotted path becomes a Fluent id with "." replaced by "-". A
 // character Fluent ids don't allow inside a segment (space, "|", "(", "-"
 // and so on) becomes "_<hex code point>_", so "Run (32-bit)|machine" is
@@ -51,7 +59,11 @@ const fail = (message) => {
   process.exit(1);
 };
 
-if (existsSync(join(out, 'en', 'prune.ftl')) && !process.argv.includes('--force')) {
+const onlyAt = process.argv.indexOf('--only');
+const only = onlyAt >= 0 ? new Set((process.argv[onlyAt + 1] ?? '').split(',').filter(Boolean)) : null;
+if (only && only.size === 0) fail('--only needs a comma-separated list of keys');
+
+if (!only && existsSync(join(out, 'en', 'prune.ftl')) && !process.argv.includes('--force')) {
   fail(`${out} already has generated files, which may carry hand fixes; pass --force to overwrite them`);
 }
 
@@ -315,9 +327,56 @@ for (const file of files) {
         body.push(line);
       }
     }
+    if (only) {
+      if (file.name === 'prune.ftl') patchFile(join(out, code, file.name), code, body);
+      continue;
+    }
     mkdirSync(join(out, code), { recursive: true });
     writeFileSync(join(out, code, file.name), `${header(file.what)}\n${body.join('\n')}\n`, 'utf8');
   }
+}
+
+/** --only: each listed key's message, put into the file in place of the one
+ * there (or at the end). `body` holds every key's lines in order; only the
+ * listed keys' are taken from it. */
+function patchFile(path, code, body) {
+  const messages = new Map();
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === '# needs-review') continue;
+    const id = body[i].split(' = ')[0];
+    const key = idOwner.get(id);
+    if (!only.has(key)) continue;
+    const lines = [];
+    if (body[i - 1] === '# needs-review') lines.push('# needs-review');
+    lines.push(body[i]);
+    messages.set(id, lines);
+  }
+  let lines = readFileSync(path, 'utf8').replace(/\n$/, '').split('\n');
+  for (const [id, replacement] of messages) {
+    const at = lines.findIndex((l) => l.startsWith(`${id} =`));
+    if (at < 0) {
+      lines.push(...replacement);
+      continue;
+    }
+    let end = at + 1;
+    while (end < lines.length && /^[ \t]/.test(lines[end])) end++;
+    const start = lines[at - 1] === '# needs-review' ? at - 1 : at;
+    lines = [...lines.slice(0, start), ...replacement, ...lines.slice(end)];
+  }
+  writeFileSync(path, `${lines.join('\n')}\n`, 'utf8');
+  const listed = JSON.parse(readFileSync(join(out, 'needs-review.json'), 'utf8'));
+  const kept = (listed[code] ?? []).filter((k) => !only.has(k));
+  const flagged = (needsReview[code] ?? []).filter((k) => only.has(k));
+  if (kept.length + flagged.length > 0) listed[code] = [...kept, ...flagged];
+  else delete listed[code];
+  writeFileSync(join(out, 'needs-review.json'), `${JSON.stringify(listed, null, 2)}\n`, 'utf8');
+}
+
+if (only) {
+  const unknown = [...only].filter((k) => ![...idOwner.values()].includes(k));
+  if (unknown.length > 0) fail(`no such key: ${unknown.join(', ')}`);
+  console.log(`wrote ${only.size} keys into every prune.ftl`);
+  process.exit(0);
 }
 
 const ordered = Object.fromEntries(codes.filter((c) => needsReview[c]).map((c) => [c, needsReview[c]]));

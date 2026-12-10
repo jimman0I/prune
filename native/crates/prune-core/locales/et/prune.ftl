@@ -712,8 +712,11 @@ uninstallModal-readyToScan-body = Kui { $name } enda desinstallija on veel lõpe
 uninstallModal-readyToScan-scanButton = Skanni jääke
 uninstallModal-removalFailed = Eemaldamine ebaõnnestus: { $error }
 uninstallModal-done = Valmis
-# needs-review
-uninstallModal-summary-item = { $n } üksust
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } üksus
+       *[other] { $n } üksust
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } registrivõtit
 uninstallModal-summary-recycle = Saadeti { $files } prügikasti ja eemaldati { $keys }, eelnevalt karantiini varundatud. Vabanes { $freed }.
@@ -1547,3 +1550,18 @@ whatsNewV32-cards-sizeUnits-title = Vali, kuidas suurusi kirjutatakse
 whatsNewV32-cards-sizeUnits-description = 1024-põhiselt nagu File Explorer, samad arvud KiB ja MiB-ga või 1000-põhiselt nagu kettatootja, nii et 1 TB ketas näitab 1 TB.
 whatsNewV32-cards-startupDisabled-title = Eemalda kõik keelatud kirjed
 whatsNewV32-cards-startupDisabled-description = Üks klõps eemaldab kõik Run-kirjed ja käivituskausta otseteed, mille välja lülitasid, ühe partiina, mille saab ühe korraga tagasi võtta.
+uninstallModal-result-headline-quarantine = Liigutati karantiini: { $items }
+uninstallModal-result-headline-recycle = Saadeti prügikasti: { $items }
+uninstallModal-result-headline-permanent = Kustutati jäädavalt: { $items }
+uninstallModal-result-freed = vabastatud
+uninstallModal-result-files = Failid
+uninstallModal-result-registryKeys = Registrivõtmed
+uninstallModal-result-tasks = Ajastatud toimingud
+uninstallModal-result-values =
+    { $n ->
+        [one] ja { $n } väärtus
+       *[other] ja { $n } väärtust
+    }
+uninstallModal-result-where-quarantine = Taasta need igal ajal karantiini ekraanilt.
+uninstallModal-result-where-recycle = Failid on prügikastis. Registrivõtmed varundati enne karantiini.
+uninstallModal-result-where-permanent = Faile ei saa taastada. Registrivõtmed varundati enne karantiini.

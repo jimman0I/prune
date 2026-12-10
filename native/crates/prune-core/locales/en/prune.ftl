@@ -719,8 +719,11 @@ uninstallModal-readyToScan-body = If { $name }'s own uninstaller is still finish
 uninstallModal-readyToScan-scanButton = Scan for leftovers
 uninstallModal-removalFailed = Removal failed: { $error }
 uninstallModal-done = Done
-# needs-review
-uninstallModal-summary-item = { $n } items
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } item
+       *[other] { $n } items
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } registry keys
 uninstallModal-summary-recycle = Sent { $files } to the Recycle Bin and removed { $keys }, backed up in Quarantine first. Freed { $freed }.
@@ -1569,3 +1572,18 @@ whatsNewV32-cards-sizeUnits-title = Choose how sizes are written
 whatsNewV32-cards-sizeUnits-description = 1024-based like File Explorer, the same with KiB and MiB, or 1000-based like a drive maker, so a 1 TB drive reads 1 TB.
 whatsNewV32-cards-startupDisabled-title = Remove every disabled entry
 whatsNewV32-cards-startupDisabled-description = One click removes every Run entry and Startup-folder shortcut you switched off, as one batch with one Undo.
+uninstallModal-result-headline-quarantine = Quarantined { $items }
+uninstallModal-result-headline-recycle = Sent { $items } to the Recycle Bin
+uninstallModal-result-headline-permanent = Deleted { $items } permanently
+uninstallModal-result-freed = freed
+uninstallModal-result-files = Files
+uninstallModal-result-registryKeys = Registry keys
+uninstallModal-result-tasks = Scheduled tasks
+uninstallModal-result-values =
+    { $n ->
+        [one] and { $n } value
+       *[other] and { $n } values
+    }
+uninstallModal-result-where-quarantine = Restore them any time from the Quarantine screen.
+uninstallModal-result-where-recycle = The files are in the Recycle Bin. Registry keys were backed up in Quarantine first.
+uninstallModal-result-where-permanent = The files cannot be restored. Registry keys were backed up in Quarantine first.

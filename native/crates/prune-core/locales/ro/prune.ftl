@@ -769,8 +769,16 @@ uninstallModal-readyToScan-body = Dacă dezinstalatorul propriu al aplicației {
 uninstallModal-readyToScan-scanButton = Scanează resturi
 uninstallModal-removalFailed = Eliminarea a eșuat: { $error }
 uninstallModal-done = Terminat
-# needs-review
-uninstallModal-summary-item = { $n } de elemente
+uninstallModal-summary-item =
+    { $n ->
+        [1] { $n } element
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de elemente
+            [one] { $n } elemente
+            [few] { $n } elemente
+           *[other] { $n } de elemente
+        }
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } de chei de registru
 uninstallModal-summary-recycle = S-au trimis { $files } în Coșul de reciclare și s-au eliminat { $keys }, copiate de rezervă în Carantină mai întâi. S-au eliberat { $freed }.
@@ -1615,3 +1623,23 @@ whatsNewV32-cards-sizeUnits-title = Alege cum se scriu dimensiunile
 whatsNewV32-cards-sizeUnits-description = Pe bază de 1024 ca Explorerul de fișiere, aceleași cifre cu KiB și MiB, sau pe bază de 1000 ca producătorii de unități, ca o unitate de 1 TB să arate 1 TB.
 whatsNewV32-cards-startupDisabled-title = Elimină toate intrările dezactivate
 whatsNewV32-cards-startupDisabled-description = Un clic elimină fiecare intrare Run și comandă rapidă din folderul Pornire pe care ai oprit-o, ca un singur lot cu o singură Anulare.
+uninstallModal-result-headline-quarantine = Mutat în Carantină: { $items }
+uninstallModal-result-headline-recycle = Trimis în Coșul de reciclare: { $items }
+uninstallModal-result-headline-permanent = Șters definitiv: { $items }
+uninstallModal-result-freed = eliberați
+uninstallModal-result-files = Fișiere
+uninstallModal-result-registryKeys = Chei de registry
+uninstallModal-result-tasks = Activități programate
+uninstallModal-result-values =
+    { $n ->
+        [1] și { $n } valoare
+       *[other] { MOD($n, 100) ->
+            [0] și { $n } de valori
+            [one] și { $n } valori
+            [few] și { $n } valori
+           *[other] și { $n } de valori
+        }
+    }
+uninstallModal-result-where-quarantine = Restaurează-le oricând din ecranul Carantină.
+uninstallModal-result-where-recycle = Fișierele sunt în Coșul de reciclare. Cheile de registry au fost copiate de rezervă în Carantină mai întâi.
+uninstallModal-result-where-permanent = Fișierele nu pot fi restaurate. Cheile de registry au fost copiate de rezervă în Carantină mai întâi.

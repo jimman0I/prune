@@ -723,8 +723,12 @@ uninstallModal-readyToScan-body = Ако деинсталатер за { $name }
 uninstallModal-readyToScan-scanButton = Скенирај остатке
 uninstallModal-removalFailed = Уклањање није успело: { $error }
 uninstallModal-done = Готово
-# needs-review
-uninstallModal-summary-item = { $n } ставки
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } ставка
+        [few] { $n } ставке
+       *[other] { $n } ставки
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } кључева регистра
 uninstallModal-summary-recycle = Послато { $files } у корпу за отпатке и уклоњено { $keys }, претходно архивирано у карантину. Ослобођено { $freed }.
@@ -1558,3 +1562,18 @@ whatsNewV32-cards-sizeUnits-title = Изаберите како се пишу в
 whatsNewV32-cards-sizeUnits-description = На основу 1024 као Истраживач датотека, исти бројеви са KiB и MiB, или на основу 1000 као произвођачи дискова, тако да диск од 1 TB показује 1 TB.
 whatsNewV32-cards-startupDisabled-title = Уклањање свих онемогућених ставки
 whatsNewV32-cards-startupDisabled-description = Један клик уклања сваку Run ставку и пречицу у фасцикли за покретање коју сте искључили, као једну групу са једним опозивом.
+uninstallModal-result-headline-quarantine = Премештено у карантин: { $items }
+uninstallModal-result-headline-recycle = Послато у корпу за отпатке: { $items }
+uninstallModal-result-headline-permanent = Трајно обрисано: { $items }
+uninstallModal-result-freed = ослобођено
+uninstallModal-result-files = Фајлови
+uninstallModal-result-registryKeys = Кључеви регистра
+uninstallModal-result-tasks = Заказани задаци
+uninstallModal-result-values =
+    { $n ->
+        [one] и { $n } вредност
+       *[other] и { $n } вредности
+    }
+uninstallModal-result-where-quarantine = Вратите их било када са екрана Карантин.
+uninstallModal-result-where-recycle = Фајлови су у корпи за отпатке. Кључеви регистра су претходно архивирани у карантину.
+uninstallModal-result-where-permanent = Фајлови се не могу вратити. Кључеви регистра су претходно архивирани у карантину.

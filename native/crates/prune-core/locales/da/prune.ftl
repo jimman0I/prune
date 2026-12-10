@@ -727,8 +727,11 @@ uninstallModal-readyToScan-body = Hvis { $name }s eget afinstallationsprogram st
 uninstallModal-readyToScan-scanButton = Scan for rester
 uninstallModal-removalFailed = Fjernelse mislykkedes: { $error }
 uninstallModal-done = Færdig
-# needs-review
-uninstallModal-summary-item = { $n } elementer
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } element
+       *[other] { $n } elementer
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } registreringsnøgler
 uninstallModal-summary-recycle = Sendte { $files } til papirkurven og fjernede { $keys }, sikkerhedskopieret i karantæne først. Frigjorde { $freed }.
@@ -1566,3 +1569,18 @@ whatsNewV32-cards-sizeUnits-title = Vælg, hvordan størrelser skrives
 whatsNewV32-cards-sizeUnits-description = 1024-baseret som Stifinder, de samme tal med KiB og MiB, eller 1000-baseret som en drevproducent, så et drev på 1 TB viser 1 TB.
 whatsNewV32-cards-startupDisabled-title = Fjern alle deaktiverede poster
 whatsNewV32-cards-startupDisabled-description = Ét klik fjerner alle Run-poster og genveje i Start-mappen, du har slået fra, som én samlet handling med én Fortryd.
+uninstallModal-result-headline-quarantine = Flyttede { $items } til karantæne
+uninstallModal-result-headline-recycle = Sendte { $items } til papirkurven
+uninstallModal-result-headline-permanent = Slettede { $items } permanent
+uninstallModal-result-freed = frigjort
+uninstallModal-result-files = Filer
+uninstallModal-result-registryKeys = Registreringsnøgler
+uninstallModal-result-tasks = Planlagte opgaver
+uninstallModal-result-values =
+    { $n ->
+        [one] og { $n } værdi
+       *[other] og { $n } værdier
+    }
+uninstallModal-result-where-quarantine = Gendan dem når som helst fra karantæneskærmen.
+uninstallModal-result-where-recycle = Filerne er i papirkurven. Registreringsnøgler blev sikkerhedskopieret i karantæne først.
+uninstallModal-result-where-permanent = Filerne kan ikke gendannes. Registreringsnøgler blev sikkerhedskopieret i karantæne først.

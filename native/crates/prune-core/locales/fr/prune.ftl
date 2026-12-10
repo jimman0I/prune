@@ -739,8 +739,12 @@ uninstallModal-readyToScan-body = Si le désinstalleur de { $name } n'a pas enco
 uninstallModal-readyToScan-scanButton = Analyser les résidus
 uninstallModal-removalFailed = La suppression a échoué : { $error }
 uninstallModal-done = Terminé
-# needs-review
-uninstallModal-summary-item = { $n } éléments
+uninstallModal-summary-item =
+    { $n ->
+        [0] { $n } éléments
+        [one] { $n } élément
+       *[other] { $n } éléments
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } clés de registre
 # needs-review
@@ -1582,3 +1586,18 @@ whatsNewV32-cards-sizeUnits-title = Choisissez comment écrire les tailles
 whatsNewV32-cards-sizeUnits-description = En base 1024 comme l'Explorateur de fichiers, les mêmes chiffres en KiB et MiB, ou en base 1000 comme un fabricant de disques, pour qu'un disque de 1 TB affiche 1 TB.
 whatsNewV32-cards-startupDisabled-title = Supprimer toutes les entrées désactivées
 whatsNewV32-cards-startupDisabled-description = Un clic supprime toutes les entrées Run et tous les raccourcis du dossier Démarrage que vous avez désactivés, en un seul lot avec une seule annulation.
+uninstallModal-result-headline-quarantine = Déplacé vers la Quarantaine : { $items }
+uninstallModal-result-headline-recycle = Envoyé vers la Corbeille : { $items }
+uninstallModal-result-headline-permanent = Supprimé définitivement : { $items }
+uninstallModal-result-freed = libérés
+uninstallModal-result-files = Fichiers
+uninstallModal-result-registryKeys = Clés de registre
+uninstallModal-result-tasks = Tâches planifiées
+uninstallModal-result-values =
+    { $n ->
+        [one] et { $n } valeur
+       *[other] et { $n } valeurs
+    }
+uninstallModal-result-where-quarantine = Restaurez-les à tout moment depuis l'écran Quarantaine.
+uninstallModal-result-where-recycle = Les fichiers sont dans la Corbeille. Les clés de registre ont d'abord été sauvegardées en Quarantaine.
+uninstallModal-result-where-permanent = Les fichiers ne peuvent pas être restaurés. Les clés de registre ont d'abord été sauvegardées en Quarantaine.

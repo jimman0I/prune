@@ -37,7 +37,7 @@ const KEYS = [
   'applications.footer.selected',
   'applications.footer.uninstallCount',
 ];
-const NUMERIC = new Set(['count', 'days']);
+const NUMERIC = new Set(['count', 'days', 'n']);
 const COUNTS = [...Array.from({ length: 121 }, (_, n) => n), 1000, 1001, 1234, 100000];
 const DAYS_AT = [0, 1, 2, 5, 101];
 const SIZE = '1.5 GB';
@@ -72,7 +72,7 @@ const codes = LANGUAGES.map((l) => l.code);
 const cases = [];
 for (const key of keys) {
   const names = parameters(resolve(CATALOG.en, key));
-  const argsFor = (count, days) => Object.fromEntries(names.map((n) => [n, n === 'count' ? count : n === 'days' ? days : SIZE]));
+  const argsFor = (count, days) => Object.fromEntries(names.map((n) => [n, n === 'days' ? days : NUMERIC.has(n) ? count : SIZE]));
   for (const lang of codes) {
     for (const count of COUNTS) cases.push({ group: 'counts', lang, key, args: argsFor(count, RECENT_DAYS) });
     if (names.includes('days')) {

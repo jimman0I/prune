@@ -1545,3 +1545,18 @@ whatsNewV32-cards-sizeUnits-title = Välj hur storlekar skrivs
 whatsNewV32-cards-sizeUnits-description = 1024-baserat som Utforskaren, samma siffror med KiB och MiB, eller 1000-baserat som en enhetstillverkare, så att en enhet på 1 TB visar 1 TB.
 whatsNewV32-cards-startupDisabled-title = Ta bort alla inaktiverade poster
 whatsNewV32-cards-startupDisabled-description = Ett klick tar bort alla Run-poster och genvägar i Autostart-mappen som du har stängt av, som en enda omgång med en enda Ångra.
+uninstallModal-result-headline-quarantine = Flyttade { $items } till karantän
+uninstallModal-result-headline-recycle = Skickade { $items } till papperskorgen
+uninstallModal-result-headline-permanent = Raderade { $items } permanent
+uninstallModal-result-freed = frigjort
+uninstallModal-result-files = Filer
+uninstallModal-result-registryKeys = Registernycklar
+uninstallModal-result-tasks = Schemalagda aktiviteter
+uninstallModal-result-values =
+    { $n ->
+        [one] och { $n } värde
+       *[other] och { $n } värden
+    }
+uninstallModal-result-where-quarantine = Återställ dem när som helst från karantänskärmen.
+uninstallModal-result-where-recycle = Filerna ligger i papperskorgen. Registernycklarna säkerhetskopierades i karantän först.
+uninstallModal-result-where-permanent = Filerna kan inte återställas. Registernycklarna säkerhetskopierades i karantän först.

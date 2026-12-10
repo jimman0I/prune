@@ -718,8 +718,11 @@ uninstallModal-readyToScan-body = As { $name } se eie deïnstalleerder nog besig
 uninstallModal-readyToScan-scanButton = Skandeer vir oorblyfsels
 uninstallModal-removalFailed = Verwydering het misluk: { $error }
 uninstallModal-done = Klaar
-# needs-review
-uninstallModal-summary-item = { $n } items
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } item
+       *[other] { $n } items
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } registersleutels
 uninstallModal-summary-recycle = { $files } na die Asblik gestuur en { $keys } verwyder, eers gerugsteun in Karantyn. { $freed } vrygemaak.
@@ -1558,3 +1561,18 @@ whatsNewV32-cards-sizeUnits-title = Kies hoe groottes geskryf word
 whatsNewV32-cards-sizeUnits-description = 1024-gebaseer soos Lêerverkenner, dieselfde met KiB en MiB, of 1000-gebaseer soos 'n skyfvervaardiger, sodat 'n 1 TB-skyf 1 TB lees.
 whatsNewV32-cards-startupDisabled-title = Verwyder alle gedeaktiveerde inskrywings
 whatsNewV32-cards-startupDisabled-description = Een klik verwyder elke Run-inskrywing en Opstartvouer-kortpad wat jy afgeskakel het, as een bondel met een Ontdoen.
+uninstallModal-result-headline-quarantine = { $items } na Karantyn geskuif
+uninstallModal-result-headline-recycle = { $items } na die Asblik gestuur
+uninstallModal-result-headline-permanent = { $items } permanent verwyder
+uninstallModal-result-freed = vrygemaak
+uninstallModal-result-files = Lêers
+uninstallModal-result-registryKeys = Registersleutels
+uninstallModal-result-tasks = Geskeduleerde take
+uninstallModal-result-values =
+    { $n ->
+        [one] en { $n } waarde
+       *[other] en { $n } waardes
+    }
+uninstallModal-result-where-quarantine = Herstel hulle enige tyd vanaf die Karantyn-skerm.
+uninstallModal-result-where-recycle = Die lêers is in die Asblik. Registersleutels is eers in Karantyn gerugsteun.
+uninstallModal-result-where-permanent = Die lêers kan nie herstel word nie. Registersleutels is eers in Karantyn gerugsteun.

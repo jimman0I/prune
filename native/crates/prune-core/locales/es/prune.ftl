@@ -735,8 +735,11 @@ uninstallModal-readyToScan-body = Si el desinstalador de { $name } todavía est�
 uninstallModal-readyToScan-scanButton = Escanear restos
 uninstallModal-removalFailed = La eliminación falló: { $error }
 uninstallModal-done = Listo
-# needs-review
-uninstallModal-summary-item = { $n } elementos
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } elemento
+       *[other] { $n } elementos
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } claves del registro
 uninstallModal-summary-recycle = Se envió { $files } a la Papelera de reciclaje y se eliminó { $keys }, respaldados antes en Cuarentena. Se liberaron { $freed }.
@@ -1576,3 +1579,18 @@ whatsNewV32-cards-sizeUnits-title = Elige cómo se escriben los tamaños
 whatsNewV32-cards-sizeUnits-description = En base 1024 como el Explorador de archivos, las mismas cifras con KiB y MiB, o en base 1000 como un fabricante de discos, para que un disco de 1 TB marque 1 TB.
 whatsNewV32-cards-startupDisabled-title = Quitar todas las entradas desactivadas
 whatsNewV32-cards-startupDisabled-description = Un clic quita todas las entradas de Run y los accesos directos de la carpeta Inicio que desactivaste, en un solo lote con un solo Deshacer.
+uninstallModal-result-headline-quarantine = Movido a Cuarentena: { $items }
+uninstallModal-result-headline-recycle = Enviado a la Papelera de reciclaje: { $items }
+uninstallModal-result-headline-permanent = Eliminado permanentemente: { $items }
+uninstallModal-result-freed = liberados
+uninstallModal-result-files = Archivos
+uninstallModal-result-registryKeys = Claves del registro
+uninstallModal-result-tasks = Tareas programadas
+uninstallModal-result-values =
+    { $n ->
+        [one] y { $n } valor
+       *[other] y { $n } valores
+    }
+uninstallModal-result-where-quarantine = Restáuralos en cualquier momento desde la pantalla Cuarentena.
+uninstallModal-result-where-recycle = Los archivos están en la Papelera de reciclaje. Las claves del registro se respaldaron antes en Cuarentena.
+uninstallModal-result-where-permanent = Los archivos no se pueden restaurar. Las claves del registro se respaldaron antes en Cuarentena.

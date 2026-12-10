@@ -735,8 +735,11 @@ uninstallModal-readyToScan-body = Se il disinstallatore di { $name } sta ancora 
 uninstallModal-readyToScan-scanButton = Scansiona residui
 uninstallModal-removalFailed = Rimozione fallita: { $error }
 uninstallModal-done = Fatto
-# needs-review
-uninstallModal-summary-item = { $n } elementi
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } elemento
+       *[other] { $n } elementi
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } chiavi di registro
 uninstallModal-summary-recycle = Inviati { $files } al Cestino e rimosse { $keys }, salvate prima in Quarantena. Liberati { $freed }.
@@ -1575,3 +1578,18 @@ whatsNewV32-cards-sizeUnits-title = Scegli come scrivere le dimensioni
 whatsNewV32-cards-sizeUnits-description = In base 1024 come Esplora file, le stesse cifre con KiB e MiB, o in base 1000 come i produttori di dischi, così un disco da 1 TB mostra 1 TB.
 whatsNewV32-cards-startupDisabled-title = Rimuovi tutte le voci disattivate
 whatsNewV32-cards-startupDisabled-description = Un clic rimuove tutte le voci Run e i collegamenti nella cartella Esecuzione automatica che hai disattivato, come un unico gruppo con un solo Annulla.
+uninstallModal-result-headline-quarantine = Spostati in Quarantena: { $items }
+uninstallModal-result-headline-recycle = Inviati al Cestino: { $items }
+uninstallModal-result-headline-permanent = Eliminati definitivamente: { $items }
+uninstallModal-result-freed = liberati
+uninstallModal-result-files = File
+uninstallModal-result-registryKeys = Chiavi di registro
+uninstallModal-result-tasks = Attività pianificate
+uninstallModal-result-values =
+    { $n ->
+        [one] e { $n } valore
+       *[other] e { $n } valori
+    }
+uninstallModal-result-where-quarantine = Ripristinali in qualsiasi momento dalla schermata Quarantena.
+uninstallModal-result-where-recycle = I file sono nel Cestino. Le chiavi di registro sono state salvate prima in Quarantena.
+uninstallModal-result-where-permanent = I file non possono essere ripristinati. Le chiavi di registro sono state salvate prima in Quarantena.

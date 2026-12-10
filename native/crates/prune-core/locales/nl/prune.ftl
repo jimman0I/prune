@@ -726,8 +726,11 @@ uninstallModal-readyToScan-body = Als het eigen verwijderprogramma van { $name }
 uninstallModal-readyToScan-scanButton = Scannen op restanten
 uninstallModal-removalFailed = Verwijderen mislukt: { $error }
 uninstallModal-done = Klaar
-# needs-review
-uninstallModal-summary-item = { $n } items
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } item
+       *[other] { $n } items
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } registersleutels
 uninstallModal-summary-recycle = { $files } naar de Prullenbak gestuurd en { $keys } verwijderd, eerst geback-upt in Quarantaine. { $freed } vrijgemaakt.
@@ -1566,3 +1569,18 @@ whatsNewV32-cards-sizeUnits-title = Kies hoe groottes worden geschreven
 whatsNewV32-cards-sizeUnits-description = Op basis van 1024 zoals Verkenner, dezelfde getallen met KiB en MiB, of op basis van 1000 zoals schijffabrikanten, zodat een schijf van 1 TB ook 1 TB aangeeft.
 whatsNewV32-cards-startupDisabled-title = Alle uitgeschakelde items verwijderen
 whatsNewV32-cards-startupDisabled-description = Eén klik verwijdert elk Run-item en elke snelkoppeling in de map Opstarten die je hebt uitgeschakeld, als één batch met één keer Ongedaan maken.
+uninstallModal-result-headline-quarantine = { $items } verplaatst naar Quarantaine
+uninstallModal-result-headline-recycle = { $items } naar de Prullenbak gestuurd
+uninstallModal-result-headline-permanent = { $items } definitief verwijderd
+uninstallModal-result-freed = vrijgemaakt
+uninstallModal-result-files = Bestanden
+uninstallModal-result-registryKeys = Registersleutels
+uninstallModal-result-tasks = Geplande taken
+uninstallModal-result-values =
+    { $n ->
+        [one] en { $n } waarde
+       *[other] en { $n } waarden
+    }
+uninstallModal-result-where-quarantine = Herstel ze op elk moment vanaf het Quarantaine-scherm.
+uninstallModal-result-where-recycle = De bestanden staan in de Prullenbak. Registersleutels zijn eerst geback-upt in Quarantaine.
+uninstallModal-result-where-permanent = De bestanden kunnen niet worden hersteld. Registersleutels zijn eerst geback-upt in Quarantaine.

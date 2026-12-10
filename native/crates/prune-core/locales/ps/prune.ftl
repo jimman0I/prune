@@ -725,8 +725,11 @@ uninstallModal-readyToScan-body = که د { $name } لرې کوونکی لا پ�
 uninstallModal-readyToScan-scanButton = پاتې شوني سکین کړئ
 uninstallModal-removalFailed = لرې کول ناکام شول: { $error }
 uninstallModal-done = بشپړ
-# needs-review
-uninstallModal-summary-item = { $n } توکي
+uninstallModal-summary-item =
+    { $n ->
+        [one] { $n } توکی
+       *[other] { $n } توکي
+    }
 # needs-review
 uninstallModal-summary-registryKey = { $n } د راجستر کیلي
 uninstallModal-summary-recycle = { $files } ردي بکس ته ولیږل شول او { $keys } لرې شول، لومړی په قرنطین کې بیک اپ شوي. { $freed } خلاص شول.
@@ -1561,3 +1564,14 @@ whatsNewV32-cards-sizeUnits-title = وټاکئ چې اندازې څنګه ولی
 whatsNewV32-cards-sizeUnits-description = د فایل اکسپلورر په څېر پر 1024 ولاړ، همغه شمېرې د KiB او MiB سره، یا د ډرایو جوړوونکو په څېر پر 1000 ولاړ، نو یو 1 TB ډرایو 1 TB ښيي.
 whatsNewV32-cards-startupDisabled-title = ټولې بندې شوې ننوتنې لرې کړئ
 whatsNewV32-cards-startupDisabled-description = یو کلیک هره هغه Run ننوتنه او د پیل فولډر لنډلاره لرې کوي چې تاسو بنده کړې، د یوې ډلې په توګه چې په یوه ځل بېرته راګرځي.
+uninstallModal-result-headline-quarantine = { $items } قرنطین ته ولیږدول شول
+uninstallModal-result-headline-recycle = { $items } ردي بکس ته ولیږل شول
+uninstallModal-result-headline-permanent = { $items } د تل لپاره ړنګ شول
+uninstallModal-result-freed = خلاص شول
+uninstallModal-result-files = دوتنې
+uninstallModal-result-registryKeys = د راجسټري کيلي
+uninstallModal-result-tasks = مهالویش شوې دندې
+uninstallModal-result-values = او { $n } ارزښتونه
+uninstallModal-result-where-quarantine = دوی په هر وخت کې د قرنطین سکرین څخه بیرته راوړئ.
+uninstallModal-result-where-recycle = دوتنې په ردي بکس کې دي. د راجسټري کيلي لومړی په قرنطین کې بیک اپ شوې.
+uninstallModal-result-where-permanent = دوتنې بیرته نشي راوستل کیدی. د راجسټري کيلي لومړی په قرنطین کې بیک اپ شوې.
