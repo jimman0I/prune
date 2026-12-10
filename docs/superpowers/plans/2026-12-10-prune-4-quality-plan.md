@@ -1,0 +1,95 @@
+# Prune 4.0: making the Rust app good
+
+Written 2026-12-10, at the owner's request ("create a plan of how to make the app good on rust"; then "just dive in"). It sits above the phase roadmap (`2026-11-20-prune-4-roadmap.md`), which stays the order of features; this plan says what "good" means, how each part of it is checked, and where the work that is not a feature fits in.
+
+**The call made here:** "good" means 4.0 does everything 3.3.0 does, looks like it, is clearly faster and lighter, never loses anything a 3.x user has, and has none of the rough edges 2a left. It does not mean new features: the spec's rule ("exactly as 3.x, no new features") stands. The owner can widen that later; every gate below still applies if they do.
+
+## What "good" is, as checks
+
+A release candidate is good when every line here passes. Each has an owner check or a test, never a feeling.
+
+| # | Good means | Checked by |
+|---|---|---|
+| 1 | Every screen, dialog, setting, tray action, command-line command and Explorer verb 3.3.0 has | A parity list built from the README and CHANGELOG through 3.3.0, ticked per phase, each tick pointing at a test |
+| 2 | Same answers as 3.x on the same PC | A live comparison per data-producing module, run against 3.x's own backend on this PC (2a: Applications; 2b: leftover scans; later: Deep Clean sizes, Disk Map totals, Duplicates, Startup, drive health) with 0 unexplained differences |
+| 3 | Looks like 3.3.0 | Every screen and dialog state rendered to PNG (`--render-screens`) beside 3.3.0's capture of the same state, dark and light, five languages; a written list of every difference, each fixed or explained; the owner's screenshots of the real window |
+| 4 | Faster and lighter | The spec's targets, measured on this PC by `native/perf`: first window under 300 ms; idle under 60 MB and 0 % CPU (Applications under 100 MB); installer under 25 MB; Applications ready at least 2x faster than 3.2 (2a: 1.9 s against 25.5 s); leftover and Deep Clean scans no slower than 3.2 |
+| 5 | Nothing a 3.x user has is lost | Round-trip tests for every shared file: 4.0 reads what 3.x wrote, and 3.x reads (and restores) what 4.0 wrote: settings, Quarantine batches, registry and task backups, history, stats, traces, saved scans, folder sizes |
+| 6 | Nothing is destroyed outside an undoable path | Every destructive call passes the same protections as 3.x, tested per destination; one end-to-end test per destructive feature on a fake program or fake files |
+| 7 | It does not crash, and a failure says what failed | Worker threads catch panics and become an error state on screen (2a does this); a panic hook writes a crash log under `%LOCALAPPDATA%\Prune`; fuzz-style tests on every parser of a file 3.x or Windows writes |
+| 8 | No rough edges | The fidelity gaps below are closed, or written up as accepted with the owner's agreement |
+| 9 | Usable without a mouse | Keyboard parity with 3.x on every screen: Tab order, visible focus, Enter, Escape, arrow keys, shortcuts (checked by state tests and the owner) |
+| 10 | Upgrades and rolls back cleanly | The 3.x to 4.0 update through 3.x's own updater, both install modes, and a rollback to 3.2, run in a clean Windows (Sandbox or VM) |
+
+## Where it stands (2026-12-10)
+
+| Phase | State |
+|---|---|
+| 1 Foundation (window, rail, tray, theme, i18n, render-to-PNG) | Done, CI green |
+| 2a Applications list, read-only | Done: 134/84/18/33/5/13+6 rows equal to 3.x, 1.9 s against 25.5 s |
+| 2b Removing a program | In progress: 8 of 25 tasks (the whole leftover scan), paused at Task 9 |
+| 2c Hunter, install monitor, Forced uninstall tool, row menu, other accounts | Not started |
+| 3 Deep Clean, 4 Disk Map + Duplicates, 5 the rest, 6 Ship | Not started |
+
+## The rough edges, and how each is closed
+
+Listed by 2a (its "fidelity gaps") and by Phase 1. Each fix lives in a shared widget, so every later screen gets it for free; that is why they come before Phase 3 (see the order below).
+
+| Gap | Fix | Cost to watch | Check |
+|---|---|---|---|
+| Glass panels have no backdrop blur | The only thing behind a panel is Prune's own aurora background, so it is blurred once into an image when the window size or theme changes, and each panel draws its own rectangle of that image under its tint. No per-frame blur, and no GPU needed (tiny-skia). Reduced transparency: an opaque fill, as 3.x | One blur pass per resize: measure it, keep it under 16 ms at 2560 x 1440 or do it off the UI thread | PNG beside 3.3.0 at the same pixels |
+| The nav rail glass is opaque | The same blurred layer | None extra | PNG pair |
+| Text is cut by an estimated width with "…" | Measure with iced's own text layout (the renderer's paragraph measurement), and cut only where 3.x cuts (`truncate` in its Tailwind); everywhere else wrap, as 3.x does | Measuring every row: cache by (text, size, width) | Renders in Greek, Arabic, Japanese, Thai at the narrowest window |
+| Buttons do not shrink when pressed | A Prune button widget that draws its content under a 0.97 scale for 120 ms while pressed (iced's renderer transformation); none under reduced motion | A redraw only during the press | State test of the pressed frame; owner check |
+| Filter chips do not fade | A short opacity animation on the chip, driven by a timer subscription that exists only while it runs | Idle stays at 0 % CPU: the subscription count test from 2a stays | `subscription().units() == 0` at rest |
+| The loading skeleton is static (3.x breathes) | Animate it only while something is loading, at a capped 30 frames per second, static under reduced motion | The whole window redraws per frame: cap and measure CPU while loading | Perf: CPU while loading under the 3.x figure |
+| Mono badge letter-spacing | Already gone: 3.3.0 dropped the tracked capitals and 4.0 took the same polish | None | A grep test that no tracked style is left |
+| A clicked row hides its actions when the pointer leaves (2a difference 12) | Keep: the keyboard-focused row still shows them; written up as accepted | None | Listed in the release notes' differences |
+
+## Screen readers: the one gap iced cannot close by itself
+
+iced 0.14 exposes nothing to screen readers. The spec accepted that as a known regression, but it is the one place 4.0 would be worse than 3.x for some people, so it gets a real attempt before release rather than a footnote:
+
+- **What to try:** AccessKit (MIT/Apache-2.0, the library other Rust toolkits use) has a Windows adapter that attaches to a window handle. Prune builds the accessibility tree from its own state (the program list, the dialog, the buttons), which it already holds in plain structs, rather than from iced's widgets. That is a parallel tree, kept in step on every `update`.
+- **When:** a two-day spike on the Applications screen and the uninstall dialog after Phase 2c, with Narrator. If it works, every later screen adds its tree as it is built; if it cannot be made reliable, the regression is documented in the release notes and the README, and revisited when iced adds support.
+- **Decision point:** the owner sees the spike with Narrator running and chooses.
+
+## Speed and lightness, kept, not recovered later
+
+- Every phase ends with its own `native/perf` measurement against 3.2 on this PC, recorded in `native/perf/phase<N>-*.md`, as 2a did. A screen that is slower than 3.2 at anything a person times does not pass its phase.
+- Idle cost is guarded by tests, not by care: the subscription count at rest, no timer without a visible reason, no work before the first frame (2a's tests already do this for Applications; each screen adds its own).
+- Installer size is checked in CI from Phase 6's first build, against the 25 MB target.
+
+## Never losing anything
+
+- Every file 4.0 shares with 3.x gets a round-trip test the first time 4.0 writes it (2b: Quarantine is restored by 3.x's own code in Task 24). The list grows per phase: settings (done), folder sizes (done), Quarantine, backups, history, stats (2b), traces (2c), Deep Clean state and report (3), saved scans (4).
+- Every write is atomic (temp file and rename), as 3.x's are.
+- Destructive features each get an end-to-end test on things the test made itself: a fake program (2b), fake junk (3), fake duplicates (4).
+
+## Reliability
+
+- A panic hook (Phase 5, with Report a bug) writes `%LOCALAPPDATA%\Prune\crash-<time>.log` with the message, location and version, and Report a bug offers to attach the newest one, as 3.x's bug report carries its logs.
+- Parsers of anything Windows or 3.x writes (`.reg` exports, manifests, traces, the registry's multi-strings, NTFS records in Phase 4) get tests with truncated and garbage input: an error, never a crash.
+
+## Order
+
+1. **Finish 2b** (Tasks 9 to 25), then **2c**. Same plan process as now: a written plan per phase, tests first, the live comparison, the owner's check.
+2. **The rough-edge pass** (the table above, minus screen readers), one short phase. It comes here because every fix is in a shared widget: doing it now means Phases 3 to 5 are built on the finished widgets instead of being retrofitted. Its gate: the PNG pairs for Applications and every 2b dialog show no gap left.
+3. **The screen reader spike**, and the owner's decision.
+4. **Phase 3** Deep Clean, **Phase 4** Disk Map and Duplicates, **Phase 5** the rest (Startup, drive health, Windows tools, Dashboard, Quarantine, Backups and History screens, Settings, command line, Explorer verbs, crash log). Each with its live comparison, PNG pairs, perf record and owner check.
+5. **Phase 6 Ship:** installer and upgrade path, own updater, CI release. Then the release candidate runs the table at the top in full, including the upgrade and rollback in a clean Windows.
+6. **Owner's daily use** of the release candidate for two weeks on this PC before it is published, with anything found fixed and re-checked. Publishing stays the owner's word, as for every release.
+
+## What only the owner can give
+
+- **Windows Sandbox (or a VM)** for the upgrade, rollback and clean-machine checks (row 10). It is off on this PC; turning it on needs an administrator and a restart.
+- **The screen reader decision** after the spike.
+- **Screenshots of the real window** at each phase's end, since the window itself cannot be seen from here.
+- **Two weeks of real use** before publishing.
+- **Whether to widen the rule.** If the owner later wants 4.0 to be better than 3.x somewhere specific, that becomes its own short design after the phase it touches, never mixed into a parity phase.
+
+## Risks
+
+- **iced is pre-1.0.** Pinned at 0.14.0; anything relying on internals (the blur layer, the press transform, AccessKit) sits behind one module each, so an upgrade touches one file.
+- **Rewrite size.** About 60,000 lines of 3.x. The per-phase plans with 3.x's tests as the reference are what keep it honest; the live comparisons catch what the tests miss.
+- **The tests run in a sandboxed shell.** Registry writes from this session's shell land in a virtual copy (seen before); destructive and registry tests must also be run once in the owner's real session before each phase is called done.
