@@ -708,8 +708,30 @@ leftoverReview-destinations-permanent-button = Ištrinti negrįžtamai
 leftoverReview-clean = Liekanų nerasta — švarus šalinimas.
 leftoverReview-done = Atlikta
 leftoverReview-foundWarning = Originali šalinimo priemonė nepastebėjo liekanų: { $count }. Peržiūrėkite prieš šalindami.
-# needs-review
-leftoverReview-excludedNote = { $count } aplankai praleisti, nes yra jūsų išimtyse.
+leftoverReview-excludedNote =
+    { MOD($count, 100) ->
+        [0] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [10] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [11] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [12] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [13] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [14] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [15] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [16] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [17] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [18] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [19] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [20] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [30] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [40] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [50] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [60] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [70] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [80] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [90] { $count } aplankų praleista, nes yra jūsų išimtyse.
+        [one] { $count } aplankas praleistas, nes yra jūsų išimtyse.
+       *[other] { $count } aplankai praleisti, nes yra jūsų išimtyse.
+    }
 leftoverReview-registryExcludedNote = Registro raktai, praleisti, nes yra jūsų išimtyse: { $count }.
 leftoverReview-itemsSelected = pasirinkti elementai
 leftoverReview-reclaimable = atlaisvinama
@@ -784,10 +806,16 @@ uninstallModal-summary-registryKey = { $n } registro raktai
 uninstallModal-summary-recycle = Išsiųsta { $files } į šiukšlinę ir pašalinta { $keys }, prieš tai atsargiai nukopijuoti į karantiną. Atlaisvinta { $freed }.
 uninstallModal-summary-permanent = Visiškai ištrinta { $files } ir pašalinta { $keys }, prieš tai atsargiai nukopijuoti į karantiną. Atlaisvinta { $freed }.
 uninstallModal-summary-quarantine = Perkelta { $files } ir { $keys } į karantiną, atlaisvinant { $freed }. Atkurkite juos bet kada iš karantino ekrano.
-# needs-review
-uninstallModal-failedFilesHeading = Nepavyko pašalinti { $n } elementų:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Nepavyko pašalinti { $n } registro raktų
+uninstallModal-failedFilesHeading =
+    { MOD($n, 100) ->
+        [one] Nepavyko pašalinti { $n } elemento:
+       *[other] Nepavyko pašalinti { $n } elementų:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { MOD($n, 100) ->
+        [one] Nepavyko pašalinti { $n } registro rakto
+       *[other] Nepavyko pašalinti { $n } registro raktų
+    }
 uninstallModal-failedRegistryKeysNote = jiems paprastai reikia, kad „Prune“ veiktų administratoriaus teisėmis:
 uninstallModal-noRestorePoint = Sistemos atkūrimo taškas nesukurtas ({ $reason }).
 uninstallModal-quarantineStillWorks = Atkūrimas iš karantino vis dar veikia.

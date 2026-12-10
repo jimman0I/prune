@@ -706,10 +706,18 @@ uninstallModal-summary-registryKey = { $n } ключей реестра
 uninstallModal-summary-recycle = Отправлено { $files } в корзину и удалено { $keys }, предварительно сохранено в карантине. Освобождено { $freed }.
 uninstallModal-summary-permanent = Безвозвратно удалено { $files } и удалено { $keys }, предварительно сохранено в карантине. Освобождено { $freed }.
 uninstallModal-summary-quarantine = Перемещено { $files } и { $keys } в карантин, освободив { $freed }. Восстановите их в любое время с экрана карантина.
-# needs-review
-uninstallModal-failedFilesHeading = Не удалось удалить { $n } элементов:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Не удалось удалить { $n } ключей реестра
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] Не удалось удалить { $n } элемент:
+        [few] Не удалось удалить { $n } элемента:
+       *[other] Не удалось удалить { $n } элементов:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] Не удалось удалить { $n } ключ реестра
+        [few] Не удалось удалить { $n } ключа реестра
+       *[other] Не удалось удалить { $n } ключей реестра
+    }
 uninstallModal-failedRegistryKeysNote = обычно для этого требуется, чтобы Prune был запущен от имени администратора:
 uninstallModal-noRestorePoint = Точка восстановления системы не была создана ({ $reason }).
 uninstallModal-quarantineStillWorks = Восстановление из карантина всё ещё работает.

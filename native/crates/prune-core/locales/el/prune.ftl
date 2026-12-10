@@ -684,10 +684,16 @@ leftoverReview-destinations-permanent-text = Τα επιλεγμένα αρχε�
 leftoverReview-destinations-permanent-button = Οριστική διαγραφή
 leftoverReview-clean = Δεν βρέθηκαν κατάλοιπα — καθαρή απεγκατάσταση.
 leftoverReview-done = Τέλος
-# needs-review
-leftoverReview-foundWarning = Βρέθηκαν { $count } στοιχεία που δεν αφαίρεσε ο απεγκαταστάτης του προγράμματος. Ελέγξτε τα πριν από την αφαίρεση.
-# needs-review
-leftoverReview-excludedNote = { $count } φάκελοι παραλείφθηκαν επειδή βρίσκονται στις εξαιρέσεις σας.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] Βρέθηκε { $count } στοιχείο που δεν αφαίρεσε ο απεγκαταστάτης του προγράμματος. Ελέγξτε το πριν από την αφαίρεση.
+       *[other] Βρέθηκαν { $count } στοιχεία που δεν αφαίρεσε ο απεγκαταστάτης του προγράμματος. Ελέγξτε τα πριν από την αφαίρεση.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } φάκελος παραλείφθηκε επειδή βρίσκεται στις εξαιρέσεις σας.
+       *[other] { $count } φάκελοι παραλείφθηκαν επειδή βρίσκονται στις εξαιρέσεις σας.
+    }
 leftoverReview-registryExcludedNote = Κλειδιά μητρώου που παραλείφθηκαν επειδή βρίσκονται στις εξαιρέσεις σας: { $count }.
 leftoverReview-itemsSelected = επιλεγμένα στοιχεία
 leftoverReview-reclaimable = ανακτήσιμο
@@ -744,10 +750,16 @@ uninstallModal-summary-registryKey = { $n } κλειδιά μητρώου
 uninstallModal-summary-recycle = Στάλθηκαν { $files } στον Κάδο Ανακύκλωσης και αφαιρέθηκαν { $keys }, αφού πρώτα αντιγράφηκαν στην Καραντίνα. Ελευθερώθηκαν { $freed }.
 uninstallModal-summary-permanent = Διαγράφηκαν { $files } οριστικά και αφαιρέθηκαν { $keys }, αφού πρώτα αντιγράφηκαν στην Καραντίνα. Ελευθερώθηκαν { $freed }.
 uninstallModal-summary-quarantine = Μεταφέρθηκαν { $files } και { $keys } στην Καραντίνα, ελευθερώνοντας { $freed }. Επαναφέρετέ τα οποτεδήποτε από την οθόνη Καραντίνας.
-# needs-review
-uninstallModal-failedFilesHeading = Αποτυχία αφαίρεσης { $n } στοιχείων:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Αποτυχία αφαίρεσης { $n } κλειδιών μητρώου
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] Αποτυχία αφαίρεσης { $n } στοιχείου:
+       *[other] Αποτυχία αφαίρεσης { $n } στοιχείων:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] Αποτυχία αφαίρεσης { $n } κλειδιού μητρώου
+       *[other] Αποτυχία αφαίρεσης { $n } κλειδιών μητρώου
+    }
 uninstallModal-failedRegistryKeysNote = αυτά συνήθως απαιτούν το Prune να εκτελείται ως διαχειριστής:
 uninstallModal-noRestorePoint = Δεν δημιουργήθηκε σημείο επαναφοράς συστήματος ({ $reason }).
 uninstallModal-quarantineStillWorks = Η επαναφορά από την Καραντίνα εξακολουθεί να λειτουργεί.

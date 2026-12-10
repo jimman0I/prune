@@ -701,8 +701,12 @@ leftoverReview-destinations-permanent-button = מחק לצמיתות
 leftoverReview-clean = לא נמצאו שאריות — הסרה נקייה.
 leftoverReview-done = סיום
 leftoverReview-foundWarning = נמצאו שאריות שתוכנית ההסרה המקורית פספסה ({ $count }). סקור לפני ההסרה.
-# needs-review
-leftoverReview-excludedNote = { $count } תיקיות הושמטו כי הן ברשימת ההחרגות שלך.
+leftoverReview-excludedNote =
+    { $count ->
+        [one] תיקייה אחת הושמטה כי היא ברשימת ההחרגות שלך.
+        [two] שתי תיקיות הושמטו כי הן ברשימת ההחרגות שלך.
+       *[other] { $count } תיקיות הושמטו כי הן ברשימת ההחרגות שלך.
+    }
 leftoverReview-registryExcludedNote = מפתחות רישום שהושמטו כי הם נמצאים בהחרגות שלך: { $count }.
 leftoverReview-itemsSelected = פריטים נבחרו
 leftoverReview-reclaimable = ניתן לשחרור
@@ -759,10 +763,18 @@ uninstallModal-summary-registryKey = { $n } מפתחות רישום
 uninstallModal-summary-recycle = נשלחו { $files } לסל המיחזור והוסרו { $keys }, גובו תחילה בהסגר. שוחררו { $freed }.
 uninstallModal-summary-permanent = נמחקו { $files } לצמיתות והוסרו { $keys }, גובו תחילה בהסגר. שוחררו { $freed }.
 uninstallModal-summary-quarantine = הועברו { $files } ו-{ $keys } להסגר, ושוחררו { $freed }. שחזר אותם בכל עת ממסך ההסגר.
-# needs-review
-uninstallModal-failedFilesHeading = לא ניתן היה להסיר { $n } פריטים:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = לא ניתן היה להסיר { $n } מפתחות רישום
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] לא ניתן היה להסיר פריט אחד:
+        [two] לא ניתן היה להסיר שני פריטים:
+       *[other] לא ניתן היה להסיר { $n } פריטים:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] לא ניתן היה להסיר מפתח רישום אחד
+        [two] לא ניתן היה להסיר שני מפתחות רישום
+       *[other] לא ניתן היה להסיר { $n } מפתחות רישום
+    }
 uninstallModal-failedRegistryKeysNote = אלה בדרך כלל דורשים ש-Prune ירוץ כמנהל:
 uninstallModal-noRestorePoint = לא נוצרה נקודת שחזור מערכת ({ $reason }).
 uninstallModal-quarantineStillWorks = שחזור ההסגר עדיין עובד.

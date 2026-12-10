@@ -719,10 +719,19 @@ uninstallModal-summary-registryKey = { $n } klíčů registru
 uninstallModal-summary-recycle = Odesláno { $files } do koše a odstraněno { $keys }, nejprve zálohováno v karanténě. Uvolněno { $freed }.
 uninstallModal-summary-permanent = Trvale smazáno { $files } a odstraněno { $keys }, nejprve zálohováno v karanténě. Uvolněno { $freed }.
 uninstallModal-summary-quarantine = Přesunuto { $files } a { $keys } do karantény, uvolněno { $freed }. Kdykoliv je obnovte z obrazovky karantény.
-# needs-review
-uninstallModal-failedFilesHeading = Nepodařilo se odstranit { $n } položek:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Nepodařilo se odstranit { $n } klíčů registru
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] Nepodařilo se odstranit { $n } položku:
+        [few] Nepodařilo se odstranit { $n } položky:
+       *[other] Nepodařilo se odstranit { $n } položek:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [0] Nepodařilo se odstranit { $n } klíče registru
+        [one] Nepodařilo se odstranit { $n } klíč registru
+        [few] Nepodařilo se odstranit { $n } klíče registru
+       *[other] Nepodařilo se odstranit { $n } klíčů registru
+    }
 uninstallModal-failedRegistryKeysNote = ty obvykle vyžadují, aby Prune běžel jako správce:
 uninstallModal-noRestorePoint = Nebyl vytvořen žádný bod obnovení systému ({ $reason }).
 uninstallModal-quarantineStillWorks = Obnovení z karantény stále funguje.

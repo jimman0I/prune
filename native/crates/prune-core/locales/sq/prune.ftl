@@ -666,10 +666,16 @@ leftoverReview-destinations-permanent-text = Skedarët e zgjedhur do të fshihen
 leftoverReview-destinations-permanent-button = Fshi përgjithmonë
 leftoverReview-clean = Nuk u gjetën mbetje — çinstalim i pastër.
 leftoverReview-done = Përfundoi
-# needs-review
-leftoverReview-foundWarning = U gjetën { $count } mbetje që çinstaluesi origjinal nuk i hoqi. Rishikoji para se t'i heqësh.
-# needs-review
-leftoverReview-excludedNote = { $count } dosje u lanë jashtë sepse janë në përjashtimet e tua.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] U gjet { $count } mbetje që çinstaluesi origjinal nuk e hoqi. Rishikoje para se ta heqësh.
+       *[other] U gjetën { $count } mbetje që çinstaluesi origjinal nuk i hoqi. Rishikoji para se t'i heqësh.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } dosje u la jashtë sepse është në përjashtimet e tua.
+       *[other] { $count } dosje u lanë jashtë sepse janë në përjashtimet e tua.
+    }
 leftoverReview-registryExcludedNote = Çelësat e regjistrit që u lanë jashtë sepse janë te përjashtimet e tua: { $count }.
 leftoverReview-itemsSelected = artikuj të zgjedhur
 leftoverReview-reclaimable = i rikuperueshëm
@@ -725,10 +731,16 @@ uninstallModal-summary-registryKey = { $n } çelësa regjistri
 uninstallModal-summary-recycle = Dërguar në Koshin e Riciklimit: { $files }. Hequr, me kopje rezervë të ruajtur më parë në Karantinë: { $keys }. Hapësira e liruar: { $freed }.
 uninstallModal-summary-permanent = Fshirë përgjithmonë: { $files }. Hequr, me kopje rezervë të ruajtur më parë në Karantinë: { $keys }. Hapësira e liruar: { $freed }.
 uninstallModal-summary-quarantine = Zhvendosur në Karantinë: { $files } dhe { $keys }. Hapësira e liruar: { $freed }. Riktheji kurdo nga ekrani i Karantinës.
-# needs-review
-uninstallModal-failedFilesHeading = Nuk u hoqën dot { $n } artikuj:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Nuk u hoqën dot { $n } çelësa regjistri
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] Nuk u hoq dot { $n } artikull:
+       *[other] Nuk u hoqën dot { $n } artikuj:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] Nuk u hoq dot { $n } çelës regjistri
+       *[other] Nuk u hoqën dot { $n } çelësa regjistri
+    }
 uninstallModal-failedRegistryKeysNote = këto zakonisht kërkojnë që Prune të ekzekutohet si administrator:
 uninstallModal-noRestorePoint = Nuk u krijua asnjë pikë rikthimi sistemi ({ $reason }).
 uninstallModal-quarantineStillWorks = Rikthimi nga Karantina ende funksionon.

@@ -719,10 +719,16 @@ uninstallModal-summary-registryKey = { $n } kluczy rejestru
 uninstallModal-summary-recycle = Wysłano { $files } do kosza i usunięto { $keys }, wcześniej zarchiwizowane w kwarantannie. Zwolniono { $freed }.
 uninstallModal-summary-permanent = Trwale usunięto { $files } i usunięto { $keys }, wcześniej zarchiwizowane w kwarantannie. Zwolniono { $freed }.
 uninstallModal-summary-quarantine = Przeniesiono { $files } i { $keys } do kwarantanny, zwalniając { $freed }. Przywróć je w dowolnym momencie z ekranu kwarantanny.
-# needs-review
-uninstallModal-failedFilesHeading = Nie udało się usunąć { $n } elementów:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Nie udało się usunąć { $n } kluczy rejestru
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] Nie udało się usunąć { $n } elementu:
+       *[other] Nie udało się usunąć { $n } elementów:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] Nie udało się usunąć { $n } klucza rejestru
+       *[other] Nie udało się usunąć { $n } kluczy rejestru
+    }
 uninstallModal-failedRegistryKeysNote = do tego zwykle wymagane jest uruchomienie Prune jako administrator:
 uninstallModal-noRestorePoint = Nie utworzono punktu przywracania systemu ({ $reason }).
 uninstallModal-quarantineStillWorks = Przywracanie z kwarantanny nadal działa.

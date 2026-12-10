@@ -670,10 +670,16 @@ leftoverReview-destinations-permanent-text = Selected files will be deleted perm
 leftoverReview-destinations-permanent-button = Delete permanently
 leftoverReview-clean = No leftovers found — clean uninstall.
 leftoverReview-done = Done
-# needs-review
-leftoverReview-foundWarning = Found { $count } leftover items the native uninstaller missed. Review before removing.
-# needs-review
-leftoverReview-excludedNote = { $count } folders left out because they're in your exclusions.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] Found { $count } leftover item the native uninstaller missed. Review before removing.
+       *[other] Found { $count } leftover items the native uninstaller missed. Review before removing.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } folder left out because it's in your exclusions.
+       *[other] { $count } folders left out because they're in your exclusions.
+    }
 leftoverReview-registryExcludedNote = Registry keys left out because they're in your exclusions: { $count }.
 leftoverReview-itemsSelected = items selected
 leftoverReview-reclaimable = reclaimable
@@ -729,10 +735,16 @@ uninstallModal-summary-registryKey = { $n } registry keys
 uninstallModal-summary-recycle = Sent { $files } to the Recycle Bin and removed { $keys }, backed up in Quarantine first. Freed { $freed }.
 uninstallModal-summary-permanent = Deleted { $files } permanently and removed { $keys }, backed up in Quarantine first. Freed { $freed }.
 uninstallModal-summary-quarantine = Moved { $files } and { $keys } to Quarantine, freeing { $freed }. Restore them any time from the Quarantine screen.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } items couldn't be removed:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } registry keys couldn't be removed
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] { $n } item couldn't be removed:
+       *[other] { $n } items couldn't be removed:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } registry key couldn't be removed
+       *[other] { $n } registry keys couldn't be removed
+    }
 uninstallModal-failedRegistryKeysNote = these usually need Prune to be running as administrator:
 uninstallModal-noRestorePoint = No system restore point was created ({ $reason }).
 uninstallModal-quarantineStillWorks = The Quarantine restore still works.

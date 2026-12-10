@@ -674,10 +674,18 @@ leftoverReview-destinations-permanent-text = Означене датотеке �
 leftoverReview-destinations-permanent-button = Обриши трајно
 leftoverReview-clean = Није пронађен ниједан остатак — чиста деинсталација.
 leftoverReview-done = Готово
-# needs-review
-leftoverReview-foundWarning = Изворни деинсталатер је пропустио { $count } остатака. Прегледајте пре уклањања.
-# needs-review
-leftoverReview-excludedNote = { $count } фасцикли је изостављено јер су у вашим изузецима.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] Изворни деинсталатер је пропустио { $count } остатак. Прегледајте пре уклањања.
+        [few] Изворни деинсталатер је пропустио { $count } остатка. Прегледајте пре уклањања.
+       *[other] Изворни деинсталатер је пропустио { $count } остатака. Прегледајте пре уклањања.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } фасцикла је изостављена јер је у вашим изузецима.
+        [few] { $count } фасцикле су изостављене јер су у вашим изузецима.
+       *[other] { $count } фасцикли је изостављено јер су у вашим изузецима.
+    }
 leftoverReview-registryExcludedNote = Кључеви регистра изостављени јер су у вашим изузецима: { $count }.
 leftoverReview-itemsSelected = ставки означено
 leftoverReview-reclaimable = може се ослободити
@@ -734,10 +742,18 @@ uninstallModal-summary-registryKey = { $n } кључева регистра
 uninstallModal-summary-recycle = Послато { $files } у корпу за отпатке и уклоњено { $keys }, претходно архивирано у карантину. Ослобођено { $freed }.
 uninstallModal-summary-permanent = Трајно обрисано { $files } и уклоњено { $keys }, претходно архивирано у карантину. Ослобођено { $freed }.
 uninstallModal-summary-quarantine = Премештено { $files } и { $keys } у карантин, ослобађајући { $freed }. Вратите их било када са екрана Карантин.
-# needs-review
-uninstallModal-failedFilesHeading = Није могуће уклонити { $n } ставки:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Није могуће уклонити { $n } кључева регистра
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] Није могуће уклонити { $n } ставку:
+        [few] Није могуће уклонити { $n } ставке:
+       *[other] Није могуће уклонити { $n } ставки:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] Није могуће уклонити { $n } кључ регистра
+        [few] Није могуће уклонити { $n } кључа регистра
+       *[other] Није могуће уклонити { $n } кључева регистра
+    }
 uninstallModal-failedRegistryKeysNote = ово обично захтева да Prune буде покренут као администратор:
 uninstallModal-noRestorePoint = Није направљена тачка опоравка система ({ $reason }).
 uninstallModal-quarantineStillWorks = Враћање из карантина и даље ради.

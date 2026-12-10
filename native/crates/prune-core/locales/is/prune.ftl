@@ -663,8 +663,11 @@ leftoverReview-destinations-permanent-button = Eyða varanlega
 leftoverReview-clean = Engar leifar fundust — hrein fjarlæging.
 leftoverReview-done = Lokið
 leftoverReview-foundWarning = Leifar fundust: { $count }. Upprunalega fjarlægingarforritið fjarlægði þær ekki. Farðu yfir þær áður en þú fjarlægir.
-# needs-review
-leftoverReview-excludedNote = { $count } möppur voru skildar eftir því þær eru í útilokunum þínum.
+leftoverReview-excludedNote =
+    { $count ->
+        [1] { $count } mappa var skilin eftir því hún er í útilokunum þínum.
+       *[other] { $count } möppur voru skildar eftir því þær eru í útilokunum þínum.
+    }
 leftoverReview-registryExcludedNote = Skrásetningarlyklar sem var sleppt því þeir eru í undantekningunum þínum: { $count }.
 leftoverReview-itemsSelected = hlutir valdir
 leftoverReview-reclaimable = hægt að losa
@@ -720,10 +723,16 @@ uninstallModal-summary-registryKey = { $n } skráningarlykla
 uninstallModal-summary-recycle = Sendi { $files } í ruslafötuna og fjarlægði { $keys }, áður afritað í sóttkví. Losaði { $freed }.
 uninstallModal-summary-permanent = Eyddi { $files } varanlega og fjarlægði { $keys }, áður afritað í sóttkví. Losaði { $freed }.
 uninstallModal-summary-quarantine = Færði { $files } og { $keys } í sóttkví, sem losaði { $freed }. Endurheimtu þau hvenær sem er af sóttkvíarskjánum.
-# needs-review
-uninstallModal-failedFilesHeading = Ekki tókst að fjarlægja { $n } hluti:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = Ekki tókst að fjarlægja { $n } skráningarlykila
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [1] Ekki tókst að fjarlægja { $n } hlut:
+       *[other] Ekki tókst að fjarlægja { $n } hluti:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [1] Ekki tókst að fjarlægja { $n } skráningarlykil
+       *[other] Ekki tókst að fjarlægja { $n } skráningarlykila
+    }
 uninstallModal-failedRegistryKeysNote = þessir þurfa yfirleitt að Prune keyri sem stjórnandi:
 uninstallModal-noRestorePoint = Enginn endurheimtunarpunktur kerfis var búinn til ({ $reason }).
 uninstallModal-quarantineStillWorks = Endurheimt úr sóttkví virkar enn.

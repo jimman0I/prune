@@ -720,10 +720,26 @@ leftoverReview-destinations-permanent-text = Fișierele selectate vor fi șterse
 leftoverReview-destinations-permanent-button = Șterge definitiv
 leftoverReview-clean = Nu s-au găsit resturi — dezinstalare curată.
 leftoverReview-done = Terminat
-# needs-review
-leftoverReview-foundWarning = Dezinstalatorul nativ a ratat { $count } de resturi. Revizuiește înainte de eliminare.
-# needs-review
-leftoverReview-excludedNote = { $count } de foldere lăsate deoparte pentru că se află în excluderile tale.
+leftoverReview-foundWarning =
+    { $count ->
+        [1] Dezinstalatorul nativ a ratat un rest. Revizuiește înainte de eliminare.
+       *[other] { MOD($count, 100) ->
+            [0] Dezinstalatorul nativ a ratat { $count } de resturi. Revizuiește înainte de eliminare.
+            [one] Dezinstalatorul nativ a ratat { $count } resturi. Revizuiește înainte de eliminare.
+            [few] Dezinstalatorul nativ a ratat { $count } resturi. Revizuiește înainte de eliminare.
+           *[other] Dezinstalatorul nativ a ratat { $count } de resturi. Revizuiește înainte de eliminare.
+        }
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [1] { $count } folder lăsat deoparte pentru că se află în excluderile tale.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de foldere lăsate deoparte pentru că se află în excluderile tale.
+            [one] { $count } foldere lăsate deoparte pentru că se află în excluderile tale.
+            [few] { $count } foldere lăsate deoparte pentru că se află în excluderile tale.
+           *[other] { $count } de foldere lăsate deoparte pentru că se află în excluderile tale.
+        }
+    }
 leftoverReview-registryExcludedNote = Chei de registru omise pentru că se află în excepțiile tale: { $count }.
 leftoverReview-itemsSelected = elemente selectate
 leftoverReview-reclaimable = recuperabil
@@ -784,10 +800,26 @@ uninstallModal-summary-registryKey = { $n } de chei de registru
 uninstallModal-summary-recycle = S-au trimis { $files } în Coșul de reciclare și s-au eliminat { $keys }, copiate de rezervă în Carantină mai întâi. S-au eliberat { $freed }.
 uninstallModal-summary-permanent = S-au șters definitiv { $files } și s-au eliminat { $keys }, copiate de rezervă în Carantină mai întâi. S-au eliberat { $freed }.
 uninstallModal-summary-quarantine = S-au mutat { $files } și { $keys } în Carantină, eliberând { $freed }. Restaurează-le oricând din ecranul Carantină.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } de elemente nu au putut fi eliminate:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } de chei de registru nu au putut fi eliminate
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [1] { $n } element nu a putut fi eliminat:
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de elemente nu au putut fi eliminate:
+            [one] { $n } elemente nu au putut fi eliminate:
+            [few] { $n } elemente nu au putut fi eliminate:
+           *[other] { $n } de elemente nu au putut fi eliminate:
+        }
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [1] { $n } cheie de registru nu a putut fi eliminată
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de chei de registru nu au putut fi eliminate
+            [one] { $n } chei de registru nu au putut fi eliminate
+            [few] { $n } chei de registru nu au putut fi eliminate
+           *[other] { $n } de chei de registru nu au putut fi eliminate
+        }
+    }
 uninstallModal-failedRegistryKeysNote = acestea necesită de obicei ca Prune să ruleze ca administrator:
 uninstallModal-noRestorePoint = Nu s-a creat niciun punct de restaurare a sistemului ({ $reason }).
 uninstallModal-quarantineStillWorks = Restaurarea din Carantină funcționează în continuare.

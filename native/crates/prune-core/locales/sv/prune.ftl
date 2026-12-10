@@ -667,10 +667,16 @@ leftoverReview-destinations-permanent-text = Valda filer kommer att raderas perm
 leftoverReview-destinations-permanent-button = Radera permanent
 leftoverReview-clean = Inga rester hittades — ren avinstallation.
 leftoverReview-done = Klar
-# needs-review
-leftoverReview-foundWarning = { $count } rester hittades som avinstallationsprogrammet missade. Granska dem innan du tar bort dem.
-# needs-review
-leftoverReview-excludedNote = { $count } mappar utelämnades eftersom de finns i dina undantag.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] { $count } rest hittades som avinstallationsprogrammet missade. Granska dem innan du tar bort dem.
+       *[other] { $count } rester hittades som avinstallationsprogrammet missade. Granska dem innan du tar bort dem.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } mapp utelämnades eftersom den finns i dina undantag.
+       *[other] { $count } mappar utelämnades eftersom de finns i dina undantag.
+    }
 leftoverReview-registryExcludedNote = Registernycklar som utelämnats eftersom de finns bland dina undantag: { $count }.
 leftoverReview-itemsSelected = objekt valda
 leftoverReview-reclaimable = kan frigöras
@@ -723,8 +729,11 @@ uninstallModal-summary-recycle = Skickade { $files } till papperskorgen och tog 
 uninstallModal-summary-permanent = Raderade { $files } permanent och tog bort { $keys }, säkerhetskopierade i karantän först. Frigjorde { $freed }.
 uninstallModal-summary-quarantine = Flyttade { $files } och { $keys } till karantän, och frigjorde { $freed }. Återställ dem när som helst från karantänskärmen.
 uninstallModal-failedFilesHeading = { $n } objekt kunde inte tas bort:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } registernycklar kunde inte tas bort
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } registernyckel kunde inte tas bort
+       *[other] { $n } registernycklar kunde inte tas bort
+    }
 uninstallModal-failedRegistryKeysNote = dessa kräver vanligtvis att Prune körs som administratör:
 uninstallModal-noRestorePoint = Ingen systemåterställningspunkt skapades ({ $reason }).
 uninstallModal-quarantineStillWorks = Återställning från karantän fungerar fortfarande.

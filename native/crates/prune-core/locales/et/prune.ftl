@@ -663,10 +663,16 @@ leftoverReview-destinations-permanent-text = Valitud failid kustutatakse jääda
 leftoverReview-destinations-permanent-button = Kustuta jäädavalt
 leftoverReview-clean = Jääke ei leitud — puhas desinstallimine.
 leftoverReview-done = Valmis
-# needs-review
-leftoverReview-foundWarning = Leiti { $count } jääki, mille algne desinstallija maha jättis. Vaata üle enne eemaldamist.
-# needs-review
-leftoverReview-excludedNote = { $count } kausta jäeti välja, kuna need on sinu välistuste hulgas.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] Leiti { $count } jääk, mille algne desinstallija maha jättis. Vaata üle enne eemaldamist.
+       *[other] Leiti { $count } jääki, mille algne desinstallija maha jättis. Vaata üle enne eemaldamist.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } kaust jäeti välja, kuna see on sinu välistuste hulgas.
+       *[other] { $count } kausta jäeti välja, kuna need on sinu välistuste hulgas.
+    }
 leftoverReview-registryExcludedNote = Registrivõtmed, mis jäeti välja, sest need on sinu erandites: { $count }.
 leftoverReview-itemsSelected = üksust valitud
 leftoverReview-reclaimable = vabastatav
@@ -722,10 +728,16 @@ uninstallModal-summary-registryKey = { $n } registrivõtit
 uninstallModal-summary-recycle = Saadeti { $files } prügikasti ja eemaldati { $keys }, eelnevalt karantiini varundatud. Vabanes { $freed }.
 uninstallModal-summary-permanent = Kustutati jäädavalt { $files } ja eemaldati { $keys }, eelnevalt karantiini varundatud. Vabanes { $freed }.
 uninstallModal-summary-quarantine = Liigutati { $files } ja { $keys } karantiini, vabastades { $freed }. Taasta need igal ajal karantiini ekraanilt.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } üksust ei õnnestunud eemaldada:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } registrivõtit ei õnnestunud eemaldada
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] { $n } üksus ei õnnestunud eemaldada:
+       *[other] { $n } üksust ei õnnestunud eemaldada:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } registrivõti ei õnnestunud eemaldada
+       *[other] { $n } registrivõtit ei õnnestunud eemaldada
+    }
 uninstallModal-failedRegistryKeysNote = need vajavad tavaliselt, et Prune töötaks administraatorina:
 uninstallModal-noRestorePoint = Süsteemi taastepunkti ei loodud ({ $reason }).
 uninstallModal-quarantineStillWorks = Karantiinist taastamine töötab endiselt.

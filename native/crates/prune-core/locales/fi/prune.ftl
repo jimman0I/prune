@@ -667,8 +667,11 @@ leftoverReview-destinations-permanent-button = Poista pysyvästi
 leftoverReview-clean = Jäänteitä ei löytynyt — puhdas poisto.
 leftoverReview-done = Valmis
 leftoverReview-foundWarning = Jäänteitä löytyi: { $count }. Alkuperäinen poisto-ohjelma ei poistanut niitä. Tarkista ennen poistamista.
-# needs-review
-leftoverReview-excludedNote = { $count } kansiota jätettiin pois, koska ne ovat poissulkemissasi.
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } kansio jätettiin pois, koska se on poissulkemissasi.
+       *[other] { $count } kansiota jätettiin pois, koska ne ovat poissulkemissasi.
+    }
 leftoverReview-registryExcludedNote = Rekisteriavaimet, jotka jätettiin pois, koska ne ovat poikkeuksissasi: { $count }.
 leftoverReview-itemsSelected = kohdetta valittu
 leftoverReview-reclaimable = vapautettavissa

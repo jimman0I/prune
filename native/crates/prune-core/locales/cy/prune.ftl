@@ -654,8 +654,11 @@ leftoverReview-destinations-permanent-button = Dileu'n barhaol
 leftoverReview-clean = Ni chanfuwyd unrhyw olion — dadosodiad glân.
 leftoverReview-done = Wedi gorffen
 leftoverReview-foundWarning = Canfuwyd { $count } eitem a adawyd ar ôl gan y dadosodwr gwreiddiol. Adolygwch cyn eu tynnu.
-# needs-review
-leftoverReview-excludedNote = Gadawyd { $count } ffolder allan am eu bod yn eich eithriadau.
+leftoverReview-excludedNote =
+    { $count ->
+        [one] Gadawyd { $count } ffolder allan am ei fod yn eich eithriadau.
+       *[other] Gadawyd { $count } ffolder allan am eu bod yn eich eithriadau.
+    }
 leftoverReview-registryExcludedNote = Allweddi cofrestrfa a adawyd allan am eu bod yn eich eithriadau: { $count }.
 leftoverReview-itemsSelected = eitem wedi'u dewis
 leftoverReview-reclaimable = adenilladwy

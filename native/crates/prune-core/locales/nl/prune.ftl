@@ -677,10 +677,16 @@ leftoverReview-destinations-permanent-text = Geselecteerde bestanden worden defi
 leftoverReview-destinations-permanent-button = Definitief verwijderen
 leftoverReview-clean = Geen restanten gevonden — schone verwijdering.
 leftoverReview-done = Klaar
-# needs-review
-leftoverReview-foundWarning = { $count } restanten gevonden die het eigen verwijderprogramma heeft gemist. Controleer ze voordat je ze verwijdert.
-# needs-review
-leftoverReview-excludedNote = { $count } mappen weggelaten omdat ze zich in je uitsluitingen bevinden.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] { $count } restant gevonden die het eigen verwijderprogramma heeft gemist. Controleer ze voordat je ze verwijdert.
+       *[other] { $count } restanten gevonden die het eigen verwijderprogramma heeft gemist. Controleer ze voordat je ze verwijdert.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } map weggelaten omdat deze zich in je uitsluitingen bevindt.
+       *[other] { $count } mappen weggelaten omdat ze zich in je uitsluitingen bevinden.
+    }
 leftoverReview-registryExcludedNote = Registersleutels weggelaten omdat ze in uw uitsluitingen staan: { $count }.
 leftoverReview-itemsSelected = items geselecteerd
 leftoverReview-reclaimable = terug te winnen
@@ -736,10 +742,16 @@ uninstallModal-summary-registryKey = { $n } registersleutels
 uninstallModal-summary-recycle = { $files } naar de Prullenbak gestuurd en { $keys } verwijderd, eerst geback-upt in Quarantaine. { $freed } vrijgemaakt.
 uninstallModal-summary-permanent = { $files } definitief verwijderd en { $keys } verwijderd, eerst geback-upt in Quarantaine. { $freed } vrijgemaakt.
 uninstallModal-summary-quarantine = { $files } en { $keys } verplaatst naar Quarantaine, waarbij { $freed } is vrijgemaakt. Herstel ze op elk moment vanaf het Quarantainescherm.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } items konden niet worden verwijderd:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } registersleutels konden niet worden verwijderd
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] { $n } item kon niet worden verwijderd:
+       *[other] { $n } items konden niet worden verwijderd:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } registersleutel kon niet worden verwijderd
+       *[other] { $n } registersleutels konden niet worden verwijderd
+    }
 uninstallModal-failedRegistryKeysNote = deze vereisen meestal dat Prune als beheerder wordt uitgevoerd:
 uninstallModal-noRestorePoint = Er is geen systeemherstelpunt gemaakt ({ $reason }).
 uninstallModal-quarantineStillWorks = Herstellen vanuit Quarantaine werkt nog steeds.

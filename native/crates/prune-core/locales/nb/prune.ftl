@@ -679,10 +679,16 @@ leftoverReview-destinations-permanent-text = Valgte filer slettes permanent og k
 leftoverReview-destinations-permanent-button = Slett permanent
 leftoverReview-clean = Ingen rester funnet — ren avinstallering.
 leftoverReview-done = Ferdig
-# needs-review
-leftoverReview-foundWarning = Fant { $count } rester som avinstallasjonsprogrammet gikk glipp av. Se dem over før du fjerner dem.
-# needs-review
-leftoverReview-excludedNote = { $count } mapper utelatt fordi de er i unntakene dine.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] Fant { $count } rest som avinstallasjonsprogrammet gikk glipp av. Se dem over før du fjerner dem.
+       *[other] Fant { $count } rester som avinstallasjonsprogrammet gikk glipp av. Se dem over før du fjerner dem.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } mappe utelatt fordi den er i unntakene dine.
+       *[other] { $count } mapper utelatt fordi de er i unntakene dine.
+    }
 leftoverReview-registryExcludedNote = Registernøkler utelatt fordi de står i unntakene dine: { $count }.
 leftoverReview-itemsSelected = elementer valgt
 leftoverReview-reclaimable = kan frigjøres
@@ -738,10 +744,16 @@ uninstallModal-summary-registryKey = { $n } registernøkler
 uninstallModal-summary-recycle = Sendte { $files } til papirkurven og fjernet { $keys }, sikkerhetskopiert i karantene først. Frigjorde { $freed }.
 uninstallModal-summary-permanent = Slettet { $files } permanent og fjernet { $keys }, sikkerhetskopiert i karantene først. Frigjorde { $freed }.
 uninstallModal-summary-quarantine = Flyttet { $files } og { $keys } til karantene, og frigjorde { $freed }. Gjenopprett dem når som helst fra Karantene-skjermen.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } elementer kunne ikke fjernes:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } registernøkler kunne ikke fjernes
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] { $n } element kunne ikke fjernes:
+       *[other] { $n } elementer kunne ikke fjernes:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } registernøkkel kunne ikke fjernes
+       *[other] { $n } registernøkler kunne ikke fjernes
+    }
 uninstallModal-failedRegistryKeysNote = disse krever vanligvis at Prune kjører som administrator:
 uninstallModal-noRestorePoint = Ingen systemgjenopprettingspunkt ble opprettet ({ $reason }).
 uninstallModal-quarantineStillWorks = Gjenoppretting fra karantene fungerer fortsatt.

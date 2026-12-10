@@ -690,10 +690,18 @@ leftoverReview-destinations-permanent-text = Les fichiers sélectionnés seront 
 leftoverReview-destinations-permanent-button = Supprimer définitivement
 leftoverReview-clean = Aucun résidu trouvé — désinstallation propre.
 leftoverReview-done = Terminé
-# needs-review
-leftoverReview-foundWarning = { $count } éléments résiduels trouvés, oubliés par le désinstalleur du programme. Vérifiez avant de supprimer.
-# needs-review
-leftoverReview-excludedNote = { $count } dossiers laissés de côté car ils figurent dans vos exclusions.
+leftoverReview-foundWarning =
+    { $count ->
+        [0] { $count } éléments résiduels trouvés, oubliés par le désinstalleur du programme. Vérifiez avant de supprimer.
+        [one] { $count } élément résiduel trouvé, oublié par le désinstalleur du programme. Vérifiez avant de supprimer.
+       *[other] { $count } éléments résiduels trouvés, oubliés par le désinstalleur du programme. Vérifiez avant de supprimer.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [0] { $count } dossiers laissés de côté car ils figurent dans vos exclusions.
+        [one] { $count } dossier laissé de côté car il figure dans vos exclusions.
+       *[other] { $count } dossiers laissés de côté car ils figurent dans vos exclusions.
+    }
 leftoverReview-registryExcludedNote = Clés de registre ignorées car elles figurent dans vos exclusions : { $count }.
 leftoverReview-itemsSelected = éléments sélectionnés
 leftoverReview-reclaimable = récupérable
@@ -751,10 +759,18 @@ uninstallModal-summary-registryKey = { $n } clés de registre
 uninstallModal-summary-recycle = { $files } envoyés vers la Corbeille et { $keys } supprimés, sauvegardés d'abord en Quarantaine. { $freed } libérés.
 uninstallModal-summary-permanent = { $files } supprimés définitivement et { $keys } supprimés, sauvegardés d'abord en Quarantaine. { $freed } libérés.
 uninstallModal-summary-quarantine = { $files } et { $keys } déplacés vers la Quarantaine, libérant { $freed }. Restaurez-les à tout moment depuis l'écran Quarantaine.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } éléments n'ont pas pu être supprimés :
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } clés de registre n'ont pas pu être supprimées
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [0] { $n } éléments n'ont pas pu être supprimés :
+        [one] { $n } élément n'a pas pu être supprimé :
+       *[other] { $n } éléments n'ont pas pu être supprimés :
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [0] { $n } clés de registre n'ont pas pu être supprimées
+        [one] { $n } clé de registre n'a pas pu être supprimée
+       *[other] { $n } clés de registre n'ont pas pu être supprimées
+    }
 uninstallModal-failedRegistryKeysNote = celles-ci nécessitent généralement que Prune s'exécute en tant qu'administrateur :
 uninstallModal-noRestorePoint = Aucun point de restauration système n'a été créé ({ $reason }).
 uninstallModal-quarantineStillWorks = La restauration depuis la Quarantaine fonctionne toujours.

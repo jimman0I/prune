@@ -686,10 +686,16 @@ leftoverReview-destinations-permanent-text = Los archivos seleccionados se elimi
 leftoverReview-destinations-permanent-button = Eliminar permanentemente
 leftoverReview-clean = No se encontraron restos — desinstalación limpia.
 leftoverReview-done = Listo
-# needs-review
-leftoverReview-foundWarning = Se encontraron { $count } restos que el desinstalador del programa pasó por alto. Revisa antes de eliminar.
-# needs-review
-leftoverReview-excludedNote = { $count } carpetas omitidas porque están en tus exclusiones.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] Se encontró { $count } resto que el desinstalador del programa pasó por alto. Revisa antes de eliminar.
+       *[other] Se encontraron { $count } restos que el desinstalador del programa pasó por alto. Revisa antes de eliminar.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } carpeta omitida porque está en tus exclusiones.
+       *[other] { $count } carpetas omitidas porque están en tus exclusiones.
+    }
 leftoverReview-registryExcludedNote = Claves del Registro omitidas porque están en tus exclusiones: { $count }.
 leftoverReview-itemsSelected = elementos seleccionados
 leftoverReview-reclaimable = recuperable
@@ -745,10 +751,16 @@ uninstallModal-summary-registryKey = { $n } claves del registro
 uninstallModal-summary-recycle = Se envió { $files } a la Papelera de reciclaje y se eliminó { $keys }, respaldados antes en Cuarentena. Se liberaron { $freed }.
 uninstallModal-summary-permanent = Se eliminó permanentemente { $files } y se eliminó { $keys }, respaldados antes en Cuarentena. Se liberaron { $freed }.
 uninstallModal-summary-quarantine = Se movieron { $files } y { $keys } a Cuarentena, liberando { $freed }. Restáuralos en cualquier momento desde la pantalla de Cuarentena.
-# needs-review
-uninstallModal-failedFilesHeading = No se pudieron eliminar { $n } elementos:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = No se pudieron eliminar { $n } claves del registro
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] No se pudo eliminar { $n } elemento:
+       *[other] No se pudieron eliminar { $n } elementos:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] No se pudo eliminar { $n } clave del registro
+       *[other] No se pudieron eliminar { $n } claves del registro
+    }
 uninstallModal-failedRegistryKeysNote = estas suelen necesitar que Prune se ejecute como administrador:
 uninstallModal-noRestorePoint = No se creó ningún punto de restauración del sistema ({ $reason }).
 uninstallModal-quarantineStillWorks = La restauración desde Cuarentena sigue funcionando.

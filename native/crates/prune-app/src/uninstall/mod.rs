@@ -1,3 +1,7 @@
-//! The uninstall dialogs (Phase 2b): their pure rules here; the dialogs'
-//! views and state arrive with the tasks that build them.
+//! The uninstall dialogs (Phase 2b): the single uninstall's state, its
+//! views, and the pure rules they share.
+pub mod dialog;
 pub mod flow;
+pub mod result;
+pub mod review;
+pub mod view;

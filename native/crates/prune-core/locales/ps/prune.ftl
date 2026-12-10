@@ -676,10 +676,16 @@ leftoverReview-destinations-permanent-text = ټاکل شوي فایلونه به
 leftoverReview-destinations-permanent-button = د تل لپاره ړنګول
 leftoverReview-clean = هیڅ پاتې شونې ونه موندل شوې — پاک لرې کول.
 leftoverReview-done = بشپړ
-# needs-review
-leftoverReview-foundWarning = { $count } پاتې شونې وموندل شوې چې د اصلي لرې کوونکي پرېښودې. مخکې له لرې کولو یې وڅېړئ.
-# needs-review
-leftoverReview-excludedNote = { $count } فولډرونه پریښودل شول ځکه چې دوی ستاسو په استثناوو کې دي.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] { $count } پاتې شونه وموندل شوه چې د اصلي لرې کوونکي پرېښودې. مخکې له لرې کولو یې وڅېړئ.
+       *[other] { $count } پاتې شونې وموندل شوې چې د اصلي لرې کوونکي پرېښودې. مخکې له لرې کولو یې وڅېړئ.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } فولډر پریښودل شو ځکه چې دا ستاسو په استثناوو کې دی.
+       *[other] { $count } فولډرونه پریښودل شول ځکه چې دوی ستاسو په استثناوو کې دي.
+    }
 leftoverReview-registryExcludedNote = د ریجستري کیلي چې پریښودل شوې ځکه چې ستاسو په استثناوو کې دي: { $count }.
 leftoverReview-itemsSelected = توکي ټاکل شوي
 leftoverReview-reclaimable = بیا ترلاسه کیدونکی
@@ -735,10 +741,16 @@ uninstallModal-summary-registryKey = { $n } د راجستر کیلي
 uninstallModal-summary-recycle = { $files } ردي بکس ته ولیږل شول او { $keys } لرې شول، لومړی په قرنطین کې بیک اپ شوي. { $freed } خلاص شول.
 uninstallModal-summary-permanent = { $files } د تل لپاره ړنګ شول او { $keys } لرې شول، لومړی په قرنطین کې بیک اپ شوي. { $freed } خلاص شول.
 uninstallModal-summary-quarantine = { $files } او { $keys } قرنطین ته ولیږدول شول، { $freed } خلاص شول. دوی په هر وخت کې د قرنطین سکرین څخه بیرته راوړئ.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } توکي لرې نشول کیدی:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } د راجستر کیلي لرې نشوای کیدی
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] { $n } توکی لرې نشو کیدی:
+       *[other] { $n } توکي لرې نشول کیدی:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } د راجستر کیلۍ لرې نشو کیدی
+       *[other] { $n } د راجستر کیلي لرې نشوای کیدی
+    }
 uninstallModal-failedRegistryKeysNote = دا معمولاً اړتیا لري چې Prune د اډمین په توګه وچلیږي:
 uninstallModal-noRestorePoint = د سیسټم بیارغونې نقطه جوړه نشوه ({ $reason }).
 uninstallModal-quarantineStillWorks = د قرنطین بیرته راوستل لاهم کار کوي.

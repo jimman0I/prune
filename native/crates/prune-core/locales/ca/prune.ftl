@@ -671,10 +671,16 @@ leftoverReview-destinations-permanent-text = Els fitxers seleccionats se suprimi
 leftoverReview-destinations-permanent-button = Suprimeix definitivament
 leftoverReview-clean = No s'han trobat restes — desinstal·lació neta.
 leftoverReview-done = Fet
-# needs-review
-leftoverReview-foundWarning = S'han trobat { $count } restes que el desinstal·lador original no ha eliminat. Revisa-ho abans d'eliminar-ho.
-# needs-review
-leftoverReview-excludedNote = { $count } carpetes deixades fora perquè són a les teves exclusions.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] S'ha trobat { $count } resta que el desinstal·lador original no ha eliminat. Revisa-ho abans d'eliminar-ho.
+       *[other] S'han trobat { $count } restes que el desinstal·lador original no ha eliminat. Revisa-ho abans d'eliminar-ho.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } carpeta deixada fora perquè és a les teves exclusions.
+       *[other] { $count } carpetes deixades fora perquè són a les teves exclusions.
+    }
 leftoverReview-registryExcludedNote = Claus del registre omeses perquè són a les teves exclusions: { $count }.
 leftoverReview-itemsSelected = elements seleccionats
 leftoverReview-reclaimable = recuperable
@@ -731,10 +737,16 @@ uninstallModal-summary-registryKey = { $n } claus del registre
 uninstallModal-summary-recycle = S'han enviat { $files } a la Paperera de reciclatge i s'han eliminat { $keys }, guardats abans a la Quarantena. S'ha alliberat { $freed }.
 uninstallModal-summary-permanent = Suprimit definitivament: { $files }. Eliminat, amb còpia de seguretat prèvia a la Quarantena: { $keys }. S'ha alliberat { $freed }.
 uninstallModal-summary-quarantine = Mogut a la Quarantena: { $files } i { $keys }, alliberant { $freed }. Restaura'ls en qualsevol moment des de la pantalla de Quarantena.
-# needs-review
-uninstallModal-failedFilesHeading = No s'han pogut eliminar { $n } elements:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = No s'han pogut eliminar { $n } claus del registre
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] No s'ha pogut eliminar { $n } element:
+       *[other] No s'han pogut eliminar { $n } elements:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] No s'ha pogut eliminar { $n } clau del registre
+       *[other] No s'han pogut eliminar { $n } claus del registre
+    }
 uninstallModal-failedRegistryKeysNote = aquestes solen necessitar que el Prune s'executi com a administrador:
 uninstallModal-noRestorePoint = No s'ha creat cap punt de restauració del sistema ({ $reason }).
 uninstallModal-quarantineStillWorks = La restauració des de la Quarantena encara funciona.

@@ -678,10 +678,16 @@ leftoverReview-destinations-permanent-text = Valgte filer slettes permanent og k
 leftoverReview-destinations-permanent-button = Slet permanent
 leftoverReview-clean = Ingen rester fundet — ren afinstallation.
 leftoverReview-done = Færdig
-# needs-review
-leftoverReview-foundWarning = Fandt { $count } rester, som det oprindelige afinstallationsprogram ikke fjernede. Gennemgå dem, før du fjerner dem.
-# needs-review
-leftoverReview-excludedNote = { $count } mapper udeladt, fordi de er i dine undtagelser.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] Fandt { $count } rest, som det oprindelige afinstallationsprogram ikke fjernede. Gennemgå dem, før du fjerner dem.
+       *[other] Fandt { $count } rester, som det oprindelige afinstallationsprogram ikke fjernede. Gennemgå dem, før du fjerner dem.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } mappe udeladt, fordi den er i dine undtagelser.
+       *[other] { $count } mapper udeladt, fordi de er i dine undtagelser.
+    }
 leftoverReview-registryExcludedNote = Registreringsdatabasenøgler udeladt, fordi de er i dine undtagelser: { $count }.
 leftoverReview-itemsSelected = elementer valgt
 leftoverReview-reclaimable = kan frigøres
@@ -737,10 +743,16 @@ uninstallModal-summary-registryKey = { $n } registreringsnøgler
 uninstallModal-summary-recycle = Sendte { $files } til papirkurven og fjernede { $keys }, sikkerhedskopieret i karantæne først. Frigjorde { $freed }.
 uninstallModal-summary-permanent = Slettede { $files } permanent og fjernede { $keys }, sikkerhedskopieret i karantæne først. Frigjorde { $freed }.
 uninstallModal-summary-quarantine = Flyttede { $files } og { $keys } til karantæne, og frigjorde { $freed }. Gendan dem når som helst fra karantæneskærmen.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } elementer kunne ikke fjernes:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } registreringsnøgler kunne ikke fjernes
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] { $n } element kunne ikke fjernes:
+       *[other] { $n } elementer kunne ikke fjernes:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } registreringsnøgle kunne ikke fjernes
+       *[other] { $n } registreringsnøgler kunne ikke fjernes
+    }
 uninstallModal-failedRegistryKeysNote = disse kræver som regel, at Prune kører som administrator:
 uninstallModal-noRestorePoint = Der blev ikke oprettet noget systemgendannelsespunkt ({ $reason }).
 uninstallModal-quarantineStillWorks = Gendannelse fra karantæne virker stadig.

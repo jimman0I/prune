@@ -669,10 +669,16 @@ leftoverReview-destinations-permanent-text = Geselekteerde lêers sal permanent 
 leftoverReview-destinations-permanent-button = Verwyder permanent
 leftoverReview-clean = Geen oorblyfsels gevind — skoon deïnstallering.
 leftoverReview-done = Klaar
-# needs-review
-leftoverReview-foundWarning = { $count } oorblyfsels gevind wat die oorspronklike deïnstalleerder gemis het. Hersien voor jy verwyder.
-# needs-review
-leftoverReview-excludedNote = { $count } vouers uitgelaat omdat dit in jou uitsluitings is.
+leftoverReview-foundWarning =
+    { $count ->
+        [one] { $count } oorblyfsel gevind wat die oorspronklike deïnstalleerder gemis het. Hersien voor jy verwyder.
+       *[other] { $count } oorblyfsels gevind wat die oorspronklike deïnstalleerder gemis het. Hersien voor jy verwyder.
+    }
+leftoverReview-excludedNote =
+    { $count ->
+        [one] { $count } vouer uitgelaat omdat dit in jou uitsluitings is.
+       *[other] { $count } vouers uitgelaat omdat dit in jou uitsluitings is.
+    }
 leftoverReview-registryExcludedNote = Registersleutels uitgelaat omdat hulle in jou uitsluitings is: { $count }.
 leftoverReview-itemsSelected = items geselekteer
 leftoverReview-reclaimable = herwinbaar
@@ -728,10 +734,16 @@ uninstallModal-summary-registryKey = { $n } registersleutels
 uninstallModal-summary-recycle = { $files } na die Asblik gestuur en { $keys } verwyder, eers gerugsteun in Karantyn. { $freed } vrygemaak.
 uninstallModal-summary-permanent = { $files } permanent verwyder en { $keys } verwyder, eers gerugsteun in Karantyn. { $freed } vrygemaak.
 uninstallModal-summary-quarantine = { $files } en { $keys } na Karantyn geskuif, { $freed } vrygemaak. Herstel hulle enige tyd vanaf die Karantyn-skerm.
-# needs-review
-uninstallModal-failedFilesHeading = { $n } items kon nie verwyder word nie:
-# needs-review
-uninstallModal-failedRegistryKeysHeading = { $n } registersleutels kon nie verwyder word nie
+uninstallModal-failedFilesHeading =
+    { $n ->
+        [one] { $n } item kon nie verwyder word nie:
+       *[other] { $n } items kon nie verwyder word nie:
+    }
+uninstallModal-failedRegistryKeysHeading =
+    { $n ->
+        [one] { $n } registersleutel kon nie verwyder word nie
+       *[other] { $n } registersleutels kon nie verwyder word nie
+    }
 uninstallModal-failedRegistryKeysNote = hierdie het gewoonlik nodig dat Prune as administrateur loop:
 uninstallModal-noRestorePoint = Geen herstelpunt is geskep nie ({ $reason }).
 uninstallModal-quarantineStillWorks = Die Karantyn-herstel werk steeds.
