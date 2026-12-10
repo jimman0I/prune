@@ -75,3 +75,33 @@ pub struct Counts {
     pub registry_key_count: u64,
     pub registry_value_count: u64,
 }
+
+/// What the review dialog sends: the leftovers the user ticked and where
+/// they go (3.x's `POST /api/quarantine/remove` body). The destination
+/// comes from here, never from settings: the dialog that told the user
+/// where things would go is the one that says so.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemovalRequest {
+    pub program_name: String,
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(default)]
+    pub registry_keys: Vec<RegistryTarget>,
+    /// Only `{ name, path }` pairs, at most 500; anything else is dropped.
+    #[serde(default, deserialize_with = "task_pairs")]
+    pub scheduled_tasks: Vec<TaskRef>,
+    #[serde(default)]
+    pub destination: Destination,
+}
+
+fn task_pairs<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<TaskRef>, D::Error> {
+    let raw: Vec<serde_json::Value> = Vec::deserialize(d)?;
+    Ok(raw
+        .iter()
+        .take(500)
+        .filter_map(|v| {
+            Some(TaskRef { name: v.get("name")?.as_str()?.to_owned(), path: v.get("path")?.as_str()?.to_owned() })
+        })
+        .collect())
+}

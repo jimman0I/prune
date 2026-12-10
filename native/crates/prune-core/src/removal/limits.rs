@@ -134,7 +134,7 @@ pub struct Removed {
 }
 
 /// Both passes, as 3.x's removal route reports them under `limits`.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LimitsOutcome {
     pub ok: bool,
