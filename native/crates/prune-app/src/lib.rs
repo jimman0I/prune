@@ -15,5 +15,6 @@ pub mod single_instance;
 pub mod theme;
 pub mod titlebar;
 pub mod tray;
+pub mod uninstall;
 pub mod window_state;
 pub mod zoom;

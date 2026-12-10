@@ -107,6 +107,19 @@ pub struct ScanResult {
     pub services: Option<Group<ServiceItem>>,
 }
 
+/// Every group empty and run: a scan that found nothing.
+impl Default for ScanResult {
+    fn default() -> Self {
+        ScanResult {
+            files: Group::empty(),
+            registry_keys: Group::empty(),
+            scheduled_tasks: Group::empty(),
+            mode: ScanMode::default(),
+            services: None,
+        }
+    }
+}
+
 /// One group of the result. `ok: false` is a check that could not run.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
