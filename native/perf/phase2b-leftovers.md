@@ -35,7 +35,7 @@ test, about 11 times faster. 4.0 was not timed per mode.
    Moderate scan fails in about 1.5 s (`ok: false` for files, registry and
    tasks), every time. 4.0 scans it. For the comparison, 3.x was asked again
    with the NUL stripped from the saved request, and the saved request was
-   patched to match. A 3.x fix candidate, outside 4.0's scope.
+   patched to match. Fixed in 3.x since (302aa69): registry strings now end at their first NUL, as 4.0 reads them.
 2. **3.x's registry scan can lose items to its 15 s PowerShell limit.** One
    re-capture of the Roblox scan returned 177 registry items, the next 181,
    with nothing on the machine changed; run directly in Node, 181. The 181
