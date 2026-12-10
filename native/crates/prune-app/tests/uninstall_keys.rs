@@ -7,7 +7,9 @@ use std::collections::BTreeSet;
 
 use prune_core::i18n::{Catalog, FluentValue, LANGUAGES};
 
-const SOURCES: [&str; 4] = [
+const SOURCES: [&str; 6] = [
+    include_str!("../src/uninstall/batch.rs"),
+    include_str!("../src/uninstall/source.rs"),
     include_str!("../src/uninstall/view.rs"),
     include_str!("../src/uninstall/review.rs"),
     include_str!("../src/uninstall/result.rs"),
@@ -18,7 +20,7 @@ const PREFIXES: [&str; 7] =
 
 fn variants(name: &str) -> &'static [&'static str] {
     match name {
-        "dest" | "destination" | "w" if true => &["quarantine", "recycle", "permanent"],
+        "dest" | "dest_word" | "destination" | "w" => &["quarantine", "recycle", "permanent"],
         _ => &[],
     }
 }

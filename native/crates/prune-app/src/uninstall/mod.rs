@@ -1,7 +1,9 @@
 //! The uninstall dialogs (Phase 2b): the single uninstall's state, its
 //! views, and the pure rules they share.
+pub mod batch;
 pub mod dialog;
 pub mod flow;
 pub mod result;
 pub mod review;
+pub mod source;
 pub mod view;

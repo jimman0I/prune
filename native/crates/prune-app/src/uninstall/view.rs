@@ -91,7 +91,7 @@ fn scan_mode_picker<'a>(mode: ScanMode, ctx: Ctx<'a>) -> Element<'a, Msg> {
 }
 
 /// What the wizard automation is doing, or why it handed back (3.x `WizardNote`).
-fn wizard_note<'a>(event: &Option<WizardEvent>, ctx: Ctx<'a>) -> Option<Element<'a, Msg>> {
+pub(crate) fn wizard_note<'a, M: 'a>(event: &Option<WizardEvent>, ctx: Ctx<'a>) -> Option<Element<'a, M>> {
     let p = ctx.palette;
     match event.as_ref()? {
         WizardEvent::Handover { reason, .. } => {
@@ -310,7 +310,20 @@ fn body<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
                 if let Some(e) = error_line("uninstallModal.removalFailed", &d.error, ctx) {
                     c = c.push(e);
                 }
-                c.push(super::review::view(d, scan, ctx)).into()
+                let review = super::review::Review {
+                    scan,
+                    selected: &d.selected,
+                    open_groups: &d.open_groups,
+                    destination: d.destination(),
+                    on: super::review::On {
+                        toggle: Msg::Toggle,
+                        bulk: Msg::BulkSelect,
+                        group: Msg::ToggleGroup,
+                        confirm: Msg::Confirm,
+                        skip: Msg::Close,
+                    },
+                };
+                c.push(super::review::view(review, ctx)).into()
             }
             None => Space::new().into(),
         },

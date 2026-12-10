@@ -238,7 +238,7 @@ impl Uninstall {
     }
 
     pub fn is_group_open(&self, tier: Option<Confidence>, group: &str) -> bool {
-        self.open_groups.get(&group_key(tier, group)).copied().unwrap_or(tier != Some(Confidence::Possible))
+        super::review::is_group_open(&self.open_groups, tier, group)
     }
 
     fn go(&mut self, step: Step) {

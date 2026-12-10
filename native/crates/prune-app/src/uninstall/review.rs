@@ -1,7 +1,7 @@
 //! The leftover review (3.x `LeftoverReview.jsx`): what the scan found, by
 //! how sure it is, every path whole (this list decides what gets removed),
 //! and the button that removes what is ticked.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use iced::widget::{Space, button, column, container, row, scrollable, text};
 use iced::{Alignment, Background, Border, Element, Length};
@@ -10,7 +10,7 @@ use prune_core::leftovers::model::{Confidence, RegistryItem, ScanResult};
 use prune_core::programs::view::format_bytes;
 use prune_core::removal::model::Destination;
 
-use super::dialog::{Msg, Uninstall, group_key};
+use super::dialog::group_key;
 use super::flow::{has_tiers, protected_count, tier_of};
 use super::view::Ctx;
 use crate::applications::widgets::{checkbox, ghost, icon, label, mono_label, plain};
@@ -146,14 +146,39 @@ fn row_text(scan: &ScanResult, group: &str, i: usize, ctx: &Ctx) -> (String, Opt
     }
 }
 
-pub fn view<'a>(d: &'a Uninstall, scan: &'a ScanResult, ctx: Ctx<'a>) -> Element<'a, Msg> {
+/// Whether one group of one tier is unfolded: as set by hand, else every
+/// tier open but Possible.
+pub fn is_group_open(open_groups: &BTreeMap<String, bool>, tier: Option<Confidence>, group: &str) -> bool {
+    open_groups.get(&group_key(tier, group)).copied().unwrap_or(tier != Some(Confidence::Possible))
+}
+
+/// The messages the review sends, in its dialog's own type.
+pub struct On<M> {
+    pub toggle: fn(String) -> M,
+    pub bulk: fn(Option<Confidence>) -> M,
+    pub group: fn(String) -> M,
+    pub confirm: M,
+    pub skip: M,
+}
+
+/// What the review shows and how it answers.
+pub struct Review<'a, M> {
+    pub scan: &'a ScanResult,
+    pub selected: &'a BTreeSet<String>,
+    pub open_groups: &'a BTreeMap<String, bool>,
+    pub destination: Destination,
+    pub on: On<M>,
+}
+
+pub fn view<'a, M: Clone + 'a>(r: Review<'a, M>, ctx: Ctx<'a>) -> Element<'a, M> {
+    let Review { scan, selected: chosen, open_groups, destination, on } = r;
     let p = ctx.palette;
     let t = |key: &str| ctx.catalog.t(key, &[]);
     let total = total_items(scan);
     if total == 0 {
         return column![
             label(t("leftoverReview.clean"), 13.0, p.text_secondary),
-            ghost(t("leftoverReview.done"), 13.0, true, Some(Msg::Close), p),
+            ghost(t("leftoverReview.done"), 13.0, true, Some(on.skip.clone()), p),
         ]
         .spacing(16)
         .into();
@@ -181,10 +206,10 @@ pub fn view<'a>(d: &'a Uninstall, scan: &'a ScanResult, ctx: Ctx<'a>) -> Element
         }
         let mut block = column![].spacing(8);
         let keys = tier_keys(scan, section);
-        let all_selected = !keys.is_empty() && keys.iter().all(|k| d.selected.contains(k));
+        let all_selected = !keys.is_empty() && keys.iter().all(|k| chosen.contains(k));
         let bulk = offer_bulk_select(scan, section).then(|| {
             let word = if all_selected { t("leftoverReview.clearAll") } else { t("leftoverReview.selectAll") };
-            ghost(word, 12.0, true, Some(Msg::BulkSelect(section)), p)
+            ghost(word, 12.0, true, Some((on.bulk)(section)), p)
         });
         if let Some(tier) = section {
             let w = tier_word(tier);
@@ -208,7 +233,7 @@ pub fn view<'a>(d: &'a Uninstall, scan: &'a ScanResult, ctx: Ctx<'a>) -> Element
                 continue;
             }
             let removable = REMOVABLE.contains(&group);
-            let open = d.is_group_open(section, group);
+            let open = is_group_open(open_groups, section, group);
             let chevron = icon(if open { CHEVRON_DOWN } else { CHEVRON_RIGHT }, 14.0, p.text_muted);
             let mut head = row![
                 chevron,
@@ -223,7 +248,7 @@ pub fn view<'a>(d: &'a Uninstall, scan: &'a ScanResult, ctx: Ctx<'a>) -> Element
             let toggle = button(head)
                 .width(Length::Fill)
                 .padding([6.0, 4.0])
-                .on_press(Msg::ToggleGroup(group_key(section, group)))
+                .on_press((on.group)(group_key(section, group)))
                 .style(|_, _| button::Style::default());
             let mut list = column![toggle].spacing(2);
             if open {
@@ -238,7 +263,7 @@ pub fn view<'a>(d: &'a Uninstall, scan: &'a ScanResult, ctx: Ctx<'a>) -> Element
                         words = words.push(label(n, 11.0, p.text_muted));
                     }
                     let mut line =
-                        row![checkbox(removable && d.selected.contains(&key), removable, Msg::Toggle(key), p), words]
+                        row![checkbox(removable && chosen.contains(&key), removable, (on.toggle)(key), p), words]
                             .spacing(10)
                             .align_y(Alignment::Start);
                     if let Some(bytes) = size.filter(|b| *b > 0) {
@@ -271,14 +296,14 @@ pub fn view<'a>(d: &'a Uninstall, scan: &'a ScanResult, ctx: Ctx<'a>) -> Element
 
     // The action bar stays in view under the list: the consequence sentence
     // travels with the button.
-    let destination = match d.destination() {
+    let dest_word = match destination {
         Destination::Quarantine => "quarantine",
         Destination::Recycle => "recycle",
         Destination::Permanent => "permanent",
     };
-    let selected = d.selected.len();
-    let size = selected_size(scan, &d.selected);
-    let status: Element<'a, Msg> = if selected > 0 {
+    let selected = chosen.len();
+    let size = selected_size(scan, chosen);
+    let status: Element<'a, M> = if selected > 0 {
         let mut s = row![
             mono_label(selected.to_string(), 12.0, p.text_primary),
             label(t("leftoverReview.itemsSelected"), 12.0, p.text_secondary)
@@ -293,17 +318,17 @@ pub fn view<'a>(d: &'a Uninstall, scan: &'a ScanResult, ctx: Ctx<'a>) -> Element
     } else {
         label(t("leftoverReview.noneSelectedHint"), 12.0, p.text_muted).into()
     };
-    let action_word = t(&format!("leftoverReview.destinations.{destination}.button"));
-    let action = if d.destination() == Destination::Permanent {
-        crate::applications::widgets::remove(action_word, Msg::Confirm, p)
+    let action_word = t(&format!("leftoverReview.destinations.{dest_word}.button"));
+    let action = if destination == Destination::Permanent {
+        crate::applications::widgets::remove(action_word, on.confirm.clone(), p)
     } else {
-        super::view::primary(action_word, (selected > 0).then_some(Msg::Confirm), p)
+        super::view::primary(action_word, (selected > 0).then_some(on.confirm.clone()), p)
     };
     let bar = column![
-        label(t(&format!("leftoverReview.destinations.{destination}.text")), 12.0, p.text_secondary),
+        label(t(&format!("leftoverReview.destinations.{dest_word}.text")), 12.0, p.text_secondary),
         row![
             container(status).width(Length::Fill),
-            ghost(t("leftoverReview.skip"), 13.0, true, Some(Msg::Close), p),
+            ghost(t("leftoverReview.skip"), 13.0, true, Some(on.skip), p),
             action
         ]
         .spacing(10)
