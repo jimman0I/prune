@@ -1,6 +1,7 @@
 # native/perf/capture-3x.ps1: run from the repo root. Starts 3.x's backend on port 3199 against a scratch
 # settings folder, saves what every Applications endpoint returned, and stops ONLY the process it started.
-param([string]$Out = "$env:TEMP\prune-3x")
+# -Leftovers also captures 3.x's leftover scan of every program (Phase 2b; slow: tens of minutes).
+param([string]$Out = "$env:TEMP\prune-3x", [switch]$Leftovers)
 New-Item -ItemType Directory -Force $Out | Out-Null
 $env:UNREVO_SETTINGS_PATH = "$Out\settings.json"
 $env:UNREVO_BACKEND_PORT = '3199'
@@ -16,4 +17,5 @@ try {
     Invoke-WebRequest "$base/$path" -OutFile "$Out\$name.json" -TimeoutSec 120
     '{0,-18} {1,6:n1} s' -f $name, $sw.Elapsed.TotalSeconds
   }
+  if ($Leftovers) { node native/perf/capture-3x-leftovers.mjs $Out 3199 }
 } finally { Stop-Process -Id $proc.Id -Force }
