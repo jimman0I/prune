@@ -3,7 +3,10 @@
 //! updates.
 
 pub mod elevate;
+pub mod foreground;
 pub mod model;
 pub mod options;
 pub mod pre;
 pub mod restore_point;
+pub mod run;
+pub mod silent;

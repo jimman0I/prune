@@ -84,6 +84,21 @@ pub fn list_process_paths() -> Vec<ProcessInfo> {
     Vec::new()
 }
 
+/// Whether any process runs from at or under `folder` (3.x
+/// `isRunningUnder`): `None` when nobody can say. A live machine always has
+/// processes, so finding none at all means the query did not work.
+pub fn is_running_under(folder: &str) -> Option<bool> {
+    let target = norm_path(folder);
+    if target.is_empty() {
+        return None;
+    }
+    let processes = list_process_paths();
+    if processes.is_empty() {
+        return None;
+    }
+    Some(processes.iter().any(|p| super::paths::is_inside(&p.path, &target)))
+}
+
 /// Maps running processes onto the programs that own them. The LONGEST
 /// matching folder wins: Warframe runs from `Steam\steamapps\common\Warframe`,
 /// which is inside Steam's own folder too, and shortest-match would report

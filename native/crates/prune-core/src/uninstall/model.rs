@@ -26,4 +26,23 @@ pub enum UninstallEvent {
     PreUninstall(PreStep),
     RestorePoint(RestorePointResult),
     RegistryBackup(BackupResult),
+    /// The command about to run, as resolved (made silent where possible).
+    Running {
+        command: String,
+    },
+    /// The uninstaller's process ended. The code is shown, never trusted:
+    /// uninstallers report success when they were not, and the reverse.
+    Exited {
+        code: Option<i32>,
+        stderr: Option<String>,
+    },
+    /// The registry was read again afterward: is the entry still there
+    /// (`None` when that read itself failed).
+    Done {
+        code: Option<i32>,
+        still_installed: Option<bool>,
+    },
+    /// Something went wrong after the uninstall started, or a step before
+    /// it said stop. Nothing follows it.
+    Error(String),
 }
