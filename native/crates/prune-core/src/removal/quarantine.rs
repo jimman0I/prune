@@ -1,0 +1,293 @@
+//! Quarantine: Prune's undo (`quarantine.js`).
+//!
+//! A batch is a folder `<ms since 1970>-<program>` holding the moved files
+//! (`file-<n>-<name>`, moved, never copied), a `.reg` export of every
+//! registry key before it is deleted, and `manifest.json`. The format is
+//! 3.x's exactly: a batch 4.0 makes is listed, restored and deleted by 3.2.
+//!
+//! One file or key that cannot be removed never stops the rest: it is
+//! recorded in the manifest's failure lists, never dropped silently.
+use std::io;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use super::model::{Counts, FailedFile, MovedFile, RegistryTarget};
+use super::regexe::{delete_key, delete_value, export_key, import_file};
+use super::tally::{removal_counts, tally_path};
+use crate::leftovers::registry::is_protected_key;
+
+/// `manifest.json`, field for field and in 3.x's order. Every field has a
+/// default, so a manifest an older 3.x wrote (no counts) still reads.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Manifest {
+    pub program_name: String,
+    pub created_at: u64,
+    pub batch_dir: String,
+    pub files: Vec<MovedFile>,
+    pub failed_files: Vec<FailedFile>,
+    pub scheduled_for_reboot: Vec<String>,
+    pub registry_keys: Vec<RegistryTarget>,
+    pub failed_registry_keys: Vec<RegistryTarget>,
+    pub reg_files: Vec<String>,
+    /// `null` in a batch whose size was never measured.
+    pub total_size_bytes: Option<u64>,
+    #[serde(flatten)]
+    pub counts: Option<Counts>,
+}
+
+/// How locked files are treated.
+#[derive(Debug, Clone, Copy)]
+pub struct QuarantineOptions {
+    /// Settings > "Delete locked files on restart".
+    pub delete_locked_on_restart: bool,
+    pub schedule: fn(&str) -> io::Result<()>,
+}
+
+impl Default for QuarantineOptions {
+    fn default() -> Self {
+        QuarantineOptions { delete_locked_on_restart: false, schedule: schedule_delete_on_reboot }
+    }
+}
+
+/// Windows deletes the file at the next start, before anything can hold it
+/// (`MoveFileExW` with `MOVEFILE_DELAY_UNTIL_REBOOT` appends the same
+/// `PendingFileRenameOperations` pair 3.x's `schedulePendingDelete` wrote).
+/// Needs administrator rights; without them this fails and the file is
+/// reported as not removed.
+pub fn schedule_delete_on_reboot(path: &str) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Storage::FileSystem::{MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileExW};
+        use windows::core::{HSTRING, PCWSTR};
+        // SAFETY: a NUL-terminated path, and no destination: delete.
+        unsafe { MoveFileExW(&HSTRING::from(path), PCWSTR::null(), MOVEFILE_DELAY_UNTIL_REBOOT) }
+            .map_err(io::Error::other)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        Err(io::Error::other("Windows only"))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeleteResult {
+    pub deleted: bool,
+    pub freed_bytes: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EmptyResult {
+    pub deleted_count: u64,
+    pub freed_bytes: u64,
+}
+
+/// A quarantine folder and the `stats.json` its permanent deletions count
+/// into. `Store::system()` is the app's; a test makes its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Store {
+    pub root: PathBuf,
+    pub stats: PathBuf,
+}
+
+/// `[^a-zA-Z0-9._-]+` to `_`, at most 60 characters, `unknown` when empty.
+fn safe_segment(text: &str) -> String {
+    let mut out = String::new();
+    let mut in_run = false;
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+            out.push(c);
+            in_run = false;
+        } else if !in_run {
+            out.push('_');
+            in_run = true;
+        }
+    }
+    let cut: String = out.chars().take(60).collect();
+    if cut.is_empty() { "unknown".to_owned() } else { cut }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+fn basename(path: &str) -> String {
+    Path::new(path.trim_end_matches(['\\', '/']))
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+impl Store {
+    pub fn system() -> Self {
+        Store { root: crate::data_dirs::quarantine_root(), stats: crate::data_dirs::stats_file() }
+    }
+
+    /// One batch: every file moved in, every key exported before it is
+    /// deleted. A protected whole key is never touched, whatever asked.
+    pub fn quarantine_and_delete(
+        &self,
+        program_name: &str,
+        files: &[String],
+        keys: &[RegistryTarget],
+        opts: &QuarantineOptions,
+    ) -> Manifest {
+        let created_at = now_ms();
+        let batch = self.root.join(format!("{created_at}-{}", safe_segment(program_name)));
+        let _ = std::fs::create_dir_all(&batch);
+
+        let mut moved: Vec<MovedFile> = Vec::new();
+        let mut failed_files = Vec::new();
+        let mut scheduled = Vec::new();
+        for path in files {
+            if !Path::new(path).exists() {
+                continue;
+            }
+            let attempt = || -> io::Result<MovedFile> {
+                let meta = std::fs::metadata(path)?;
+                let dest = batch.join(format!("file-{}-{}", moved.len(), basename(path)));
+                std::fs::rename(path, &dest)?;
+                let dest_text = dest.display().to_string();
+                // Measured after the move: the moved tree is what was taken.
+                let (bytes, count) = if meta.is_dir() {
+                    tally_path(&dest_text).map(|t| (t.bytes, t.files)).unwrap_or((0, 0))
+                } else {
+                    (meta.len(), 1)
+                };
+                Ok(MovedFile {
+                    original_path: path.clone(),
+                    quarantined_path: dest_text,
+                    size_bytes: bytes,
+                    is_directory: meta.is_dir(),
+                    file_count: Some(count),
+                })
+            };
+            match attempt() {
+                Ok(entry) => moved.push(entry),
+                // 3.x schedules on any failure to move, not only a lock.
+                Err(_) if opts.delete_locked_on_restart => match (opts.schedule)(path) {
+                    Ok(()) => scheduled.push(path.clone()),
+                    Err(e) => failed_files.push(FailedFile { path: path.clone(), reason: e.to_string() }),
+                },
+                Err(err) => failed_files.push(FailedFile { path: path.clone(), reason: err.to_string() }),
+            }
+        }
+
+        let mut exported = Vec::new();
+        let mut failed_keys = Vec::new();
+        let mut reg_files = Vec::new();
+        for entry in keys {
+            if let RegistryTarget::Key(path) = entry
+                && is_protected_key(path)
+            {
+                failed_keys.push(entry.clone());
+                continue;
+            }
+            let file = batch.join(format!("registry-{}.reg", reg_files.len()));
+            let done = export_key(entry.path(), &file).and_then(|()| match entry {
+                RegistryTarget::Key(path) => delete_key(path),
+                RegistryTarget::Value { path, value_name } => delete_value(path, value_name),
+            });
+            match done {
+                Ok(()) => {
+                    exported.push(entry.clone());
+                    reg_files.push(file.display().to_string());
+                }
+                Err(_) => failed_keys.push(entry.clone()),
+            }
+        }
+
+        let counts = removal_counts(&moved, &exported);
+        let manifest = Manifest {
+            program_name: program_name.to_owned(),
+            created_at,
+            batch_dir: batch.display().to_string(),
+            total_size_bytes: Some(moved.iter().map(|f| f.size_bytes).sum()),
+            files: moved,
+            failed_files,
+            scheduled_for_reboot: scheduled,
+            registry_keys: exported,
+            failed_registry_keys: failed_keys,
+            reg_files,
+            counts: Some(counts),
+        };
+        if let Ok(text) = serde_json::to_string_pretty(&manifest) {
+            let _ = std::fs::write(batch.join("manifest.json"), text);
+        }
+        manifest
+    }
+
+    /// Every batch, newest first. A manifest that does not parse is skipped:
+    /// one corrupt file must not hide the others.
+    pub fn list_batches(&self) -> Vec<Manifest> {
+        let Ok(entries) = std::fs::read_dir(&self.root) else { return Vec::new() };
+        let mut batches: Vec<Manifest> = entries
+            .flatten()
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+            .filter_map(|e| serde_json::from_str(&std::fs::read_to_string(e.path().join("manifest.json")).ok()?).ok())
+            .collect();
+        batches.sort_by_key(|m| std::cmp::Reverse(m.created_at));
+        batches
+    }
+
+    /// Files back where they were, keys re-imported, the batch folder gone.
+    pub fn restore(&self, batch_dir: &Path) -> io::Result<Manifest> {
+        let manifest: Manifest = serde_json::from_str(&std::fs::read_to_string(batch_dir.join("manifest.json"))?)
+            .map_err(io::Error::other)?;
+        for f in &manifest.files {
+            if Path::new(&f.quarantined_path).exists() {
+                std::fs::rename(&f.quarantined_path, &f.original_path)?;
+            }
+        }
+        for reg in &manifest.reg_files {
+            if Path::new(reg).exists() {
+                import_file(Path::new(reg))?;
+            }
+        }
+        std::fs::remove_dir_all(batch_dir)?;
+        Ok(manifest)
+    }
+
+    /// Permanently: nothing is left to restore. The space really comes back
+    /// here, and only here, so this is where it is counted, once.
+    pub fn delete_permanently(&self, batch_dir: &Path) -> DeleteResult {
+        let manifest_path = batch_dir.join("manifest.json");
+        if !manifest_path.exists() {
+            return DeleteResult { deleted: false, freed_bytes: 0 };
+        }
+        let freed_bytes = std::fs::read_to_string(&manifest_path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Manifest>(&t).ok())
+            .and_then(|m| m.total_size_bytes)
+            .unwrap_or(0);
+        if std::fs::remove_dir_all(batch_dir).is_err() {
+            return DeleteResult { deleted: false, freed_bytes: 0 };
+        }
+        crate::stats::record_freed_in(&self.stats, freed_bytes, now_ms());
+        DeleteResult { deleted: true, freed_bytes }
+    }
+
+    /// Every batch, deleted permanently. A quarantine that was never made is
+    /// an empty one.
+    pub fn empty(&self) -> EmptyResult {
+        let mut out = EmptyResult { deleted_count: 0, freed_bytes: 0 };
+        let Ok(entries) = std::fs::read_dir(&self.root) else { return out };
+        for entry in entries.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir())) {
+            let r = self.delete_permanently(&entry.path());
+            if r.deleted {
+                out.deleted_count += 1;
+                out.freed_bytes += r.freed_bytes;
+            }
+        }
+        out
+    }
+
+    /// A batch named by a full path or by its folder name, always under this
+    /// quarantine folder (3.x's route took `basename` of what it was given).
+    pub fn resolve_batch_dir(&self, raw: &str) -> Option<PathBuf> {
+        let name = basename(raw);
+        (!name.is_empty() && name != "." && name != "..").then(|| self.root.join(name))
+    }
+}

@@ -2,4 +2,6 @@
 //! Bin, permanent deletion, scheduled tasks, backups and limits.
 
 pub mod model;
+pub mod quarantine;
+pub mod regexe;
 pub mod tally;
