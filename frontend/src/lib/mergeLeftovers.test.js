@@ -66,4 +66,40 @@ describe('mergeLeftovers', () => {
     });
     expect(() => mergeLeftovers([{ program: 'X', scan: {} }])).not.toThrow();
   });
+
+  // A registry value's path is its key, shared by every value there, and a
+  // task's path is its folder. Keyed on the path alone, the batch review
+  // kept the first value of a key and the first task of a folder and dropped
+  // the rest: never listed, never removed.
+  it('keeps two values of one key, and two tasks of one folder, as two rows each', () => {
+    const scan = {
+      files: { ok: true, items: [] },
+      registryKeys: { ok: true, items: [
+        { path: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', valueName: 'AppA' },
+        { path: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', valueName: 'AppB' },
+        { path: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' }
+      ] },
+      scheduledTasks: { ok: true, items: [{ name: 'One', path: '\\' }, { name: 'Two', path: '\\' }] }
+    };
+    const merged = mergeLeftovers([{ program: 'App', scan }]);
+    expect(merged.registryKeys.items).toHaveLength(3);
+    expect(merged.scheduledTasks.items.map((t) => t.name)).toEqual(['One', 'Two']);
+  });
+
+  it('still lists the same value or task once when two programs report it', () => {
+    const scan = {
+      files: { ok: true, items: [] },
+      registryKeys: { ok: true, items: [{ path: 'HKCU\\Run', valueName: 'Shared', confidence: 'likely' }] },
+      scheduledTasks: { ok: true, items: [{ name: 'Updater', path: '\\Vendor\\' }] }
+    };
+    const other = {
+      files: { ok: true, items: [] },
+      registryKeys: { ok: true, items: [{ path: 'hkcu\\run', valueName: 'SHARED', confidence: 'certain' }] },
+      scheduledTasks: { ok: true, items: [{ name: 'updater', path: '\\vendor\\' }] }
+    };
+    const merged = mergeLeftovers([{ program: 'A', scan }, { program: 'B', scan: other }]);
+    expect(merged.registryKeys.items).toHaveLength(1);
+    expect(merged.registryKeys.items[0]).toMatchObject({ confidence: 'certain', program: 'A' });
+    expect(merged.scheduledTasks.items).toHaveLength(1);
+  });
 });
