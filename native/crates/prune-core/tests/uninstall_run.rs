@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::Sender;
 
 use prune_core::programs::model::Program;
 use prune_core::settings::Settings;
@@ -22,6 +23,7 @@ use prune_core::uninstall::pre::PreOutcome;
 use prune_core::uninstall::run::{
     RunHooks, Target, UninstallSystem, cmd_spawn, run_uninstaller_with, uninstall_program_with, wizard_expected,
 };
+use prune_core::uninstall::wizard::{Handover, WizardEvent};
 use serde_json::json;
 
 struct Dir(PathBuf);
@@ -56,15 +58,18 @@ fn collect() -> (Mutex<Vec<E>>,) {
     (Mutex::new(Vec::new()),)
 }
 fn no_fg(_: u32) {}
+fn no_wizard(_: u32, _: Sender<WizardEvent>) {
+    panic!("started the wizard automation")
+}
 
 // --------------------------------------------------------- the runner
 
 #[test]
 fn refuses_at_once_when_there_is_no_uninstall_string() {
     let spawned = |_: &str| -> io::Result<Child> { panic!("spawned") };
-    let hooks = RunHooks { spawn: &spawned, foreground: &no_fg };
+    let hooks = RunHooks { spawn: &spawned, foreground: &no_fg, wizard: &no_wizard };
     let t = Target { uninstall_string: None, ..target("") };
-    let err = run_uninstaller_with(&t, &|_| {}, &hooks).unwrap_err();
+    let err = run_uninstaller_with(&t, false, &|_| {}, &hooks).unwrap_err();
     assert!(err.contains("no registered uninstall command"), "{err}");
 }
 
@@ -80,8 +85,9 @@ fn says_running_with_the_resolved_command_then_exited_with_the_code() {
     let foreground = |pid: u32| fg.lock().unwrap().push(pid);
     let code = run_uninstaller_with(
         &target("MsiExec.exe /X{GUID}"),
+        false,
         &|e| events.lock().unwrap().push(e),
-        &RunHooks { spawn: &spawn, foreground: &foreground },
+        &RunHooks { spawn: &spawn, foreground: &foreground, wizard: &no_wizard },
     )
     .unwrap();
     assert_eq!(code, Some(0));
@@ -104,8 +110,9 @@ fn captures_stderr_and_passes_the_exit_code_through() {
     };
     let code = run_uninstaller_with(
         &target("MsiExec.exe /X{GUID}"),
+        false,
         &|e| events.lock().unwrap().push(e),
-        &RunHooks { spawn: &spawn, foreground: &no_fg },
+        &RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
     )
     .unwrap();
     assert_eq!(code, Some(1603));
@@ -115,8 +122,13 @@ fn captures_stderr_and_passes_the_exit_code_through() {
 #[test]
 fn reports_a_launch_failure() {
     let spawn = |_: &str| -> io::Result<Child> { Err(io::Error::new(io::ErrorKind::NotFound, "ENOENT")) };
-    let err = run_uninstaller_with(&target("bad command"), &|_| {}, &RunHooks { spawn: &spawn, foreground: &no_fg })
-        .unwrap_err();
+    let err = run_uninstaller_with(
+        &target("bad command"),
+        false,
+        &|_| {},
+        &RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
+    )
+    .unwrap_err();
     assert!(err.starts_with("Failed to launch uninstaller: ") && err.contains("ENOENT"), "{err}");
 }
 
@@ -130,6 +142,59 @@ fn the_wizard_is_answered_only_for_what_cannot_be_made_silent_and_only_when_aske
         ..target(r#""C:/nowhere/u.exe""#)
     };
     assert!(!wizard_expected(&quiet, true));
+}
+
+#[test]
+fn answers_the_wizard_of_an_uninstaller_it_cannot_make_silent_when_asked_to() {
+    let (events,) = collect();
+    let started = Mutex::new(Vec::new());
+    let wizard = |pid: u32, tx: Sender<WizardEvent>| {
+        started.lock().unwrap().push(pid);
+        tx.send(WizardEvent::Answered { act: "invoke".into(), label: "Next".into(), window: "Setup".into() }).unwrap();
+        tx.send(WizardEvent::Handover { reason: Handover::Personal, window: "Setup".into() }).unwrap();
+    };
+    let fg = |_: u32| panic!("the observer brings its own window forward");
+    let spawn = exits(0);
+    let t = target(r#""C:/nowhere/custom-uninstaller.exe""#);
+    run_uninstaller_with(
+        &t,
+        true,
+        &|e| events.lock().unwrap().push(e),
+        &RunHooks { spawn: &spawn, foreground: &fg, wizard: &wizard },
+    )
+    .unwrap();
+    assert_eq!(started.lock().unwrap().len(), 1);
+    let events = events.into_inner().unwrap();
+    assert!(events.contains(&E::Wizard(WizardEvent::Answered {
+        act: "invoke".into(),
+        label: "Next".into(),
+        window: "Setup".into()
+    })));
+    assert!(events.contains(&E::Wizard(WizardEvent::Handover { reason: Handover::Personal, window: "Setup".into() })));
+    assert!(matches!(events.last(), Some(E::Exited { .. })));
+}
+
+#[test]
+fn leaves_the_wizard_alone_for_a_command_that_is_already_silent() {
+    let spawn = exits(0);
+    let fg = Mutex::new(0);
+    let foreground = |_: u32| *fg.lock().unwrap() += 1;
+    for t in [
+        target("MsiExec.exe /X{GUID}"),
+        Target {
+            quiet_uninstall_string: Some(r#""C:/nowhere/u.exe" /quiet"#.into()),
+            ..target(r#""C:/nowhere/u.exe""#)
+        },
+    ] {
+        run_uninstaller_with(
+            &t,
+            true,
+            &|_| {},
+            &RunHooks { spawn: &spawn, foreground: &foreground, wizard: &no_wizard },
+        )
+        .unwrap();
+    }
+    assert_eq!(*fg.lock().unwrap(), 2);
 }
 
 // --------------------------------------------------- the real cmd.exe
@@ -149,8 +214,9 @@ fn starts_an_uninstaller_whose_quoted_path_contains_a_space_and_passes_its_flags
     let t = target(&format!("\"{}\" --uninstall-product=valorant --uninstall-patchline=live", script.display()));
     let code = run_uninstaller_with(
         &t,
+        false,
         &|e| events.lock().unwrap().push(e),
-        &RunHooks { spawn: &cmd_spawn, foreground: &no_fg },
+        &RunHooks { spawn: &cmd_spawn, foreground: &no_fg, wizard: &no_wizard },
     )
     .unwrap();
     assert_eq!(code, Some(0));
@@ -164,7 +230,13 @@ fn passes_a_quoted_argument_that_itself_contains_a_space_and_an_ampersand() {
     let (script, marker) = script(&d);
     let t = target(&format!(r#""{}" "C:\Some Folder\a & b.txt""#, script.display()));
     assert_eq!(
-        run_uninstaller_with(&t, &|_| {}, &RunHooks { spawn: &cmd_spawn, foreground: &no_fg }).unwrap(),
+        run_uninstaller_with(
+            &t,
+            false,
+            &|_| {},
+            &RunHooks { spawn: &cmd_spawn, foreground: &no_fg, wizard: &no_wizard }
+        )
+        .unwrap(),
         Some(0)
     );
     assert!(fs::read_to_string(&marker).unwrap().contains(r#""C:\Some Folder\a & b.txt""#));
@@ -178,8 +250,9 @@ fn reports_the_real_path_in_its_error_when_the_uninstaller_is_missing() {
     let t = target(&format!("\"{}\" /S", missing.display()));
     let code = run_uninstaller_with(
         &t,
+        false,
         &|e| events.lock().unwrap().push(e),
-        &RunHooks { spawn: &cmd_spawn, foreground: &no_fg },
+        &RunHooks { spawn: &cmd_spawn, foreground: &no_fg, wizard: &no_wizard },
     )
     .unwrap();
     assert_ne!(code, Some(0));
@@ -280,7 +353,7 @@ fn run(w: &World, id: &str, opts: &UninstallOptions, exit: i32) -> (Result<(), S
         list: &list,
         is_running_under: &running,
         pre: &pre,
-        hooks: RunHooks { spawn: &spawn, foreground: &no_fg },
+        hooks: RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
     };
     let r = uninstall_program_with(id, opts, &|e| events.lock().unwrap().push(e), &sys);
     (r, events.into_inner().unwrap())
@@ -357,7 +430,7 @@ fn a_launch_failure_is_an_error_event_and_no_done() {
         list: &list,
         is_running_under: &|_| None,
         pre: &|_, _, _| PreOutcome { proceed: true, reason: None },
-        hooks: RunHooks { spawn: &spawn, foreground: &no_fg },
+        hooks: RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
     };
     uninstall_program_with("Thing", &defaults(), &|e| events.lock().unwrap().push(e), &sys).unwrap();
     let events = events.into_inner().unwrap();

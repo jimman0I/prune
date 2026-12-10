@@ -10,6 +10,7 @@
 //! each program against a list its own earlier removals had invalidated.
 use std::io::{self, Read};
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -18,6 +19,7 @@ use super::model::UninstallEvent;
 use super::options::UninstallOptions;
 use super::pre::{PreOutcome, run_pre_uninstall};
 use super::silent::{InstallerKind, chromium_application_folder, detect_installer_kind, resolve_silent_command};
+use super::wizard::WizardEvent;
 use crate::programs::model::Program;
 use crate::programs::registry::list_installed_programs;
 use crate::programs::running::is_running_under;
@@ -32,13 +34,21 @@ pub struct Target {
     pub running: Option<bool>,
 }
 
-/// The two things a run reaches outside itself for.
+/// Starts the wizard automation for a process; its events come back on the
+/// channel.
+pub type WizardStarter<'a> = &'a dyn Fn(u32, Sender<WizardEvent>);
+
+/// The things a run reaches outside itself for.
 pub struct RunHooks<'a> {
     /// Starts the command line; the app's is [`cmd_spawn`].
     pub spawn: &'a dyn Fn(&str) -> io::Result<Child>,
     /// Handed the started process's id; the app's hunts for its window on a
     /// thread of its own and never holds the uninstall up.
     pub foreground: &'a dyn Fn(u32),
+    /// Used instead of `foreground` when the wizard is to be answered; the
+    /// app's is the observer, which also brings the window forward when it
+    /// hands a question back.
+    pub wizard: WizardStarter<'a>,
 }
 
 /// `cmd.exe /d /s /c "<command>"`, by full path. An `UninstallString` is a
@@ -98,6 +108,7 @@ pub fn wizard_expected(target: &Target, answer_wizards: bool) -> bool {
 /// then `Exited`. The exit code is reported, never used to decide anything.
 pub fn run_uninstaller_with(
     target: &Target,
+    answer_wizards: bool,
     on_event: &(dyn Fn(UninstallEvent) + Sync),
     hooks: &RunHooks<'_>,
 ) -> Result<Option<i32>, String> {
@@ -108,8 +119,18 @@ pub fn run_uninstaller_with(
         .ok_or("This program has no registered uninstall command.")?;
     let command = resolve_silent_command(uninstall, target.quiet_uninstall_string.as_deref(), target.running);
     on_event(UninstallEvent::Running { command: command.clone() });
+    let wizard = wizard_expected(target, answer_wizards);
     let mut child = (hooks.spawn)(&command).map_err(|e| format!("Failed to launch uninstaller: {e}"))?;
-    (hooks.foreground)(child.id());
+    let (wizard_tx, wizard_rx) = mpsc::channel();
+    if wizard {
+        // Not stopped when this process exits: a self-relaunching
+        // uninstaller keeps going in the tree the observer follows, and the
+        // observer ends by itself when that tree is gone.
+        (hooks.wizard)(child.id(), wizard_tx);
+    } else {
+        drop(wizard_tx);
+        (hooks.foreground)(child.id());
+    }
 
     // Read on a thread of its own: a self-relaunching uninstaller can keep
     // the pipe open long after the process that was started has exited, and
@@ -129,7 +150,22 @@ pub fn run_uninstaller_with(
             let _ = done_tx.send(());
         });
     }
-    let status = child.wait().map_err(|e| format!("Failed to launch uninstaller: {e}"))?;
+    // The wizard's answers are passed on while the uninstaller runs; any
+    // after it exits are dropped, as 3.x's closed stream dropped them.
+    let forward = || {
+        for event in wizard_rx.try_iter() {
+            on_event(UninstallEvent::Wizard(event));
+        }
+    };
+    let status = loop {
+        forward();
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => std::thread::sleep(Duration::from_millis(100)),
+            Err(e) => return Err(format!("Failed to launch uninstaller: {e}")),
+        }
+    };
+    forward();
     let _ = done_rx.recv_timeout(Duration::from_millis(500));
     let bytes = collected.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let text = decode(&bytes).trim().to_owned();
@@ -188,7 +224,7 @@ pub fn uninstall_program_with(
         quiet_uninstall_string: program.quiet_uninstall_string.clone(),
         running,
     };
-    match run_uninstaller_with(&target, on_event, &sys.hooks) {
+    match run_uninstaller_with(&target, opts.answer_wizards, on_event, &sys.hooks) {
         Err(message) => on_event(UninstallEvent::Error(message)),
         Ok(code) => {
             // The exit code alone proves nothing (an MSI entry with the
@@ -210,6 +246,10 @@ fn foreground_thread(pid: u32) {
     std::thread::spawn(move || bring_to_front(pid, Duration::from_secs(10)));
 }
 
+fn start_observer(pid: u32, events: Sender<WizardEvent>) {
+    let _ = super::wizard::observe::start(pid, events);
+}
+
 /// With the real registry, processes, pre-uninstall steps and `cmd.exe`.
 pub fn uninstall_program(
     program_id: &str,
@@ -224,7 +264,7 @@ pub fn uninstall_program(
             list: &list_installed_programs,
             is_running_under: &is_running_under,
             pre: &run_pre_uninstall,
-            hooks: RunHooks { spawn: &cmd_spawn, foreground: &foreground_thread },
+            hooks: RunHooks { spawn: &cmd_spawn, foreground: &foreground_thread, wizard: &start_observer },
         },
     )
 }

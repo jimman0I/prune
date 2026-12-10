@@ -37,7 +37,7 @@ pub fn pick_window<W: Copy>(windows: &[(W, bool, i32, u32)], tree: &HashSet<u32>
 }
 
 #[cfg(windows)]
-fn process_pairs() -> Vec<(u32, u32)> {
+pub(crate) fn process_pairs() -> Vec<(u32, u32)> {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,

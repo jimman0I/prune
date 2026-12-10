@@ -42,6 +42,8 @@ pub enum UninstallEvent {
         code: Option<i32>,
         still_installed: Option<bool>,
     },
+    /// The wizard automation pressed something, or handed the wizard back.
+    Wizard(crate::uninstall::wizard::WizardEvent),
     /// Something went wrong after the uninstall started, or a step before
     /// it said stop. Nothing follows it.
     Error(String),
