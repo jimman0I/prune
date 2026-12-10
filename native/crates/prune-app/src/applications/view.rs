@@ -610,8 +610,12 @@ fn actions<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program, shown: bo
                 backing.push(ghost(t(c, "uninstallerV3.extensions.manage"), 11.0, true, Some(Msg::Noop), p));
             }
             Source::Feature if program.feature_protected => backing.push(quiet("sourcesV4.actions.required")),
-            Source::Feature => backing.push(remove(t(c, "sourcesV4.actions.turnOff"), Msg::Noop, p)),
-            Source::Update | Source::Chocolatey => backing.push(remove(t(c, "applications.uninstall"), Msg::Noop, p)),
+            Source::Feature => {
+                backing.push(remove(t(c, "sourcesV4.actions.turnOff"), Msg::RemoveSource(program.id.clone()), p))
+            }
+            Source::Update | Source::Chocolatey => {
+                backing.push(remove(t(c, "applications.uninstall"), Msg::RemoveSource(program.id.clone()), p))
+            }
             Source::OtherUser => {
                 if program.install_location.is_some() {
                     backing.push(remove(t(c, "sourcesV4.actions.remove"), Msg::Noop, p));
@@ -623,10 +627,16 @@ fn actions<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program, shown: bo
             Source::Store if program.non_removable == Some(true) => {
                 backing.push(ghost(t(c, "applications.inWindows.button"), 11.0, true, Some(Msg::Noop), p));
             }
-            Source::Store => backing.push(remove(t(c, "applications.uninstall"), Msg::Noop, p)),
+            Source::Store => {
+                backing.push(remove(t(c, "applications.uninstall"), Msg::RemoveStore(program.id.clone()), p))
+            }
             Source::Registry => {
-                let word = if program.is_orphaned() { "applications.forceRemove" } else { "applications.uninstall" };
-                backing.push(remove(t(c, word), Msg::Noop, p));
+                let (word, msg) = if program.is_orphaned() {
+                    ("applications.forceRemove", Msg::ForceRemove(program.id.clone()))
+                } else {
+                    ("applications.uninstall", Msg::Uninstall(program.id.clone()))
+                };
+                backing.push(remove(t(c, word), msg, p));
             }
         }
     }
@@ -707,7 +717,7 @@ fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
         )
         // `.btn-danger`'s 6 px by 14 inside its 1 px border.
         .padding([7.0, 15.0])
-        .on_press(Msg::Noop)
+        .on_press(Msg::BatchUninstall)
         .style(move |_, status| {
             let (fill, ink, edge) = match status {
                 button::Status::Pressed => (p.danger_soft_active, p.danger_ink_hover, p.danger_edge_hover),

@@ -71,6 +71,7 @@ fn main() -> iced::Result {
         os_light: prune_app::theme::os_prefers_light(),
         reduced_motion: motion::reduced_motion(),
         trace_startup: traced,
+        settings_path: Some(settings::settings_path()),
     };
     // iced asks for a boot function it may call more than once in
     // principle; it runs once, and takes the startup state when it does.

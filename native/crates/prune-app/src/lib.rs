@@ -6,6 +6,7 @@ pub mod applications;
 pub mod aurora;
 pub mod dialog;
 pub mod listener;
+pub mod modal;
 pub mod motion;
 pub mod overflow;
 pub mod rail;

@@ -58,6 +58,8 @@ pub struct Startup {
     pub reduced_motion: bool,
     /// Set by `PRUNE_TRACE_STARTUP=1`: when the process started.
     pub trace_startup: Option<Instant>,
+    /// Where a changed setting is saved; `None` never writes (the tests).
+    pub settings_path: Option<PathBuf>,
 }
 
 /// A key press, in the shape 3.x's shortcut code reads (`event.key`,
@@ -168,6 +170,15 @@ pub enum Message {
     Toast(crate::toast::Msg),
     /// Quarantine batches an Undo tried to bring back, and how it went.
     Undone(crate::uninstall::flow::Restored, usize),
+    /// The open dialog's own messages.
+    Modal(crate::modal::ModalMsg),
+}
+
+/// What a dialog's update answered, before the app runs it.
+enum Effects {
+    Single(Vec<crate::uninstall::dialog::Effect>),
+    Batch(Vec<crate::uninstall::batch::Effect>),
+    Source(Vec<crate::uninstall::source::Effect>),
 }
 
 pub struct App {
@@ -227,11 +238,25 @@ pub struct App {
     epoch: Instant,
     /// The wake-up already scheduled for the toasts, in their milliseconds.
     toast_wake: Option<u64>,
+    settings: Settings,
+    settings_path: Option<PathBuf>,
+    /// The dialog over the page, if one is open.
+    modal: Option<crate::modal::Modal>,
+    /// Numbers each dialog, so work answering a closed one is dropped.
+    next_generation: u64,
 }
 
 impl App {
     pub fn new(startup: Startup) -> Self {
-        let Startup { settings, window_state, window_state_path, os_light, reduced_motion, trace_startup } = startup;
+        let Startup {
+            settings,
+            window_state,
+            window_state_path,
+            os_light,
+            reduced_motion,
+            trace_startup,
+            settings_path,
+        } = startup;
         let theme = settings::effective_theme(&settings);
         let minimize_to_tray = settings.minimize_to_tray;
         // One settings key and the date: nothing is read until the screen opens.
@@ -247,6 +272,10 @@ impl App {
             toasts: Toasts::with_reduced_motion(reduced_motion),
             epoch: Instant::now(),
             toast_wake: None,
+            settings: settings.clone(),
+            settings_path,
+            modal: None,
+            next_generation: 0,
             rail_hover: false,
             item_hover: None,
             focus: None,
@@ -485,6 +514,14 @@ impl App {
             Message::WindowChanged => return self.window_changed(Instant::now()),
             Message::SaveTimer => return self.save_timer(Instant::now()),
             Message::Applications(applications::Msg::OpenQuarantine) => return self.go(Screen::Quarantine),
+            Message::Applications(applications::Msg::Uninstall(id) | applications::Msg::ForceRemove(id)) => {
+                return self.open_uninstall(&id);
+            }
+            Message::Applications(applications::Msg::RemoveStore(id) | applications::Msg::RemoveSource(id)) => {
+                return self.open_source(&id);
+            }
+            Message::Applications(applications::Msg::BatchUninstall) => return self.open_batch(),
+            Message::Modal(msg) => return self.modal_update(msg),
             Message::Applications(m) => return self.applications_update(m),
             Message::SearchFocus(on) => self.typing = on,
             Message::WindowFocused => return self.window_back_at(Instant::now()),
@@ -681,6 +718,15 @@ impl App {
         if let Some(action) = zoom::zoom_action_for_input(&k.key, k.ctrl, k.alt, k.meta) {
             return self.zoom(action);
         }
+        // An open dialog has the keyboard: Escape closes it unless it is
+        // busy, and nothing reaches the page behind it.
+        if let Some(modal) = &self.modal {
+            if k.key == "Escape" && !modal.busy() {
+                let close = modal.close_msg();
+                return self.modal_update(close);
+            }
+            return Task::none();
+        }
         let press = KeyPress {
             key: &k.key,
             code: &k.code,
@@ -725,6 +771,171 @@ impl App {
             _ => return Task::none(),
         };
         self.applications.update(applications::Msg::MoveRow(to)).map(Message::Applications)
+    }
+
+    /// The open dialog, if any.
+    pub fn modal(&self) -> Option<&crate::modal::Modal> {
+        self.modal.as_ref()
+    }
+
+    fn uninstall_options(&self) -> prune_core::uninstall::options::UninstallOptions {
+        prune_core::uninstall::options::from_settings(&self.settings)
+    }
+
+    fn generation(&mut self) -> u64 {
+        self.next_generation += 1;
+        self.next_generation
+    }
+
+    fn find_program(&self, id: &str) -> Option<prune_core::programs::model::Program> {
+        self.applications.rows().find(|p| p.id == id).cloned()
+    }
+
+    fn open_uninstall(&mut self, id: &str) -> Task<Message> {
+        let Some(program) = self.find_program(id) else { return Task::none() };
+        let running = self.applications.running.contains_key(id);
+        let generation = self.generation();
+        let d = crate::uninstall::dialog::Uninstall::new(program, running, self.uninstall_options(), None, generation);
+        self.modal = Some(crate::modal::Modal::Uninstall(Box::new(d)));
+        Task::none()
+    }
+
+    fn open_source(&mut self, id: &str) -> Task<Message> {
+        let Some(program) = self.find_program(id) else { return Task::none() };
+        let generation = self.generation();
+        let d = crate::uninstall::source::SourceRemove::new(program, generation);
+        self.modal = Some(crate::modal::Modal::Source(Box::new(d)));
+        Task::none()
+    }
+
+    fn open_batch(&mut self) -> Task<Message> {
+        let programs: Vec<prune_core::programs::model::Program> =
+            self.applications.selected_rows().into_iter().cloned().collect();
+        if programs.is_empty() {
+            return Task::none();
+        }
+        let label =
+            self.catalog.t("batchUninstallModal.historyLabel", &[("n", prune_core::i18n::count(programs.len()))]);
+        let generation = self.generation();
+        let b = crate::uninstall::batch::Batch::new(&programs, self.uninstall_options(), label, generation);
+        self.modal = Some(crate::modal::Modal::Batch(Box::new(b)));
+        Task::none()
+    }
+
+    fn keep_history(&self) -> bool {
+        self.settings.rest.get("keepUninstallHistory") != Some(&Value::Bool(false))
+    }
+
+    /// A dialog message, and the work its effects start.
+    fn modal_update(&mut self, msg: crate::modal::ModalMsg) -> Task<Message> {
+        use crate::modal::{Modal, ModalMsg};
+        let opts = self.uninstall_options();
+        let effects = match (&mut self.modal, msg) {
+            (Some(Modal::Uninstall(d)), ModalMsg::Uninstall(m)) => Effects::Single(d.update(m)),
+            (Some(Modal::Batch(b)), ModalMsg::Batch(m)) => Effects::Batch(b.update(m)),
+            (Some(Modal::Source(s)), ModalMsg::Source(m)) => Effects::Source(s.update(m)),
+            // A dialog closed or replaced since: its late answers go nowhere.
+            _ => return Task::none(),
+        };
+        let tasks: Vec<Task<Message>> = match effects {
+            Effects::Single(list) => list.into_iter().map(|e| self.uninstall_effect(e, &opts)).collect(),
+            Effects::Batch(list) => list.into_iter().map(|e| self.batch_effect(e, &opts)).collect(),
+            Effects::Source(list) => list.into_iter().map(|e| self.source_effect(e)).collect(),
+        };
+        Task::batch(tasks)
+    }
+
+    /// Closes the dialog; when it changed what is installed, the list is
+    /// read again (sizes kept), as 3.x's `App.jsx` does after one closes.
+    fn close_modal(&mut self, changed: bool) -> Task<Message> {
+        self.modal = None;
+        if changed { self.applications.refresh().map(Message::Applications) } else { Task::none() }
+    }
+
+    fn offer_undo(&mut self, program_name: &str, batch: PathBuf) -> Task<Message> {
+        use prune_core::i18n::FluentValue;
+        let words = self.catalog.t("dashboardQolV3.undo.movedLeftovers", &[("a", FluentValue::from(program_name))]);
+        let undo = self.catalog.t("dashboardQolV3.undo.action", &[]);
+        let toast = NewToast {
+            tone: Tone::Success,
+            action: Some((undo, ToastAction::Undo(vec![batch.display().to_string()]))),
+            ..NewToast::new(words)
+        };
+        self.toast(toast)
+    }
+
+    fn save_scan_mode(&mut self, mode: prune_core::leftovers::model::ScanMode) -> Task<Message> {
+        let word = crate::uninstall::dialog::scan_mode_word(mode);
+        self.settings.set_rest("leftoverScanMode", Value::String(word.into()));
+        let Some(path) = self.settings_path.clone() else { return Task::none() };
+        let saved = self.settings.clone();
+        crate::modal::worker(move |_| {
+            let _ = settings::save(&path, &saved);
+        })
+    }
+
+    fn uninstall_effect(
+        &mut self,
+        e: crate::uninstall::dialog::Effect,
+        opts: &prune_core::uninstall::options::UninstallOptions,
+    ) -> Task<Message> {
+        use crate::modal::{ModalMsg, single_removed};
+        use crate::uninstall::dialog::{Effect, Msg};
+        match e {
+            Effect::Uninstall { program_id, generation } => {
+                crate::modal::run_uninstall(program_id, opts.clone(), generation)
+            }
+            Effect::Stall { generation } => {
+                after(crate::uninstall::flow::STALL, Message::Modal(ModalMsg::Uninstall(Msg::Stall(generation))))
+            }
+            Effect::Scan { job, generation } => crate::modal::scan(job, opts.clone(), generation),
+            Effect::ForcedScan { job, generation } => crate::modal::forced_scan(job, opts.clone(), generation),
+            Effect::Remove { request, generation } => {
+                crate::modal::remove(request, opts.clone(), single_removed, generation)
+            }
+            Effect::RecordHistory { fields, generation } => {
+                crate::modal::record_history(fields, self.keep_history(), Some(generation))
+            }
+            Effect::PatchHistory { id, fields } => crate::modal::patch_history(id, fields),
+            Effect::SaveScanMode(mode) => self.save_scan_mode(mode),
+            Effect::OfferUndo { program_name, batch } => self.offer_undo(&program_name, batch),
+            Effect::Close { uninstalled } => self.close_modal(uninstalled),
+        }
+    }
+
+    fn batch_effect(
+        &mut self,
+        e: crate::uninstall::batch::Effect,
+        opts: &prune_core::uninstall::options::UninstallOptions,
+    ) -> Task<Message> {
+        use crate::modal::{ModalMsg, batch_removed};
+        use crate::uninstall::batch::{Effect, Msg};
+        match e {
+            Effect::RunProgram { program, generation } => {
+                crate::modal::run_batch_program(*program, opts.clone(), generation)
+            }
+            Effect::Stall { id, generation } => {
+                after(crate::uninstall::flow::STALL, Message::Modal(ModalMsg::Batch(Msg::Stall(generation, id))))
+            }
+            Effect::ScanAll { jobs, generation } => crate::modal::scan_all(jobs, opts.clone(), generation),
+            Effect::Remove { request, generation } => {
+                crate::modal::remove(request, opts.clone(), batch_removed, generation)
+            }
+            Effect::RecordHistory(fields) => crate::modal::record_history(fields, self.keep_history(), None),
+            Effect::OfferUndo { program_name, batch } => self.offer_undo(&program_name, batch),
+            Effect::Close { finished } => self.close_modal(finished),
+        }
+    }
+
+    fn source_effect(&mut self, e: crate::uninstall::source::Effect) -> Task<Message> {
+        use crate::uninstall::source::Effect;
+        match e {
+            Effect::Remove { program, allow_without_restore_point, generation } => {
+                crate::modal::remove_source(*program, allow_without_restore_point, generation)
+            }
+            Effect::RecordHistory(fields) => crate::modal::record_history(fields, self.keep_history(), None),
+            Effect::Close { removed } => self.close_modal(removed),
+        }
     }
 
     fn now_ms(&self) -> u64 {
@@ -814,7 +1025,9 @@ impl App {
         } else {
             NewToast { tone: Tone::Warning, ..NewToast::new(self.catalog.t("dashboardQolV3.undo.gone", &[])) }
         };
-        self.toast(toast)
+        let said = self.toast(toast);
+        // What came back is installed again: the list is read again.
+        if restored > 0 { Task::batch([said, self.applications.refresh().map(Message::Applications)]) } else { said }
     }
 
     /// Tab / Shift+Tab move keyboard focus through the rail (the only
@@ -951,14 +1164,33 @@ impl App {
         let washes = aurora::aurora(p.bg_base, [p.aurora_1, p.aurora_2, p.aurora_3]);
         let toasts =
             crate::toast::view(&self.toasts, self.now_ms(), p, crate::rail::glass(p, self.dark)).map(Message::Toast);
-        let root = container(stack![washes, column![bar, body].width(Length::Fill).height(Length::Fill), toasts])
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .style(move |_| container::Style {
-                background: Some(Background::Color(p.bg_base)),
-                text_color: Some(p.text_primary),
-                ..container::Style::default()
-            });
+        let dialog: Element<'_, Message> = match &self.modal {
+            Some(modal) => {
+                let ctx = crate::uninstall::view::Ctx {
+                    catalog: &self.catalog,
+                    palette: p,
+                    units: self.applications.units,
+                    glass: crate::rail::glass(p, self.dark),
+                };
+                let opts = crate::dialog::Overlay {
+                    label: modal.label(&self.catalog),
+                    on_close: Some(Message::Modal(modal.close_msg())),
+                    dismissible: !modal.busy(),
+                    close_on_backdrop: false,
+                };
+                crate::dialog::overlay(modal.view(ctx).map(Message::Modal), &opts, p)
+            }
+            None => iced::widget::space().into(),
+        };
+        let root =
+            container(stack![washes, column![bar, body].width(Length::Fill).height(Length::Fill), dialog, toasts])
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .style(move |_| container::Style {
+                    background: Some(Background::Color(p.bg_base)),
+                    text_color: Some(p.text_primary),
+                    ..container::Style::default()
+                });
         let first_frame_seen = self.first_frame_seen;
         listener(root, move |event, _captured| map_event(event, first_frame_seen)).into()
     }

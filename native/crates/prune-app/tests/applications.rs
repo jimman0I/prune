@@ -656,3 +656,101 @@ fn other_scripts_draw_real_glyphs_in_the_heading() {
         assert!(distinct(&img, 120, 80, 520, 120) > 6, "{lang}");
     }
 }
+
+/* -------------------------------------------- the uninstall dialogs (2b) */
+
+use prune_app::modal::{Modal, ModalMsg};
+use prune_app::uninstall::dialog::Msg as Single;
+
+fn escape() -> Message {
+    Message::Key(prune_app::app::KeyInput::named("Escape"))
+}
+
+#[test]
+fn each_live_button_opens_its_dialog_for_that_rows_program() {
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Uninstall("steam".into()));
+    let Some(Modal::Uninstall(d)) = app.modal() else { panic!("no uninstall dialog") };
+    assert_eq!((d.program.id.as_str(), d.broken), ("steam", false));
+    let _ = app.update(escape());
+    assert!(app.modal().is_none(), "Escape closes a dialog that is not busy");
+
+    send(&mut app, Msg::ForceRemove("gone".into()));
+    let Some(Modal::Uninstall(d)) = app.modal() else { panic!("no forced dialog") };
+    assert!(d.broken, "a broken row's dialog searches by name");
+    let _ = app.update(escape());
+
+    send(&mut app, Msg::RemoveStore("store:Paint_11".into()));
+    assert!(matches!(app.modal(), Some(Modal::Source(s)) if s.program.id == "store:Paint_11"));
+    let _ = app.update(escape());
+
+    send(&mut app, Msg::RemoveSource("chocolatey:oscdimg".into()));
+    assert!(matches!(app.modal(), Some(Modal::Source(s)) if s.kind == prune_app::uninstall::source::Kind::Chocolatey));
+}
+
+#[test]
+fn the_batch_bar_opens_the_batch_dialog_with_the_shown_ticks_only() {
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Toggle("steam".into()));
+    send(&mut app, Msg::Toggle("brave".into()));
+    send(&mut app, Msg::Query("Steam".into()));
+    send(&mut app, Msg::BatchUninstall);
+    let Some(Modal::Batch(b)) = app.modal() else { panic!("no batch dialog") };
+    assert_eq!(b.programs.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["steam"]);
+    assert_eq!(b.history_label, "Batch uninstall: 1 programs");
+}
+
+#[test]
+fn the_running_warning_shows_for_a_row_with_a_running_entry() {
+    let mut app = opened(Fixture::Loaded);
+    let running = std::collections::HashMap::from([(
+        "steam".to_owned(),
+        prune_core::programs::running::Running { count: 1, names: vec!["steam".into()] },
+    )]);
+    send(&mut app, Msg::Running(std::sync::Arc::new(running)));
+    send(&mut app, Msg::Uninstall("steam".into()));
+    assert!(matches!(app.modal(), Some(Modal::Uninstall(d)) if d.running));
+}
+
+#[test]
+fn a_busy_dialog_keeps_escape_and_a_finished_one_reads_the_list_again() {
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Uninstall("steam".into()));
+    let generation = match app.modal() {
+        Some(Modal::Uninstall(d)) => d.generation,
+        _ => panic!(),
+    };
+    let started = app.update(Message::Modal(ModalMsg::Uninstall(Single::Start))).units();
+    assert!(started > 0, "the uninstaller and its stall timer are handed to the runtime, not run here");
+    let _ = app.update(escape());
+    assert!(app.modal().is_some(), "Escape does nothing while the uninstaller runs");
+    let _ = app.update(Message::Modal(ModalMsg::Uninstall(Single::Uninstalled(generation, Ok(())))));
+    let refresh = app.update(Message::Modal(ModalMsg::Uninstall(Single::Close))).units();
+    assert!(app.modal().is_none());
+    assert!(refresh > 0, "the list is read again after an uninstall");
+
+    send(&mut app, Msg::Uninstall("steam".into()));
+    assert_eq!(
+        app.update(Message::Modal(ModalMsg::Uninstall(Single::Close))).units(),
+        0,
+        "nothing changed, nothing read"
+    );
+}
+
+#[test]
+fn a_late_answer_for_a_closed_dialog_goes_nowhere() {
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Uninstall("steam".into()));
+    let _ = app.update(escape());
+    let late = app.update(Message::Modal(ModalMsg::Uninstall(Single::Uninstalled(1, Ok(()))))).units();
+    assert_eq!(late, 0);
+    assert!(app.modal().is_none());
+}
+
+#[test]
+fn an_undo_that_put_something_back_reads_the_list_again() {
+    let mut app = opened(Fixture::Loaded);
+    let outcome = prune_app::uninstall::flow::Restored { restored: vec!["C:\\q\\1-x".into()], ..Default::default() };
+    assert!(app.update(Message::Undone(outcome, 1)).units() > 0);
+    assert!(app.toasts().list()[0].message.contains("Restored"));
+}

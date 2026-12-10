@@ -123,6 +123,16 @@ pub enum Msg {
     OpenQuarantine,
     /// A row button that does something in a later plan.
     Noop,
+    /// A registry row's Uninstall: the uninstall dialog (the app opens it).
+    Uninstall(String),
+    /// A broken registry row's Force remove: the same dialog, forced.
+    ForceRemove(String),
+    /// The batch bar's Uninstall: the ticked rows that are shown.
+    BatchUninstall,
+    /// A removable Store app's Uninstall.
+    RemoveStore(String),
+    /// A Chocolatey package's or an update's Uninstall, a feature's Turn off.
+    RemoveSource(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -627,7 +637,15 @@ impl Applications {
                     return after(RUNNING_POLL, Msg::PollRunning);
                 }
             }
-            Msg::Inert(_) | Msg::OpenQuarantine | Msg::Noop => {}
+            // The app opens these dialogs over the page.
+            Msg::Inert(_)
+            | Msg::OpenQuarantine
+            | Msg::Noop
+            | Msg::Uninstall(_)
+            | Msg::ForceRemove(_)
+            | Msg::BatchUninstall
+            | Msg::RemoveStore(_)
+            | Msg::RemoveSource(_) => {}
         }
         Task::none()
     }
