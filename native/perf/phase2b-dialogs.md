@@ -52,12 +52,16 @@ light English and Greek.
 
 The plan also asks for each state beside a 3.3.0 screenshot of the same state,
 taken with Playwright against 3.x's frontend on the same fixture data, as in
-Phase 2a. Those pairs are **not made**. Everything above comes from reading the
-4.0 renders against 3.x's markup and strings. The pairs are a few hours of
-driving 3.x into twenty states; whether they are worth it, or the owner's own
-comparison against 3.3.0 running is enough, is the owner's call.
+Phase 2a. Those pairs are **not made**, by decision (2026-12-12): the markup
+and string comparison already found the gaps above, and the owner's own
+side-by-side against 3.3.0 running is enough. What the method cannot see is a
+purely visual difference: pixel spacing, colour, type weight inside a dialog.
+Those are unchecked for the dialogs (the screens had pairs in 2a).
 
 ## The owner's check
 
-Still to do, by the owner: uninstall one real program of their choice with
-4.0, and send a screenshot of the summary.
+Still to do: uninstall one real program with 4.0, and send a screenshot of the
+summary. Windows Sandbox is not enabled on this PC, so the choice is a program
+the owner is happy to lose, removed to Quarantine so Undo brings it back. The
+engine itself has already run the whole path against a fake program on this
+machine (`tests/uninstall_end_to_end.rs`).
