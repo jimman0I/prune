@@ -8,8 +8,15 @@ use prune_core::settings::SizeUnits;
 use prune_core::uninstall::wizard::{Handover, WizardEvent};
 
 use super::dialog::{Msg, Step, Uninstall};
-use crate::applications::widgets::{checkbox, ghost, icon, label, mono_label, plain};
+use crate::applications::widgets::label as one_line;
+use crate::applications::widgets::{checkbox, ghost, icon, mono_label, plain};
 use crate::theme::Palette;
+
+/// A sentence: it wraps (at a word, or between characters where a language
+/// has no spaces). The table's own labels stay on one line.
+pub fn label<'a>(content: impl text::IntoFragment<'a>, size: f32, color: Color) -> text::Text<'a> {
+    one_line(content, size, color).wrapping(text::Wrapping::WordOrGlyph)
+}
 
 #[derive(Clone, Copy)]
 pub struct Ctx<'a> {
@@ -358,7 +365,7 @@ pub fn view<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let content: Element<'a, Msg> = if d.step == Step::Review {
         container(body(d, ctx)).padding(Padding::from([20.0, 24.0])).into()
     } else {
-        scrollable(container(body(d, ctx)).padding(Padding::from([20.0, 24.0]))).into()
+        scrollable(container(body(d, ctx)).width(Length::Fill).padding(Padding::from([20.0, 24.0]))).into()
     };
     let glass = ctx.glass;
     container(column![header, rule, content])

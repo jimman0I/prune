@@ -25,8 +25,9 @@ use super::dialog::{ScanJob, group_key};
 use super::flow::{
     anchors_for, batch_dir_of, derive_search_term, merge_leftovers, preselect_keys, selection_to_removal,
 };
+use super::view::label;
 use super::view::{Ctx, primary, warning};
-use crate::applications::widgets::{ghost, label, mono_label, plain};
+use crate::applications::widgets::{ghost, mono_label, plain};
 
 // ---------------------------------------------------------------- order
 
@@ -794,7 +795,7 @@ pub fn view<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let content: Element<'a, Msg> = if b.phase == Phase::Review && b.scan_count > 0 {
         container(body(b, ctx)).padding(Padding::from([20.0, 24.0])).into()
     } else {
-        scrollable(container(body(b, ctx)).padding(Padding::from([20.0, 24.0]))).into()
+        scrollable(container(body(b, ctx)).width(Length::Fill).padding(Padding::from([20.0, 24.0]))).into()
     };
     let glass = ctx.glass;
     container(column![header, content])

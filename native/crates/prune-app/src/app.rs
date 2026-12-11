@@ -778,6 +778,20 @@ impl App {
         self.modal.as_ref()
     }
 
+    /// Shows a prepared dialog (the renders and tests).
+    pub fn show_modal(&mut self, modal: crate::modal::Modal) {
+        self.modal = Some(modal);
+    }
+
+    pub fn catalog(&self) -> &Catalog {
+        &self.catalog
+    }
+
+    /// The Undo toast at a fixed time, so a render is the same every run.
+    pub fn show_undo_toast_for_render(&mut self, program_name: &str, batch: PathBuf) {
+        let _ = self.offer_undo(program_name, batch);
+    }
+
     fn uninstall_options(&self) -> prune_core::uninstall::options::UninstallOptions {
         prune_core::uninstall::options::from_settings(&self.settings)
     }

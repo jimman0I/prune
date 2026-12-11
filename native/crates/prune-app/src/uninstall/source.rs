@@ -9,8 +9,9 @@ use prune_core::programs::model::{Program, Source};
 use prune_core::uninstall::sources::SourceOutcome;
 use serde_json::{Value, json};
 
+use super::view::label;
 use super::view::{Ctx, primary};
-use crate::applications::widgets::{ghost, label, mono_label, plain};
+use crate::applications::widgets::{ghost, mono_label, plain};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {

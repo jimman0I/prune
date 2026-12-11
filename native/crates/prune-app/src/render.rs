@@ -125,6 +125,12 @@ pub fn render_screen(screen: Screen, o: &Options) -> Image {
         let _ = app.update(Message::RailHover(true));
     }
 
+    draw(&app, o)
+}
+
+/// The app as it stands, drawn into a pixel buffer with no window.
+pub fn draw(app: &App, o: &Options) -> Image {
+    register_fonts();
     let physical = default_client_px(o.scale);
     let viewport = Viewport::with_physical_size(physical, o.scale);
     let logical = viewport.logical_size();
@@ -223,7 +229,10 @@ fn parse(rest: &[String]) -> Result<(PathBuf, Options), String> {
 
 /// The whole mode, for `main`: returns the process's exit code.
 pub fn run(dir: &Path, o: &Options) -> i32 {
-    match render_screens(dir, o) {
+    match render_screens(dir, o).and_then(|mut files| {
+        files.extend(crate::render_dialogs::render_dialogs(dir, o)?);
+        Ok(files)
+    }) {
         Ok(files) => {
             for f in &files {
                 println!("{}", f.display());

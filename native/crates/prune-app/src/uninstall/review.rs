@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use iced::widget::{Space, button, column, container, row, scrollable, text};
-use iced::{Alignment, Background, Border, Element, Length};
+use iced::{Alignment, Background, Border, Element, Length, Padding};
 use prune_core::i18n::{FluentValue, count};
 use prune_core::leftovers::model::{Confidence, RegistryItem, ScanResult};
 use prune_core::programs::view::format_bytes;
@@ -13,7 +13,8 @@ use prune_core::removal::model::Destination;
 use super::dialog::group_key;
 use super::flow::{has_tiers, protected_count, tier_of};
 use super::view::Ctx;
-use crate::applications::widgets::{checkbox, ghost, icon, label, mono_label, plain};
+use super::view::label;
+use crate::applications::widgets::{checkbox, ghost, icon, mono_label, plain};
 
 /// The groups that can be removed; services are listed but never removed.
 pub const REMOVABLE: [&str; 3] = ["files", "registryKeys", "scheduledTasks"];
@@ -340,7 +341,9 @@ pub fn view<'a, M: Clone + 'a>(r: Review<'a, M>, ctx: Ctx<'a>) -> Element<'a, M>
         background: Some(Background::Color(p.bg_panel)),
         ..container::Style::default()
     });
-    column![scrollable(body).height(Length::Fill), Space::new().height(4), bar].into()
+    // The scrollbar gets a lane of its own, so it never covers a size.
+    let list = container(body).width(Length::Fill).padding(Padding::ZERO.right(18));
+    column![scrollable(list).height(Length::Fill), Space::new().height(4), bar].into()
 }
 
 const CHEVRON_RIGHT: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>"##;
