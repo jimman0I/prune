@@ -19,6 +19,18 @@ pub enum Kind {
     ModifySettings = 12,
 }
 
+/// A Windows error in words. WMI's own codes (access denied among them) have
+/// no system message, so `message` comes back empty and the person read
+/// "(...)" with nothing inside; those say so, and name the code.
+pub fn describe_error(message: &str, code: u32) -> String {
+    let message = message.trim();
+    // WBEM_E_ACCESS_DENIED: the restore point needs an administrator.
+    if code == 0x8004_1003 {
+        return "Windows would not let Prune make one; it needs Prune to run as administrator".into();
+    }
+    if message.is_empty() { format!("Windows error 0x{code:08X}") } else { format!("{message} (0x{code:08X})") }
+}
+
 /// The answer as the uninstall reports it.
 pub fn restore_point_outcome(answer: Result<u32, String>) -> RestorePointResult {
     match answer {
@@ -27,6 +39,10 @@ pub fn restore_point_outcome(answer: Result<u32, String>) -> RestorePointResult 
             created: false,
             reason: Some(format!("System Restore did not create a restore point (error {code}).")),
         },
+        // Whatever failed, the person is told something.
+        Err(reason) if reason.trim().is_empty() => {
+            RestorePointResult { created: false, reason: Some("System Restore is not available".into()) }
+        }
         Err(reason) => RestorePointResult { created: false, reason: Some(reason) },
     }
 }
@@ -116,7 +132,7 @@ fn create(description: &str, kind: Kind) -> Result<u32, String> {
     use windows::core::{BSTR, HSTRING};
 
     fn call(description: &str, kind: Kind) -> Result<u32, String> {
-        let err = |e: windows::core::Error| e.message();
+        let err = |e: windows::core::Error| describe_error(&e.message(), e.code().0 as u32);
         // SAFETY: COM is initialized by the caller; every interface and
         // VARIANT lives only inside this function, and each VARIANT is cleared.
         unsafe {
@@ -215,7 +231,7 @@ fn creation_times() -> Result<Vec<String>, String> {
     use windows::core::{BSTR, HSTRING};
 
     fn query() -> Result<Vec<String>, String> {
-        let err = |e: windows::core::Error| e.message();
+        let err = |e: windows::core::Error| describe_error(&e.message(), e.code().0 as u32);
         // SAFETY: as in `create`.
         unsafe {
             let locator: IWbemLocator = CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER).map_err(err)?;

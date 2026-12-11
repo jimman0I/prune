@@ -177,12 +177,30 @@ pub fn run_uninstaller_with(
 /// The before-uninstall steps: restore point, registry backup.
 pub type PreSteps<'a> = &'a dyn Fn(&str, &UninstallOptions, &dyn Fn(UninstallEvent)) -> PreOutcome;
 
+/// How long to keep looking while the entry is still listed after the
+/// uninstaller exits. Some uninstallers (7-Zip's, NSIS's) copy themselves to a
+/// temp folder, start that copy and exit at once; the entry goes a few seconds
+/// later. Asking only once called every one of them "still installed".
+#[derive(Debug, Clone, Copy)]
+pub struct Settle {
+    pub grace: Duration,
+    pub every: Duration,
+}
+
+impl Settle {
+    /// Ask once: what the tests that do not exercise the wait use.
+    pub const NONE: Settle = Settle { grace: Duration::ZERO, every: Duration::ZERO };
+    /// What a real uninstall waits.
+    pub const REAL: Settle = Settle { grace: Duration::from_secs(15), every: Duration::from_millis(500) };
+}
+
 /// Everything outside the program id that a whole uninstall reaches for.
 pub struct UninstallSystem<'a> {
     pub list: &'a dyn Fn() -> Vec<Program>,
     pub is_running_under: &'a dyn Fn(&str) -> Option<bool>,
     pub pre: PreSteps<'a>,
     pub hooks: RunHooks<'a>,
+    pub settle: Settle,
 }
 
 /// One uninstall from start to finish. `Err` is a refusal before anything
@@ -231,11 +249,18 @@ pub fn uninstall_program_with(
             // Install verb exits 0 having repaired, not removed). The entry
             // still being in the registry is what matters; compared by
             // registry key, which never changes, rather than id.
-            let after = (sys.list)();
-            let still = after.iter().any(|p| match &program.registry_key {
-                Some(key) => p.registry_key.as_ref() == Some(key),
-                None => p.id == program.id,
-            });
+            let listed = || {
+                (sys.list)().iter().any(|p| match &program.registry_key {
+                    Some(key) => p.registry_key.as_ref() == Some(key),
+                    None => p.id == program.id,
+                })
+            };
+            let mut still = listed();
+            let started = std::time::Instant::now();
+            while still && started.elapsed() < sys.settle.grace {
+                std::thread::sleep(sys.settle.every);
+                still = listed();
+            }
             on_event(UninstallEvent::Done { code, still_installed: Some(still) });
         }
     }
@@ -265,6 +290,7 @@ pub fn uninstall_program(
             is_running_under: &is_running_under,
             pre: &run_pre_uninstall,
             hooks: RunHooks { spawn: &cmd_spawn, foreground: &foreground_thread, wizard: &start_observer },
+            settle: Settle::REAL,
         },
     )
 }

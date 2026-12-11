@@ -58,10 +58,27 @@ side-by-side against 3.3.0 running is enough. What the method cannot see is a
 purely visual difference: pixel spacing, colour, type weight inside a dialog.
 Those are unchecked for the dialogs (the screens had pairs in 2a).
 
-## The owner's check
+## The real-PC check (2026-12-12): 7-Zip 22.01
 
-Still to do: uninstall one real program with 4.0, and send a screenshot of the
-summary. Windows Sandbox is not enabled on this PC, so the choice is a program
+4.0 uninstalled 7-Zip 22.01 (the old 32-bit copy, beside the 25.01 that stays)
+on the real PC; the program's files and its Add/Remove entry went, and 25.01
+was untouched. Two defects showed, both fixed (not in the screenshot sent):
+
+1. **"Prune ran the uninstaller, but it is still installed" was wrong.** 7-Zip's
+   uninstaller copies itself to a temp folder and exits at once; the entry goes
+   seconds later. 4.0 asked the registry once, instantly. It now keeps asking
+   for up to 15 s (`Settle`) before saying so. 3.x asks once as well, so it
+   shows the same false alarm; it is not changed.
+2. **"No system restore point was created ()"** with nothing in the brackets:
+   WMI's access-denied has no system message, so the reason came back empty.
+   It now says why, and any empty reason gets words.
+
+The leftover scan listed `HKCU\Software\7-Zip` and `HKLM\Software\7-Zip` under
+"Likely". Both hold the 25.01's install path, so they were left unticked and
+only the one "Certain" item was removed. The pre-ticked set was right; ticking
+"Select all" here would have damaged the kept 7-Zip. 3.x lists the same.
+
+## Still to do Windows Sandbox is not enabled on this PC, so the choice is a program
 the owner is happy to lose, removed to Quarantine so Undo brings it back. The
 engine itself has already run the whole path against a fake program on this
 machine (`tests/uninstall_end_to_end.rs`).

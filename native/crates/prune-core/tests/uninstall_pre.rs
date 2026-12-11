@@ -224,6 +224,21 @@ fn restore_point_answers_are_mapped_and_never_fail() {
 }
 
 #[test]
+fn a_restore_point_failure_always_comes_with_words() {
+    // Found on the real PC: WMI's access-denied has no system message, so the
+    // reason came back empty and the summary read "was created ()".
+    use prune_core::uninstall::restore_point::describe_error;
+    let none = restore_point_outcome(Err(String::new()));
+    assert!(!none.created && none.reason.as_deref().is_some_and(|r| !r.trim().is_empty()));
+    assert!(restore_point_outcome(Err("  ".into())).reason.is_some_and(|r| !r.trim().is_empty()));
+
+    let denied = describe_error("", 0x8004_1003);
+    assert!(denied.contains("administrator"), "{denied}");
+    assert_eq!(describe_error("", 0x8004_100E), "Windows error 0x8004100E");
+    assert_eq!(describe_error("The device is not ready.", 0x8007_0015), "The device is not ready. (0x80070015)");
+}
+
+#[test]
 fn restore_point_result_serialises_like_3x() {
     assert_eq!(
         serde_json::to_value(RestorePointResult { created: true, reason: None }).unwrap(),

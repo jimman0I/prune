@@ -13,6 +13,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
+use std::time::Duration;
 
 use prune_core::programs::model::Program;
 use prune_core::settings::Settings;
@@ -21,7 +22,7 @@ use prune_core::uninstall::model::{PreStep, UninstallEvent as E};
 use prune_core::uninstall::options::{UninstallOptions, from_settings};
 use prune_core::uninstall::pre::PreOutcome;
 use prune_core::uninstall::run::{
-    RunHooks, Target, UninstallSystem, cmd_spawn, run_uninstaller_with, uninstall_program_with, wizard_expected,
+    RunHooks, Settle, Target, UninstallSystem, cmd_spawn, run_uninstaller_with, uninstall_program_with, wizard_expected,
 };
 use prune_core::uninstall::wizard::{Handover, WizardEvent};
 use serde_json::json;
@@ -354,6 +355,7 @@ fn run(w: &World, id: &str, opts: &UninstallOptions, exit: i32) -> (Result<(), S
         is_running_under: &running,
         pre: &pre,
         hooks: RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
+        settle: Settle::NONE,
     };
     let r = uninstall_program_with(id, opts, &|e| events.lock().unwrap().push(e), &sys);
     (r, events.into_inner().unwrap())
@@ -406,6 +408,48 @@ fn says_still_installed_when_the_registry_still_lists_it() {
     assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(true) }));
 }
 
+fn settling(still_listed_for: usize, settle: Settle) -> (Vec<E>, usize) {
+    let w = world(vec![program("Thing", Some(r#""C:\nowhere\uninst.exe""#))]);
+    let reads = Mutex::new(0usize);
+    // The first read is the one before the uninstall; each read after it
+    // lists the entry until `still_listed_for` of them have gone by.
+    let list = || {
+        let mut n = reads.lock().unwrap();
+        *n += 1;
+        if *n == 1 || *n <= 1 + still_listed_for { w.before.clone() } else { vec![] }
+    };
+    let spawn = |c: &str| exits(0)(c);
+    let events = Mutex::new(Vec::new());
+    let sys = UninstallSystem {
+        list: &list,
+        is_running_under: &|_| None,
+        pre: &|_, _, _| PreOutcome { proceed: true, reason: None },
+        hooks: RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
+        settle,
+    };
+    uninstall_program_with("Thing", &defaults(), &|e| events.lock().unwrap().push(e), &sys).unwrap();
+    let n = *reads.lock().unwrap();
+    (events.into_inner().unwrap(), n)
+}
+
+#[test]
+fn waits_for_an_uninstaller_that_hands_off_to_a_copy_of_itself() {
+    // 7-Zip's uninstaller exits at once and its temp copy removes the entry a
+    // few seconds later: still listed on the first reads, gone on the fourth.
+    let settle = Settle { grace: Duration::from_secs(5), every: Duration::from_millis(10) };
+    let (events, reads) = settling(3, settle);
+    assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(false) }));
+    assert_eq!(reads, 5, "one before, three still listed, one gone");
+}
+
+#[test]
+fn stops_waiting_and_says_still_installed_when_the_entry_never_goes() {
+    let settle = Settle { grace: Duration::from_millis(60), every: Duration::from_millis(10) };
+    let (events, reads) = settling(usize::MAX / 2, settle);
+    assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(true) }));
+    assert!(reads > 2, "it looked again before giving up: {reads}");
+}
+
 #[test]
 fn never_starts_the_uninstaller_when_a_step_says_stop() {
     let mut w = world(vec![program("Thing", Some(r#""C:\nowhere\uninst.exe""#))]);
@@ -431,6 +475,7 @@ fn a_launch_failure_is_an_error_event_and_no_done() {
         is_running_under: &|_| None,
         pre: &|_, _, _| PreOutcome { proceed: true, reason: None },
         hooks: RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
+        settle: Settle::NONE,
     };
     uninstall_program_with("Thing", &defaults(), &|e| events.lock().unwrap().push(e), &sys).unwrap();
     let events = events.into_inner().unwrap();
