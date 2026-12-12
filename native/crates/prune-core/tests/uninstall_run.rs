@@ -408,7 +408,7 @@ fn says_still_installed_when_the_registry_still_lists_it() {
     assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(true) }));
 }
 
-fn settling(still_listed_for: usize, settle: Settle) -> (Vec<E>, usize) {
+fn settling(still_listed_for: usize, settle: Settle, exit: i32) -> (Vec<E>, usize) {
     let w = world(vec![program("Thing", Some(r#""C:\nowhere\uninst.exe""#))]);
     let reads = Mutex::new(0usize);
     // The first read is the one before the uninstall; each read after it
@@ -418,7 +418,7 @@ fn settling(still_listed_for: usize, settle: Settle) -> (Vec<E>, usize) {
         *n += 1;
         if *n == 1 || *n <= 1 + still_listed_for { w.before.clone() } else { vec![] }
     };
-    let spawn = |c: &str| exits(0)(c);
+    let spawn = |c: &str| exits(exit)(c);
     let events = Mutex::new(Vec::new());
     let sys = UninstallSystem {
         list: &list,
@@ -437,7 +437,7 @@ fn waits_for_an_uninstaller_that_hands_off_to_a_copy_of_itself() {
     // 7-Zip's uninstaller exits at once and its temp copy removes the entry a
     // few seconds later: still listed on the first reads, gone on the fourth.
     let settle = Settle { grace: Duration::from_secs(5), every: Duration::from_millis(10) };
-    let (events, reads) = settling(3, settle);
+    let (events, reads) = settling(3, settle, 0);
     assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(false) }));
     assert_eq!(reads, 5, "one before, three still listed, one gone");
 }
@@ -445,9 +445,21 @@ fn waits_for_an_uninstaller_that_hands_off_to_a_copy_of_itself() {
 #[test]
 fn stops_waiting_and_says_still_installed_when_the_entry_never_goes() {
     let settle = Settle { grace: Duration::from_millis(60), every: Duration::from_millis(10) };
-    let (events, reads) = settling(usize::MAX / 2, settle);
+    let (events, reads) = settling(usize::MAX / 2, settle, 0);
     assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(true) }));
     assert!(reads > 2, "it looked again before giving up: {reads}");
+}
+
+#[test]
+fn does_not_wait_after_a_failure_or_a_cancelled_wizard() {
+    // A non-zero exit leaves the entry for good; waiting would only hold the
+    // dialog (and each program of a batch) for the whole grace period.
+    let settle = Settle { grace: Duration::from_secs(30), every: Duration::from_millis(10) };
+    let started = std::time::Instant::now();
+    let (events, reads) = settling(usize::MAX / 2, settle, 2);
+    assert_eq!(events.last(), Some(&E::Done { code: Some(2), still_installed: Some(true) }));
+    assert_eq!(reads, 2, "one before, one after, no waiting");
+    assert!(started.elapsed() < Duration::from_secs(5));
 }
 
 #[test]

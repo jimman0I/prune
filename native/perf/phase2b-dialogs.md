@@ -62,12 +62,29 @@ Those are unchecked for the dialogs (the screens had pairs in 2a).
 
 4.0 uninstalled 7-Zip 22.01 (the old 32-bit copy, beside the 25.01 that stays)
 on the real PC; the program's files and its Add/Remove entry went, and 25.01
-was untouched. Two defects showed, both fixed (not in the screenshot sent):
+was untouched. Two defects showed, both fixed. That first summary screenshot
+shows one of them (the empty brackets) and is **not** evidence of the fixed
+behaviour; it is not kept. The proof of the fix is a second run, 2026-12-12,
+of a throwaway demo program (files, registry keys, a Run value, a scheduled
+task) through the same 4.0 window, rebuilt with the fixes: no false "still
+installed", and the restore-point line reads "(Windows would not let Prune make
+one; it needs Prune to run as administrator)". The demo and everything it
+touched were removed afterwards; that run's quarantine and history were
+redirected to a temp folder, so the real ones are untouched.
+
+**What this says about the method.** One real run found two defects that 196
+rendered states did not. Rendering and reading 3.x's markup finds layout and
+wording gaps; it cannot find what only happens when the real program runs
+(a hand-off uninstaller, a Windows error with no message). Any future dialog
+work needs a real run through the window as well, not renders alone.
 
 1. **"Prune ran the uninstaller, but it is still installed" was wrong.** 7-Zip's
    uninstaller copies itself to a temp folder and exits at once; the entry goes
    seconds later. 4.0 asked the registry once, instantly. It now keeps asking
-   for up to 15 s (`Settle`) before saying so. 3.x asks once as well, so it
+   for up to 15 s (`Settle`) before saying so, but only after an exit code of 0:
+   a failure or a cancelled wizard leaves the entry for good, and waiting would
+   hold the dialog (and each program of a batch) for 15 s for nothing. The wait
+   is shared by the single and the batch uninstall. 3.x asks once as well, so it
    shows the same false alarm; it is not changed.
 2. **"No system restore point was created ()"** with nothing in the brackets:
    WMI's access-denied has no system message, so the reason came back empty.

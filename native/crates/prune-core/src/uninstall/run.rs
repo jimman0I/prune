@@ -257,7 +257,12 @@ pub fn uninstall_program_with(
             };
             let mut still = listed();
             let started = std::time::Instant::now();
-            while still && started.elapsed() < sys.settle.grace {
+            // Only a clean exit can be a hand-off to a copy of itself. A
+            // failure or a cancelled wizard leaves the entry for good, and
+            // waiting would hold the dialog (and every program of a batch)
+            // for the whole grace period before saying so.
+            let may_be_handing_off = code == Some(0);
+            while still && may_be_handing_off && started.elapsed() < sys.settle.grace {
                 std::thread::sleep(sys.settle.every);
                 still = listed();
             }
