@@ -11,6 +11,7 @@ An uninstaller, disk map, cleaner and drive-health check for Windows 10 and 11. 
 [![Downloads](https://img.shields.io/github/downloads/jimman0I/prune/total?color=22c55e)](https://github.com/jimman0I/prune/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/jimman0I/prune/build.yml?branch=master&label=build)](https://github.com/jimman0I/prune/actions/workflows/build.yml)
 [![License](https://img.shields.io/github/license/jimman0I/prune?color=eab308)](LICENSE)
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/Jimmanol)
 
 [Download](https://github.com/jimman0I/prune/releases/latest) · [Quick start](#quick-start) · [Report a bug](https://github.com/jimman0I/prune/issues/new)
 
@@ -143,6 +144,10 @@ Prune has applied to [SignPath Foundation](https://signpath.org) for free code s
 - [CONTRIBUTING.md](CONTRIBUTING.md): working on the code, especially the parts that delete things
 - [SECURITY.md](SECURITY.md): reporting a vulnerability privately
 - Found a bug? Use **Report a bug** in Prune or [open an issue](https://github.com/jimman0I/prune/issues/new). New cleaner rules live in `backend/src/data/cleaners.json`.
+
+## Support
+
+Prune is free and stays free. If it saved you some space or some time, you can [buy me a coffee](https://buymeacoffee.com/Jimmanol).
 
 ## License
 
