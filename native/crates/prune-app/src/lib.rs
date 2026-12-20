@@ -5,6 +5,8 @@ pub mod app;
 pub mod applications;
 pub mod aurora;
 pub mod dialog;
+#[cfg(windows)]
+pub mod hunter_widget;
 pub mod listener;
 pub mod modal;
 pub mod motion;

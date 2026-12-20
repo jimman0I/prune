@@ -49,10 +49,16 @@ pub enum Shot {
     FeatureConsent,
     ForcedEmpty,
     ForcedFilled,
+    HunterIntro,
+    HunterHunting,
+    HunterPicked,
+    HunterConfirmEnd,
+    HunterNotInstalled,
+    HunterUnreadable,
     UndoToast,
 }
 
-pub const SHOTS: [Shot; 22] = [
+pub const SHOTS: [Shot; 28] = [
     Shot::Confirm,
     Shot::ConfirmBroken,
     Shot::ConfirmRunning,
@@ -74,6 +80,12 @@ pub const SHOTS: [Shot; 22] = [
     Shot::FeatureConsent,
     Shot::ForcedEmpty,
     Shot::ForcedFilled,
+    Shot::HunterIntro,
+    Shot::HunterHunting,
+    Shot::HunterPicked,
+    Shot::HunterConfirmEnd,
+    Shot::HunterNotInstalled,
+    Shot::HunterUnreadable,
     Shot::UndoToast,
 ];
 
@@ -100,6 +112,12 @@ pub fn shot_name(s: Shot) -> &'static str {
         Shot::FeatureConsent => "feature-consent",
         Shot::ForcedEmpty => "forced-empty",
         Shot::ForcedFilled => "forced-filled",
+        Shot::HunterIntro => "hunter-intro",
+        Shot::HunterHunting => "hunter-hunting",
+        Shot::HunterPicked => "hunter-picked",
+        Shot::HunterConfirmEnd => "hunter-confirm-end",
+        Shot::HunterNotInstalled => "hunter-not-installed",
+        Shot::HunterUnreadable => "hunter-unreadable",
         Shot::UndoToast => "undo-toast",
     }
 }
@@ -408,6 +426,12 @@ fn app_for(shot: Shot, o: &Options) -> App {
             r"D:\Games\Old Game Launcher",
             G,
         )))),
+        Shot::HunterIntro
+        | Shot::HunterHunting
+        | Shot::HunterPicked
+        | Shot::HunterConfirmEnd
+        | Shot::HunterNotInstalled
+        | Shot::HunterUnreadable => Some(Modal::Hunter(Box::new(hunter_dialog(shot)))),
         Shot::UndoToast => None,
         other => Some(Modal::Uninstall(Box::new(single(other, &settings)))),
     };
@@ -449,4 +473,42 @@ pub fn has_dialog(s: Shot) -> bool {
 /// The order the shots appear in, for a contact sheet.
 pub fn index() -> BTreeMap<usize, &'static str> {
     SHOTS.iter().enumerate().map(|(i, s)| (i, shot_name(*s))).collect()
+}
+
+/// A Hunter dialog at the state the shot names, driven through its own
+/// `update`: a hunt, a drop, and the answer.
+fn hunter_dialog(shot: Shot) -> crate::uninstall::hunter::Hunter {
+    use crate::uninstall::hunter::{Found, Hunter, Msg, Outcome, Owner};
+    let mut h = Hunter::new(G);
+    if shot == Shot::HunterIntro {
+        return h;
+    }
+    h.update(Msg::Start);
+    if shot == Shot::HunterHunting {
+        return h;
+    }
+    let found = |owner: bool| Found {
+        pid: 4242,
+        exe_path: r"C:\Program Files (x86)\Steam\steam.exe".into(),
+        name: Some("steam.exe".into()),
+        title: "Steam".into(),
+        owner: owner.then(|| Owner {
+            id: "steam".into(),
+            name: "Steam".into(),
+            install_location: Some(r"C:\Program Files (x86)\Steam".into()),
+        }),
+        is_prune: false,
+        end_refusal: None,
+        startup: vec![],
+    };
+    let outcome = match shot {
+        Shot::HunterUnreadable => Outcome::Unreadable,
+        Shot::HunterNotInstalled => Outcome::Picked(Box::new(found(false))),
+        _ => Outcome::Picked(Box::new(found(true))),
+    };
+    h.update(Msg::Looked(1, outcome));
+    if shot == Shot::HunterConfirmEnd {
+        h.update(Msg::AskEnd);
+    }
+    h
 }

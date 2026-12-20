@@ -7,6 +7,7 @@ pub mod dates;
 pub mod extensions;
 pub mod folder_sizes;
 pub mod hidden;
+pub mod hunter;
 pub mod icons;
 pub mod launchers;
 pub mod loader;

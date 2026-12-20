@@ -1,0 +1,246 @@
+//! The Hunter dialog (3.x `HunterDialog.jsx`): what it does at each step, and
+//! how a window's answer becomes what the person sees. The crosshair and the
+//! lookup are the app's; these test the dialog and the description.
+
+use prune_app::uninstall::hunter::{Effect, Found, Hunter, Msg, Outcome, Owner, Phase, describe};
+use prune_core::programs::hunter::{Hunt, Picked, SelfInfo};
+use prune_core::programs::model::Program;
+use prune_core::programs::protection::Env;
+
+const G: u64 = 5;
+
+fn found(owner: bool) -> Found {
+    Found {
+        pid: 4242,
+        exe_path: r"D:\Games\Thing\thing.exe".into(),
+        name: Some("thing.exe".into()),
+        title: "Thing".into(),
+        owner: owner.then(|| Owner {
+            id: "thing".into(),
+            name: "Thing".into(),
+            install_location: Some(r"D:\Games\Thing".into()),
+        }),
+        is_prune: false,
+        end_refusal: None,
+        startup: vec![],
+    }
+}
+
+/// A dialog that has been through a hunt and been dropped on `found`.
+fn after(found: Found) -> Hunter {
+    let mut h = Hunter::new(G);
+    let fx = h.update(Msg::Start);
+    let [Effect::StartWidget { generation }] = fx.as_slice() else { panic!("{fx:?}") };
+    h.update(Msg::Dropped(*generation, 10, 20));
+    h.update(Msg::Looked(*generation, Outcome::Picked(Box::new(found))));
+    assert_eq!(h.phase, Phase::Result);
+    h
+}
+
+fn me() -> SelfInfo {
+    SelfInfo { pid: 100, parent: Some(99), exe: r"C:\Users\me\AppData\Local\Programs\Prune\Prune.exe".into() }
+}
+fn env() -> Env {
+    Env { system_root: Some(r"C:\Windows".into()), ..Env::default() }
+}
+
+// --------------------------------------------------------------- the hunt
+
+#[test]
+fn starting_opens_the_crosshair_and_busies_the_dialog_until_it_ends() {
+    let mut h = Hunter::new(G);
+    assert_eq!(h.phase, Phase::Intro);
+    assert!(!h.busy());
+    assert_eq!(h.update(Msg::Start), [Effect::StartWidget { generation: 1 }]);
+    assert!(h.busy());
+    assert!(h.update(Msg::Start).is_empty(), "no second crosshair");
+    assert!(h.update(Msg::Close).is_empty(), "no closing under a crosshair");
+}
+
+#[test]
+fn a_drop_asks_for_a_lookup_and_the_answer_ends_the_hunt() {
+    let mut h = Hunter::new(G);
+    h.update(Msg::Start);
+    assert_eq!(h.update(Msg::Dropped(1, -1920, 400)), [Effect::Lookup { generation: 1, x: -1920, y: 400 }]);
+    assert!(h.busy(), "still working until the answer comes");
+    assert_eq!(h.update(Msg::Looked(1, Outcome::Nothing)), [Effect::Restore]);
+    assert_eq!(h.phase, Phase::Result);
+    assert_eq!(h.outcome, Some(Outcome::Nothing));
+    assert!(!h.busy());
+}
+
+#[test]
+fn escape_or_the_cross_cancels_and_prune_comes_back() {
+    let mut h = Hunter::new(G);
+    h.update(Msg::Start);
+    assert_eq!(h.update(Msg::WidgetCancelled(1)), [Effect::Restore]);
+    assert_eq!(h.outcome, Some(Outcome::Cancelled));
+}
+
+#[test]
+fn the_dialogs_own_cancel_closes_the_crosshair_and_a_late_drop_is_ignored() {
+    let mut h = Hunter::new(G);
+    h.update(Msg::Start);
+    assert_eq!(h.update(Msg::CancelHunt), [Effect::CancelWidget, Effect::Restore]);
+    assert_eq!(h.outcome, Some(Outcome::Cancelled));
+    assert!(h.update(Msg::Dropped(1, 5, 5)).is_empty(), "the crosshair's last words change nothing");
+    assert!(h.update(Msg::Looked(1, Outcome::Nothing)).is_empty());
+    assert_eq!(h.outcome, Some(Outcome::Cancelled));
+}
+
+#[test]
+fn an_answer_from_an_earlier_hunt_is_dropped() {
+    let mut h = Hunter::new(G);
+    h.update(Msg::Start);
+    h.update(Msg::CancelHunt);
+    h.update(Msg::Start); // hunt 3
+    assert!(h.update(Msg::Dropped(1, 5, 5)).is_empty());
+    assert!(h.update(Msg::Looked(1, Outcome::Nothing)).is_empty());
+    assert!(h.update(Msg::WidgetCancelled(2)).is_empty());
+    assert!(h.busy(), "still on its own hunt");
+}
+
+#[test]
+fn a_crosshair_that_could_not_open_goes_back_to_the_start_with_the_reason() {
+    let mut h = Hunter::new(G);
+    h.update(Msg::Start);
+    assert_eq!(h.update(Msg::WidgetFailed(1)), [Effect::Restore]);
+    assert_eq!(h.phase, Phase::Intro);
+    assert!(h.error.is_some());
+    h.update(Msg::Start);
+    assert!(h.error.is_none(), "the next try clears it");
+}
+
+#[test]
+fn hunt_again_starts_over_from_a_result() {
+    let mut h = after(found(true));
+    let fx = h.update(Msg::Start);
+    assert!(matches!(fx.as_slice(), [Effect::StartWidget { .. }]));
+    assert!(h.outcome.is_none());
+}
+
+// ------------------------------------------------------------- what it does
+
+#[test]
+fn uninstall_hands_the_installed_program_to_the_uninstall_dialog() {
+    let mut h = after(found(true));
+    assert_eq!(h.update(Msg::Uninstall), [Effect::Uninstall("thing".into())]);
+    let mut none = after(found(false));
+    assert!(none.update(Msg::Uninstall).is_empty(), "no program, no uninstall");
+}
+
+#[test]
+fn forced_uninstall_takes_the_programs_own_name_and_folder_or_the_executables() {
+    let mut h = after(found(true));
+    assert_eq!(h.update(Msg::Forced), [Effect::Forced { name: "Thing".into(), folder: r"D:\Games\Thing".into() }]);
+    let mut loose = after(found(false));
+    assert_eq!(
+        loose.update(Msg::Forced),
+        [Effect::Forced { name: String::new(), folder: r"D:\Games\Thing".into() }],
+        "a portable program: the folder it runs from"
+    );
+}
+
+#[test]
+fn open_folder_and_properties_use_the_executable_and_properties_is_single_flight() {
+    let mut h = after(found(true));
+    assert_eq!(h.update(Msg::OpenFolder), [Effect::Reveal(r"D:\Games\Thing\thing.exe".into())]);
+    let fx = h.update(Msg::Properties);
+    assert_eq!(fx, [Effect::Properties { generation: 1, path: r"D:\Games\Thing\thing.exe".into() }]);
+    assert!(h.opening_properties);
+    assert!(h.update(Msg::Properties).is_empty(), "a second click opens no second sheet");
+    h.update(Msg::PropertiesDone(1, Err("no".into())));
+    assert!(!h.opening_properties);
+    assert_eq!(h.error.as_deref(), Some("no"));
+}
+
+#[test]
+fn ending_a_process_asks_first_and_forgets_the_question_when_kept() {
+    let mut h = after(found(true));
+    assert!(h.update(Msg::EndNow).is_empty(), "never without the question");
+    h.update(Msg::AskEnd);
+    assert!(h.confirm_end);
+    h.update(Msg::KeepRunning);
+    assert!(!h.confirm_end);
+    assert!(h.update(Msg::EndNow).is_empty());
+    h.update(Msg::AskEnd);
+    assert_eq!(
+        h.update(Msg::EndNow),
+        [Effect::End { generation: 1, pid: 4242, exe: r"D:\Games\Thing\thing.exe".into() }]
+    );
+    assert!(!h.confirm_end);
+    h.update(Msg::Ended(1, Ok(())));
+    assert_eq!(h.notice.as_deref(), Some("thing.exe"));
+    h.update(Msg::Ended(1, Err("Access is denied.".into())));
+    assert_eq!(h.error.as_deref(), Some("Access is denied."));
+}
+
+#[test]
+fn a_process_that_must_not_be_ended_is_never_asked_about() {
+    let mut refused = found(false);
+    refused.end_refusal = Some("That is part of Windows.");
+    let mut h = after(refused);
+    assert!(h.update(Msg::AskEnd).is_empty());
+    assert!(!h.confirm_end);
+    assert!(h.update(Msg::EndNow).is_empty());
+}
+
+#[test]
+fn close_closes_when_not_hunting() {
+    let mut h = Hunter::new(G);
+    assert_eq!(h.update(Msg::Close), [Effect::Close]);
+}
+
+// ------------------------------------------------------------ the description
+
+fn programs() -> Vec<Program> {
+    vec![Program {
+        id: "thing".into(),
+        name: "Thing".into(),
+        install_location: Some(r"D:\Games\Thing".into()),
+        ..Program::default()
+    }]
+}
+
+fn pick(exe: &str, pid: u32) -> Hunt {
+    Hunt::Picked(Picked { pid, exe_path: exe.into(), name: None, title: String::new() })
+}
+
+#[test]
+fn a_window_of_an_installed_program_is_described_with_its_owner() {
+    let Outcome::Picked(f) = describe(pick(r"D:\Games\Thing\bin\thing.exe", 7), &programs(), &[], &me(), &env()) else {
+        panic!("picked")
+    };
+    assert_eq!(f.owner.as_ref().map(|o| o.name.as_str()), Some("Thing"));
+    assert!(!f.is_prune && f.end_refusal.is_none());
+    assert_eq!(f.folder(), r"D:\Games\Thing\bin");
+}
+
+#[test]
+fn a_window_of_no_installed_program_has_no_owner_and_can_still_be_ended() {
+    let Outcome::Picked(f) = describe(pick(r"E:\Portable\tool.exe", 7), &programs(), &[], &me(), &env()) else {
+        panic!()
+    };
+    assert!(f.owner.is_none() && f.end_refusal.is_none());
+}
+
+#[test]
+fn prunes_own_window_says_so_and_windows_cannot_be_ended() {
+    let Outcome::Picked(own) = describe(pick(&me().exe, 100), &programs(), &[], &me(), &env()) else { panic!() };
+    assert!(own.is_prune);
+    assert_eq!(own.end_refusal, Some("That is Prune itself."));
+    let Outcome::Picked(sys) = describe(pick(r"C:\Windows\System32\notepad.exe", 7), &programs(), &[], &me(), &env())
+    else {
+        panic!()
+    };
+    assert!(!sys.is_prune && sys.owner.is_none());
+    assert_eq!(sys.end_refusal, Some("That is part of Windows."));
+}
+
+#[test]
+fn every_other_answer_passes_through() {
+    let d = |hunt| describe(hunt, &programs(), &[], &me(), &env());
+    assert_eq!(d(Hunt::Nothing), Outcome::Nothing);
+    assert_eq!(d(Hunt::Unreadable { pid: Some(900), name: None }), Outcome::Unreadable);
+    assert_eq!(d(Hunt::Failed("x".into())), Outcome::NoWindow);
+}

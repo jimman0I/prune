@@ -27,13 +27,14 @@ use crate::app::Message;
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
-use crate::uninstall::{batch, dialog, forced, source};
+use crate::uninstall::{batch, dialog, forced, hunter, source};
 
 pub enum Modal {
     Uninstall(Box<Uninstall>),
     Batch(Box<batch::Batch>),
     Source(Box<SourceRemove>),
     Forced(Box<forced::Forced>),
+    Hunter(Box<hunter::Hunter>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -42,6 +43,7 @@ pub enum ModalMsg {
     Batch(batch::Msg),
     Source(source::Msg),
     Forced(forced::Msg),
+    Hunter(hunter::Msg),
 }
 
 impl Modal {
@@ -52,6 +54,7 @@ impl Modal {
             Modal::Batch(b) => b.busy(),
             Modal::Source(s) => s.busy(),
             Modal::Forced(f) => f.busy(),
+            Modal::Hunter(h) => h.busy(),
         }
     }
 
@@ -61,6 +64,7 @@ impl Modal {
             Modal::Batch(_) => ModalMsg::Batch(batch::Msg::Close),
             Modal::Source(_) => ModalMsg::Source(source::Msg::Close),
             Modal::Forced(_) => ModalMsg::Forced(forced::Msg::Close),
+            Modal::Hunter(_) => ModalMsg::Hunter(hunter::Msg::Close),
         }
     }
 
@@ -73,6 +77,7 @@ impl Modal {
             Modal::Batch(b) => catalog.t("batchUninstallModal.title", &[("n", count(b.programs.len()))]),
             Modal::Source(s) => s.program.name.clone(),
             Modal::Forced(_) => catalog.t("uninstallerV3.forced.title", &[]),
+            Modal::Hunter(_) => catalog.t("uninstallerV3.hunter.title", &[]),
         }
     }
 
@@ -82,6 +87,7 @@ impl Modal {
             Modal::Batch(b) => batch::view(b, ctx).map(ModalMsg::Batch),
             Modal::Source(s) => source::view(s, ctx).map(ModalMsg::Source),
             Modal::Forced(f) => forced::view(f, ctx).map(ModalMsg::Forced),
+            Modal::Hunter(h) => hunter::view(h, ctx).map(ModalMsg::Hunter),
         }
     }
 }
@@ -271,6 +277,72 @@ pub fn pick_folder(generation: u64) -> Task<Message> {
             send(Message::Modal(ModalMsg::Forced(forced::Msg::Picked(generation, answer))));
         },
         Some(panicked),
+    )
+}
+
+fn hunter_msg(m: hunter::Msg) -> Message {
+    Message::Modal(ModalMsg::Hunter(m))
+}
+
+/// The crosshair: its own window and message loop on a thread of its own,
+/// reporting a drop or a cancel to the dialog.
+pub fn hunt_widget(handle: crate::hunter_widget::Handle, hunt: u64, hint: String) -> Task<Message> {
+    use crate::hunter_widget::{Event, run};
+    worker_or(
+        move |send| {
+            run(&hint, &handle, &|event| {
+                send(hunter_msg(match event {
+                    Event::Dropped { x, y } => hunter::Msg::Dropped(hunt, x, y),
+                    Event::Cancelled => hunter::Msg::WidgetCancelled(hunt),
+                    Event::Failed => hunter::Msg::WidgetFailed(hunt),
+                }));
+            });
+        },
+        Some(hunter_msg(hunter::Msg::WidgetFailed(hunt))),
+    )
+}
+
+/// What is at the point, once the crosshair has had time to leave the screen
+/// (3.x waited 120 ms), and which installed program that is.
+pub fn hunt_lookup(hunt: u64, x: i32, y: i32, programs: Vec<Program>) -> Task<Message> {
+    use prune_core::programs::hunter::{SelfInfo, hunt_at_point};
+    use prune_core::programs::protection::Env;
+    worker_or(
+        move |send| {
+            std::thread::sleep(std::time::Duration::from_millis(120));
+            let outcome = hunter::describe(hunt_at_point(x, y), &programs, &[], &SelfInfo::current(), &Env::from_env());
+            send(hunter_msg(hunter::Msg::Looked(hunt, outcome)));
+        },
+        Some(hunter_msg(hunter::Msg::Looked(hunt, hunter::Outcome::NoWindow))),
+    )
+}
+
+pub fn end_process(hunt: u64, pid: u32, exe: String) -> Task<Message> {
+    worker_or(
+        move |send| {
+            let result = prune_core::programs::hunter::end_hunted_process(pid, &exe);
+            send(hunter_msg(hunter::Msg::Ended(hunt, result)));
+        },
+        Some(hunter_msg(hunter::Msg::Ended(hunt, Err(PANICKED.into())))),
+    )
+}
+
+pub fn reveal(path: String) -> Task<Message> {
+    worker(move |_| {
+        let _ = prune_core::programs::hunter::reveal_in_explorer(&path);
+    })
+}
+
+pub fn properties(hunt: u64, path: String) -> Task<Message> {
+    worker_or(
+        move |send| {
+            let result = prune_core::programs::hunter::show_file_properties(&path);
+            // The sheet takes about a second to come up: held busy till then,
+            // so a second click does not open a second sheet.
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+            send(hunter_msg(hunter::Msg::PropertiesDone(hunt, result)));
+        },
+        Some(hunter_msg(hunter::Msg::PropertiesDone(hunt, Err(PANICKED.into())))),
     )
 }
 

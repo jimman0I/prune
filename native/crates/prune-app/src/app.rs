@@ -184,6 +184,7 @@ enum Effects {
     Batch(Vec<crate::uninstall::batch::Effect>),
     Source(Vec<crate::uninstall::source::Effect>),
     Forced(Vec<crate::uninstall::forced::Effect>),
+    Hunter(Vec<crate::uninstall::hunter::Effect>),
 }
 
 pub struct App {
@@ -218,6 +219,8 @@ pub struct App {
     /// A later launch asked to come forward before the window was shown
     /// (3.x's `revealRequested`).
     reveal_requested: bool,
+    /// Hunter's crosshair, while one is open.
+    hunt_widget: crate::hunter_widget::Handle,
     /// Ctrl+wheel travel not yet turned into a zoom step, in notches.
     wheel_travel: f32,
     first_frame_seen: bool,
@@ -302,6 +305,7 @@ impl App {
             trace_startup,
             shown: false,
             reveal_requested: false,
+            hunt_widget: crate::hunter_widget::Handle::new(),
             wheel_travel: 0.0,
             first_frame_seen: false,
             minimize_to_tray,
@@ -529,6 +533,7 @@ impl App {
             Message::Applications(applications::Msg::Inert(applications::Tool::Forced)) => {
                 return self.open_forced("", "");
             }
+            Message::Applications(applications::Msg::Inert(applications::Tool::Hunter)) => return self.open_hunter(),
             Message::Modal(msg) => return self.modal_update(msg),
             Message::Applications(m) => return self.applications_update(m),
             Message::SearchFocus(on) => self.typing = on,
@@ -832,6 +837,48 @@ impl App {
         Task::none()
     }
 
+    /// Hunter: minimise Prune, show the crosshair, read what it was dropped
+    /// on, and bring Prune back with the answer.
+    fn open_hunter(&mut self) -> Task<Message> {
+        let generation = self.generation();
+        self.modal = Some(crate::modal::Modal::Hunter(Box::new(crate::uninstall::hunter::Hunter::new(generation))));
+        Task::none()
+    }
+
+    fn hunter_effect(&mut self, e: crate::uninstall::hunter::Effect) -> Task<Message> {
+        use crate::uninstall::hunter::Effect;
+        match e {
+            Effect::StartWidget { generation } => {
+                let hint = crate::hunter_widget::sanitize_label(
+                    &self.catalog.t("uninstallerV3.hunter.widgetHint", &[]),
+                    "Drag onto a window",
+                );
+                let minimize = self.window.map_or_else(Task::none, |id| window::minimize(id, true));
+                Task::batch([minimize, crate::modal::hunt_widget(self.hunt_widget.clone(), generation, hint)])
+            }
+            Effect::CancelWidget => {
+                self.hunt_widget.close();
+                Task::none()
+            }
+            Effect::Lookup { generation, x, y } => {
+                // The crosshair hid itself on the drop; this removes it.
+                self.hunt_widget.close();
+                let programs: Vec<_> = self.applications.rows().cloned().collect();
+                crate::modal::hunt_lookup(generation, x, y, programs)
+            }
+            Effect::Restore => {
+                self.hunt_widget.close();
+                self.reveal()
+            }
+            Effect::End { generation, pid, exe } => crate::modal::end_process(generation, pid, exe),
+            Effect::Reveal(path) => crate::modal::reveal(path),
+            Effect::Properties { generation, path } => crate::modal::properties(generation, path),
+            Effect::Uninstall(id) => self.open_uninstall(&id),
+            Effect::Forced { name, folder } => self.open_forced(&name, &folder),
+            Effect::Close => self.close_modal(false),
+        }
+    }
+
     fn forced_effect(
         &mut self,
         e: crate::uninstall::forced::Effect,
@@ -885,6 +932,7 @@ impl App {
             (Some(Modal::Batch(b)), ModalMsg::Batch(m)) => Effects::Batch(b.update(m)),
             (Some(Modal::Source(s)), ModalMsg::Source(m)) => Effects::Source(s.update(m)),
             (Some(Modal::Forced(f)), ModalMsg::Forced(m)) => Effects::Forced(f.update(m)),
+            (Some(Modal::Hunter(h)), ModalMsg::Hunter(m)) => Effects::Hunter(h.update(m)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -893,6 +941,7 @@ impl App {
             Effects::Batch(list) => list.into_iter().map(|e| self.batch_effect(e, &opts)).collect(),
             Effects::Source(list) => list.into_iter().map(|e| self.source_effect(e)).collect(),
             Effects::Forced(list) => list.into_iter().map(|e| self.forced_effect(e, &opts)).collect(),
+            Effects::Hunter(list) => list.into_iter().map(|e| self.hunter_effect(e)).collect(),
         };
         Task::batch(tasks)
     }
