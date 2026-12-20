@@ -23,6 +23,20 @@ Each step starts when the one before it is done and tested. Publishing is the ow
 6. **Quality-of-life.** Things that save time or space or remove a click, and make usage seamless and customizable. Rule to keep it from growing without limit: each item must be measurable (a click saved, a second saved, a gigabyte found), searchable in Settings, and tested in both modes and both themes.
 7. **Trust and launch** (chosen by me): the hardening items (junction guard, where the elevated copy lives), code signing so Windows does not warn "unknown publisher", the installer and an updater people can trust, screen-reader support, a local crash log, then the launch pages (how-to pages for the most-uninstalled programs, a demo video) and listings on winget, Scoop and Chocolatey. Last, because it is what makes the rest reachable, and nothing here is useful unsigned.
 
+## Research while porting (Craft Anything)
+
+Added 2026-12-21, approved by the owner. During the port, other Windows cleaners and uninstallers the owner has installed are studied with Craft Anything in its outside-only (clean-room) mode: what a person can see and do, what it offers, how it words things, how long it takes. The aim is a list of ideas and test cases for Prune, in Prune's own words.
+
+**Rules**
+- Observe only. No decompiling, no extracting strings, images or data files, no bypassing a licence, no copying text, layouts or code. What it scans on Windows is a fact about Windows and fair to learn from; how it looks and how it is written is not ours to take.
+- No product names in the repository: documents, code comments, commit messages and release notes say "another uninstaller". The study notes stay outside the repo.
+- Nothing is run for real on the owner's own programs. Removals are compared on a throwaway program, ideally inside Windows Sandbox (not enabled on this PC yet; turning it on needs administrator rights and a restart, the owner's call), otherwise on a small throwaway app.
+- Findings are a backlog, not port work. The port stays exactly as 3.x. The exceptions are bugs: if another tool finds leftovers that Prune misses for the same program, that is a Prune bug and is fixed in the port.
+
+**What to compare, for a few programs of different kinds:** leftovers found after a removal (files, registry, tasks, services), how clearly the review explains each item, the safety nets offered, the install-monitoring flow, speed of the first list and of a scan, and features Prune does not have. Each finding is classed as already in 3.x, a bug to fix now, a candidate module, or not for Prune.
+
+Studied the same way: the file cleaner and the tweak app the owner pointed out earlier (their notes are in the memory files, not here).
+
 ## Simple mode and recommended settings (first, right after the port)
 
 Added 2026-12-21, approved by the owner. Built before the modules, so every module can use it from its first day. It is a presentation layer over the same screens, not a second app.
