@@ -7,13 +7,14 @@ use std::collections::BTreeSet;
 
 use prune_core::i18n::{Catalog, FluentValue, LANGUAGES};
 
-const SOURCES: [&str; 8] = [
+const SOURCES: [&str; 9] = [
     include_str!("../src/uninstall/batch.rs"),
     include_str!("../src/uninstall/source.rs"),
     include_str!("../src/uninstall/view.rs"),
     include_str!("../src/uninstall/review.rs"),
     include_str!("../src/uninstall/result.rs"),
     include_str!("../src/uninstall/dialog.rs"),
+    include_str!("../src/uninstall/forced.rs"),
     // The Undo toast and the batch's history name are built here, not in a view.
     include_str!("../src/app.rs"),
     include_str!("../src/modal.rs"),

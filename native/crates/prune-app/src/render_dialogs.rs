@@ -47,10 +47,12 @@ pub enum Shot {
     BatchDone,
     StoreRemove,
     FeatureConsent,
+    ForcedEmpty,
+    ForcedFilled,
     UndoToast,
 }
 
-pub const SHOTS: [Shot; 20] = [
+pub const SHOTS: [Shot; 22] = [
     Shot::Confirm,
     Shot::ConfirmBroken,
     Shot::ConfirmRunning,
@@ -70,6 +72,8 @@ pub const SHOTS: [Shot; 20] = [
     Shot::BatchDone,
     Shot::StoreRemove,
     Shot::FeatureConsent,
+    Shot::ForcedEmpty,
+    Shot::ForcedFilled,
     Shot::UndoToast,
 ];
 
@@ -94,6 +98,8 @@ pub fn shot_name(s: Shot) -> &'static str {
         Shot::BatchDone => "batch-done",
         Shot::StoreRemove => "store-remove",
         Shot::FeatureConsent => "feature-consent",
+        Shot::ForcedEmpty => "forced-empty",
+        Shot::ForcedFilled => "forced-filled",
         Shot::UndoToast => "undo-toast",
     }
 }
@@ -396,6 +402,12 @@ fn app_for(shot: Shot, o: &Options) -> App {
             s.update(source::Msg::Removed(G, consent));
             Some(Modal::Source(Box::new(s)))
         }
+        Shot::ForcedEmpty => Some(Modal::Forced(Box::new(crate::uninstall::forced::Forced::new("", "", G)))),
+        Shot::ForcedFilled => Some(Modal::Forced(Box::new(crate::uninstall::forced::Forced::new(
+            "Old Game Launcher",
+            r"D:\Games\Old Game Launcher",
+            G,
+        )))),
         Shot::UndoToast => None,
         other => Some(Modal::Uninstall(Box::new(single(other, &settings)))),
     };

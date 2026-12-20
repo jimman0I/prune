@@ -1,6 +1,7 @@
 //! Prune core: the engine shared by the app and the command-line tool.
 
 pub mod data_dirs;
+pub mod dialogs;
 pub mod history;
 pub mod i18n;
 pub mod leftovers;

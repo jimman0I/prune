@@ -27,12 +27,13 @@ use crate::app::Message;
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
-use crate::uninstall::{batch, dialog, source};
+use crate::uninstall::{batch, dialog, forced, source};
 
 pub enum Modal {
     Uninstall(Box<Uninstall>),
     Batch(Box<batch::Batch>),
     Source(Box<SourceRemove>),
+    Forced(Box<forced::Forced>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -40,6 +41,7 @@ pub enum ModalMsg {
     Uninstall(dialog::Msg),
     Batch(batch::Msg),
     Source(source::Msg),
+    Forced(forced::Msg),
 }
 
 impl Modal {
@@ -49,6 +51,7 @@ impl Modal {
             Modal::Uninstall(d) => d.busy(),
             Modal::Batch(b) => b.busy(),
             Modal::Source(s) => s.busy(),
+            Modal::Forced(f) => f.busy(),
         }
     }
 
@@ -57,6 +60,7 @@ impl Modal {
             Modal::Uninstall(_) => ModalMsg::Uninstall(dialog::Msg::Close),
             Modal::Batch(_) => ModalMsg::Batch(batch::Msg::Close),
             Modal::Source(_) => ModalMsg::Source(source::Msg::Close),
+            Modal::Forced(_) => ModalMsg::Forced(forced::Msg::Close),
         }
     }
 
@@ -68,6 +72,7 @@ impl Modal {
             }
             Modal::Batch(b) => catalog.t("batchUninstallModal.title", &[("n", count(b.programs.len()))]),
             Modal::Source(s) => s.program.name.clone(),
+            Modal::Forced(_) => catalog.t("uninstallerV3.forced.title", &[]),
         }
     }
 
@@ -76,6 +81,7 @@ impl Modal {
             Modal::Uninstall(d) => crate::uninstall::view::view(d, ctx).map(ModalMsg::Uninstall),
             Modal::Batch(b) => batch::view(b, ctx).map(ModalMsg::Batch),
             Modal::Source(s) => source::view(s, ctx).map(ModalMsg::Source),
+            Modal::Forced(f) => forced::view(f, ctx).map(ModalMsg::Forced),
         }
     }
 }
@@ -253,6 +259,18 @@ pub fn scan_all(jobs: Vec<(String, ScanJob)>, opts: UninstallOptions, generation
             send(many(batch::Msg::Scanned(generation, Ok(scans))));
         },
         Some(many(batch::Msg::Scanned(generation, Err(PANICKED.into())))),
+    )
+}
+
+/// The folder dialog, off the UI thread: it blocks until the person answers.
+pub fn pick_folder(generation: u64) -> Task<Message> {
+    let panicked = Message::Modal(ModalMsg::Forced(forced::Msg::Picked(generation, Err(PANICKED.into()))));
+    worker_or(
+        move |send| {
+            let answer = prune_core::dialogs::pick_folder();
+            send(Message::Modal(ModalMsg::Forced(forced::Msg::Picked(generation, answer))));
+        },
+        Some(panicked),
     )
 }
 

@@ -3,6 +3,7 @@
 pub mod batch;
 pub mod dialog;
 pub mod flow;
+pub mod forced;
 pub mod result;
 pub mod review;
 pub mod source;

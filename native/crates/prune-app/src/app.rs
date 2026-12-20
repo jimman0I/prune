@@ -183,6 +183,7 @@ enum Effects {
     Single(Vec<crate::uninstall::dialog::Effect>),
     Batch(Vec<crate::uninstall::batch::Effect>),
     Source(Vec<crate::uninstall::source::Effect>),
+    Forced(Vec<crate::uninstall::forced::Effect>),
 }
 
 pub struct App {
@@ -525,6 +526,9 @@ impl App {
                 return self.open_source(&id);
             }
             Message::Applications(applications::Msg::BatchUninstall) => return self.open_batch(),
+            Message::Applications(applications::Msg::Inert(applications::Tool::Forced)) => {
+                return self.open_forced("", "");
+            }
             Message::Modal(msg) => return self.modal_update(msg),
             Message::Applications(m) => return self.applications_update(m),
             Message::SearchFocus(on) => self.typing = on,
@@ -818,6 +822,34 @@ impl App {
         Task::none()
     }
 
+    /// The Forced uninstall tool: a name and a folder, then the standalone
+    /// uninstall dialog. Hunter hands its findings in as `name` and `folder`.
+    fn open_forced(&mut self, name: &str, folder: &str) -> Task<Message> {
+        let generation = self.generation();
+        self.modal = Some(crate::modal::Modal::Forced(Box::new(crate::uninstall::forced::Forced::new(
+            name, folder, generation,
+        ))));
+        Task::none()
+    }
+
+    fn forced_effect(
+        &mut self,
+        e: crate::uninstall::forced::Effect,
+        opts: &prune_core::uninstall::options::UninstallOptions,
+    ) -> Task<Message> {
+        use crate::uninstall::forced::Effect;
+        match e {
+            Effect::Browse { generation } => crate::modal::pick_folder(generation),
+            Effect::Continue(program) => {
+                let generation = self.generation();
+                let d = crate::uninstall::dialog::Uninstall::standalone(*program, opts.clone(), generation);
+                self.modal = Some(crate::modal::Modal::Uninstall(Box::new(d)));
+                Task::none()
+            }
+            Effect::Close => self.close_modal(false),
+        }
+    }
+
     fn open_source(&mut self, id: &str) -> Task<Message> {
         let Some(program) = self.find_program(id) else { return Task::none() };
         let generation = self.generation();
@@ -852,6 +884,7 @@ impl App {
             (Some(Modal::Uninstall(d)), ModalMsg::Uninstall(m)) => Effects::Single(d.update(m)),
             (Some(Modal::Batch(b)), ModalMsg::Batch(m)) => Effects::Batch(b.update(m)),
             (Some(Modal::Source(s)), ModalMsg::Source(m)) => Effects::Source(s.update(m)),
+            (Some(Modal::Forced(f)), ModalMsg::Forced(m)) => Effects::Forced(f.update(m)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -859,6 +892,7 @@ impl App {
             Effects::Single(list) => list.into_iter().map(|e| self.uninstall_effect(e, &opts)).collect(),
             Effects::Batch(list) => list.into_iter().map(|e| self.batch_effect(e, &opts)).collect(),
             Effects::Source(list) => list.into_iter().map(|e| self.source_effect(e)).collect(),
+            Effects::Forced(list) => list.into_iter().map(|e| self.forced_effect(e, &opts)).collect(),
         };
         Task::batch(tasks)
     }
