@@ -19,7 +19,7 @@
 use std::sync::LazyLock;
 
 use iced::widget::{button, column, container, mouse_area, pin, responsive, row, space, stack, svg, text};
-use iced::{Background, Border, Color, Element, Length, Padding, Shadow, Vector, alignment, font};
+use iced::{Background, Border, Color, Element, Length, Padding, Shadow, alignment, font};
 
 use prune_core::i18n::Catalog;
 
@@ -147,16 +147,15 @@ fn over(src: Color, dst: Color) -> Color {
 /// `.glass-panel` without the backdrop blur: iced has none, so the glass is
 /// painted opaque over the page colour. Unblurred translucency would let
 /// the page's text show through the expanded rail, which 3.x's blur hides.
-pub(crate) fn glass(p: &Palette, dark: bool) -> container::Style {
-    let shadow = if dark {
-        Shadow { color: Color::from_rgba8(0, 0, 0, 0.2), offset: Vector::new(0.0, 8.0), blur_radius: 32.0 }
-    } else {
-        Shadow { color: Color::from_rgba8(28, 25, 23, 0.12), offset: Vector::new(0.0, 8.0), blur_radius: 24.0 }
-    };
+pub(crate) fn glass(p: &Palette, _dark: bool) -> container::Style {
+    // No drop shadow (3.x has one): the software renderer repaints only what
+    // it thinks changed, and a blurred shadow reaches beyond a panel's own
+    // bounds, so when the rail shrank or a panel faded, the shadow's old edge
+    // was left on screen as dark bands and seams (seen in a real recording).
     container::Style {
         background: Some(Background::Color(over(p.glass_bg, p.bg_base))),
         border: Border { color: p.glass_border, width: 1.0, radius: RADIUS.into() },
-        shadow,
+        shadow: Shadow::default(),
         ..container::Style::default()
     }
 }
@@ -226,7 +225,7 @@ fn chip<'a, M: 'a>(screen: Screen, p: &'static Palette) -> Element<'a, M> {
     let boxed = container(label).padding([4, 8]).style(move |_| container::Style {
         background: Some(Background::Color(p.bg_panel)),
         border: Border { color: p.border_subtle, width: 1.0, radius: 6.0.into() },
-        shadow: Shadow { color: Color::from_rgba8(0, 0, 0, 0.25), offset: Vector::new(0.0, 10.0), blur_radius: 15.0 },
+        shadow: Shadow::default(),
         ..container::Style::default()
     });
     container(boxed).height(ROW_HEIGHT).align_y(alignment::Vertical::Center).into()

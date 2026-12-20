@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use iced::widget::{
     button, column, container, mouse_area, responsive, row, scrollable, space, stack, text, text_input,
 };
-use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Size, Vector, font, gradient};
+use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Size, font, gradient};
 
 use prune_core::i18n::{Catalog, FluentValue, count};
 use prune_core::programs::accounts::trace_for_program;
@@ -25,7 +25,7 @@ use super::widgets::{
 };
 use super::{Applications, Msg, SEARCH_ID, Tool};
 use crate::screen::{geist, mono};
-use crate::theme::{self, Palette};
+use crate::theme::Palette;
 
 pub const TABLE_ID: &str = "applications-table";
 
@@ -61,10 +61,6 @@ fn ta(c: &Ctx, key: &str, args: &[(&str, FluentValue)]) -> String {
 
 fn text_arg(s: &str) -> FluentValue<'static> {
     FluentValue::from(s.to_owned())
-}
-
-fn is_dark(p: &Palette) -> bool {
-    p.bg_base == theme::palette(true).bg_base
 }
 
 /// The line under the heading (`applicationsSummary`).
@@ -340,18 +336,16 @@ fn panel<'a>(s: &'a Applications, c: &Ctx<'a>, size: Size) -> Element<'a, Msg> {
         .direction(scrollable::Direction::Horizontal(scrollable::Scrollbar::new()))
         .width(Length::Fill)
         .style(move |theme, status| scrollbar_style(theme, status, p));
-    let shadow = if is_dark(p) {
-        Shadow { color: Color::from_rgba8(0, 0, 0, 0.2), offset: Vector::new(0.0, 8.0), blur_radius: 32.0 }
-    } else {
-        Shadow { color: Color::from_rgba8(28, 25, 23, 0.12), offset: Vector::new(0.0, 8.0), blur_radius: 24.0 }
-    };
+    // No drop shadow (3.x has one): iced paints a shadow under the whole box, so
+    // behind this translucent glass it shows as a dark slab over the rows, and
+    // the software renderer leaves its old edge behind when the box repaints.
     container(column![sideways, footer(s, c)])
         .padding(1)
         .width(Length::Fill)
         .style(move |_| container::Style {
             background: Some(Background::Color(p.glass_bg)),
             border: Border { color: p.glass_border, width: 1.0, radius: 12.0.into() },
-            shadow,
+            shadow: Shadow::default(),
             ..container::Style::default()
         })
         .clip(true)
