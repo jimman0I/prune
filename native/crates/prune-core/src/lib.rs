@@ -5,6 +5,7 @@ pub mod dialogs;
 pub mod history;
 pub mod i18n;
 pub mod leftovers;
+pub mod monitor;
 pub mod programs;
 pub mod removal;
 pub mod settings;

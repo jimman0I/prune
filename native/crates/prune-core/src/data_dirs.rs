@@ -43,6 +43,12 @@ pub fn task_backup_root() -> PathBuf {
     beside_quarantine("task-backups")
 }
 
+/// What the install monitor recorded, one JSON file per install, beside the
+/// quarantine so an upgrade never touches it (`installTraceRoot`).
+pub fn install_trace_root() -> PathBuf {
+    beside_quarantine("install-traces")
+}
+
 /// `UNREVO_HISTORY_FILE`, else `%LOCALAPPDATA%\Prune\uninstall-history.jsonl`.
 pub fn history_file() -> PathBuf {
     var("UNREVO_HISTORY_FILE").unwrap_or_else(|| known("LOCALAPPDATA").join("Prune").join("uninstall-history.jsonl"))

@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use prune_core::i18n::{Catalog, FluentValue, LANGUAGES};
 
-const SOURCES: [&str; 10] = [
+const SOURCES: [&str; 11] = [
     include_str!("../src/uninstall/batch.rs"),
     include_str!("../src/uninstall/source.rs"),
     include_str!("../src/uninstall/view.rs"),
@@ -16,6 +16,7 @@ const SOURCES: [&str; 10] = [
     include_str!("../src/uninstall/dialog.rs"),
     include_str!("../src/uninstall/forced.rs"),
     include_str!("../src/uninstall/hunter.rs"),
+    include_str!("../src/uninstall/monitor.rs"),
     // The Undo toast and the batch's history name are built here, not in a view.
     include_str!("../src/app.rs"),
     include_str!("../src/modal.rs"),
@@ -68,6 +69,9 @@ fn keys() -> BTreeSet<String> {
                     (_, before) if before.ends_with("answered.") => vec!["pressed", "unticked", "chose"],
                     (_, before) if before.ends_with("handover.") => {
                         vec!["personal", "typing", "unknownButton", "unknownChoice", "loop", "elevated", "tooMany"]
+                    }
+                    (_, before) if before.ends_with("traceFile.error.") => {
+                        vec!["tooLarge", "notJson", "notTraceFile", "newerVersion", "tooMany"]
                     }
                     (n, _) => variants(n).to_vec(),
                 };

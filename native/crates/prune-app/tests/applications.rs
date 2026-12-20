@@ -362,18 +362,41 @@ fn explorer_is_only_ever_given_a_path_that_exists() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// What is still waiting for its phase: Other accounts (2c, later) and the
+/// row buttons that open the extension manager and Windows' own settings.
 #[test]
-fn the_tools_and_row_actions_that_would_change_the_machine_do_nothing_yet() {
+fn the_tools_and_row_actions_still_to_come_do_nothing_yet() {
     let mut app = opened(Fixture::Loaded);
     let before = names(&app);
-    for tool in [Tool::Hunter, Tool::Monitor, Tool::Forced, Tool::OtherAccounts] {
-        assert_eq!(send(&mut app, Msg::Inert(tool)), 0);
-    }
+    assert_eq!(send(&mut app, Msg::Inert(Tool::OtherAccounts)), 0);
     assert_eq!(send(&mut app, Msg::Noop), 0);
     assert_eq!(names(&app), before);
+    assert!(app.modal().is_none());
     assert_eq!(app.screen(), Screen::Applications);
     send(&mut app, Msg::OpenQuarantine);
     assert_eq!(app.screen(), Screen::Quarantine);
+}
+
+/// The toolbar's Hunter, Install with monitoring and Forced uninstall each
+/// open their own dialog, and Escape closes any that is not busy.
+#[test]
+fn the_toolbars_tools_open_their_dialogs() {
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Inert(Tool::Hunter));
+    assert!(matches!(app.modal(), Some(Modal::Hunter(h)) if !h.busy()));
+    app.update(Message::Key(KeyInput::named("Escape")));
+    assert!(app.modal().is_none(), "Escape closes the Hunter dialog");
+
+    send(&mut app, Msg::Inert(Tool::Forced));
+    assert!(matches!(app.modal(), Some(Modal::Forced(f)) if !f.ready()));
+    app.update(Message::Key(KeyInput::named("Escape")));
+    assert!(app.modal().is_none());
+
+    // Opening the monitor asks where it is and what has been recorded.
+    assert!(send(&mut app, Msg::Inert(Tool::Monitor)) >= 2);
+    assert!(matches!(app.modal(), Some(Modal::Monitor(m)) if !m.busy() && !m.running()));
+    app.update(Message::Key(KeyInput::named("Escape")));
+    assert!(app.modal().is_none());
 }
 
 /* ------------------------------------------------- loading and polling */

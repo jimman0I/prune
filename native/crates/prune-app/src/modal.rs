@@ -27,7 +27,7 @@ use crate::app::Message;
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
-use crate::uninstall::{batch, dialog, forced, hunter, source};
+use crate::uninstall::{batch, dialog, forced, hunter, monitor, source};
 
 pub enum Modal {
     Uninstall(Box<Uninstall>),
@@ -35,6 +35,7 @@ pub enum Modal {
     Source(Box<SourceRemove>),
     Forced(Box<forced::Forced>),
     Hunter(Box<hunter::Hunter>),
+    Monitor(Box<monitor::MonitorDialog>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,6 +45,7 @@ pub enum ModalMsg {
     Source(source::Msg),
     Forced(forced::Msg),
     Hunter(hunter::Msg),
+    Monitor(monitor::Msg),
 }
 
 impl Modal {
@@ -55,6 +57,7 @@ impl Modal {
             Modal::Source(s) => s.busy(),
             Modal::Forced(f) => f.busy(),
             Modal::Hunter(h) => h.busy(),
+            Modal::Monitor(m) => m.busy(),
         }
     }
 
@@ -65,6 +68,7 @@ impl Modal {
             Modal::Source(_) => ModalMsg::Source(source::Msg::Close),
             Modal::Forced(_) => ModalMsg::Forced(forced::Msg::Close),
             Modal::Hunter(_) => ModalMsg::Hunter(hunter::Msg::Close),
+            Modal::Monitor(_) => ModalMsg::Monitor(monitor::Msg::Close),
         }
     }
 
@@ -78,6 +82,7 @@ impl Modal {
             Modal::Source(s) => s.program.name.clone(),
             Modal::Forced(_) => catalog.t("uninstallerV3.forced.title", &[]),
             Modal::Hunter(_) => catalog.t("uninstallerV3.hunter.title", &[]),
+            Modal::Monitor(_) => catalog.t("uninstallerV3.monitor.title", &[]),
         }
     }
 
@@ -88,6 +93,7 @@ impl Modal {
             Modal::Source(s) => source::view(s, ctx).map(ModalMsg::Source),
             Modal::Forced(f) => forced::view(f, ctx).map(ModalMsg::Forced),
             Modal::Hunter(h) => hunter::view(h, ctx).map(ModalMsg::Hunter),
+            Modal::Monitor(m) => monitor::view(m, ctx).map(ModalMsg::Monitor),
         }
     }
 }
@@ -277,6 +283,121 @@ pub fn pick_folder(generation: u64) -> Task<Message> {
             send(Message::Modal(ModalMsg::Forced(forced::Msg::Picked(generation, answer))));
         },
         Some(panicked),
+    )
+}
+
+fn monitor_msg(m: monitor::Msg) -> Message {
+    Message::Modal(ModalMsg::Monitor(m))
+}
+
+/// Where the monitor is.
+pub fn monitor_poll(monitor: prune_core::monitor::session::Monitor, generation: u64) -> Task<Message> {
+    worker(move |send| send(monitor_msg(monitor::Msg::Polled(generation, monitor.status()))))
+}
+
+pub fn monitor_traces(generation: u64) -> Task<Message> {
+    worker(move |send| {
+        send(monitor_msg(monitor::Msg::Traces(generation, prune_core::monitor::traces::Store::system().list())));
+    })
+}
+
+pub fn monitor_pick(generation: u64) -> Task<Message> {
+    worker_or(
+        move |send| {
+            let answer = prune_core::dialogs::pick_file(&[("Installers", "*.exe;*.msi"), ("All files", "*.*")]);
+            send(monitor_msg(monitor::Msg::Picked(generation, answer)));
+        },
+        Some(monitor_msg(monitor::Msg::Picked(generation, Err(PANICKED.into())))),
+    )
+}
+
+/// Takes the "before" snapshot and starts the installer: a minute, off the UI thread.
+pub fn monitor_start(monitor: prune_core::monitor::session::Monitor, generation: u64, path: String) -> Task<Message> {
+    worker_or(
+        move |send| send(monitor_msg(monitor::Msg::Started(generation, monitor.start(&path)))),
+        Some(monitor_msg(monitor::Msg::Started(generation, Err(PANICKED.into())))),
+    )
+}
+
+pub fn monitor_finish(monitor: prune_core::monitor::session::Monitor, generation: u64) -> Task<Message> {
+    worker_or(
+        move |send| {
+            monitor.finish();
+            send(monitor_msg(monitor::Msg::Acted(generation, monitor.status())));
+        },
+        None,
+    )
+}
+
+pub fn monitor_cancel(monitor: prune_core::monitor::session::Monitor, generation: u64) -> Task<Message> {
+    worker(move |send| {
+        monitor.cancel();
+        send(monitor_msg(monitor::Msg::Acted(generation, monitor.status())));
+    })
+}
+
+pub fn monitor_delete(generation: u64, id: String) -> Task<Message> {
+    worker(move |send| {
+        let store = prune_core::monitor::traces::Store::system();
+        store.delete(&id);
+        send(monitor_msg(monitor::Msg::Traces(generation, store.list())));
+    })
+}
+
+/// Saves the records to a `.prunetraces` file the person names.
+pub fn monitor_export(generation: u64, id: Option<String>, file_name: String) -> Task<Message> {
+    use prune_core::monitor::tracefile::{EXTENSION, build_trace_file};
+    worker_or(
+        move |send| {
+            let answer = (|| -> Result<bool, String> {
+                let store = prune_core::monitor::traces::Store::system();
+                let now = prune_core::monitor::session::now_ms();
+                let built = build_trace_file(&store, id.as_deref(), now, env!("CARGO_PKG_VERSION"))
+                    .ok_or("That record no longer exists.")?;
+                let spec = format!("*{EXTENSION}");
+                let Some(path) = prune_core::dialogs::save_file(&file_name, &[("Install traces", spec.as_str())])?
+                else {
+                    return Ok(false);
+                };
+                // Compact, not indented: the import's size cap is on the text,
+                // and an export should always fit back through it.
+                std::fs::write(&path, built.to_string()).map_err(|e| e.to_string())?;
+                Ok(true)
+            })();
+            send(monitor_msg(monitor::Msg::Exported(generation, answer)));
+        },
+        Some(monitor_msg(monitor::Msg::Exported(generation, Err(PANICKED.into())))),
+    )
+}
+
+/// Reads a `.prunetraces` file the person picks and saves what passes.
+pub fn monitor_import(generation: u64, programs: Vec<Program>) -> Task<Message> {
+    use prune_core::monitor::tracefile::{FileError, MAX_BYTES, import_trace_file};
+    worker_or(
+        move |send| {
+            let answer = (|| -> Result<Option<prune_core::monitor::tracefile::Imported>, FileError> {
+                let other = |m: String| FileError { code: "import", message: m };
+                let Some(path) =
+                    prune_core::dialogs::pick_file(&[("Install traces", "*.prunetraces;*.json"), ("All files", "*.*")])
+                        .map_err(other)?
+                else {
+                    return Ok(None);
+                };
+                // Checked first, so a huge file is never read to be refused.
+                if std::fs::metadata(&path).is_ok_and(|m| m.len() as usize > MAX_BYTES) {
+                    return Err(FileError { code: "tooLarge", message: String::new() });
+                }
+                let text = std::fs::read_to_string(&path).map_err(|e| other(e.to_string()))?;
+                let store = prune_core::monitor::traces::Store::system();
+                let now = prune_core::monitor::session::now_ms();
+                import_trace_file(&text, &store, Some(&programs), now).map(Some)
+            })();
+            send(monitor_msg(monitor::Msg::Imported(generation, answer)));
+        },
+        Some(monitor_msg(monitor::Msg::Imported(
+            generation,
+            Err(prune_core::monitor::tracefile::FileError { code: "import", message: PANICKED.into() }),
+        ))),
     )
 }
 

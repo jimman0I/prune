@@ -39,6 +39,7 @@ windows = { workspace = true, features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
     "Win32_Security_WinTrust",
     "Win32_Security_Cryptography",
     "Win32_Security_Cryptography_Catalog",

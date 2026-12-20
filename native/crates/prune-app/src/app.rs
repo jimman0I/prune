@@ -185,6 +185,7 @@ enum Effects {
     Source(Vec<crate::uninstall::source::Effect>),
     Forced(Vec<crate::uninstall::forced::Effect>),
     Hunter(Vec<crate::uninstall::hunter::Effect>),
+    Monitor(Vec<crate::uninstall::monitor::Effect>),
 }
 
 pub struct App {
@@ -221,6 +222,8 @@ pub struct App {
     reveal_requested: bool,
     /// Hunter's crosshair, while one is open.
     hunt_widget: crate::hunter_widget::Handle,
+    /// "Install with monitoring": one monitored install at a time.
+    install_monitor: prune_core::monitor::session::Monitor,
     /// Ctrl+wheel travel not yet turned into a zoom step, in notches.
     wheel_travel: f32,
     first_frame_seen: bool,
@@ -306,6 +309,7 @@ impl App {
             shown: false,
             reveal_requested: false,
             hunt_widget: crate::hunter_widget::Handle::new(),
+            install_monitor: prune_core::monitor::session::Monitor::new(prune_core::monitor::session::Deps::system()),
             wheel_travel: 0.0,
             first_frame_seen: false,
             minimize_to_tray,
@@ -534,6 +538,7 @@ impl App {
                 return self.open_forced("", "");
             }
             Message::Applications(applications::Msg::Inert(applications::Tool::Hunter)) => return self.open_hunter(),
+            Message::Applications(applications::Msg::Inert(applications::Tool::Monitor)) => return self.open_monitor(),
             Message::Modal(msg) => return self.modal_update(msg),
             Message::Applications(m) => return self.applications_update(m),
             Message::SearchFocus(on) => self.typing = on,
@@ -879,6 +884,58 @@ impl App {
         }
     }
 
+    /// Install with monitoring: the monitor lives here, so closing the dialog
+    /// while an installer runs loses nothing.
+    fn open_monitor(&mut self) -> Task<Message> {
+        let generation = self.generation();
+        let programs: Vec<_> = self.applications.rows().cloned().collect();
+        let today = prune_core::monitor::tracefile::iso8601(prune_core::monitor::session::now_ms())[..10].to_owned();
+        let (d, effects) = crate::uninstall::monitor::MonitorDialog::new(
+            crate::uninstall::monitor::Installed::of(&programs),
+            today,
+            generation,
+        );
+        self.modal = Some(crate::modal::Modal::Monitor(Box::new(d)));
+        Task::batch(effects.into_iter().map(|e| self.monitor_effect(e)))
+    }
+
+    fn monitor_effect(&mut self, e: crate::uninstall::monitor::Effect) -> Task<Message> {
+        use crate::modal::ModalMsg;
+        use crate::uninstall::monitor::{Effect, Msg, ToastTone};
+        let monitor = self.install_monitor.clone();
+        match e {
+            Effect::Poll { generation } => crate::modal::monitor_poll(monitor, generation),
+            Effect::PollAfter { generation } => {
+                after(Duration::from_millis(1500), Message::Modal(ModalMsg::Monitor(Msg::Poll(generation))))
+            }
+            Effect::LoadTraces { generation } => crate::modal::monitor_traces(generation),
+            Effect::PickInstaller { generation } => crate::modal::monitor_pick(generation),
+            Effect::Start { generation, path } => crate::modal::monitor_start(monitor, generation, path),
+            Effect::Finish { generation } => crate::modal::monitor_finish(monitor, generation),
+            Effect::Cancel { generation } => crate::modal::monitor_cancel(monitor, generation),
+            Effect::Delete { generation, id } => crate::modal::monitor_delete(generation, id),
+            Effect::Export { generation, id, file_name } => crate::modal::monitor_export(generation, id, file_name),
+            Effect::Import { generation } => {
+                let programs: Vec<_> = self.applications.rows().cloned().collect();
+                crate::modal::monitor_import(generation, programs)
+            }
+            Effect::Toast { tone, text } => {
+                use prune_core::i18n::count;
+                let words = self.catalog.t(
+                    "uninstallerV3.monitor.traceFile.importedToast",
+                    &[("i", count(text.imported)), ("s", count(text.skipped)), ("r", count(text.rejected))],
+                );
+                let tone = match tone {
+                    ToastTone::Success => Tone::Success,
+                    ToastTone::Warning => Tone::Warning,
+                    ToastTone::Info => Tone::Info,
+                };
+                self.toast(NewToast { tone, ..NewToast::new(words) })
+            }
+            Effect::Close => self.close_modal(false),
+        }
+    }
+
     fn forced_effect(
         &mut self,
         e: crate::uninstall::forced::Effect,
@@ -933,6 +990,7 @@ impl App {
             (Some(Modal::Source(s)), ModalMsg::Source(m)) => Effects::Source(s.update(m)),
             (Some(Modal::Forced(f)), ModalMsg::Forced(m)) => Effects::Forced(f.update(m)),
             (Some(Modal::Hunter(h)), ModalMsg::Hunter(m)) => Effects::Hunter(h.update(m)),
+            (Some(Modal::Monitor(d)), ModalMsg::Monitor(m)) => Effects::Monitor(d.update(m)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -942,6 +1000,7 @@ impl App {
             Effects::Source(list) => list.into_iter().map(|e| self.source_effect(e)).collect(),
             Effects::Forced(list) => list.into_iter().map(|e| self.forced_effect(e, &opts)).collect(),
             Effects::Hunter(list) => list.into_iter().map(|e| self.hunter_effect(e)).collect(),
+            Effects::Monitor(list) => list.into_iter().map(|e| self.monitor_effect(e)).collect(),
         };
         Task::batch(tasks)
     }

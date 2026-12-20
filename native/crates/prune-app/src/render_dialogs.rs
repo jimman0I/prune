@@ -55,10 +55,13 @@ pub enum Shot {
     HunterConfirmEnd,
     HunterNotInstalled,
     HunterUnreadable,
+    MonitorIdle,
+    MonitorRunning,
+    MonitorDone,
     UndoToast,
 }
 
-pub const SHOTS: [Shot; 28] = [
+pub const SHOTS: [Shot; 31] = [
     Shot::Confirm,
     Shot::ConfirmBroken,
     Shot::ConfirmRunning,
@@ -86,6 +89,9 @@ pub const SHOTS: [Shot; 28] = [
     Shot::HunterConfirmEnd,
     Shot::HunterNotInstalled,
     Shot::HunterUnreadable,
+    Shot::MonitorIdle,
+    Shot::MonitorRunning,
+    Shot::MonitorDone,
     Shot::UndoToast,
 ];
 
@@ -118,6 +124,9 @@ pub fn shot_name(s: Shot) -> &'static str {
         Shot::HunterConfirmEnd => "hunter-confirm-end",
         Shot::HunterNotInstalled => "hunter-not-installed",
         Shot::HunterUnreadable => "hunter-unreadable",
+        Shot::MonitorIdle => "monitor-idle",
+        Shot::MonitorRunning => "monitor-running",
+        Shot::MonitorDone => "monitor-done",
         Shot::UndoToast => "undo-toast",
     }
 }
@@ -432,6 +441,9 @@ fn app_for(shot: Shot, o: &Options) -> App {
         | Shot::HunterConfirmEnd
         | Shot::HunterNotInstalled
         | Shot::HunterUnreadable => Some(Modal::Hunter(Box::new(hunter_dialog(shot)))),
+        Shot::MonitorIdle | Shot::MonitorRunning | Shot::MonitorDone => {
+            Some(Modal::Monitor(Box::new(monitor_dialog(shot))))
+        }
         Shot::UndoToast => None,
         other => Some(Modal::Uninstall(Box::new(single(other, &settings)))),
     };
@@ -511,4 +523,64 @@ fn hunter_dialog(shot: Shot) -> crate::uninstall::hunter::Hunter {
         h.update(Msg::AskEnd);
     }
     h
+}
+
+/// The install monitor at the state the shot names: idle with recorded
+/// installs, an installer running, or a finished record.
+fn monitor_dialog(shot: Shot) -> crate::uninstall::monitor::MonitorDialog {
+    use crate::uninstall::monitor::{Installed, MonitorDialog, Msg};
+    use prune_core::monitor::session::{State, Status, TraceInfo};
+    use prune_core::monitor::traces::Summary;
+    let trace = |id: &str, name: Option<&str>, key: Option<&str>, files, keys| Summary {
+        id: id.into(),
+        created_at: 1,
+        installer: r"C:\dl\setup.exe".into(),
+        program_name: name.map(str::to_owned),
+        publisher: None,
+        version: None,
+        registry_key: key.map(str::to_owned),
+        also_installed: vec![],
+        file_count: files,
+        registry_count: keys,
+        task_count: 0,
+        service_count: 0,
+        partial: false,
+        imported_at: None,
+    };
+    let programs = vec![Installed { name: "Steam".into(), registry_key: Some(r"HKLM:\SOFTWARE\U\Steam".into()) }];
+    let (mut d, _) = MonitorDialog::new(programs, "2026-12-20".into(), G);
+    d.update(Msg::Traces(
+        G,
+        vec![
+            trace("aaaaaaaaaaaaaaaa", Some("Steam"), Some(r"HKLM:\SOFTWARE\U\Steam"), 412, 38),
+            trace("bbbbbbbbbbbbbbbb", Some("Acme Studio"), Some(r"HKLM:\SOFTWARE\U\Acme"), 96, 11),
+            trace("cccccccccccccccc", None, None, 7, 0),
+        ],
+    ));
+    let status = |state, trace| Status {
+        state: Some(state),
+        installer_path: Some(r"C:\Users\Pat\Downloads\AcmeStudio_setup.exe".into()),
+        started_at: Some(1),
+        trace,
+        ..Status::default()
+    };
+    match shot {
+        Shot::MonitorRunning => {
+            d.update(Msg::Polled(G, status(State::Installing, None)));
+        }
+        Shot::MonitorDone => {
+            let info = TraceInfo {
+                id: "bbbbbbbbbbbbbbbb".into(),
+                program_name: Some("Acme Studio".into()),
+                file_count: 96,
+                registry_count: 11,
+                task_count: 1,
+                service_count: 0,
+                partial: true,
+            };
+            d.update(Msg::Polled(G, status(State::Done, Some(info))));
+        }
+        _ => {}
+    }
+    d
 }
