@@ -6,6 +6,21 @@ Decided 2026-12-20 with the owner, and revised the same day.
 
 **Shape.** Prune's core stays what it is: see your storage, find what uses it, remove software, reclaim junk. Everything new that is not core is an **optional module**: built in, off by default, switched on in Settings, which adds its tab to the rail. Nothing is downloaded by turning a module on, except a module that says plainly that it needs a download (the local model).
 
+## The order of work (the owner's roadmap, 2026-12-21)
+
+Each step starts when the one before it is done and tested. Publishing is the owner's word.
+
+1. **The Rust port, with the look finished.** Every 3.x feature exactly as 3.x, and the icons and animations made simple, beautiful, satisfying and fast. Constraints: motion is for state changes only (no looping animation while idle, so the 0 % idle CPU target holds), short (about 200 ms or less), measured on the software renderer, and every animation honours reduced motion. "Addictive" means a satisfying, quick response (a freed-space counter that counts up, a press that feels pressed), never a pull to keep opening the app. Includes the rough-edge pass: backdrop blur, press-scale, chip fade, the loading skeleton, and the outside-only soft shadows that were removed for now.
+2. **Simple mode and recommended settings, in both modes** (section below).
+3. **Duplicates and Quarantine become optional modules.** Duplicate finder and the Quarantine screen are switched on in Settings like any module.
+4. **Safety nets are a choice, with a rule.** Every uninstall and every deep clean offers a recommended safety net. *Proposed, owner to confirm:*
+   - The Quarantine engine stays built in and on by default, because it is what makes Undo possible and it is instant. Only its **screen** (browse, restore, empty) is the optional module. Turning the safety net off is a setting called "delete permanently instead", with a clear warning.
+   - A **restore point** is a different safety net, not a replacement: it covers the registry and Windows' own files, not personal files or leftover data folders, and Windows allows about one a day and needs administrator permission. So the two are not either/or. Default: Quarantine on; a restore point is **recommended** when a removal touches the registry, services, drivers, Windows features or updates, and **offered** otherwise. If Quarantine is turned off, the restore-point recommendation becomes stronger.
+   - If the Quarantine module is not enabled, anything that removes files (for example the duplicate finder) uses the Windows Recycle Bin, never a permanent delete without the explicit setting above.
+5. **The other optional modules**, offered on the Modules page. Each has a **preview**: its screen shown with sample data, clearly labelled, never reading the real disk, so a person can see it before switching it on. A module that needs a download (the local model) shows its size and downloads only on request. The modules and their order are in "Optional modules" below.
+6. **Quality-of-life.** Things that save time or space or remove a click, and make usage seamless and customizable. Rule to keep it from growing without limit: each item must be measurable (a click saved, a second saved, a gigabyte found), searchable in Settings, and tested in both modes and both themes.
+7. **Trust and launch** (chosen by me): the hardening items (junction guard, where the elevated copy lives), code signing so Windows does not warn "unknown publisher", the installer and an updater people can trust, screen-reader support, a local crash log, then the launch pages (how-to pages for the most-uninstalled programs, a demo video) and listings on winget, Scoop and Chocolatey. Last, because it is what makes the rest reachable, and nothing here is useful unsigned.
+
 ## Simple mode and recommended settings (first, right after the port)
 
 Added 2026-12-21, approved by the owner. Built before the modules, so every module can use it from its first day. It is a presentation layer over the same screens, not a second app.
@@ -82,6 +97,18 @@ Added 2026-12-20, approved by the owner. A module is its own code unit with its 
 9. **Scheduled safe clean.** A weekly run of only the always-safe set (temporary files), with a notification that says what it cleared. Off by default; never runs anything that needs a review.
 10. **Storage report.** A shareable summary page of the disk: biggest folders, what grew, what could be reclaimed. Read-only.
 11. **Similar photos.** Group near-identical pictures (resized, bursts) for review and Quarantine. Exact duplicates stay in the core.
+
+**More module candidates (for step 5), ranked by how many people would use them.** Chosen for real use; each reclaims space or removes a chore, and is reversible.
+- **App caches.** A curated list of cache folders for popular apps (Discord, Spotify, Steam shader and download caches, Teams, Adobe, game launchers) with sizes and tick boxes. Caches rebuild, and removals go through the safety net.
+- **Compress games and big folders** with Windows' built-in compression: typically 20 to 50 percent saved, nothing deleted, undoable; careful with folders in use.
+- **OneDrive "free up space".** Make synced files online-only; reversible, since the files stay in the cloud.
+- **Windows space hogs.** Hibernation file, pagefile, reserved storage, restore points, shadow copies, Windows.old: what each is in plain words, and a safe action where one exists. Merges with the restore-points module.
+- **Uninstall watcher.** Opt-in and tray-based: when a program is removed by Windows or another tool, say "leftovers from X, 400 MB, review?".
+- **Secure wipe before selling a drive:** shred files (core) plus wiping a drive's free space.
+- **Duplicate photos and videos** with thumbnails and a "keep the best" suggestion.
+- **"Free up space now" on the Dashboard** is core, not a module: one click runs the always-safe set and shows what it freed.
+
+Demand check before building any of these: ask in a few storage and gaming communities, or put a "what would you want?" question on the 4.0 page.
 
 **Kept out, even as modules:** speed boosters, registry cleaners and Windows tweaks (they do not make a PC faster and are what antivirus flags), anything that ends processes or edits services without a review, a downloader of our own, and moving a program to another drive.
 
