@@ -362,13 +362,12 @@ fn explorer_is_only_ever_given_a_path_that_exists() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// What is still waiting for its phase: Other accounts (2c, later) and the
-/// row buttons that open the extension manager and Windows' own settings.
+/// What is still waiting for its phase: the row buttons that open the
+/// extension manager and Windows' own settings.
 #[test]
-fn the_tools_and_row_actions_still_to_come_do_nothing_yet() {
+fn the_row_actions_still_to_come_do_nothing_yet() {
     let mut app = opened(Fixture::Loaded);
     let before = names(&app);
-    assert_eq!(send(&mut app, Msg::Inert(Tool::OtherAccounts)), 0);
     assert_eq!(send(&mut app, Msg::Noop), 0);
     assert_eq!(names(&app), before);
     assert!(app.modal().is_none());
@@ -384,18 +383,24 @@ fn the_toolbars_tools_open_their_dialogs() {
     let mut app = opened(Fixture::Loaded);
     send(&mut app, Msg::Inert(Tool::Hunter));
     assert!(matches!(app.modal(), Some(Modal::Hunter(h)) if !h.busy()));
-    app.update(Message::Key(KeyInput::named("Escape")));
+    let _ = app.update(Message::Key(KeyInput::named("Escape")));
     assert!(app.modal().is_none(), "Escape closes the Hunter dialog");
 
     send(&mut app, Msg::Inert(Tool::Forced));
     assert!(matches!(app.modal(), Some(Modal::Forced(f)) if !f.ready()));
-    app.update(Message::Key(KeyInput::named("Escape")));
+    let _ = app.update(Message::Key(KeyInput::named("Escape")));
+    assert!(app.modal().is_none());
+
+    // Other accounts asks one question and reads nothing until told to.
+    send(&mut app, Msg::Inert(Tool::OtherAccounts));
+    assert!(matches!(app.modal(), Some(Modal::Accounts(a)) if !a.busy()));
+    let _ = app.update(Message::Key(KeyInput::named("Escape")));
     assert!(app.modal().is_none());
 
     // Opening the monitor asks where it is and what has been recorded.
     assert!(send(&mut app, Msg::Inert(Tool::Monitor)) >= 2);
     assert!(matches!(app.modal(), Some(Modal::Monitor(m)) if !m.busy() && !m.running()));
-    app.update(Message::Key(KeyInput::named("Escape")));
+    let _ = app.update(Message::Key(KeyInput::named("Escape")));
     assert!(app.modal().is_none());
 }
 
@@ -776,4 +781,30 @@ fn an_undo_that_put_something_back_reads_the_list_again() {
     let outcome = prune_app::uninstall::flow::Restored { restored: vec!["C:\\q\\1-x".into()], ..Default::default() };
     assert!(app.update(Message::Undone(outcome, 1)).units() > 0);
     assert!(app.toasts().list()[0].message.contains("Restored"));
+}
+
+/// The other accounts' programs come from a scan: reading one in the dialog
+/// puts them in the list, under their own filter.
+#[test]
+fn other_accounts_programs_join_the_list() {
+    use prune_app::modal::ModalMsg;
+    use prune_app::uninstall::other_accounts::Msg as AccountsMsg;
+    use prune_core::programs::model::{Program, Source};
+    use prune_core::programs::other_accounts::Scan;
+    let mut app = opened(Fixture::Loaded);
+    assert_eq!(app.applications().lists.other_users.len(), 0);
+    send(&mut app, Msg::Inert(Tool::OtherAccounts));
+    let Some(Modal::Accounts(a)) = app.modal() else { panic!("no dialog") };
+    let generation = a.generation;
+    let _ = app.update(Message::Modal(ModalMsg::Accounts(AccountsMsg::Scan)));
+    let row = Program { id: "user:S:1".into(), name: "Zed".into(), source: Source::OtherUser, ..Program::default() };
+    let scan = Scan { accounts: vec![], programs: vec![row] };
+    let _ = app.update(Message::Modal(ModalMsg::Accounts(AccountsMsg::Scanned(generation, Ok(scan)))));
+    assert_eq!(app.applications().lists.other_users.len(), 1);
+    send(&mut app, Msg::Filter(prune_core::programs::view::Filter::OtherUsers));
+    assert_eq!(names(&app), ["Zed"]);
+    // What matching a window or a record to a program looks through includes
+    // them, whatever the list is showing.
+    send(&mut app, Msg::Filter(prune_core::programs::view::Filter::All));
+    assert!(app.applications().all_programs().any(|p| p.name == "Zed"));
 }

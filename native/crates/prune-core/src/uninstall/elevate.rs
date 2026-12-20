@@ -50,6 +50,14 @@ pub enum ElevatedRequest {
     RestoreRegistry {
         files: Vec<String>,
     },
+    /// Other accounts' registry files, copied into `copy_dir` (a folder the
+    /// unelevated side made) for it to read (`programs::other_accounts`). Only
+    /// SIDs travel: the profile folders are looked up here, from HKLM.
+    #[serde(rename_all = "camelCase")]
+    CopyAccounts {
+        sids: Vec<String>,
+        copy_dir: String,
+    },
 }
 
 /// Why elevated work did not happen.
@@ -85,6 +93,7 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
                 if matches!(request, ElevatedRequest::RemoveTasks { .. }) { Mode::Remove } else { Mode::Restore };
             serde_json::to_value(run_items(&work, mode)).map_err(|e| e.to_string())
         }
+        ElevatedRequest::CopyAccounts { sids, copy_dir } => copy_accounts(sids, copy_dir),
         ElevatedRequest::DisableFeature { name, allow_without_restore_point } => {
             use crate::uninstall::sources::{dism_args, feature_refusal};
             if let Some(why) = feature_refusal(name) {
@@ -135,6 +144,63 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
             Ok(json!({ "exitCode": code }))
         }
     }
+}
+
+/// The elevated half of the other-accounts scan (3.x `buildScanScript`): a
+/// signed-in account's Add/Remove entries read where they are, a signed-out
+/// account's `NTUSER.DAT` COPIED (never opened in place), with its journals.
+fn copy_accounts(sids: &[String], copy_dir: &str) -> Result<Value, String> {
+    use crate::programs::other_accounts::{UNINSTALL, is_account_sid, read_entries};
+    use crate::winreg::{Key, Root, expand_env};
+
+    let dir = Path::new(copy_dir);
+    if !dir.is_dir() || is_reparse_point(dir) {
+        return Err("The folder for the copies is not a folder Prune made.".into());
+    }
+    let list = Key::open(Root::LocalMachine, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList");
+    let mut accounts = Vec::new();
+    for (n, sid) in sids.iter().filter(|s| is_account_sid(s)).enumerate() {
+        let mut result = serde_json::Map::new();
+        result.insert("sid".into(), sid.clone().into());
+        let outcome = (|| -> Result<(), String> {
+            // Where the profile is, from Windows' own list, never from the request.
+            let profile = list
+                .as_ref()
+                .and_then(|l| l.open_sub(sid))
+                .and_then(|k| k.string("ProfileImagePath"))
+                .map(|p| expand_env(&p))
+                .ok_or("This account has no profile.")?;
+            if let Some(users) = Key::open(Root::Users, sid) {
+                let entries = users.open_sub(UNINSTALL).map(|k| read_entries(&k)).unwrap_or_default();
+                result.insert("programs".into(), entries.into());
+                return Ok(());
+            }
+            let hive = Path::new(&profile).join("NTUSER.DAT");
+            if !hive.is_file() {
+                return Err("This account has no registry file.".into());
+            }
+            let copy = dir.join(format!("account{}.dat", n + 1));
+            std::fs::copy(&hive, &copy).map_err(|e| e.to_string())?;
+            result.insert("copy".into(), copy.display().to_string().into());
+            // Its journals too: a hive can hold its newest changes only there.
+            let mut logs = Vec::new();
+            for ext in ["LOG1", "LOG2"] {
+                let from = Path::new(&profile).join(format!("NTUSER.DAT.{ext}"));
+                if from.is_file() {
+                    let to = dir.join(format!("account{}.dat.{ext}", n + 1));
+                    std::fs::copy(&from, &to).map_err(|e| e.to_string())?;
+                    logs.push(Value::from(to.display().to_string()));
+                }
+            }
+            result.insert("logs".into(), logs.into());
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            result.insert("error".into(), e.into());
+        }
+        accounts.push(Value::Object(result));
+    }
+    Ok(json!({ "accounts": accounts }))
 }
 
 /// Under `%ProgramData%`, `%ProgramFiles%` or `%ProgramFiles(x86)%`: where a

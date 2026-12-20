@@ -186,6 +186,7 @@ enum Effects {
     Forced(Vec<crate::uninstall::forced::Effect>),
     Hunter(Vec<crate::uninstall::hunter::Effect>),
     Monitor(Vec<crate::uninstall::monitor::Effect>),
+    Accounts(Vec<crate::uninstall::other_accounts::Effect>),
 }
 
 pub struct App {
@@ -539,6 +540,9 @@ impl App {
             }
             Message::Applications(applications::Msg::Inert(applications::Tool::Hunter)) => return self.open_hunter(),
             Message::Applications(applications::Msg::Inert(applications::Tool::Monitor)) => return self.open_monitor(),
+            Message::Applications(applications::Msg::Inert(applications::Tool::OtherAccounts)) => {
+                return self.open_accounts();
+            }
             Message::Modal(msg) => return self.modal_update(msg),
             Message::Applications(m) => return self.applications_update(m),
             Message::SearchFocus(on) => self.typing = on,
@@ -868,7 +872,7 @@ impl App {
             Effect::Lookup { generation, x, y } => {
                 // The crosshair hid itself on the drop; this removes it.
                 self.hunt_widget.close();
-                let programs: Vec<_> = self.applications.rows().cloned().collect();
+                let programs: Vec<_> = self.applications.all_programs().cloned().collect();
                 crate::modal::hunt_lookup(generation, x, y, programs)
             }
             Effect::Restore => {
@@ -884,11 +888,33 @@ impl App {
         }
     }
 
+    /// Other accounts: one question, then the list gains their programs.
+    fn open_accounts(&mut self) -> Task<Message> {
+        let generation = self.generation();
+        let profiles = self.applications.table.profiles.clone();
+        self.modal = Some(crate::modal::Modal::Accounts(Box::new(
+            crate::uninstall::other_accounts::OtherAccounts::new(profiles, generation),
+        )));
+        Task::none()
+    }
+
+    fn accounts_effect(&mut self, e: crate::uninstall::other_accounts::Effect) -> Task<Message> {
+        use crate::uninstall::other_accounts::Effect;
+        match e {
+            Effect::Scan { generation, profiles } => crate::modal::scan_accounts(generation, profiles),
+            Effect::Publish(programs) => {
+                self.applications.set_other_users(programs);
+                Task::none()
+            }
+            Effect::Close => self.close_modal(false),
+        }
+    }
+
     /// Install with monitoring: the monitor lives here, so closing the dialog
     /// while an installer runs loses nothing.
     fn open_monitor(&mut self) -> Task<Message> {
         let generation = self.generation();
-        let programs: Vec<_> = self.applications.rows().cloned().collect();
+        let programs: Vec<_> = self.applications.all_programs().cloned().collect();
         let today = prune_core::monitor::tracefile::iso8601(prune_core::monitor::session::now_ms())[..10].to_owned();
         let (d, effects) = crate::uninstall::monitor::MonitorDialog::new(
             crate::uninstall::monitor::Installed::of(&programs),
@@ -916,7 +942,7 @@ impl App {
             Effect::Delete { generation, id } => crate::modal::monitor_delete(generation, id),
             Effect::Export { generation, id, file_name } => crate::modal::monitor_export(generation, id, file_name),
             Effect::Import { generation } => {
-                let programs: Vec<_> = self.applications.rows().cloned().collect();
+                let programs: Vec<_> = self.applications.all_programs().cloned().collect();
                 crate::modal::monitor_import(generation, programs)
             }
             Effect::Toast { tone, text } => {
@@ -991,6 +1017,7 @@ impl App {
             (Some(Modal::Forced(f)), ModalMsg::Forced(m)) => Effects::Forced(f.update(m)),
             (Some(Modal::Hunter(h)), ModalMsg::Hunter(m)) => Effects::Hunter(h.update(m)),
             (Some(Modal::Monitor(d)), ModalMsg::Monitor(m)) => Effects::Monitor(d.update(m)),
+            (Some(Modal::Accounts(a)), ModalMsg::Accounts(m)) => Effects::Accounts(a.update(m)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -1001,6 +1028,7 @@ impl App {
             Effects::Forced(list) => list.into_iter().map(|e| self.forced_effect(e, &opts)).collect(),
             Effects::Hunter(list) => list.into_iter().map(|e| self.hunter_effect(e)).collect(),
             Effects::Monitor(list) => list.into_iter().map(|e| self.monitor_effect(e)).collect(),
+            Effects::Accounts(list) => list.into_iter().map(|e| self.accounts_effect(e)).collect(),
         };
         Task::batch(tasks)
     }

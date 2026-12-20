@@ -9,7 +9,7 @@ use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, REG_BINARY, REG_DWORD,
     REG_EXPAND_SZ, REG_MULTI_SZ, REG_QWORD, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW, RegEnumValueW,
-    RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW,
+    RegLoadAppKeyW, RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW,
 };
 use windows::core::{HSTRING, PWSTR};
 
@@ -93,6 +93,17 @@ impl Key {
         // SAFETY: `handle` outlives the call; the path is a valid wide string.
         let status =
             unsafe { RegOpenKeyExW(base, &HSTRING::from(path), None, KEY_READ | KEY_WOW64_64KEY, &mut handle) };
+        status.is_ok().then_some(Key(handle))
+    }
+
+    /// A registry file opened as a hive of this process alone
+    /// (`RegLoadAppKey`): never under `HKEY_USERS`, gone when the handle
+    /// closes or the process ends, so nothing can be left mounted. It wants a
+    /// file it may write beside (its journals), so it is given a COPY.
+    pub fn load_app_hive(path: &str) -> Option<Key> {
+        let mut handle = HKEY::default();
+        // SAFETY: `handle` outlives the call; the path is a valid wide string.
+        let status = unsafe { RegLoadAppKeyW(&HSTRING::from(path), &mut handle, KEY_READ.0, 0, None) };
         status.is_ok().then_some(Key(handle))
     }
 

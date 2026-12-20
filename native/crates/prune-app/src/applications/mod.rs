@@ -146,6 +146,9 @@ pub enum RowMove {
 pub struct Applications {
     pub table: Table,
     pub lists: Lists,
+    /// Programs other accounts installed, from the last scan: kept across a
+    /// reload of the list (3.x holds them in a query of their own).
+    pub other_users: Vec<Program>,
     pub query: String,
     pub filter: Filter,
     pub sort: SortState,
@@ -213,6 +216,7 @@ impl Applications {
         Applications {
             table: Table::default(),
             lists: Lists::default(),
+            other_users: Vec::new(),
             query: String::new(),
             filter: Filter::All,
             sort: SortState::default(),
@@ -353,6 +357,19 @@ impl Applications {
             }
             _ => {}
         }
+    }
+
+    /// Every program there is, whatever filter or search is showing: what
+    /// matching a window or a trace to a program has to look through.
+    pub fn all_programs(&self) -> impl Iterator<Item = &Program> {
+        self.lists.programs.iter().chain(self.lists.other_users.iter())
+    }
+
+    /// The programs a scan of the other accounts found (all of them, or none).
+    pub fn set_other_users(&mut self, programs: Vec<Program>) {
+        self.other_users = programs.clone();
+        self.lists.other_users = programs;
+        self.recompute();
     }
 
     pub fn recompute(&mut self) {
@@ -500,6 +517,7 @@ impl Applications {
                     let list_arrived = matches!(stage, Stage::List(_));
                     self.table.apply(stage);
                     self.lists = self.table.lists();
+                    self.lists.other_users = self.other_users.clone();
                     self.recompute();
                     if list_arrived {
                         self.list_arrived = true;

@@ -12,6 +12,7 @@ pub mod icons;
 pub mod launchers;
 pub mod loader;
 pub mod model;
+pub mod other_accounts;
 pub mod package_icons;
 pub mod paths;
 pub mod protection;

@@ -27,7 +27,7 @@ use crate::app::Message;
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
-use crate::uninstall::{batch, dialog, forced, hunter, monitor, source};
+use crate::uninstall::{batch, dialog, forced, hunter, monitor, other_accounts, source};
 
 pub enum Modal {
     Uninstall(Box<Uninstall>),
@@ -36,6 +36,7 @@ pub enum Modal {
     Forced(Box<forced::Forced>),
     Hunter(Box<hunter::Hunter>),
     Monitor(Box<monitor::MonitorDialog>),
+    Accounts(Box<other_accounts::OtherAccounts>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -46,6 +47,7 @@ pub enum ModalMsg {
     Forced(forced::Msg),
     Hunter(hunter::Msg),
     Monitor(monitor::Msg),
+    Accounts(other_accounts::Msg),
 }
 
 impl Modal {
@@ -58,6 +60,7 @@ impl Modal {
             Modal::Forced(f) => f.busy(),
             Modal::Hunter(h) => h.busy(),
             Modal::Monitor(m) => m.busy(),
+            Modal::Accounts(a) => a.busy(),
         }
     }
 
@@ -69,6 +72,7 @@ impl Modal {
             Modal::Forced(_) => ModalMsg::Forced(forced::Msg::Close),
             Modal::Hunter(_) => ModalMsg::Hunter(hunter::Msg::Close),
             Modal::Monitor(_) => ModalMsg::Monitor(monitor::Msg::Close),
+            Modal::Accounts(_) => ModalMsg::Accounts(other_accounts::Msg::Close),
         }
     }
 
@@ -83,6 +87,7 @@ impl Modal {
             Modal::Forced(_) => catalog.t("uninstallerV3.forced.title", &[]),
             Modal::Hunter(_) => catalog.t("uninstallerV3.hunter.title", &[]),
             Modal::Monitor(_) => catalog.t("uninstallerV3.monitor.title", &[]),
+            Modal::Accounts(_) => catalog.t("otherV7.title", &[]),
         }
     }
 
@@ -94,6 +99,7 @@ impl Modal {
             Modal::Forced(f) => forced::view(f, ctx).map(ModalMsg::Forced),
             Modal::Hunter(h) => hunter::view(h, ctx).map(ModalMsg::Hunter),
             Modal::Monitor(m) => monitor::view(m, ctx).map(ModalMsg::Monitor),
+            Modal::Accounts(a) => other_accounts::view(a, ctx).map(ModalMsg::Accounts),
         }
     }
 }
@@ -281,6 +287,22 @@ pub fn pick_folder(generation: u64) -> Task<Message> {
         move |send| {
             let answer = prune_core::dialogs::pick_folder();
             send(Message::Modal(ModalMsg::Forced(forced::Msg::Picked(generation, answer))));
+        },
+        Some(panicked),
+    )
+}
+
+/// The elevated copy of the other accounts' registry files, and the read of
+/// the copies: one administrator prompt, a minute at most.
+pub fn scan_accounts(generation: u64, profiles: Vec<prune_core::programs::accounts::Profile>) -> Task<Message> {
+    let panicked = Message::Modal(ModalMsg::Accounts(other_accounts::Msg::Scanned(
+        generation,
+        Err(prune_core::programs::other_accounts::Refused::Failed(PANICKED.into())),
+    )));
+    worker_or(
+        move |send| {
+            let answer = prune_core::programs::other_accounts::scan_other_accounts(&profiles);
+            send(Message::Modal(ModalMsg::Accounts(other_accounts::Msg::Scanned(generation, answer))));
         },
         Some(panicked),
     )

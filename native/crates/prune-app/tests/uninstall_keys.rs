@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use prune_core::i18n::{Catalog, FluentValue, LANGUAGES};
 
-const SOURCES: [&str; 11] = [
+const SOURCES: [&str; 12] = [
     include_str!("../src/uninstall/batch.rs"),
     include_str!("../src/uninstall/source.rs"),
     include_str!("../src/uninstall/view.rs"),
@@ -17,11 +17,12 @@ const SOURCES: [&str; 11] = [
     include_str!("../src/uninstall/forced.rs"),
     include_str!("../src/uninstall/hunter.rs"),
     include_str!("../src/uninstall/monitor.rs"),
+    include_str!("../src/uninstall/other_accounts.rs"),
     // The Undo toast and the batch's history name are built here, not in a view.
     include_str!("../src/app.rs"),
     include_str!("../src/modal.rs"),
 ];
-const PREFIXES: [&str; 13] = [
+const PREFIXES: [&str; 14] = [
     "uninstallModal.",
     "leftoverReview.",
     "uninstallerV3.",
@@ -37,6 +38,7 @@ const PREFIXES: [&str; 13] = [
     // Hunter's own, and the two it borrows (Properties, Open folder).
     "propertiesV1.",
     "applications.openFolder",
+    "otherV7.",
     "applications.uninstall",
 ];
 
