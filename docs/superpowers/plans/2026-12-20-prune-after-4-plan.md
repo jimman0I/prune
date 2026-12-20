@@ -6,6 +6,28 @@ Decided 2026-12-20 with the owner, and revised the same day.
 
 **Shape.** Prune's core stays what it is: see your storage, find what uses it, remove software, reclaim junk. Everything new that is not core is an **optional module**: built in, off by default, switched on in Settings, which adds its tab to the rail. Nothing is downloaded by turning a module on, except a module that says plainly that it needs a download (the local model).
 
+## Simple mode and recommended settings (first, right after the port)
+
+Added 2026-12-21, approved by the owner. Built before the modules, so every module can use it from its first day. It is a presentation layer over the same screens, not a second app.
+
+**Rules that never bend**
+- The mode changes what is shown, the wording and the defaults. It never changes safety: review, Quarantine and Undo work the same in both modes.
+- Every "Recommended" is explainable: each item carries a short plain reason ("temporary files, Windows recreates them"), so a preset is never magic.
+- Nothing is changed without the person confirming a list first.
+
+**Simple mode**
+1. A one-time question on first launch: Simple or Full. It can be changed in Settings at any time.
+2. In Simple, the rail shows only Dashboard, Applications, Free up space and Settings; the rest is one switch away, and optional modules stay hidden.
+3. Plain wording, no jargon, a one-line "what this does" under each choice, and one main action per screen.
+4. Disk Map shows a plain "biggest folders" list instead of the treemap.
+
+**Recommended presets**
+1. **Deep Clean.** "Recommended" selects only the lowest-risk categories (temporary files and caches that rebuild), with the total space it would free. Everything else stays under "Review each".
+2. **Startup.** "Recommended" means "these are the ones I am confident are safe to turn off, and why", never "turned off for you". It works only from a curated list of known programs; anything Prune cannot identify stays on; security software, drivers and Windows entries are never suggested. The person confirms the list. Start with a small, confident list and grow it.
+3. Other screens get a preset only where there is a clear safe choice.
+
+**Costs.** New text for every recommendation and description, translated into the 40 languages and reviewed like the rest; research and upkeep for the Startup list. The apple-design pass covers the first-run question and the Simple rail.
+
 ## First: hardening and trust (not features)
 
 1. **Junction hardening for the elevated copy.** Turn on Windows' redirection-trust process policy at the start of the `--elevated` run, so it never follows a folder link made without admin rights. Closes the "junction ancestors" item in `native/perf/phase2b-review.md`. It cannot be undone within a process, so a leftover behind such a link fails with an error instead of being followed. Needs a UAC test run by the owner.
