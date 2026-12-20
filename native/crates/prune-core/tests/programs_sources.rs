@@ -406,3 +406,37 @@ fn matches_3x_on_this_machine() {
     let sizes: Vec<_> = extensions.iter().map(|e| e.size_bytes.unwrap_or(0)).collect();
     assert!(sizes.windows(2).all(|w| w[0] >= w[1]), "largest first");
 }
+
+const ID: &str = "abcdefghijklmnopabcdefghijklmnop";
+
+#[test]
+fn a_chromium_extension_gets_its_own_page_in_that_browser() {
+    assert_eq!(
+        extension_page_address("Chrome", ID).as_deref(),
+        Some("chrome://extensions/?id=abcdefghijklmnopabcdefghijklmnop")
+    );
+    assert_eq!(
+        extension_page_address("Edge", ID).as_deref(),
+        Some("edge://extensions/?id=abcdefghijklmnopabcdefghijklmnop")
+    );
+    for (browser, scheme) in [("Brave", "brave"), ("Vivaldi", "vivaldi"), ("Opera", "opera")] {
+        assert_eq!(extension_page_address(browser, ID), Some(format!("{scheme}://extensions/?id={ID}")));
+    }
+}
+
+#[test]
+fn a_gecko_browser_gets_the_add_ons_page_whatever_the_id() {
+    for browser in ["Firefox", "LibreWolf", "Waterfox", "Zen", "SeaMonkey"] {
+        assert_eq!(extension_page_address(browser, "{some-uuid}").as_deref(), Some("about:addons"));
+    }
+}
+
+#[test]
+fn an_unknown_browser_or_a_bad_id_gets_no_address() {
+    assert_eq!(extension_page_address("Netscape", ID), None);
+    assert_eq!(extension_page_address("Chrome", "short"), None);
+    assert_eq!(extension_page_address("Chrome", "ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOP"), None);
+    assert_eq!(extension_page_address("Chrome", "abcdefghijklmnopabcdefghijklmnoq"), None);
+    assert_eq!(extension_page_address("Chrome", &format!("{ID}x")), None);
+    assert!(is_chromium_id(ID));
+}

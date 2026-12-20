@@ -145,6 +145,7 @@ pub fn extensions() -> Vec<Program> {
         name: "uBlock Origin".into(),
         version: "1.60.0".into(),
         browser: Some("Brave".into()),
+        extension_id: Some("abcdefghijklmnopabcdefghijklmnop".into()),
         source: Source::Extension,
         size_bytes: Some(20 * MB),
         install_location: Some(r"C:\Users\u\AppData\Local\Ext\abc".into()),

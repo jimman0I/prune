@@ -362,13 +362,14 @@ fn explorer_is_only_ever_given_a_path_that_exists() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// What is still waiting for its phase: the row buttons that open the
-/// extension manager and Windows' own settings.
+/// Quarantine opens from the toolbar, and a row action that needs a row
+/// that is not there does nothing.
 #[test]
-fn the_row_actions_still_to_come_do_nothing_yet() {
+fn a_row_action_for_a_row_that_is_gone_does_nothing() {
     let mut app = opened(Fixture::Loaded);
     let before = names(&app);
-    assert_eq!(send(&mut app, Msg::Noop), 0);
+    send(&mut app, Msg::RemoveLeftover("no-such-row".into()));
+    send(&mut app, Msg::ManageExtension("no-such-row".into()));
     assert_eq!(names(&app), before);
     assert!(app.modal().is_none());
     assert_eq!(app.screen(), Screen::Applications);
@@ -807,4 +808,59 @@ fn other_accounts_programs_join_the_list() {
     // them, whatever the list is showing.
     send(&mut app, Msg::Filter(prune_core::programs::view::Filter::All));
     assert!(app.applications().all_programs().any(|p| p.name == "Zed"));
+}
+
+/// An extension's button copies its page address and says where to paste it;
+/// Prune starts no browser.
+#[test]
+fn an_extension_row_copies_its_page_address_and_says_where_to_paste_it() {
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Filter(prune_core::programs::view::Filter::Extensions));
+    assert_eq!(names(&app), ["uBlock Origin"]);
+    assert!(app.toasts().is_empty());
+    assert!(send(&mut app, Msg::ManageExtension("extension:brave:Default:abc".into())) > 0);
+    let toast = &app.toasts().list()[0];
+    assert!(toast.message.contains("Brave"), "{}", toast.message);
+    assert!(toast.message.contains("address bar"), "{}", toast.message);
+}
+
+/// A row whose browser or id is not known to give an address says so.
+#[test]
+fn an_extension_without_a_usable_id_says_it_could_not_copy() {
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Filter(prune_core::programs::view::Filter::Extensions));
+    // Same row, but unknown to this screen: nothing happens.
+    send(&mut app, Msg::ManageExtension("extension:nope".into()));
+    assert!(app.toasts().is_empty());
+}
+
+/// Remove on a leftover (another account's program or an unregistered one)
+/// opens the Forced uninstall, already filled in with that row's name and folder.
+#[test]
+fn removing_another_accounts_program_opens_forced_uninstall_on_its_folder() {
+    use prune_app::modal::ModalMsg;
+    use prune_app::uninstall::other_accounts::Msg as AccountsMsg;
+    use prune_core::programs::model::{Program, Source};
+    use prune_core::programs::other_accounts::Scan;
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Inert(Tool::OtherAccounts));
+    let Some(Modal::Accounts(a)) = app.modal() else { panic!("no dialog") };
+    let generation = a.generation;
+    let _ = app.update(Message::Modal(ModalMsg::Accounts(AccountsMsg::Scan)));
+    let row = Program {
+        id: "user:S:1".into(),
+        name: "Zed".into(),
+        source: Source::OtherUser,
+        install_location: Some(r"C:\Users\other\AppData\Local\Zed".into()),
+        ..Program::default()
+    };
+    let scan = Scan { accounts: vec![], programs: vec![row] };
+    let _ = app.update(Message::Modal(ModalMsg::Accounts(AccountsMsg::Scanned(generation, Ok(scan)))));
+    let _ = app.update(Message::Modal(ModalMsg::Accounts(AccountsMsg::Close)));
+    send(&mut app, Msg::Filter(prune_core::programs::view::Filter::OtherUsers));
+    send(&mut app, Msg::RemoveLeftover("user:S:1".into()));
+    let Some(Modal::Forced(f)) = app.modal() else { panic!("no Forced uninstall") };
+    assert!(f.ready());
+    assert_eq!(f.name, "Zed");
+    assert_eq!(f.folder, r"C:\Users\other\AppData\Local\Zed");
 }

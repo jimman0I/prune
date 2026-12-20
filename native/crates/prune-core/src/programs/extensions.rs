@@ -125,6 +125,30 @@ impl Roots {
     }
 }
 
+/// A Chromium extension id: 32 letters from a to p, nothing else.
+pub fn is_chromium_id(value: &str) -> bool {
+    value.len() == 32 && value.bytes().all(|b| (b'a'..=b'p').contains(&b))
+}
+
+/// The address of an extension's own page, for "Copy page address"
+/// (`services/extensionPage.js`). Prune never starts a browser: a program that
+/// launches one with a profile argument looks like a credential stealer to
+/// antivirus, so the person pastes this into the browser's address bar.
+/// Chromium browsers get a per-extension address, Gecko browsers the add-ons
+/// page. `None` for a browser it does not know or an id that is not an id.
+pub fn extension_page_address(browser: &str, extension_id: &str) -> Option<String> {
+    let scheme = match browser {
+        "Chrome" => "chrome",
+        "Edge" => "edge",
+        "Brave" => "brave",
+        "Vivaldi" => "vivaldi",
+        "Opera" => "opera",
+        "Firefox" | "LibreWolf" | "Waterfox" | "Zen" | "SeaMonkey" => return Some("about:addons".to_owned()),
+        _ => return None,
+    };
+    is_chromium_id(extension_id).then(|| format!("{scheme}://extensions/?id={extension_id}"))
+}
+
 fn read_chromium_extension(
     browser: (&str, &str),
     profile: &str,

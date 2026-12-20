@@ -535,6 +535,12 @@ impl App {
                 return self.open_source(&id);
             }
             Message::Applications(applications::Msg::BatchUninstall) => return self.open_batch(),
+            Message::Applications(applications::Msg::ManageExtension(id)) => return self.copy_extension_address(&id),
+            Message::Applications(applications::Msg::RemoveLeftover(id)) => {
+                let Some(program) = self.find_program(&id) else { return Task::none() };
+                let folder = program.install_location.clone().unwrap_or_default();
+                return self.open_forced(&program.name, &folder);
+            }
             Message::Applications(applications::Msg::Inert(applications::Tool::Forced)) => {
                 return self.open_forced("", "");
             }
@@ -834,6 +840,25 @@ impl App {
         let d = crate::uninstall::dialog::Uninstall::new(program, running, self.uninstall_options(), None, generation);
         self.modal = Some(crate::modal::Modal::Uninstall(Box::new(d)));
         Task::none()
+    }
+
+    /// An extension's "Copy page address": the address goes on the clipboard
+    /// and a toast says where to paste it. Prune never starts a browser.
+    fn copy_extension_address(&mut self, id: &str) -> Task<Message> {
+        use prune_core::i18n::FluentValue;
+        let Some(program) = self.find_program(id) else { return Task::none() };
+        let browser = program.browser.clone().unwrap_or_default();
+        let address = prune_core::programs::extensions::extension_page_address(
+            &browser,
+            program.extension_id.as_deref().unwrap_or(""),
+        );
+        let Some(address) = address else {
+            let words = self.catalog.t("uninstallerV3.extensions.failed", &[]);
+            return self.toast(NewToast { tone: Tone::Danger, ..NewToast::new(words) });
+        };
+        let words = self.catalog.t("uninstallerV3.extensions.copied", &[("b", FluentValue::from(browser))]);
+        let toast = self.toast(NewToast { tone: Tone::Info, ..NewToast::new(words) });
+        Task::batch([iced::clipboard::write(address), toast])
     }
 
     /// The Forced uninstall tool: a name and a folder, then the standalone

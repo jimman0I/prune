@@ -601,7 +601,13 @@ fn actions<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program, shown: bo
         };
         match program.source {
             Source::Extension => {
-                backing.push(ghost(t(c, "uninstallerV3.extensions.manage"), 11.0, true, Some(Msg::Noop), p));
+                backing.push(ghost(
+                    t(c, "uninstallerV3.extensions.manage"),
+                    11.0,
+                    true,
+                    Some(Msg::ManageExtension(program.id.clone())),
+                    p,
+                ));
             }
             Source::Feature if program.feature_protected => backing.push(quiet("sourcesV4.actions.required")),
             Source::Feature => {
@@ -612,14 +618,16 @@ fn actions<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program, shown: bo
             }
             Source::OtherUser => {
                 if program.install_location.is_some() {
-                    backing.push(remove(t(c, "sourcesV4.actions.remove"), Msg::Noop, p));
+                    backing.push(remove(t(c, "sourcesV4.actions.remove"), Msg::RemoveLeftover(program.id.clone()), p));
                 }
             }
-            Source::Unregistered => backing.push(remove(t(c, "sourcesV4.actions.remove"), Msg::Noop, p)),
+            Source::Unregistered => {
+                backing.push(remove(t(c, "sourcesV4.actions.remove"), Msg::RemoveLeftover(program.id.clone()), p))
+            }
             // 3.x: `program.nonRemovable` truthy. The merge already reads an
             // unknown flag as "not removable", so a Store row always has one.
             Source::Store if program.non_removable == Some(true) => {
-                backing.push(ghost(t(c, "applications.inWindows.button"), 11.0, true, Some(Msg::Noop), p));
+                backing.push(ghost(t(c, "applications.inWindows.button"), 11.0, true, Some(Msg::InWindows), p));
             }
             Source::Store => {
                 backing.push(remove(t(c, "applications.uninstall"), Msg::RemoveStore(program.id.clone()), p))

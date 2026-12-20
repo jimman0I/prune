@@ -121,8 +121,13 @@ pub enum Msg {
     /// A button that does something in a later plan.
     Inert(Tool),
     OpenQuarantine,
-    /// A row button that does something in a later plan.
-    Noop,
+    /// An extension row's "Copy page address".
+    ManageExtension(String),
+    /// An unregistered or other-account row's Remove: Forced uninstall,
+    /// opened on that row's name and folder.
+    RemoveLeftover(String),
+    /// A Store app Windows will not remove: Windows' own installed-apps page.
+    InWindows,
     /// A registry row's Uninstall: the uninstall dialog (the app opens it).
     Uninstall(String),
     /// A broken registry row's Force remove: the same dialog, forced.
@@ -658,12 +663,17 @@ impl Applications {
             // The app opens these dialogs over the page.
             Msg::Inert(_)
             | Msg::OpenQuarantine
-            | Msg::Noop
+            | Msg::ManageExtension(_)
+            | Msg::RemoveLeftover(_)
             | Msg::Uninstall(_)
             | Msg::ForceRemove(_)
             | Msg::BatchUninstall
             | Msg::RemoveStore(_)
             | Msg::RemoveSource(_) => {}
+            // Starting Explorer returns at once; nothing to wait for.
+            Msg::InWindows => {
+                open_installed_apps_settings();
+            }
         }
         Task::none()
     }
@@ -694,6 +704,14 @@ pub fn open_folder(path: &str) -> bool {
     // Explorer exits non-zero even when it worked (it hands the request to
     // the running shell), so only a failure to start it counts.
     std::process::Command::new(windows.join("explorer.exe")).args(args).spawn().is_ok()
+}
+
+/// Windows' installed-apps page (3.x `openInstalledAppsSettings`): a fixed
+/// address, nothing interpolated, opened through Explorer, which is what
+/// resolves a `ms-settings:` address to the Settings app.
+pub fn open_installed_apps_settings() -> bool {
+    let Some(windows) = prune_core::system::windows_directory() else { return false };
+    std::process::Command::new(windows.join("explorer.exe")).arg("ms-settings:appsfeatures").spawn().is_ok()
 }
 
 /// Runs `f` off the UI thread and hands back its message.
