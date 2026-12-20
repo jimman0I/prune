@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use iced::keyboard::{self, Key, Modifiers, key::Named};
 use iced::widget::{column, container, row, space, stack};
-use iced::{Background, Element, Event, Length, Size, Subscription, Task, mouse, window};
+use iced::{Background, Element, Event, Length, Point, Size, Subscription, Task, mouse, window};
 use serde_json::Value;
 
 use prune_core::i18n::Catalog;
@@ -146,6 +146,12 @@ pub enum Message {
     /// A wheel turn; positive is away from the person. Zoom only with Ctrl.
     Wheel(Wheel),
     PointerPressed,
+    /// The right button went down here (window coordinates).
+    RightPressed(Point),
+    /// Windows' Properties sheet was asked for: it opened, or why not.
+    PropertiesDone(Result<(), String>),
+    /// An install trace was deleted (or not): its id.
+    TraceDeleted(String, bool),
     WindowOpened(window::Id),
     /// The window is placed and painted; carries its HWND and whether to
     /// show it maximized.
@@ -490,6 +496,26 @@ impl App {
                 self.modifiers = m;
             }
             Message::Wheel(wheel) => return self.wheel(wheel),
+            Message::RightPressed(at) => {
+                if self.modal.is_none() && self.screen == Screen::Applications && !self.typing {
+                    return self.applications_update(applications::Msg::OpenMenu(at));
+                }
+            }
+            Message::PropertiesDone(Err(reason)) => {
+                let words = self
+                    .catalog
+                    .t("propertiesV1.failed", &[("reason", prune_core::i18n::FluentValue::from(reason.as_str()))]);
+                return self.toast(NewToast { tone: Tone::Danger, ..NewToast::new(words) });
+            }
+            Message::PropertiesDone(Ok(())) => {}
+            Message::TraceDeleted(id, ok) => {
+                let key =
+                    if ok { "uninstallerV3.monitor.traceDeleted" } else { "uninstallerV3.monitor.traceDeleteFailed" };
+                let words = self.catalog.t(key, &[]);
+                let tone = if ok { Tone::Info } else { Tone::Danger };
+                let _ = self.applications.update(applications::Msg::TraceDeleted(id, ok));
+                return self.toast(NewToast { tone, ..NewToast::new(words) });
+            }
             Message::PointerPressed => {
                 // A click is not keyboard focus (`:focus-visible`).
                 if self.focus.take().is_some() {
@@ -535,6 +561,10 @@ impl App {
                 return self.open_source(&id);
             }
             Message::Applications(applications::Msg::BatchUninstall) => return self.open_batch(),
+            Message::Applications(applications::Msg::Properties(id)) => return self.show_properties(&id),
+            Message::Applications(applications::Msg::CopyCommand(id)) => return self.copy_uninstall_command(&id),
+            Message::Applications(applications::Msg::DeleteTrace(id)) => return self.delete_trace(&id),
+            Message::Applications(applications::Msg::SetHidden(id, hide)) => return self.set_hidden(&id, hide),
             Message::Applications(applications::Msg::ManageExtension(id)) => return self.copy_extension_address(&id),
             Message::Applications(applications::Msg::RemoveLeftover(id)) => {
                 let Some(program) = self.find_program(&id) else { return Task::none() };
@@ -641,6 +671,7 @@ impl App {
     /// Applications screen reads nothing until it is first opened.
     fn go(&mut self, screen: Screen) -> Task<Message> {
         let was = self.screen;
+        self.applications.menu = None;
         self.navigate(screen);
         if was == screen {
             return Task::none();
@@ -755,6 +786,22 @@ impl App {
             }
             return Task::none();
         }
+        // An open row menu has the keyboard: Escape and Tab close it, the
+        // arrows and Home/End move, Enter chooses.
+        if self.screen == Screen::Applications && self.applications.menu.is_some() {
+            let msg = match k.key.as_str() {
+                "Escape" | "Tab" => Some(applications::Msg::CloseMenu),
+                "ArrowUp" => Some(applications::Msg::MenuKey(applications::RowMove::Up)),
+                "ArrowDown" => Some(applications::Msg::MenuKey(applications::RowMove::Down)),
+                "Home" => Some(applications::Msg::MenuKey(applications::RowMove::Home)),
+                "End" => Some(applications::Msg::MenuKey(applications::RowMove::End)),
+                "Enter" => Some(applications::Msg::MenuEnter),
+                _ => None,
+            };
+            if let Some(msg) = msg {
+                return self.applications_update(msg);
+            }
+        }
         let press = KeyPress {
             key: &k.key,
             code: &k.code,
@@ -840,6 +887,82 @@ impl App {
         let d = crate::uninstall::dialog::Uninstall::new(program, running, self.uninstall_options(), None, generation);
         self.modal = Some(crate::modal::Modal::Uninstall(Box::new(d)));
         Task::none()
+    }
+
+    /// Windows' Properties sheet for the program's main executable. The file
+    /// is looked for off the UI thread: finding it can walk a whole folder.
+    fn show_properties(&mut self, id: &str) -> Task<Message> {
+        let Some(program) = self.find_program(id) else { return Task::none() };
+        applications::blocking(move || {
+            let Some(target) = prune_core::programs::properties::main_executable_for(&program) else {
+                return Err("No program file was found for this program.".to_owned());
+            };
+            let path = prune_core::programs::properties::resolve_properties_target(&target).map_err(str::to_owned)?;
+            prune_core::programs::hunter::show_file_properties(&path)
+        })
+        .map(Message::PropertiesDone)
+    }
+
+    fn copy_uninstall_command(&mut self, id: &str) -> Task<Message> {
+        let Some(command) = self.find_program(id).and_then(|p| p.uninstall_string) else { return Task::none() };
+        let words = self.catalog.t("applications.commandCopied", &[]);
+        let toast = self.toast(NewToast { tone: Tone::Info, ..NewToast::new(words) });
+        Task::batch([iced::clipboard::write(command), toast])
+    }
+
+    /// Forgets the install monitor's record of this program. Nothing on the
+    /// machine changes; the program loses its Monitored badge.
+    fn delete_trace(&mut self, id: &str) -> Task<Message> {
+        let Some(program) = self.find_program(id) else { return Task::none() };
+        let Some(trace) = prune_core::programs::accounts::trace_for_program(&program, &self.applications.table.traces)
+        else {
+            return Task::none();
+        };
+        let trace_id = trace.id.clone();
+        let Some(root) = self.settings_path.as_ref().and_then(|p| p.parent()).map(|d| d.join("install-traces")) else {
+            return Task::none();
+        };
+        applications::blocking(move || {
+            let ok = prune_core::monitor::traces::Store { root }.delete(&trace_id);
+            (trace_id, ok)
+        })
+        .map(|(id, ok)| Message::TraceDeleted(id, ok))
+    }
+
+    /// Hides or shows one program, saved straight away. The list is read from
+    /// the settings at the moment of the click, so two quick hides do not
+    /// start from the same list. The toast carries Undo, because the row it
+    /// talks about has just gone from under the pointer.
+    fn set_hidden(&mut self, id: &str, hide: bool) -> Task<Message> {
+        use prune_core::i18n::FluentValue;
+        use prune_core::programs::hidden::{normalize_hidden_programs, program_hide_key, with_program_hidden};
+        let Some(program) = self.applications.all_programs().find(|p| p.id == id).cloned() else {
+            return Task::none();
+        };
+        let Some(key) = program_hide_key(&program) else { return Task::none() };
+        let current = normalize_hidden_programs(self.settings.rest.get("hiddenPrograms"));
+        let next = with_program_hidden(&current, &program, hide);
+        self.settings.set_rest("hiddenPrograms", Value::Array(next.into_iter().map(Value::String).collect()));
+        self.applications.set_hidden(&key, hide);
+        let name = [("name", FluentValue::from(program.name.as_str()))];
+        let toast = if hide {
+            let undo = self.catalog.t("dashboardQolV3.undo.action", &[]);
+            NewToast {
+                action: Some((undo, ToastAction::Unhide(program.id.clone()))),
+                ..NewToast::new(self.catalog.t("hiddenProgramsV1.hiddenToast", &name))
+            }
+        } else {
+            NewToast::new(self.catalog.t("hiddenProgramsV1.unhiddenToast", &name))
+        };
+        let said = self.toast(toast);
+        let Some(path) = self.settings_path.clone() else { return said };
+        let saved = self.settings.clone();
+        Task::batch([
+            said,
+            crate::modal::worker(move |_| {
+                let _ = settings::save(&path, &saved);
+            }),
+        ])
     }
 
     /// An extension's "Copy page address": the address goes on the clipboard
@@ -1206,6 +1329,7 @@ impl App {
     /// What a toast's button does.
     fn toast_action(&mut self, action: ToastAction) -> Task<Message> {
         match action {
+            ToastAction::Unhide(id) => self.set_hidden(&id, false),
             ToastAction::Undo(dirs) => {
                 let total = dirs.len();
                 Task::future(async move {
@@ -1351,6 +1475,12 @@ impl App {
         } else {
             screen::view(self.screen, &self.catalog, p)
         };
+        let menu: Element<'_, Message> = match &self.applications.menu {
+            Some(m) if self.screen == Screen::Applications => {
+                applications::menu::view(m, |key| self.catalog.t(key, &[]), p).map(Message::Applications)
+            }
+            _ => space().into(),
+        };
         let page = row![space().width(COLLAPSED_WIDTH), content].width(Length::Fill).height(Length::Fill);
         let rail = rail::view(
             Rail {
@@ -1395,22 +1525,27 @@ impl App {
             }
             None => iced::widget::space().into(),
         };
-        let root =
-            container(stack![washes, column![bar, body].width(Length::Fill).height(Length::Fill), dialog, toasts])
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .style(move |_| container::Style {
-                    background: Some(Background::Color(p.bg_base)),
-                    text_color: Some(p.text_primary),
-                    ..container::Style::default()
-                });
+        let root = container(stack![
+            washes,
+            column![bar, body].width(Length::Fill).height(Length::Fill),
+            menu,
+            dialog,
+            toasts
+        ])
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.bg_base)),
+            text_color: Some(p.text_primary),
+            ..container::Style::default()
+        });
         let first_frame_seen = self.first_frame_seen;
-        listener(root, move |event, _captured| map_event(event, first_frame_seen)).into()
+        listener(root, move |event, _captured, at| map_event(event, first_frame_seen, at)).into()
     }
 }
 
 /// The runtime events the app acts on.
-fn map_event(event: &Event, first_frame_seen: bool) -> Option<Message> {
+fn map_event(event: &Event, first_frame_seen: bool, at: Option<Point>) -> Option<Message> {
     match event {
         Event::Keyboard(keyboard::Event::ModifiersChanged(m)) => Some(Message::Modifiers(*m)),
         Event::Keyboard(k) => KeyInput::from_event(k).map(Message::Key),
@@ -1418,6 +1553,10 @@ fn map_event(event: &Event, first_frame_seen: bool) -> Option<Message> {
             mouse::ScrollDelta::Lines { y, .. } => Wheel::Lines(*y),
             mouse::ScrollDelta::Pixels { y, .. } => Wheel::Pixels(*y),
         })),
+        Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)) => match at {
+            Some(at) => Some(Message::RightPressed(at)),
+            None => Some(Message::PointerPressed),
+        },
         Event::Mouse(mouse::Event::ButtonPressed(_)) => Some(Message::PointerPressed),
         Event::Window(window::Event::Moved(_) | window::Event::Resized(_)) => Some(Message::WindowChanged),
         Event::Window(window::Event::Focused) => Some(Message::WindowFocused),

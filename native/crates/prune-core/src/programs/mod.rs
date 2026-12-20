@@ -15,6 +15,7 @@ pub mod model;
 pub mod other_accounts;
 pub mod package_icons;
 pub mod paths;
+pub mod properties;
 pub mod protection;
 pub mod registry;
 pub mod running;

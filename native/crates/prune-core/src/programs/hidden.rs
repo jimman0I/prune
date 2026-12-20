@@ -62,6 +62,18 @@ pub fn program_hide_key(program: &Program) -> Option<String> {
     Some(format!("id:{}", base.to_lowercase()))
 }
 
+/// The stored list with this program added (`hide`) or taken out, in
+/// `withProgramHidden`'s order: the rest stay as they were, a newly hidden
+/// program goes last. A program with no usable key leaves the list alone.
+pub fn with_program_hidden(list: &[String], program: &Program, hide: bool) -> Vec<String> {
+    let Some(key) = program_hide_key(program) else { return list.to_vec() };
+    let mut rest: Vec<String> = list.iter().filter(|e| **e != key).cloned().collect();
+    if hide {
+        rest.push(key);
+    }
+    rest
+}
+
 pub fn is_program_hidden(program: &Program, hidden: &HashSet<String>) -> bool {
     program_hide_key(program).is_some_and(|k| hidden.contains(&k))
 }

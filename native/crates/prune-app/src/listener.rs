@@ -10,10 +10,11 @@
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::widget::{Operation, Tree};
 use iced::advanced::{Clipboard, Shell, Widget, overlay, renderer};
-use iced::{Element, Event, Length, Rectangle, Size, Vector, mouse};
+use iced::{Element, Event, Length, Point, Rectangle, Size, Vector, mouse};
 
-/// Maps an event, and whether a child captured it, to a message.
-type Map<'a, Message> = Box<dyn Fn(&Event, bool) -> Option<Message> + 'a>;
+/// Maps an event, whether a child captured it, and where the pointer is in
+/// the window (if it is inside), to a message.
+type Map<'a, Message> = Box<dyn Fn(&Event, bool, Option<Point>) -> Option<Message> + 'a>;
 
 pub struct Listener<'a, Message, Theme, Renderer> {
     content: Element<'a, Message, Theme, Renderer>,
@@ -22,7 +23,7 @@ pub struct Listener<'a, Message, Theme, Renderer> {
 
 pub fn listener<'a, Message, Theme, Renderer>(
     content: impl Into<Element<'a, Message, Theme, Renderer>>,
-    map: impl Fn(&Event, bool) -> Option<Message> + 'a,
+    map: impl Fn(&Event, bool, Option<Point>) -> Option<Message> + 'a,
 ) -> Listener<'a, Message, Theme, Renderer> {
     Listener { content: content.into(), map: Box::new(map) }
 }
@@ -72,7 +73,7 @@ where
             shell,
             viewport,
         );
-        if let Some(message) = (self.map)(event, shell.is_event_captured()) {
+        if let Some(message) = (self.map)(event, shell.is_event_captured(), cursor.position()) {
             shell.publish(message);
         }
     }

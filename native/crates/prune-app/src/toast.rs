@@ -43,6 +43,8 @@ pub enum Tone {
 pub enum ToastAction {
     /// Bring these Quarantine batches back.
     Undo(Vec<String>),
+    /// Show this program in the list again (it was just hidden).
+    Unhide(String),
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

@@ -814,3 +814,22 @@ fn text_is_trimmed_the_way_javascript_does() {
     assert_eq!(visible(&l, &controls(Filter::All, "\u{feff} steam \u{a0}", &none)).rows, [0]);
     assert_eq!(tile_color("\u{feff}Steam"), tile_color("steam"));
 }
+
+#[test]
+fn hiding_a_program_adds_its_key_last_and_showing_it_takes_it_out() {
+    use prune_core::programs::hidden::with_program_hidden;
+    let a = Program { id: "a".into(), registry_key: Some(r"HKLM:\X\A".into()), ..Program::default() };
+    let b = Program { id: "b".into(), ..Program::default() };
+    let list = vec!["id:zzz".to_owned()];
+    let one = with_program_hidden(&list, &a, true);
+    assert_eq!(one, ["id:zzz", r"reg:hklm:\x\a"]);
+    // Hiding twice is one entry, still last.
+    let again = with_program_hidden(&one, &a, true);
+    assert_eq!(again, one);
+    let two = with_program_hidden(&one, &b, true);
+    assert_eq!(two, ["id:zzz", r"reg:hklm:\x\a", "id:b"]);
+    assert_eq!(with_program_hidden(&two, &a, false), ["id:zzz", "id:b"]);
+    // Nothing to take out, nothing changes; a row with no key leaves the list alone.
+    assert_eq!(with_program_hidden(&list, &a, false), list);
+    assert_eq!(with_program_hidden(&list, &Program::default(), true), list);
+}

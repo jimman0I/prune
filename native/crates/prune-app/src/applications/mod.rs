@@ -19,6 +19,7 @@
 
 pub mod fixture;
 pub mod grid;
+pub mod menu;
 pub mod view;
 pub mod widgets;
 
@@ -27,8 +28,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use iced::Task;
-use prune_core::programs::hidden::normalize_hidden_programs;
+use iced::{Point, Task};
+use prune_core::programs::accounts::trace_for_program;
+use prune_core::programs::hidden::{is_program_hidden, normalize_hidden_programs, program_hide_key};
 use prune_core::programs::launchers::{read_steam_apps, steam_root_from};
 use prune_core::programs::loader::{Stage, Table, load_all, load_refresh};
 use prune_core::programs::model::Program;
@@ -121,6 +123,26 @@ pub enum Msg {
     /// A button that does something in a later plan.
     Inert(Tool),
     OpenQuarantine,
+    /// A right-click at this point in the window: the hovered row's menu.
+    OpenMenu(Point),
+    /// The menu's choice at this position.
+    MenuPick(usize),
+    /// An arrow key, Home or End while the menu is open.
+    MenuKey(RowMove),
+    /// Enter while the menu is open: the choice the keyboard is on.
+    MenuEnter,
+    CloseMenu,
+    /// A press on the menu's own padding: neither closes it nor chooses.
+    MenuIgnore,
+    /// Windows' Properties sheet for the program's main executable.
+    Properties(String),
+    CopyCommand(String),
+    /// Forget the install trace of this program.
+    DeleteTrace(String),
+    /// The trace with this id is (`true`) or could not be (`false`) deleted.
+    TraceDeleted(String, bool),
+    /// Hide (`true`) or show this program in the list.
+    SetHidden(String, bool),
     /// An extension row's "Copy page address".
     ManageExtension(String),
     /// An unregistered or other-account row's Remove: Forced uninstall,
@@ -173,6 +195,8 @@ pub struct Applications {
     pub viewport: f32,
     pub running: HashMap<String, Running>,
     pub hover: Option<String>,
+    /// The right-click menu, while one is open.
+    pub menu: Option<menu::Menu>,
     /// Folders Explorer could not open ("Not found" replaces the button's word).
     pub folder_missing: HashSet<String>,
     pub units: SizeUnits,
@@ -234,6 +258,7 @@ impl Applications {
             viewport: 600.0,
             running: HashMap::new(),
             hover: None,
+            menu: None,
             folder_missing: HashSet::new(),
             units: settings.size_units,
             today: today(),
@@ -362,6 +387,27 @@ impl Applications {
             }
             _ => {}
         }
+    }
+
+    /// Hides or shows every row with this hide key, and drops a hidden row
+    /// from the ticked ones: ticking it, hiding it and showing hidden again
+    /// must not bring back a tick nobody saw being kept.
+    pub fn set_hidden(&mut self, key: &str, hide: bool) {
+        if hide {
+            self.hidden.insert(key.to_owned());
+            let gone: Vec<String> = self
+                .all_programs()
+                .filter(|p| program_hide_key(p).as_deref() == Some(key))
+                .map(|p| p.id.clone())
+                .collect();
+            for id in gone {
+                self.selected.remove(&id);
+            }
+        } else {
+            self.hidden.remove(key);
+        }
+        self.menu = None;
+        self.recompute();
     }
 
     /// Every program there is, whatever filter or search is showing: what
@@ -587,7 +633,37 @@ impl Applications {
             Msg::Scrolled(y, h) => {
                 self.scroll = y;
                 self.viewport = h;
+                // The menu is anchored to a point the rows have just moved from.
+                self.menu = None;
             }
+            Msg::OpenMenu(at) => {
+                let found = self.hover.as_deref().and_then(|id| self.rows().find(|p| p.id == id));
+                self.menu = found.and_then(|p| {
+                    let traced = self.showing_programs() && trace_for_program(p, &self.table.traces).is_some();
+                    menu::Menu::new(p, at, traced, is_program_hidden(p, &self.hidden))
+                });
+            }
+            Msg::MenuKey(m) => {
+                if let Some(menu) = &mut self.menu {
+                    menu.step(m);
+                }
+            }
+            Msg::MenuEnter => {
+                if let Some(i) = self.menu.as_ref().and_then(|m| m.focused) {
+                    return self.update(Msg::MenuPick(i));
+                }
+            }
+            Msg::MenuPick(i) => {
+                let Some(menu) = self.menu.take() else { return Task::none() };
+                let program = self.all_programs().find(|p| p.id == menu.id);
+                if let (Some(item), Some(program)) = (menu.items.get(i), program) {
+                    return Task::done(item.action.message(program));
+                }
+            }
+            Msg::CloseMenu => self.menu = None,
+            Msg::MenuIgnore => {}
+            Msg::TraceDeleted(id, true) => self.table.traces.retain(|t| t.id != id),
+            Msg::TraceDeleted(_, false) => {}
             Msg::Hover(id) => {
                 if id.is_some() {
                     self.row_focus = false;
@@ -663,6 +739,10 @@ impl Applications {
             // The app opens these dialogs over the page.
             Msg::Inert(_)
             | Msg::OpenQuarantine
+            | Msg::Properties(_)
+            | Msg::CopyCommand(_)
+            | Msg::DeleteTrace(_)
+            | Msg::SetHidden(..)
             | Msg::ManageExtension(_)
             | Msg::RemoveLeftover(_)
             | Msg::Uninstall(_)
