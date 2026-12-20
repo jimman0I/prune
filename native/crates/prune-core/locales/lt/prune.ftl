@@ -845,7 +845,24 @@ batchUninstallModal-title =
        *[other] Pašalinti { $n } programas
     }
 # needs-review
-batchUninstallModal-historyLabel = Paketinis šalinimas: { $n } programos
+batchUninstallModal-historyLabel =
+    { MOD($n, 100) ->
+        [11] Paketinis šalinimas: { $n } programų
+        [12] Paketinis šalinimas: { $n } programų
+        [13] Paketinis šalinimas: { $n } programų
+        [14] Paketinis šalinimas: { $n } programų
+        [15] Paketinis šalinimas: { $n } programų
+        [16] Paketinis šalinimas: { $n } programų
+        [17] Paketinis šalinimas: { $n } programų
+        [18] Paketinis šalinimas: { $n } programų
+        [19] Paketinis šalinimas: { $n } programų
+       *[other]
+            { MOD($n, 10) ->
+                [0] Paketinis šalinimas: { $n } programų
+                [1] Paketinis šalinimas: { $n } programa
+               *[other] Paketinis šalinimas: { $n } programos
+            }
+    }
 batchUninstallModal-close = Uždaryti
 batchUninstallModal-cancel = Atšaukti
 batchUninstallModal-stillWaiting =

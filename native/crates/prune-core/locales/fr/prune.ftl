@@ -826,7 +826,12 @@ batchUninstallModal-readyToScan-body =
     }
 batchUninstallModal-readyToScan-scanButton = Analyser les résidus
 # needs-review
-batchUninstallModal-uninstalledOf = { $removed } désinstallés sur { $total }.
+batchUninstallModal-uninstalledOf =
+    { $removed ->
+        [0] { $removed } désinstallés sur { $total }.
+        [one] { $removed } désinstallé sur { $total }.
+       *[other] { $removed } désinstallés sur { $total }.
+    }
 batchUninstallModal-failedHeading =
     { $n ->
         [0] { $n } n'ont pas pu être désinstallés et ont été laissés tels quels :

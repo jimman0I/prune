@@ -7,16 +7,31 @@ use std::collections::BTreeSet;
 
 use prune_core::i18n::{Catalog, FluentValue, LANGUAGES};
 
-const SOURCES: [&str; 6] = [
+const SOURCES: [&str; 8] = [
     include_str!("../src/uninstall/batch.rs"),
     include_str!("../src/uninstall/source.rs"),
     include_str!("../src/uninstall/view.rs"),
     include_str!("../src/uninstall/review.rs"),
     include_str!("../src/uninstall/result.rs"),
     include_str!("../src/uninstall/dialog.rs"),
+    // The Undo toast and the batch's history name are built here, not in a view.
+    include_str!("../src/app.rs"),
+    include_str!("../src/modal.rs"),
 ];
-const PREFIXES: [&str; 7] =
-    ["uninstallModal.", "leftoverReview.", "uninstallerV3.", "wizardV5.", "sigV6.", "dashboardQolV3.", "toastHost."];
+const PREFIXES: [&str; 10] = [
+    "uninstallModal.",
+    "leftoverReview.",
+    "uninstallerV3.",
+    "wizardV5.",
+    "sigV6.",
+    "dashboardQolV3.",
+    "toastHost.",
+    // The batch and the Store / feature / update dialogs: left out at first,
+    // which hid seven messages that lost 3.x's grammar rules.
+    "batchUninstallModal.",
+    "sourcesV4.",
+    "applications.storeRemoveDialog.",
+];
 
 fn variants(name: &str) -> &'static [&'static str] {
     match name {

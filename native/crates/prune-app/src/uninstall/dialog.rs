@@ -493,7 +493,14 @@ impl Uninstall {
             Msg::Removed(g, result) if g == current && self.step == Step::Removing => {
                 let scan = self.scan.clone().unwrap_or_default();
                 match result {
-                    Ok(outcome) => self.removed(*outcome, &scan),
+                    Ok(outcome) => {
+                        // A forced removal of a broken entry never ran the
+                        // program's uninstaller, yet it deletes the Uninstall key:
+                        // the list has to be read again when this closes (3.x's
+                        // `closeDialog` always refreshes).
+                        self.uninstalled = true;
+                        self.removed(*outcome, &scan)
+                    }
                     // A failed removal, automatic or not, lands on the review.
                     Err(e) => {
                         self.error = Some(e);

@@ -347,6 +347,29 @@ fn a_forced_removal_without_an_uninstall_writes_its_own_entry() {
     assert_eq!(fields["programName"], "Thing 2.1.0");
 }
 
+/// A forced removal never ran the program's own uninstaller, yet it deletes
+/// the Uninstall key: closing the summary has to read the list again, or the
+/// row stays (found by the Phase 2b review; 3.x's `closeDialog` always does).
+#[test]
+fn closing_after_a_forced_removal_refreshes_the_list() {
+    let health = Health { orphaned: true, reason: Some("gone".into()), ..Health::default() };
+    let mut d = Uninstall::new(Program { health: Some(health), ..program() }, false, opts(json!({})), None, G);
+    d.update(Msg::ForcedScan);
+    d.update(Msg::Scanned(G, Ok(Box::new(scan()))));
+    d.update(Msg::Toggle("files:0".into()));
+    d.update(Msg::Confirm);
+    d.update(Msg::Removed(G, Ok(Box::new(outcome(Destination::Quarantine)))));
+    assert_eq!(d.step, Step::Done);
+    assert_eq!(d.update(Msg::Close), [Effect::Close { uninstalled: true }]);
+}
+
+/// A dialog nobody has touched changes nothing, so it does not refresh.
+#[test]
+fn closing_an_untouched_dialog_does_not_refresh() {
+    let mut d = dialog();
+    assert_eq!(d.update(Msg::Close), [Effect::Close { uninstalled: false }]);
+}
+
 #[test]
 fn a_failed_forced_scan_goes_back_to_the_start_and_an_empty_name_searches_nothing() {
     let health = Health { orphaned: true, reason: Some("gone".into()), ..Health::default() };

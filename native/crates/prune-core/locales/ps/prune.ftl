@@ -761,7 +761,11 @@ batchUninstallModal-title =
        *[other] { $n } پروګرامونه لرې کول
     }
 # needs-review
-batchUninstallModal-historyLabel = ډله ییز لرې کول: { $n } پروګرامونه
+batchUninstallModal-historyLabel =
+    { $n ->
+        [one] ډله ییز لرې کول: 1 پروګرام
+       *[other] ډله ییز لرې کول: { $n } پروګرامونه
+    }
 batchUninstallModal-close = بندول
 batchUninstallModal-cancel = لغوه کول
 batchUninstallModal-stillWaiting =

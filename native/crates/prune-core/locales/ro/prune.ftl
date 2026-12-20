@@ -835,7 +835,33 @@ batchUninstallModal-title =
         }
     }
 # needs-review
-batchUninstallModal-historyLabel = Dezinstalare în lot: { $n } de programe
+batchUninstallModal-historyLabel =
+    { $n ->
+        [1] Dezinstalare în lot: 1 program
+       *[other]
+            { MOD($n, 100) ->
+                [1] Dezinstalare în lot: { $n } programe
+                [2] Dezinstalare în lot: { $n } programe
+                [3] Dezinstalare în lot: { $n } programe
+                [4] Dezinstalare în lot: { $n } programe
+                [5] Dezinstalare în lot: { $n } programe
+                [6] Dezinstalare în lot: { $n } programe
+                [7] Dezinstalare în lot: { $n } programe
+                [8] Dezinstalare în lot: { $n } programe
+                [9] Dezinstalare în lot: { $n } programe
+                [10] Dezinstalare în lot: { $n } programe
+                [11] Dezinstalare în lot: { $n } programe
+                [12] Dezinstalare în lot: { $n } programe
+                [13] Dezinstalare în lot: { $n } programe
+                [14] Dezinstalare în lot: { $n } programe
+                [15] Dezinstalare în lot: { $n } programe
+                [16] Dezinstalare în lot: { $n } programe
+                [17] Dezinstalare în lot: { $n } programe
+                [18] Dezinstalare în lot: { $n } programe
+                [19] Dezinstalare în lot: { $n } programe
+               *[other] Dezinstalare în lot: { $n } de programe
+            }
+    }
 batchUninstallModal-close = Închide
 batchUninstallModal-cancel = Anulează
 batchUninstallModal-stillWaiting =

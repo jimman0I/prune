@@ -320,13 +320,21 @@ pub fn view<'a, M: Clone + 'a>(r: Review<'a, M>, ctx: Ctx<'a>) -> Element<'a, M>
         label(t("leftoverReview.noneSelectedHint"), 12.0, p.text_muted).into()
     };
     let action_word = t(&format!("leftoverReview.destinations.{dest_word}.button"));
-    let action = if destination == Destination::Permanent {
+    // Nothing ticked: no destination's button does anything (3.x
+    // `disabled={selectedCount === 0}`). Permanent's used to stay live and
+    // closed the dialog with an empty request.
+    let action = if destination == Destination::Permanent && selected > 0 {
         crate::applications::widgets::remove(action_word, on.confirm.clone(), p)
     } else {
         super::view::primary(action_word, (selected > 0).then_some(on.confirm.clone()), p)
     };
     let bar = column![
-        label(t(&format!("leftoverReview.destinations.{dest_word}.text")), 12.0, p.text_secondary),
+        // The irreversible sentence is in the danger colour (3.x `copy.danger`).
+        label(
+            t(&format!("leftoverReview.destinations.{dest_word}.text")),
+            12.0,
+            if destination == Destination::Permanent { p.danger } else { p.text_secondary }
+        ),
         row![
             container(status).width(Length::Fill),
             ghost(t("leftoverReview.skip"), 13.0, true, Some(on.skip), p),

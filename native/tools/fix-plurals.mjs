@@ -57,7 +57,7 @@ if (keys.length === 0) {
 
 /** Parameters 4.0 passes as numbers (`i18n::count`). Every other parameter
  * is a string (a size, a name), passed and printed as is. */
-const NUMERIC = new Set(['count', 'days', 'n']);
+const NUMERIC = new Set(['count', 'days', 'n', 'removed', 'total']);
 /** Values each numeric parameter is classified over and checked at. */
 const SAMPLE = [
   ...Array.from({ length: 3001 }, (_, n) => n),

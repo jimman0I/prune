@@ -85,7 +85,8 @@ impl KeyInput {
         KeyInput { key: key.into(), code: String::new(), ctrl: false, alt: false, shift: false, meta: false }
     }
 
-    fn from_event(event: &keyboard::Event) -> Option<Self> {
+    /// A press as the app reads it; `None` for a key nothing here uses.
+    pub fn from_event(event: &keyboard::Event) -> Option<Self> {
         let keyboard::Event::KeyPressed { modified_key, physical_key, modifiers, .. } = event else {
             return None;
         };
@@ -93,6 +94,9 @@ impl KeyInput {
             Key::Character(c) => c.to_string(),
             Key::Named(Named::Tab) => "Tab".into(),
             Key::Named(Named::Enter) => "Enter".into(),
+            // Without this no dialog could be closed from the keyboard: the
+            // handler tests for "Escape", and tests built that by hand.
+            Key::Named(Named::Escape) => "Escape".into(),
             Key::Named(Named::Space) => " ".into(),
             Key::Named(Named::ArrowUp) => "ArrowUp".into(),
             Key::Named(Named::ArrowDown) => "ArrowDown".into(),

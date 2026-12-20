@@ -786,7 +786,12 @@ batchUninstallModal-title =
        *[other] הסר { $n } תוכניות
     }
 # needs-review
-batchUninstallModal-historyLabel = הסרה קבוצתית: { $n } תוכניות
+batchUninstallModal-historyLabel =
+    { $n ->
+        [one] הסרה קבוצתית: תוכנית אחת
+        [two] הסרה קבוצתית: שתי תוכניות
+       *[other] הסרה קבוצתית: { $n } תוכניות
+    }
 batchUninstallModal-close = סגור
 batchUninstallModal-cancel = ביטול
 batchUninstallModal-stillWaiting =

@@ -49,7 +49,10 @@ pub struct MovedFile {
     pub original_path: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub quarantined_path: String,
-    #[serde(default)]
+    /// `null` in a batch 3.x's Disk Map or Duplicates screen wrote (the size
+    /// was never measured): read as 0, since `default` alone only covers a
+    /// missing field and a `null` made the whole manifest unreadable.
+    #[serde(default, deserialize_with = "null_as_zero")]
     pub size_bytes: u64,
     #[serde(default)]
     pub is_directory: bool,
@@ -104,4 +107,8 @@ fn task_pairs<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<TaskRef>, D:
             Some(TaskRef { name: v.get("name")?.as_str()?.to_owned(), path: v.get("path")?.as_str()?.to_owned() })
         })
         .collect())
+}
+
+fn null_as_zero<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    Ok(<Option<u64> as serde::Deserialize>::deserialize(d)?.unwrap_or(0))
 }

@@ -37,7 +37,7 @@ const KEYS = [
   'applications.footer.selected',
   'applications.footer.uninstallCount',
 ];
-const NUMERIC = new Set(['count', 'days', 'n']);
+const NUMERIC = new Set(['count', 'days', 'n', 'removed', 'total']);
 /** True/false parameters (fix-flags.mjs): 3.x is called with a boolean, 4.0
  * with the string "true" or "false"; both values are checked. */
 const FLAGS = new Set(['more', 'hasStore']);

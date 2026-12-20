@@ -8,8 +8,6 @@
 use std::io;
 use std::path::Path;
 
-use crate::leftovers::registry::canonical_key_path;
-
 /// `HKCU:\Software\X` (PowerShell's spelling) -> `HKCU\Software\X`
 /// (reg.exe's); every other spelling reg.exe already accepts.
 pub fn to_reg_exe_path(key: &str) -> String {
@@ -48,18 +46,32 @@ pub fn import_file(file: &Path) -> io::Result<()> {
     reg_exe(&["import", &file.to_string_lossy()])
 }
 
+/// The hive and the rest of a key path, the rest exactly as written. A key
+/// name may hold `/` and any letters; the delete has to reach the very key
+/// that was exported, so only the hive's own spelling is normalised.
+pub fn split_hive(key: &str) -> Option<(&'static str, String)> {
+    let key = key.trim();
+    let (hive, rest) = key.split_once('\\')?;
+    let hive = match hive.trim_end_matches(':').to_ascii_uppercase().as_str() {
+        "HKLM" | "HKEY_LOCAL_MACHINE" => "HKLM",
+        "HKCU" | "HKEY_CURRENT_USER" => "HKCU",
+        "HKU" | "HKEY_USERS" => "HKU",
+        _ => return None,
+    };
+    let rest = rest.trim_matches('\\');
+    (!rest.is_empty()).then(|| (hive, rest.to_owned()))
+}
+
 #[cfg(windows)]
 fn root_and_sub(key: &str) -> io::Result<(windows::Win32::System::Registry::HKEY, String)> {
     use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS};
-    let canonical = canonical_key_path(key);
-    let (hive, rest) = canonical.split_once('\\').ok_or_else(|| io::Error::other("not a registry key"))?;
+    let (hive, rest) = split_hive(key).ok_or_else(|| io::Error::other("not a hive Prune removes from"))?;
     let root = match hive {
         "HKLM" => HKEY_LOCAL_MACHINE,
         "HKCU" => HKEY_CURRENT_USER,
-        "HKU" => HKEY_USERS,
-        _ => return Err(io::Error::other("not a hive Prune removes from")),
+        _ => HKEY_USERS,
     };
-    Ok((root, rest.to_owned()))
+    Ok((root, rest))
 }
 
 #[cfg(windows)]

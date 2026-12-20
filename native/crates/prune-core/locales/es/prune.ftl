@@ -813,7 +813,11 @@ batchUninstallModal-readyToScan-body =
     }
 batchUninstallModal-readyToScan-scanButton = Escanear restos
 # needs-review
-batchUninstallModal-uninstalledOf = Se desinstalaron { $removed } de { $total }.
+batchUninstallModal-uninstalledOf =
+    { $removed ->
+        [one] Se desinstaló { $removed } de { $total }.
+       *[other] Se desinstalaron { $removed } de { $total }.
+    }
 batchUninstallModal-failedHeading =
     { $n ->
         [one] No se pudo desinstalar { $n } y se dejó tal cual:

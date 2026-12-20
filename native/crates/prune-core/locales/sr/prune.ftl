@@ -764,7 +764,11 @@ batchUninstallModal-title =
        *[other] Деинсталирај { $n } програма
     }
 # needs-review
-batchUninstallModal-historyLabel = Групна деинсталација: { $n } програма
+batchUninstallModal-historyLabel =
+    { $n ->
+        [one] Групна деинсталација: { $n } програм
+       *[other] Групна деинсталација: { $n } програма
+    }
 batchUninstallModal-close = Затвори
 batchUninstallModal-cancel = Откажи
 batchUninstallModal-stillWaiting =
