@@ -26,6 +26,17 @@ Added 2026-12-20, approved by the owner. These make Applications smarter instead
 3. **Export my apps.** Save the installed list as a winget or Chocolatey script, to bring the apps back after a reinstall. Read-only.
 4. **Portable mode.** A marker file next to the exe keeps settings, history and Quarantine beside it instead of in AppData.
 
+## Make it yours
+
+Added 2026-12-20, approved by the owner. Settings that change colors, what is shown and the order of things, never how a screen is built. Each is saved in settings and tested in every theme and at the small and default window sizes.
+
+1. **Accent color.** A short fixed list (the teal stays the default) on top of Dark, Light and follow-Windows.
+2. **Hide and reorder the rail tabs.** Dashboard and Settings cannot be hidden. The Ctrl+number shortcuts follow the order chosen.
+3. **Start screen.** Open on any screen, not only Dashboard.
+4. **Density.** Compact or Comfortable row height in the tables.
+
+Open question for the owner: a few presets for how the bars look (rail always expanded or collapsed until hovered, rail on the left or right), chosen from a short list and tested as a set, not free-form.
+
 ## Small safety additions
 
 - A "never touch" folder list: nothing inside is offered by any cleaner, duplicate finder or Disk Map action.
