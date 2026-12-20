@@ -1,6 +1,10 @@
-# After 4.0: what comes next
+# After the Rust port: what ships with 4.0, and what comes next
 
-Decided 2026-12-20 with the owner. Nothing here starts until 4.0 matches 3.x and the owner has used it for two weeks. Prune stays about storage: see it, find what uses it, remove software, reclaim junk. Anything that does not free space or protect the person's files is out.
+Decided 2026-12-20 with the owner, and revised the same day.
+
+**Timing.** The Rust port comes first: every 3.x feature, exactly as 3.x (Phases 2c to 5 of the quality plan). Once 4.0 matches 3.x, the items below are built, and 4.0 is released with them. The owner's two weeks of daily use then covers the new parts too. Publishing is the owner's word.
+
+**Shape.** Prune's core stays what it is: see your storage, find what uses it, remove software, reclaim junk. Everything new that is not core is an **optional module**: built in, off by default, switched on in Settings, which adds its tab to the rail. Nothing is downloaded by turning a module on, except a module that says plainly that it needs a download (the local model).
 
 ## First: hardening and trust (not features)
 
@@ -37,6 +41,30 @@ Added 2026-12-20, approved by the owner. Settings that change colors, what is sh
 
 Open question for the owner: a few presets for how the bars look (rail always expanded or collapsed until hovered, rail on the left or right), chosen from a short list and tested as a set, not free-form.
 
+## Optional modules
+
+Added 2026-12-20, approved by the owner. A module is its own code unit with its own tests, a declared list of what it touches (files, registry, services, network) and a risk label. Anything that changes the machine goes through Quarantine and Undo, or an explicit review of every item first. Each module gets the core's quality: 40 languages, tests, and the apple-design pass.
+
+**The platform (built first, once).** A Modules page in Settings with one switch per module; turning one on adds its tab to the rail and turning it off removes the tab and stops its background work. It shares the machinery of hide/reorder tabs and the start screen.
+
+**The modules, in the order they are built:**
+
+1. **Broken shortcuts.** Find shortcuts whose target is gone; fix, remove or ignore each after review. Storage-adjacent tidying. The shortcut reader already exists (`programs/find.rs`).
+2. **Browser data.** Caches and cookies per browser, with review and Undo. Prune never starts a browser.
+3. **Installer (winget).** Reinstall the apps from "Export my apps", or pick from winget. Prune never downloads or runs an installer itself: it calls winget, shows publisher, version and source for every item, and the person ticks what to install.
+4. **Updates.** Show which installed programs have a newer version (read-only winget upgrade list), and update the ticked ones through winget. Pairs with the installer.
+5. **Games shelf.** Every game from Steam and the other launchers in one list: size, last played, and an Uninstall button that opens the normal review. Read-only until the person acts. Prune already reads the Steam library.
+6. **Restore points and shadow copies.** Show how much space System Restore and shadow copies take, list the points, and delete the ones the person chooses.
+7. **Organizer, rules first.** Sort a chosen folder (Downloads by default) by extension, date and name patterns. Every move is previewed; protected, cloud-synced and system folders are excluded; nothing is overwritten or deleted. Every move is written to a journal, so one click puts the whole batch back (a new journal, not Quarantine).
+8. **Organizer, local model.** An optional local model for the files the rules cannot place, such as `invoice_final2.pdf`. The model reads file names, extensions, dates and the folder only, never contents. It can only answer "put file X in folder Y" from a folder list the person approved; the code checks each line and drops anything else, so it cannot delete, rename, overwrite or leave the chosen root. The model is the one download: shown with its size, a free-disk check before it starts, and removed when the module is turned off. This module may ship after 4.0 if it would hold the release back.
+9. **Scheduled safe clean.** A weekly run of only the always-safe set (temporary files), with a notification that says what it cleared. Off by default; never runs anything that needs a review.
+10. **Storage report.** A shareable summary page of the disk: biggest folders, what grew, what could be reclaimed. Read-only.
+11. **Similar photos.** Group near-identical pictures (resized, bursts) for review and Quarantine. Exact duplicates stay in the core.
+
+**Kept out, even as modules:** speed boosters, registry cleaners and Windows tweaks (they do not make a PC faster and are what antivirus flags), anything that ends processes or edits services without a review, a downloader of our own, and moving a program to another drive.
+
+**Honest costs.** Each module is roughly one to a few working days on top of the port (the platform about three; the shortcut, browser, update and report modules one to three each; the installer about four; the rules organizer about five; the local model a week or more because of the inference library, build size and testing). They are estimates. The release waits for the port and the modules chosen for 4.0; the owner decides where the cut line falls.
+
 ## Small safety additions
 
 - A "never touch" folder list: nothing inside is offered by any cleaner, duplicate finder or Disk Map action.
@@ -44,7 +72,7 @@ Open question for the owner: a few presets for how the bars look (rail always ex
 
 ## Decided against
 
-- A general file organizer (sorting into folders frees no space and moves files the person did not pick).
+- A general file organizer **in the core** (sorting frees no space and moves files the person did not pick). It exists only as an optional module with a preview and a journal, above.
 - Moving a program or game to another drive (breaks launchers and registry paths).
 - Tuning tools: memory, network, Windows tweaks (a different product).
 
