@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use prune_core::removal::backups::{BackupResult, KEEP_BACKUPS, REGISTRY_BACKUP_KEYS, create_registry_backup_in};
 use prune_core::settings::Settings;
-use prune_core::uninstall::elevate::{ElevatedRequest, serve};
+use prune_core::uninstall::elevate::{ElevatedRequest, request_hash, serve};
 use prune_core::uninstall::model::{PreStep, RestorePointResult, UninstallEvent};
 use prune_core::uninstall::options::{UninstallOptions, from_settings};
 use prune_core::uninstall::pre::run_pre_uninstall_with;
@@ -267,17 +267,86 @@ fn elevated_request_round_trips_as_json() {
     }
 }
 
+/// The request as the launch names it: its file and the hash on the command line.
+fn written(d: &Dir, text: &str) -> (std::path::PathBuf, std::path::PathBuf, String) {
+    let (req, resp) = (d.0.join("req.json"), d.0.join("resp.json"));
+    let _ = fs::remove_file(&resp);
+    fs::write(&req, text).unwrap();
+    (req, resp, request_hash(text.as_bytes()))
+}
+
 #[test]
 fn serve_answers_a_request_file() {
     let d = dir("serve");
-    let (req, resp) = (d.0.join("req.json"), d.0.join("resp.json"));
-    fs::write(&req, serde_json::to_string(&ElevatedRequest::RestoreRegistry { files: vec![] }).unwrap()).unwrap();
-    assert_eq!(serve(&req, &resp), 0);
+    let text = serde_json::to_string(&ElevatedRequest::RestoreRegistry { files: vec![] }).unwrap();
+    let (req, resp, sha) = written(&d, &text);
+    assert_eq!(serve(&req, &resp, &sha), 0);
     let answer: serde_json::Value = serde_json::from_str(&fs::read_to_string(&resp).unwrap()).unwrap();
     assert_eq!(answer, json!([]));
     // A request that is not one is answered with an error, never a crash.
-    fs::write(&req, "nonsense").unwrap();
-    assert_ne!(serve(&req, &resp), 0);
+    let (req, resp, sha) = written(&d, "nonsense");
+    assert_ne!(serve(&req, &resp, &sha), 0);
     let answer: serde_json::Value = serde_json::from_str(&fs::read_to_string(&resp).unwrap()).unwrap();
     assert!(answer.get("error").is_some());
+}
+
+#[test]
+fn sha256_matches_the_published_test_vectors() {
+    assert_eq!(request_hash(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    assert_eq!(request_hash(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+}
+
+/// Anything running as the same user can rewrite the request file while the
+/// Windows prompt is up. The launch's hash is what it cannot rewrite.
+#[test]
+fn serve_refuses_a_request_that_is_not_the_one_the_launch_named() {
+    let d = dir("swap");
+    let honest = serde_json::to_string(&ElevatedRequest::RestoreRegistry { files: vec![] }).unwrap();
+    let (req, resp, sha) = written(&d, &honest);
+    // Swapped after the hash was taken: it would import a .reg of its own.
+    let evil = serde_json::to_string(&ElevatedRequest::RestoreRegistry { files: vec![r"C:\evil.reg".into()] }).unwrap();
+    fs::write(&req, evil).unwrap();
+    assert_eq!(serve(&req, &resp, &sha), 3);
+    assert!(!resp.exists(), "a refused request writes nothing");
+    // No hash, a blank one, and a wrong one are all refused.
+    for bad in ["", "   ", "0000"] {
+        assert_eq!(serve(&req, &resp, bad), 3, "{bad:?}");
+    }
+    assert!(!resp.exists());
+}
+
+#[test]
+fn the_answer_never_overwrites_a_file_or_goes_through_a_link() {
+    let d = dir("resp");
+    let text = serde_json::to_string(&ElevatedRequest::RestoreRegistry { files: vec![] }).unwrap();
+    let (req, resp, sha) = written(&d, &text);
+    // A file already there (the answer's name pointed at something that matters).
+    fs::write(&resp, b"do not touch").unwrap();
+    assert_eq!(serve(&req, &resp, &sha), 2);
+    assert_eq!(fs::read(&resp).unwrap(), b"do not touch");
+    // The answer's folder swapped for a junction to somewhere else.
+    let elsewhere = d.0.join("elsewhere");
+    fs::create_dir_all(&elsewhere).unwrap();
+    let link = d.0.join("link");
+    let made = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J", &link.display().to_string(), &elsewhere.display().to_string()])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    if made {
+        let (req2, _, sha2) = written(&d, &text);
+        assert_eq!(serve(&req2, &link.join("resp.json"), &sha2), 2);
+        assert!(!elsewhere.join("resp.json").exists(), "nothing was written through the link");
+        let _ = std::process::Command::new("cmd").args(["/c", "rmdir", &link.display().to_string()]).output();
+    }
+}
+
+#[test]
+fn chocolatey_runs_as_an_administrator_only_from_a_protected_folder() {
+    use prune_core::uninstall::elevate::in_protected_folder;
+    let temp = std::env::temp_dir().join("choco").join("bin").join("choco.exe");
+    assert!(!in_protected_folder(&temp), "a user-writable folder is refused");
+    let program_data = std::env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into());
+    assert!(in_protected_folder(&std::path::Path::new(&program_data).join(r"chocolatey\bin\choco.exe")));
+    assert!(!in_protected_folder(std::path::Path::new(&program_data)), "the folder itself is not enough");
 }

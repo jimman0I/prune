@@ -7,6 +7,13 @@
 //! <response>`, one UAC prompt), and that copy does the work and writes the
 //! answer. When Prune is already elevated the work is done in process.
 //!
+//! The request is bound to the launch: its SHA-256 goes on the command line
+//! (`--elevated <request> <response> <sha256>`), which no other program can
+//! change, and the elevated copy refuses a request file that does not hash to
+//! it. Without that, anything running as the same user could rewrite
+//! `request.json` while the Windows prompt was open and have its own work
+//! done as an administrator.
+//!
 //! Only ever on a button the person pressed: a UAC prompt nobody asked for
 //! teaches people to click Yes without reading.
 use std::path::Path;
@@ -66,6 +73,14 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
         ElevatedRequest::RemoveTasks { items } | ElevatedRequest::RestoreTasks { items } => {
             use crate::removal::tasks::{Mode, TaskWork, run_items};
             let work: Vec<TaskWork> = items.iter().filter_map(|v| serde_json::from_value(v.clone()).ok()).collect();
+            // The same refusal the unelevated side applies, again here: this
+            // is the copy with administrator rights.
+            for w in &work {
+                let task = crate::removal::model::TaskRef { name: w.name.clone(), path: w.path.clone() };
+                if let Some(why) = crate::removal::tasks::task_refusal(&task) {
+                    return Err(why.into());
+                }
+            }
             let mode =
                 if matches!(request, ElevatedRequest::RemoveTasks { .. }) { Mode::Remove } else { Mode::Restore };
             serde_json::to_value(run_items(&work, mode)).map_err(|e| e.to_string())
@@ -107,10 +122,35 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
                 return Err("That is not a Chocolatey package name.".into());
             }
             let choco = crate::programs::chocolatey::chocolatey_root().join(r"bin\choco.exe");
+            // The root comes from the user's own environment, which any
+            // program running as them can change: an administrator only runs
+            // a choco.exe from a folder ordinary users cannot write to.
+            if !in_protected_folder(&choco) {
+                return Err(
+                    "Chocolatey is not installed in a protected folder, so Prune will not run it as an administrator."
+                        .into(),
+                );
+            }
             let code = run_path(&choco, &choco_args(id), true)?;
             Ok(json!({ "exitCode": code }))
         }
     }
+}
+
+/// Under `%ProgramData%`, `%ProgramFiles%` or `%ProgramFiles(x86)%`: where a
+/// standard user cannot replace what an administrator will run.
+pub fn in_protected_folder(path: &Path) -> bool {
+    let canon = |p: &Path| std::fs::canonicalize(p).ok();
+    let Some(target) =
+        canon(path).or_else(|| path.parent().and_then(canon).map(|d| d.join(path.file_name().unwrap_or_default())))
+    else {
+        return false;
+    };
+    ["ProgramData", "ProgramFiles", "ProgramFiles(x86)"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .filter_map(|v| std::fs::canonicalize(v).ok())
+        .any(|root| target.starts_with(&root) && target != root)
 }
 
 /// A Windows tool from System32, by full path: elevated, a bare name is
@@ -139,22 +179,91 @@ fn run_path(path: &Path, args: &[String], hidden: bool) -> Result<i64, String> {
     Ok(status.code().map_or(-1, i64::from))
 }
 
-/// `Prune.exe --elevated <request> <response>`: one request file in, its
-/// answer out. 0 when the work was done; otherwise the answer is
-/// `{ "error": ... }` and the code is 1.
-pub fn serve(request: &Path, response: &Path) -> i32 {
-    let outcome = std::fs::read_to_string(request)
-        .map_err(|e| e.to_string())
-        .and_then(|text| serde_json::from_str::<ElevatedRequest>(&text).map_err(|e| e.to_string()))
-        .and_then(|req| handle(&req));
+/// `Prune.exe --elevated <request> <response> <sha256>`: one request file in,
+/// its answer out. 0 when the work was done; otherwise the answer is
+/// `{ "error": ... }` and the code is 1. 3 when the request file is not the
+/// one the launch named (nothing is done and nothing is written).
+pub fn serve(request: &Path, response: &Path, expected_sha256: &str) -> i32 {
+    // Read once: what is hashed is what is parsed, so the file cannot change
+    // between the check and the use.
+    let Ok(bytes) = std::fs::read(request) else { return 2 };
+    if !hashes_match(&request_hash(&bytes), expected_sha256) {
+        return 3;
+    }
+    let outcome =
+        serde_json::from_slice::<ElevatedRequest>(&bytes).map_err(|e| e.to_string()).and_then(|req| handle(&req));
     let (body, code) = match outcome {
         Ok(value) => (value, 0),
         Err(error) => (json!({ "error": error }), 1),
     };
-    if std::fs::write(response, body.to_string()).is_err() {
+    if write_response(response, &body.to_string()).is_err() {
         return 2;
     }
     code
+}
+
+/// The answer, written as an administrator into a folder an ordinary user
+/// made: never through a junction or symlink someone swapped in, and never
+/// over a file that is already there.
+fn write_response(response: &Path, body: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    if let Some(parent) = response.parent()
+        && is_reparse_point(parent)
+    {
+        return Err(std::io::Error::other("the answer folder is a link"));
+    }
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(response)?;
+    file.write_all(body.as_bytes())
+}
+
+/// A junction or symlink (`FILE_ATTRIBUTE_REPARSE_POINT`).
+fn is_reparse_point(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        std::fs::symlink_metadata(path).map(|m| m.file_attributes() & 0x400 != 0).unwrap_or(true)
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::symlink_metadata(path).map(|m| m.file_type().is_symlink()).unwrap_or(true)
+    }
+}
+
+/// SHA-256 of `bytes`, as lower-case hex (empty if Windows could not hash).
+pub fn request_hash(bytes: &[u8]) -> String {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
+        let mut out = [0u8; 32];
+        // SAFETY: the pseudo-handle needs no open or close; both buffers are
+        // slices of the sizes the call is given.
+        let status = unsafe { BCryptHash(BCRYPT_SHA256_ALG_HANDLE, None, bytes, &mut out) };
+        if status.is_err() {
+            return String::new();
+        }
+        out.iter().map(|b| format!("{b:02x}")).collect()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = bytes;
+        String::new()
+    }
+}
+
+/// Equal and non-empty, compared without stopping at the first difference.
+fn hashes_match(actual: &str, expected: &str) -> bool {
+    let (a, e) = (actual.as_bytes(), expected.trim().to_ascii_lowercase());
+    let e = e.as_bytes();
+    !a.is_empty() && a.len() == e.len() && a.iter().zip(e).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// 3.x's waits for each kind of elevated work, in milliseconds.
+fn wait_limit_ms(request: &ElevatedRequest) -> u32 {
+    match request {
+        ElevatedRequest::DisableFeature { .. } => 15 * 60_000,
+        ElevatedRequest::UninstallUpdate { .. } => 30 * 60_000,
+        _ => 120_000,
+    }
 }
 
 /// Whether this process already runs with administrator rights.
@@ -201,8 +310,8 @@ pub fn run(request: &ElevatedRequest) -> Result<Value, Elevation> {
 
 #[cfg(windows)]
 fn run_elevated_copy(request: &ElevatedRequest) -> Result<Value, Elevation> {
-    use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED};
-    use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
+    use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, WAIT_TIMEOUT};
+    use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject};
     use windows::Win32::UI::Shell::{SEE_MASK_FLAG_NO_UI, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
     use windows::core::{HSTRING, PCWSTR};
@@ -215,6 +324,11 @@ fn run_elevated_copy(request: &ElevatedRequest) -> Result<Value, Elevation> {
         let _ = std::fs::remove_dir_all(&work);
     };
     let text = serde_json::to_string(request).map_err(|e| Elevation::Failed(e.to_string()))?;
+    let digest = request_hash(text.as_bytes());
+    if digest.is_empty() {
+        cleanup();
+        return Err(Elevation::Failed("Windows could not check the request.".into()));
+    }
     if let Err(e) = std::fs::write(&req_file, text) {
         cleanup();
         return Err(Elevation::Failed(e.to_string()));
@@ -222,7 +336,7 @@ fn run_elevated_copy(request: &ElevatedRequest) -> Result<Value, Elevation> {
 
     let verb = HSTRING::from("runas");
     let file = HSTRING::from(exe.as_os_str());
-    let params = HSTRING::from(format!(r#"--elevated "{}" "{}""#, req_file.display(), resp_file.display()));
+    let params = HSTRING::from(format!(r#"--elevated "{}" "{}" {digest}"#, req_file.display(), resp_file.display()));
     let mut info = SHELLEXECUTEINFOW {
         cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI,
@@ -242,7 +356,13 @@ fn run_elevated_copy(request: &ElevatedRequest) -> Result<Value, Elevation> {
                 Elevation::Failed(e.message())
             });
         }
-        WaitForSingleObject(info.hProcess, INFINITE);
+        // 3.x bounded these waits; a tool that hangs behind another window
+        // must not hold the dialog (and its Close button) for good.
+        if WaitForSingleObject(info.hProcess, wait_limit_ms(request)) == WAIT_TIMEOUT {
+            let _ = CloseHandle(info.hProcess);
+            cleanup();
+            return Err(Elevation::Failed("The administrator step took too long, so Prune stopped waiting.".into()));
+        }
         let mut code = 1u32;
         let _ = GetExitCodeProcess(info.hProcess, &mut code);
         let _ = CloseHandle(info.hProcess);

@@ -77,7 +77,10 @@ pub type ElevatedRunner<'a> = &'a dyn Fn(&[TaskWork], Mode) -> Result<Vec<TaskOu
 /// Why this task must not be touched, or `None`.
 pub fn task_refusal(task: &TaskRef) -> Option<&'static str> {
     let bad = |s: &str| s.chars().count() > 260 || s.chars().any(|c| (c as u32) < 0x20);
-    if task.name.is_empty() || bad(&task.name) {
+    // A name is one leaf. `GetTask` reads a path in it, so a name such as
+    // `Microsoft\Windows\Defrag\ScheduledDefrag` under the path `\` used to
+    // pass the check on the path alone and reach a Windows task.
+    if task.name.is_empty() || bad(&task.name) || task.name.contains(['\\', '/']) || task.name == ".." {
         return Some("That is not a task name.");
     }
     if !task.path.starts_with('\\') || bad(&task.path) {

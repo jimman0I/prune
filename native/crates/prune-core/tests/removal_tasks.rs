@@ -375,3 +375,19 @@ fn exports_to_the_file_checks_it_removes_the_task_and_restores_it() {
     assert_eq!(back.restored.len(), 1, "{:?}", back.failed);
     assert!(exists());
 }
+
+/// `GetTask` takes a path in its name, so the path alone is not the whole
+/// address: a Windows task named by its full path under the root folder got
+/// through the check (found by the Phase 2b review).
+#[test]
+fn a_name_is_one_leaf_never_a_path_into_windows_tasks() {
+    for name in [
+        r"Microsoft\Windows\UpdateOrchestrator\Schedule Scan",
+        r"..\Microsoft\Windows\Defrag\ScheduledDefrag",
+        "a/b",
+        "..",
+    ] {
+        assert_eq!(task_refusal(&t(name, r"\")), Some("That is not a task name."), "{name}");
+    }
+    assert_eq!(task_refusal(&t("AcmeUpdater", r"\")), None);
+}

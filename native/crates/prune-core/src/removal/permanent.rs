@@ -35,7 +35,10 @@ pub fn remove_permanently(candidates: &[Candidate], overwrite_passes: u32) -> (V
         } else {
             let gone = match fs::symlink_metadata(&c.path) {
                 Ok(m) if m.is_dir() => fs::remove_dir_all(&c.path),
-                Ok(_) => fs::remove_file(&c.path).or_else(|_| fs::remove_dir(&c.path)),
+                // A directory link needs remove_dir, a file remove_file: when
+                // both fail the first one is the real reason (a lock), not
+                // "the directory name is invalid" from trying it as a folder.
+                Ok(_) => fs::remove_file(&c.path).or_else(|first| fs::remove_dir(&c.path).map_err(|_| first)),
                 Err(e) => Err(e),
             };
             if let Err(e) = gone {

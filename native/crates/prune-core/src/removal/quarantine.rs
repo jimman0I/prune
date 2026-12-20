@@ -122,6 +122,55 @@ fn basename(path: &str) -> String {
         .unwrap_or_default()
 }
 
+/// What a batch has done so far.
+#[derive(Default)]
+struct Progress {
+    moved: Vec<MovedFile>,
+    failed_files: Vec<FailedFile>,
+    scheduled: Vec<String>,
+    exported: Vec<RegistryTarget>,
+    failed_keys: Vec<RegistryTarget>,
+    reg_files: Vec<String>,
+}
+
+/// Written beside the real one and renamed over it, so a reader never sees
+/// half a file and a failed write leaves the last good one.
+fn write_manifest(batch: &Path, manifest: &Manifest) -> io::Result<()> {
+    let text = serde_json::to_string_pretty(manifest).map_err(io::Error::other)?;
+    let tmp = batch.join("manifest.json.tmp");
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, batch.join("manifest.json"))
+}
+
+/// ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION: the
+/// file is there but something has it. Anything else (not the same device,
+/// a bad name) will not change at the next restart.
+fn is_held_open(err: &io::Error) -> bool {
+    matches!(err.raw_os_error(), Some(5 | 32 | 33))
+}
+
+/// A batch folder removed with its manifest last: if something inside cannot
+/// be deleted the batch is still listed, rather than left behind with no way
+/// to find it.
+fn remove_batch_dir(batch: &Path) -> io::Result<()> {
+    for entry in std::fs::read_dir(batch)? {
+        let entry = entry?;
+        if entry.file_name() == "manifest.json" {
+            continue;
+        }
+        if entry.file_type()?.is_dir() {
+            std::fs::remove_dir_all(entry.path())?;
+        } else {
+            std::fs::remove_file(entry.path())?;
+        }
+    }
+    match std::fs::remove_file(batch.join("manifest.json")) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    std::fs::remove_dir(batch)
+}
+
 impl Store {
     pub fn system() -> Self {
         Store { root: crate::data_dirs::quarantine_root(), stats: crate::data_dirs::stats_file() }
@@ -129,6 +178,11 @@ impl Store {
 
     /// One batch: every file moved in, every key exported before it is
     /// deleted. A protected whole key is never touched, whatever asked.
+    ///
+    /// The manifest is written before the first thing moves and again after
+    /// every step, so a run that is cut short (the window closed, a panic, a
+    /// full disk) leaves a batch that Undo can still find. Written only at
+    /// the end, as 3.x did, it left moved files in a folder nothing listed.
     pub fn quarantine_and_delete(
         &self,
         program_name: &str,
@@ -140,16 +194,41 @@ impl Store {
         let batch = self.root.join(format!("{created_at}-{}", safe_segment(program_name)));
         let _ = std::fs::create_dir_all(&batch);
 
-        let mut moved: Vec<MovedFile> = Vec::new();
-        let mut failed_files = Vec::new();
-        let mut scheduled = Vec::new();
+        let mut st = Progress::default();
+        let snapshot = |st: &Progress| Manifest {
+            program_name: program_name.to_owned(),
+            created_at: Some(created_at),
+            batch_dir: batch.display().to_string(),
+            total_size_bytes: Some(st.moved.iter().map(|f| f.size_bytes).sum()),
+            files: st.moved.clone(),
+            failed_files: st.failed_files.clone(),
+            scheduled_for_reboot: st.scheduled.clone(),
+            registry_keys: st.exported.clone(),
+            failed_registry_keys: st.failed_keys.clone(),
+            reg_files: st.reg_files.clone(),
+            counts: Some(removal_counts(&st.moved, &st.exported)),
+        };
+        let save = |st: &Progress| write_manifest(&batch, &snapshot(st));
+
+        // Nothing moves without a manifest to find it by.
+        if let Err(e) = save(&st) {
+            let reason = format!("The quarantine could not be written to: {e}");
+            st.failed_files = files
+                .iter()
+                .filter(|p| Path::new(p).exists())
+                .map(|p| FailedFile { path: p.clone(), reason: reason.clone() })
+                .collect();
+            st.failed_keys = keys.to_vec();
+            return snapshot(&st);
+        }
+
         for path in files {
             if !Path::new(path).exists() {
                 continue;
             }
             let attempt = || -> io::Result<MovedFile> {
                 let meta = std::fs::metadata(path)?;
-                let dest = batch.join(format!("file-{}-{}", moved.len(), basename(path)));
+                let dest = batch.join(format!("file-{}-{}", st.moved.len(), basename(path)));
                 std::fs::rename(path, &dest)?;
                 let dest_text = dest.display().to_string();
                 // Measured after the move: the moved tree is what was taken.
@@ -167,57 +246,59 @@ impl Store {
                 })
             };
             match attempt() {
-                Ok(entry) => moved.push(entry),
-                // 3.x schedules on any failure to move, not only a lock.
-                Err(_) if opts.delete_locked_on_restart => match (opts.schedule)(path) {
-                    Ok(()) => scheduled.push(path.clone()),
-                    Err(e) => failed_files.push(FailedFile { path: path.clone(), reason: e.to_string() }),
+                Ok(entry) => {
+                    st.moved.push(entry);
+                    let _ = save(&st);
+                }
+                // 3.x scheduled a delete for any failure to move. Only a file
+                // something holds open can sensibly wait for a restart: a
+                // move across volumes fails for good, and scheduling it would
+                // delete the file at the next boot with no copy kept.
+                Err(err) if opts.delete_locked_on_restart && is_held_open(&err) => match (opts.schedule)(path) {
+                    Ok(()) => {
+                        st.scheduled.push(path.clone());
+                        let _ = save(&st);
+                    }
+                    Err(e) => st.failed_files.push(FailedFile { path: path.clone(), reason: e.to_string() }),
                 },
-                Err(err) => failed_files.push(FailedFile { path: path.clone(), reason: err.to_string() }),
+                Err(err) => st.failed_files.push(FailedFile { path: path.clone(), reason: err.to_string() }),
             }
         }
 
-        let mut exported = Vec::new();
-        let mut failed_keys = Vec::new();
-        let mut reg_files = Vec::new();
+        let mut backups = 0usize;
         for entry in keys {
             if let RegistryTarget::Key(path) = entry
                 && is_protected_key(path)
             {
-                failed_keys.push(entry.clone());
+                st.failed_keys.push(entry.clone());
                 continue;
             }
-            let file = batch.join(format!("registry-{}.reg", reg_files.len()));
-            let done = export_key(entry.path(), &file).and_then(|()| match entry {
+            // Its own file name for every attempt: an earlier backup is never
+            // overwritten, even when that key's delete only half worked.
+            let file = batch.join(format!("registry-{backups}.reg"));
+            backups += 1;
+            if export_key(entry.path(), &file).is_err() {
+                st.failed_keys.push(entry.clone());
+                continue;
+            }
+            // The backup is in the manifest before anything is deleted, and
+            // stays there if the delete fails part-way (importing it back
+            // merges, so it cannot harm what is still there).
+            st.reg_files.push(file.display().to_string());
+            let _ = save(&st);
+            let deleted = match entry {
                 RegistryTarget::Key(path) => delete_key(path),
                 RegistryTarget::Value { path, value_name } => delete_value(path, value_name),
-            });
-            match done {
-                Ok(()) => {
-                    exported.push(entry.clone());
-                    reg_files.push(file.display().to_string());
-                }
-                Err(_) => failed_keys.push(entry.clone()),
+            };
+            match deleted {
+                Ok(()) => st.exported.push(entry.clone()),
+                Err(_) => st.failed_keys.push(entry.clone()),
             }
+            let _ = save(&st);
         }
 
-        let counts = removal_counts(&moved, &exported);
-        let manifest = Manifest {
-            program_name: program_name.to_owned(),
-            created_at: Some(created_at),
-            batch_dir: batch.display().to_string(),
-            total_size_bytes: Some(moved.iter().map(|f| f.size_bytes).sum()),
-            files: moved,
-            failed_files,
-            scheduled_for_reboot: scheduled,
-            registry_keys: exported,
-            failed_registry_keys: failed_keys,
-            reg_files,
-            counts: Some(counts),
-        };
-        if let Ok(text) = serde_json::to_string_pretty(&manifest) {
-            let _ = std::fs::write(batch.join("manifest.json"), text);
-        }
+        let manifest = snapshot(&st);
+        let _ = save(&st);
         manifest
     }
 
@@ -249,7 +330,9 @@ impl Store {
     pub fn restore(&self, batch_dir: &Path) -> io::Result<Manifest> {
         let manifest: Manifest = serde_json::from_str(&std::fs::read_to_string(batch_dir.join("manifest.json"))?)
             .map_err(io::Error::other)?;
-        for f in &manifest.files {
+        // Last moved, first put back: an item inside an earlier-moved folder
+        // needs that folder in place first.
+        for f in manifest.files.iter().rev() {
             if Path::new(&f.quarantined_path).exists() {
                 std::fs::rename(&f.quarantined_path, &f.original_path)?;
             }
@@ -259,7 +342,7 @@ impl Store {
                 import_file(Path::new(reg))?;
             }
         }
-        std::fs::remove_dir_all(batch_dir)?;
+        remove_batch_dir(batch_dir)?;
         Ok(manifest)
     }
 
@@ -275,7 +358,7 @@ impl Store {
             .and_then(|t| serde_json::from_str::<Manifest>(&t).ok())
             .and_then(|m| m.total_size_bytes)
             .unwrap_or(0);
-        if std::fs::remove_dir_all(batch_dir).is_err() {
+        if remove_batch_dir(batch_dir).is_err() {
             return DeleteResult { deleted: false, freed_bytes: 0 };
         }
         crate::stats::record_freed_in(&self.stats, freed_bytes, now_ms());
@@ -302,5 +385,24 @@ impl Store {
     pub fn resolve_batch_dir(&self, raw: &str) -> Option<PathBuf> {
         let name = basename(raw);
         (!name.is_empty() && name != "." && name != "..").then(|| self.root.join(name))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_held_open;
+    use std::io;
+
+    #[test]
+    fn only_a_held_open_file_waits_for_a_restart() {
+        for code in [5, 32, 33] {
+            assert!(is_held_open(&io::Error::from_raw_os_error(code)), "{code}");
+        }
+        // ERROR_NOT_SAME_DEVICE (a move across volumes), ERROR_FILE_NOT_FOUND,
+        // ERROR_INVALID_NAME: a restart changes none of them.
+        for code in [17, 2, 123] {
+            assert!(!is_held_open(&io::Error::from_raw_os_error(code)), "{code}");
+        }
+        assert!(!is_held_open(&io::Error::other("no code")));
     }
 }

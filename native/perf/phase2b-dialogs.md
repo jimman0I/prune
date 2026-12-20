@@ -91,9 +91,12 @@ work needs a real run through the window as well, not renders alone.
    It now says why, and any empty reason gets words.
 
 The leftover scan listed `HKCU\Software\7-Zip` and `HKLM\Software\7-Zip` under
-"Likely". Both hold the 25.01's install path, so they were left unticked and
-only the one "Certain" item was removed. The pre-ticked set was right; ticking
-"Select all" here would have damaged the kept 7-Zip. 3.x lists the same.
+"Likely". Both hold the 25.01's install path, so they were left unticked and only
+the one "Certain" item was removed, by hand: with the default setting nothing is
+pre-ticked. With "preselect leftovers" on, Certain and Likely are both ticked
+(3.x identical), which would take a shared vendor key like these; Quarantine
+makes that undoable. (The first version of this note said the pre-ticked set was
+right; the whole-branch review showed it was not: `phase2b-review.md`.)
 
 ## Still to do Windows Sandbox is not enabled on this PC, so the choice is a program
 the owner is happy to lose, removed to Quarantine so Undo brings it back. The

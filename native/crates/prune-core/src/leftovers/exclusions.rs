@@ -4,7 +4,9 @@
 //! Both lists are prefix matches on a separator-wrapped path, so `D:\Keep`
 //! excludes `D:\Keep\x` and never `D:\Keeper`, and `HKCU\Software\Vendor`
 //! excludes that key, everything under it and every value inside it, never
-//! `HKCU\Software\VendorTwo`. Keys compare canonically. The counts travel
+//! `HKCU\Software\VendorTwo`. An item that holds an excluded one (`D:\Keep`
+//! when `D:\Keep\Saves` is excluded) is held back too: removing it would
+//! remove the excluded one. Keys compare canonically. The counts travel
 //! with the result so the review can say something was held back.
 use super::model::ScanResult;
 use crate::programs::chocolatey::canonical_key_path;
@@ -55,12 +57,20 @@ pub fn without_excluded(
 
     if !folders.is_empty() && result.files.ok {
         let before = result.files.items.len();
-        result.files.items.retain(|i| !folders.iter().any(|p| normalize_path(&i.path).starts_with(p.as_str())));
+        // Inside an excluded folder, or a folder that holds one: removing the
+        // parent would take the protected folder with it.
+        result.files.items.retain(|i| {
+            let item = normalize_path(&i.path);
+            !folders.iter().any(|p| item.starts_with(p.as_str()) || p.starts_with(item.as_str()))
+        });
         result.files.excluded = Some(before - result.files.items.len());
     }
     if !keys.is_empty() && result.registry_keys.ok {
         let before = result.registry_keys.items.len();
-        result.registry_keys.items.retain(|i| !is_registry_path_excluded(&i.path, &keys));
+        result.registry_keys.items.retain(|i| {
+            let held = format!(r"{}\", canonical_key_path(&i.path));
+            !is_registry_path_excluded(&i.path, &keys) && !keys.iter().any(|p| p.starts_with(held.as_str()))
+        });
         result.registry_keys.excluded = Some(before - result.registry_keys.items.len());
     }
     result

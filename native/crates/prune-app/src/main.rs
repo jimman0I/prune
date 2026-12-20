@@ -38,10 +38,13 @@ fn main() -> iced::Result {
     // rights (prune_core::uninstall::elevate): one request, its answer, and
     // gone, before any window or the single-instance mutex.
     if args.get(1).map(String::as_str) == Some("--elevated") {
-        let (Some(request), Some(response)) = (args.get(2), args.get(3)) else { std::process::exit(2) };
+        let (Some(request), Some(response), Some(sha256)) = (args.get(2), args.get(3), args.get(4)) else {
+            std::process::exit(2)
+        };
         std::process::exit(prune_core::uninstall::elevate::serve(
             std::path::Path::new(request),
             std::path::Path::new(response),
+            sha256,
         ));
     }
     // A render needs no window and must not claim the single-instance
