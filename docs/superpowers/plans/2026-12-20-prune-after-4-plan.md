@@ -17,6 +17,15 @@ Decided 2026-12-20 with the owner. Nothing here starts until 4.0 matches 3.x and
 4. **Cloud-file awareness.** Mark placeholder files (OneDrive and similar) that take no space on disk, and never offer to delete what would only remove a synced copy. Required before any new deleter.
 5. **Drive health over time.** Free-space trend and a quiet tray alert when a drive crosses a threshold (builds on Phase 5 drive health).
 
+## Smarter existing screens
+
+Added 2026-12-20, approved by the owner. These make Applications smarter instead of adding a screen.
+
+1. **Unused programs.** Flag programs not opened in months ("Unused for 8 months, 2.1 GB") with a path into the normal uninstall review. Windows keeps last-run traces, so no new permissions.
+2. **Size with data.** A column for a program's real footprint: install folder plus its data in AppData and ProgramData. Reuses the folder-size scanner.
+3. **Export my apps.** Save the installed list as a winget or Chocolatey script, to bring the apps back after a reinstall. Read-only.
+4. **Portable mode.** A marker file next to the exe keeps settings, history and Quarantine beside it instead of in AppData.
+
 ## Small safety additions
 
 - A "never touch" folder list: nothing inside is offered by any cleaner, duplicate finder or Disk Map action.
