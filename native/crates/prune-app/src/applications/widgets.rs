@@ -271,26 +271,12 @@ pub fn tile<'a, M: 'a>(name: &str, publisher: &str, icon: Option<&IconHandle>) -
     }
 }
 
-/// Geist's average advance on program names, in em (measured from the font
-/// over typical names: about 0.49; a little more is kept so a cut is rarely
-/// late).
-const PROPORTIONAL_ADVANCE: f32 = 0.52;
-/// JetBrains Mono's advance, in em.
-const MONO_ADVANCE: f32 = 0.6;
-
-/// Fits `text` into `width` px at `size`, ending in an ellipsis. iced clips but
-/// does not ellipsize, and 3.x's cells `truncate`; the width of a glyph is
-/// estimated from the font size, which is a known fidelity gap (the cut can be
-/// a character early or late).
+/// Fits `text` into `width` px at `size`, ending in an ellipsis where 3.x's
+/// `truncate` cuts. iced clips but does not ellipsize; the cut is found by
+/// measuring the shaped text ([`crate::measure`]), not by estimating a glyph's
+/// width from the font size.
 pub fn fit(text: &str, width: f32, size: f32, monospace: bool) -> String {
-    let advance = size * if monospace { MONO_ADVANCE } else { PROPORTIONAL_ADVANCE };
-    let room = (width.max(0.0) / advance).floor() as usize;
-    let count = text.chars().count();
-    if count <= room {
-        return text.to_owned();
-    }
-    let kept: String = text.chars().take(room.saturating_sub(1)).collect();
-    format!("{}\u{2026}", kept.trim_end())
+    crate::measure::fit(text, width, size, monospace)
 }
 
 /* ----------------------------------------------------------- flex wrap */

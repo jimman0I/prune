@@ -10,6 +10,7 @@ pub mod drop_zone;
 #[cfg(windows)]
 pub mod hunter_widget;
 pub mod listener;
+pub mod measure;
 pub mod modal;
 pub mod motion;
 pub mod overflow;

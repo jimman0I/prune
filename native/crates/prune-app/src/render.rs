@@ -77,7 +77,7 @@ pub fn file_name(screen: Screen, o: &Options) -> String {
     format!("{}-{}-{}-{}.png", screen.key(), theme_name(o.theme), o.lang, o.scale)
 }
 
-fn register_fonts() {
+pub fn register_fonts() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         if let Ok(mut fonts) = font_system().write() {
