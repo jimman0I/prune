@@ -33,6 +33,19 @@ Added 2026-12-21, approved by the owner. During the port, other Windows cleaners
 - Nothing is run for real on the owner's own programs. Removals are compared on a throwaway program, ideally inside Windows Sandbox (not enabled on this PC yet; turning it on needs administrator rights and a restart, the owner's call), otherwise on a small throwaway app.
 - Findings are a backlog, not port work. The port stays exactly as 3.x. The exceptions are bugs: if another tool finds leftovers that Prune misses for the same program, that is a Prune bug and is fixed in the port.
 
+**First study done 2026-12-21 (another uninstaller, observed only).** Backlog, in Prune's own words; none of it is port work.
+- **Already ours or better:** the program list with batch selection, forced removal, install monitoring and trace import, the window-drop finder (Hunter), Store apps, hiding programs, history, a junk and startup cleaner, a Windows-tools launcher (planned). Its browser-extension list showed only old browser helpers on this PC, where Prune lists Chromium and Gecko extensions.
+- **Worth adopting:**
+  1. A one-paragraph plain description at the bottom of each screen saying what it does. It fits Simple mode directly.
+  2. **Change or Repair**: run the program's own modify or repair command from the row, for people who want to fix a program, not remove it. Low risk, because the vendor's own command runs.
+  3. Row menu extras: Run, open the program's About, Help or Update link, open its registry key, and a personal note per program.
+  4. In the Windows-tools launcher, show the exact command each tool runs, and let the person add their own.
+  5. A selective restore: choose which items of a removed batch come back.
+  6. Export the program list in more than one format (joins "Export my apps").
+- **Not adopting:** a vendor-hosted database of install logs (privacy, trust and size), and cleaners for old browsers.
+- **A bug to avoid:** cancelling its window-drop finder left the main window hidden. Prune's finder must always bring its window back, with a test.
+- **Test cases for a later leftover comparison on a throwaway program:** an MSI app, an Inno or NSIS app, a per-user Electron app, a Store app, a game-launcher client, an app with a service and a scheduled task, and an app with a browser extension.
+
 **What to compare, for a few programs of different kinds:** leftovers found after a removal (files, registry, tasks, services), how clearly the review explains each item, the safety nets offered, the install-monitoring flow, speed of the first list and of a scan, and features Prune does not have. Each finding is classed as already in 3.x, a bug to fix now, a candidate module, or not for Prune.
 
 Studied the same way: the file cleaner and the tweak app the owner pointed out earlier (their notes are in the memory files, not here).
