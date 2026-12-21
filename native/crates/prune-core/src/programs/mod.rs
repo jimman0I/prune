@@ -5,6 +5,7 @@ pub mod chocolatey;
 pub mod collate;
 pub mod dates;
 pub mod extensions;
+pub mod find;
 pub mod folder_sizes;
 pub mod hidden;
 pub mod hunter;
