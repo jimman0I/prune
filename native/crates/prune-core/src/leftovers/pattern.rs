@@ -18,6 +18,36 @@ use super::model::Confidence;
 /// A term of this many characters or fewer must end a word as well.
 const SHORT_TERM_LENGTH: usize = 3;
 
+/// The shortest compact name worth searching for: four is the first length
+/// at which "7Zip" or "GoPro" is a name rather than a word fragment.
+const MIN_COMPACT_LENGTH: usize = 4;
+
+/// A program's name written the way folders and keys are so often named: its
+/// words run together, no spaces or punctuation (`File Converter` becomes
+/// `FileConverter`, `7-Zip` becomes `7Zip`). `None` for a one-word name or a
+/// result too short to mean anything (`leftoverPattern.js` `compactName`).
+///
+/// Found by uninstalling File Converter and comparing with another tool: the
+/// program's own folder and its tracing keys never matched the name with its
+/// literal space.
+pub fn compact_name(name: &str) -> Option<String> {
+    let words: Vec<&str> = name.trim().split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    if words.len() < 2 {
+        return None;
+    }
+    let compact: String = words.concat();
+    (compact.chars().count() >= MIN_COMPACT_LENGTH).then_some(compact)
+}
+
+/// The terms a product NAME is searched under: the name itself and, when it
+/// has more than one word, the same words run together. The publisher gets no
+/// second spelling: a publisher's folder is shared by everything it makes.
+pub fn name_terms(name: &str) -> Vec<String> {
+    let mut terms = vec![name.to_owned()];
+    terms.extend(compact_name(name));
+    terms
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Term {
     text: String,
@@ -75,6 +105,16 @@ impl Pattern {
         (!terms.is_empty()).then_some(Pattern { terms })
     }
 
+    /// The pattern for one program: its name (and the name run together)
+    /// and, if there is one, its publisher. `buildSearchPattern(...nameTerms(
+    /// name), publisher)` in 3.x.
+    pub fn for_program(name: &str, publisher: Option<&str>) -> Option<Pattern> {
+        let mut terms = name_terms(name);
+        terms.extend(publisher.map(str::to_owned));
+        let refs: Vec<&str> = terms.iter().map(String::as_str).collect();
+        Pattern::search(&refs)
+    }
+
     /// `buildTokenPattern(tokens)`: whole words, closed at both ends.
     pub fn tokens(tokens: &[String]) -> Option<Pattern> {
         let terms: Vec<Term> = tokens.iter().filter(|t| !t.is_empty()).map(|t| Term::new(t, true)).collect();
@@ -114,7 +154,7 @@ pub struct Matchers {
 impl Matchers {
     pub fn new(name: &str, publisher: &str, tokens: &[String]) -> Self {
         Matchers {
-            name: Pattern::search(&[name]),
+            name: Pattern::for_program(name, None),
             publisher: Pattern::search(&[publisher]),
             token: Pattern::tokens(tokens),
         }

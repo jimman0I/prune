@@ -110,6 +110,31 @@ impl RegistryRoots {
     }
 }
 
+/// Windows' own file-type classes. Deleting one as a whole key breaks how
+/// every file or folder opens, and a program's name can only reach one by
+/// accident (`CORE_FILE_CLASSES` in 3.x).
+const CORE_FILE_CLASSES: &[&str] = &[
+    "*",
+    "file",
+    "folder",
+    "directory",
+    "drive",
+    "AllFilesystemObjects",
+    "Unknown",
+    "Applications",
+    "SystemFileAssociations",
+    "exefile",
+    "lnkfile",
+    "batfile",
+    "cmdfile",
+    "dllfile",
+    "inffile",
+    "inifile",
+    "txtfile",
+    "regfile",
+    "htmlfile",
+];
+
 /// Keys that belong to Windows or to every program at once, plus every
 /// container the scan reads: a match inside one is a leftover, the container
 /// never is. Values are exempt (removing one Run value is the point).
@@ -155,6 +180,10 @@ fn protected() -> &'static HashSet<String> {
             .map(String::as_str)
             .chain(extras)
             .map(canonical_key_path)
+            .chain(CORE_FILE_CLASSES.iter().flat_map(|n| {
+                [format!(r"HKLM:\Software\Classes\{n}"), format!(r"HKCU:\Software\Classes\{n}")]
+                    .map(|p| canonical_key_path(&p))
+            }))
             .collect()
     })
 }
@@ -310,19 +339,24 @@ fn known_folder(_: KnownFolder) -> String {
 /// The registry sweep for one program. With nothing to match by name it
 /// still runs on the program's folders alone; with neither it finds nothing.
 pub fn scan_registry_leftovers(name: &str, publisher: &str, opts: &RegistryScanOptions) -> Group<RegistryItem> {
-    let base = Pattern::search(&[name, publisher]);
+    let base = Pattern::for_program(name, Some(publisher));
     if base.is_none() && opts.anchor_dirs.is_empty() {
         return Group::empty();
     }
+    // The Classes hive holds the file-type registrations of every program on
+    // the machine, so a single shared word would match hundreds of them: it is
+    // searched by the program's name and publisher only, never by the words
+    // the Advanced scan adds.
+    let classes = base.clone();
     let pattern = if opts.advanced { Pattern::either(base, opts.extra.clone()) } else { base };
     #[cfg(windows)]
     {
-        let raw = sweep::run(pattern.as_ref(), opts);
+        let raw = sweep::run(pattern.as_ref(), classes.as_ref(), opts);
         Group::of(normalize_registry_items(raw))
     }
     #[cfg(not(windows))]
     {
-        let _ = pattern;
+        let _ = (pattern, classes);
         Group::empty()
     }
 }
@@ -445,6 +479,8 @@ mod sweep {
 
     struct Sweep<'a> {
         pattern: Option<&'a Pattern>,
+        /// What the Classes roots are matched by: name and publisher only.
+        classes: Option<&'a Pattern>,
         /// Lower case, one trailing separator.
         anchors: Vec<String>,
         found: Vec<RawRegistryHit>,
@@ -468,6 +504,9 @@ mod sweep {
     impl Sweep<'_> {
         fn matches(&self, text: &str) -> bool {
             self.pattern.is_some_and(|p| p.is_match(text))
+        }
+        fn matches_classes(&self, text: &str) -> bool {
+            self.classes.is_some_and(|p| p.is_match(text))
         }
         /// `Test-Anchored`: the value, lower-cased with one trailing
         /// separator, contains one of the program's folders.
@@ -502,10 +541,16 @@ mod sweep {
         }
 
         fn vendor_keys(&mut self, opts: &RegistryScanOptions) {
-            let roots: Vec<String> = opts.roots.software.iter().chain(&opts.roots.classes).cloned().collect();
-            for root in Self::each_root(&roots) {
+            for root in Self::each_root(&opts.roots.software) {
                 for (child, node) in root.children() {
                     if self.matches(&child) {
+                        self.add(&node.name, None, false, false, None, None);
+                    }
+                }
+            }
+            for root in Self::each_root(&opts.roots.classes) {
+                for (child, node) in root.children() {
+                    if self.matches_classes(&child) {
                         self.add(&node.name, None, false, false, None, None);
                     }
                 }
@@ -779,10 +824,14 @@ mod sweep {
     }
 
     /// The passes in 3.x's order.
-    pub(super) fn run(pattern: Option<&Pattern>, opts: &RegistryScanOptions) -> Vec<RawRegistryHit> {
+    pub(super) fn run(
+        pattern: Option<&Pattern>,
+        classes: Option<&Pattern>,
+        opts: &RegistryScanOptions,
+    ) -> Vec<RawRegistryHit> {
         let anchors =
             opts.anchor_dirs.iter().map(|a| format!(r"{}\", a.to_lowercase().trim_end_matches(['\\', '/']))).collect();
-        let mut s = Sweep { pattern, anchors, found: Vec::new() };
+        let mut s = Sweep { pattern, classes, anchors, found: Vec::new() };
         s.vendor_keys(opts);
         s.path_caches(opts);
         if opts.advanced {

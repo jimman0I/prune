@@ -149,6 +149,28 @@ const STOP_WORDS: &[&str] = &[
     "online",
     "network",
     "official",
+    // Words that name a KIND of program ("file" matched other software's
+    // `File System` and 176 registry file-type classes, 2026-12-21).
+    "file",
+    "manager",
+    "editor",
+    "viewer",
+    "reader",
+    "converter",
+    "cleaner",
+    "downloader",
+    "recorder",
+    "monitor",
+    "browser",
+    "explorer",
+    "utility",
+    "utilities",
+    "toolkit",
+    "suite",
+    "center",
+    "centre",
+    "control",
+    "panel",
 ];
 
 /// The distinctive lower-case words of a product name and its publisher, in

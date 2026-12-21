@@ -3,7 +3,7 @@
 //! the same names go through `is_match`, and the text checks become checks
 //! on the terms a pattern holds.
 use prune_core::leftovers::model::Confidence;
-use prune_core::leftovers::pattern::{Matchers, Pattern, classify_label};
+use prune_core::leftovers::pattern::{Matchers, Pattern, classify_label, compact_name, name_terms};
 use prune_core::programs::unregistered::product_tokens;
 
 fn hits<'a>(p: &Pattern, candidates: &[&'a str]) -> Vec<&'a str> {
@@ -188,4 +188,94 @@ fn classify_is_likely_only_for_the_products_own_name() {
     assert_eq!(classify_label("Writer", &m), Confidence::Possible);
     let none = Matchers::new("", "", &[]);
     assert_eq!(classify_label("anything", &none), Confidence::Possible);
+}
+
+// ------------------------------------------- compact names (found 2026-12-21)
+
+#[test]
+fn runs_the_words_of_a_multi_word_name_together() {
+    assert_eq!(compact_name("File Converter").as_deref(), Some("FileConverter"));
+    assert_eq!(compact_name("7-Zip").as_deref(), Some("7Zip"));
+    assert_eq!(compact_name("  Dr. Web  Security ").as_deref(), Some("DrWebSecurity"));
+    assert_eq!(name_terms("File Converter"), vec!["File Converter".to_owned(), "FileConverter".to_owned()]);
+}
+
+#[test]
+fn has_nothing_to_add_for_a_one_word_name_a_name_too_short_or_no_name() {
+    for name in ["Steam", "Notepad++", "A B", "", "   "] {
+        assert_eq!(compact_name(name), None, "{name:?}");
+    }
+    assert_eq!(name_terms("Steam"), vec!["Steam".to_owned()]);
+}
+
+#[test]
+fn matches_the_folder_keys_and_executable_the_way_they_are_really_named() {
+    let p = Pattern::for_program("File Converter", None).unwrap();
+    for real in [
+        "FileConverter",
+        "FileConverter_RASAPI32",
+        "FileConverterExtension.FileConverterExtension",
+        "FILECONVERTER.EXE-30255DE3.pf",
+        r"C:\Program Files\File Converter\FileConverter.exe",
+        "File Converter",
+    ] {
+        assert!(p.is_match(real), "{real}");
+    }
+    for other in ["MyFileConverter", "ProfileConverterX", "File System", "Python.File"] {
+        assert!(!p.is_match(other), "{other}");
+    }
+}
+
+#[test]
+fn the_publisher_gets_no_second_spelling() {
+    let p = Pattern::for_program("File Converter", Some("Adrien Allard")).unwrap();
+    assert_eq!(p.terms(), vec!["File Converter", "FileConverter", "Adrien Allard"]);
+    assert!(!p.is_match("AdrienAllard"));
+    assert_eq!(Pattern::for_program("", None), None);
+}
+
+#[test]
+fn words_that_only_name_a_kind_of_program_are_not_distinctive() {
+    // "file" matched other software's `File System`, `File Explorer` and 176
+    // registry file-type classes.
+    assert_eq!(product_tokens(&["File Converter", "Adrien Allard"]), vec!["adrien", "allard"]);
+    for word in [
+        "file",
+        "manager",
+        "editor",
+        "viewer",
+        "reader",
+        "converter",
+        "cleaner",
+        "downloader",
+        "recorder",
+        "monitor",
+        "browser",
+        "explorer",
+        "utility",
+        "toolkit",
+        "suite",
+        "control",
+        "panel",
+    ] {
+        assert_eq!(product_tokens(&[&format!("Acme {word}")]), vec!["acme"], "{word}");
+    }
+    assert_eq!(product_tokens(&["Rainbow Six Siege", "Ubisoft"]), vec!["rainbow", "siege", "ubisoft"]);
+    assert_eq!(product_tokens(&["Process Hacker"]), vec!["process", "hacker"]);
+}
+
+#[test]
+fn the_real_folder_is_the_products_own_name_and_other_file_software_is_not_matched_at_all() {
+    let tokens = product_tokens(&["File Converter", "Adrien Allard"]);
+    let m = Matchers::new("File Converter", "Adrien Allard", &tokens);
+    for real in ["FileConverter", "FileConverter_RASAPI32", "FileConverterExtension.FileConverterExtension"] {
+        assert_eq!(classify_label(real, &m), Confidence::Likely, "{real}");
+    }
+    for other in
+        ["File System", "File Explorer", "File Locksmith", "Python.File", "chm.file", "file", "JY_File_Cleaner"]
+    {
+        assert!(!m.name.as_ref().unwrap().is_match(other), "{other}");
+        assert!(!m.token.as_ref().is_some_and(|t| t.is_match(other)), "{other}");
+        assert!(!m.publisher.as_ref().unwrap().is_match(other), "{other}");
+    }
 }

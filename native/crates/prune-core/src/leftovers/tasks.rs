@@ -24,7 +24,7 @@ pub(crate) fn anchor_forms(dirs: &[String]) -> Vec<String> {
 }
 
 pub fn scan_scheduled_tasks(name: &str, anchor_dirs: &[String], all: &[TaskRecord]) -> Group<TaskItem> {
-    let pattern = Pattern::search(&[name]);
+    let pattern = Pattern::for_program(name, None);
     if pattern.is_none() && anchor_dirs.is_empty() {
         return Group::empty();
     }

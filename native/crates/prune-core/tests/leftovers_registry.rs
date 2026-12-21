@@ -636,3 +636,48 @@ fn finds_nothing_at_all_for_a_program_that_was_never_installed() {
     assert!(g.ok);
     assert!(g.items.is_empty(), "{:?}", g.items);
 }
+
+// ------------------------------------------- file-type classes (2026-12-21)
+
+#[test]
+fn windows_own_file_type_classes_are_never_offered_in_either_hive() {
+    for name in ["file", "Folder", "Directory", "Drive", "*", "AllFilesystemObjects", "exefile", "lnkfile"] {
+        for hive in ["HKEY_LOCAL_MACHINE", "HKEY_CURRENT_USER"] {
+            let key = format!(r"{hive}\SOFTWARE\Classes\{name}");
+            assert!(is_protected_key(&key), "{key}");
+        }
+    }
+    // A ProgID that belongs to one program is still its own.
+    assert!(!is_protected_key(r"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\FileConverterExtension.FileConverterExtension"));
+}
+
+#[test]
+fn the_classes_hive_is_searched_by_name_and_publisher_never_by_single_words() {
+    let f = Fixture::new("classes");
+    f.key(r"CLS\FileConverterExtension.FileConverterExtension");
+    f.key(r"CLS\FileConverter");
+    f.key(r"CLS\chm.file");
+    f.key(r"CLS\Python.File");
+    f.key(r"CLS\file");
+    f.key(r"SW\FileConverter_Vendor");
+    let mut o = opts(&f, true, &[]);
+    // The words an Advanced scan would add; "file" is one a program could still carry.
+    o.extra = Pattern::tokens(&["file".to_owned()]);
+    let items = scan_registry_leftovers("File Converter", "Adrien Allard", &o).items;
+    let classes = leaves(&under(&items, &f, "CLS"));
+    assert_eq!(classes, vec!["FileConverter".to_owned(), "FileConverterExtension.FileConverterExtension".to_owned()]);
+    // Elsewhere the program's own spaceless name is found, and a word still counts.
+    assert_eq!(leaves(&under(&items, &f, "SW")), vec!["FileConverter_Vendor".to_owned()]);
+}
+
+#[test]
+fn a_single_word_still_finds_what_it_always_did_outside_classes() {
+    let f = Fixture::new("word");
+    f.key(r"SW\file");
+    f.key(r"CLS\file");
+    let mut o = opts(&f, true, &[]);
+    o.extra = Pattern::tokens(&["file".to_owned()]);
+    let items = scan_registry_leftovers("Zzzz Unrelated", "Nobody", &o).items;
+    assert_eq!(leaves(&under(&items, &f, "SW")), vec!["file".to_owned()]);
+    assert!(under(&items, &f, "CLS").is_empty());
+}

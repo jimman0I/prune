@@ -22,7 +22,7 @@ pub fn scan_services(
     all: &[ServiceRecord],
     windows_dir: &str,
 ) -> Group<ServiceItem> {
-    let base = Pattern::search(&[name, publisher]);
+    let base = Pattern::for_program(name, Some(publisher));
     if base.is_none() && anchor_dirs.is_empty() {
         return Group::empty();
     }

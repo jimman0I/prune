@@ -85,7 +85,7 @@ pub fn with_anchor_files(found: Group<FileItem>, dirs: &[String]) -> Group<FileI
 /// folders are skipped, as PowerShell's `Get-ChildItem -Directory` (without
 /// `-Force`) skipped them.
 pub fn scan_files(name: &str, publisher: &str, roots: &[String]) -> Group<FileItem> {
-    let Some(pattern) = Pattern::search(&[name, publisher]) else { return Group::empty() };
+    let Some(pattern) = Pattern::for_program(name, Some(publisher)) else { return Group::empty() };
     let mut items = Vec::new();
     for root in roots {
         if !Path::new(root).exists() {
@@ -116,7 +116,7 @@ pub fn scan_files_advanced(
     limits: &WalkLimits,
     env: &Env,
 ) -> Group<FileItem> {
-    let Some(named) = Pattern::search(&[name, publisher]) else { return Group::empty() };
+    let Some(named) = Pattern::for_program(name, Some(publisher)) else { return Group::empty() };
     let token = Pattern::tokens(tokens);
     let matches = |label: &str| named.is_match(label) || token.as_ref().is_some_and(|t| t.is_match(label));
     let is_match = |entry_name: &str, _full: &str, is_dir: bool| {
