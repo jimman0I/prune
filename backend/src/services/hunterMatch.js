@@ -27,25 +27,36 @@ export function matchHunted(target, { programs = [], storeApps = [], startupItem
   const systemRoot = env?.SystemRoot || env?.windir;
   if (systemRoot && isUnder(exe, systemRoot)) return { program: null, startupItems: startup };
 
-  // The deepest folder wins. On a tie, the program whose own InstallLocation
-  // it is wins over one that only has its icon or uninstaller there: every
-  // Steam game's uninstall command is `steam.exe steam://uninstall/<id>`, so
-  // each of them "owns" Steam's folder, and the first game in the list used to
-  // be offered when Steam's own program file was dropped on Prune.
+  // The deepest folder wins. On a tie, the better claim wins:
+  //   2  the program's own InstallLocation is that folder;
+  //   1  the program is named for the folder (or for the file being matched):
+  //      Steam, in the "Steam" folder, for steam.exe;
+  //   0  it only has its icon or uninstaller there.
+  // Every Steam game's uninstall command is `steam.exe steam://uninstall/<id>`
+  // and Steam registers no InstallLocation of its own, so every game "owned"
+  // Steam's folder as much as Steam did and the first in the list won the tie:
+  // dropping steam.exe on Prune offered to uninstall Warframe.
+  const compact = (text) => String(text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const related = (a, b) => a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a));
+  const stem = compact(String(exe).split(/[\\/]+/).pop().replace(/\.[^.]*$/, ''));
   let best = null;
   let bestLength = -1;
-  let bestIsLocation = false;
+  let bestRank = -1;
   for (const program of [...programs, ...storeApps]) {
     const dirs = program.source === 'store' && program.installLocation ? [program.installLocation] : footprintsOf(program, { env });
     const location = norm(String(program.installLocation || '').trim().replace(/^"+|"+$/g, ''));
+    const name = compact(program.name);
     for (const dir of dirs) {
       if (!isUnder(exe, dir)) continue;
       const length = norm(dir).length;
-      const isLocation = location !== '' && norm(dir) === location;
-      if (length > bestLength || (length === bestLength && isLocation && !bestIsLocation)) {
+      const leaf = compact(String(dir).split(/[\\/]+/).filter(Boolean).pop());
+      let rank = 0;
+      if (location !== '' && norm(dir) === location) rank = 2;
+      else if (related(name, leaf) || related(name, stem)) rank = 1;
+      if (length > bestLength || (length === bestLength && rank > bestRank)) {
         best = program;
         bestLength = length;
-        bestIsLocation = isLocation;
+        bestRank = rank;
       }
     }
   }

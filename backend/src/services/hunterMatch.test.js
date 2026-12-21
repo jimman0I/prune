@@ -88,6 +88,17 @@ describe('matchHunted when a launcher is every game\'s uninstaller', () => {
     expect(m.program.id).toBe('warframe');
   });
 
+  it('does the same when Steam registers no InstallLocation, as on a real PC (icon and uninstall.exe only)', () => {
+    const registered = { id: 'steam', name: 'Steam', displayIcon: 'C:\\Program Files (x86)\\Steam\\uninstall.exe', uninstallString: 'C:\\Program Files (x86)\\Steam\\uninstall.exe' };
+    const noLocation = (id) => ({
+      id, name: id, displayIcon: 'C:\\Program Files (x86)\\Steam\\steam\\games\\abc.ico',
+      uninstallString: '"C:\\Program Files (x86)\\Steam\\steam.exe" steam://uninstall/230410'
+    });
+    for (const list of [[noLocation('Warframe'), registered], [registered, noLocation('Warframe')], [noLocation('A'), noLocation('B'), registered]]) {
+      expect(matchHunted({ exePath: exe }, { programs: list, env: ENV }).program.id).toBe('steam');
+    }
+  });
+
   it('with no program registering that folder as its location, falls back to the first that names it', () => {
     const m = matchHunted({ exePath: exe }, { programs: [game('first', null), game('second', null)], env: ENV });
     expect(m.program.id).toBe('first');
