@@ -68,6 +68,11 @@ Added 2026-12-21, approved by the owner. During the port, other Windows cleaners
 
 **End-to-end check of the fix, in the real window (2026-12-21).** Same program, Prune 4.0 with the fix: the Advanced scan reported exactly 4 leftovers, all rated likely ("named after the program"): the per-user folder, the Prefetch file and the two tracing keys; nothing unrelated. Deleting them left only what the other tool also leaves, the Windows usage records (2 UserAssist values and 1 Background Activity Moderator record). Prune made its restore point before deleting, backed the registry keys up to Quarantine first, and reported "14 items deleted, 121.2 KB freed". The program reinstalled with identical files, registry keys and settings.
 
+**Two more bugs found by dropping real files on Applications (2026-12-21), both fixed in 3.x and 4.0 with tests.**
+- Dropping `steam.exe` offered to uninstall Warframe. The matching rule (shared with Hunter) lets a program claim the folders of its icon and uninstaller, and every Steam game's uninstall command is `steam.exe steam://uninstall/<id>`, while Steam itself registers no InstallLocation: a tie, and the first game in the list won. Ties now go to the program that registers the folder as its location, then to the one named for the folder or the file (Steam, in the Steam folder). Checked live: the drop now opens "Uninstall Steam".
+- A long toast did not wrap and ran off the window's edge (found with the drop refusal message). Fixed in 4.0.
+- Not fixed, noted: a drop of a program that registers no folder at all (a plain MSI app) is reported as "not in your list", because matching needs a folder to compare. That is the 3.x rule and Hunter behaves the same.
+
 **What to compare, for a few programs of different kinds:** leftovers found after a removal (files, registry, tasks, services), how clearly the review explains each item, the safety nets offered, the install-monitoring flow, speed of the first list and of a scan, and features Prune does not have. Each finding is classed as already in 3.x, a bug to fix now, a candidate module, or not for Prune.
 
 Studied the same way: the file cleaner and the tweak app the owner pointed out earlier (their notes are in the memory files, not here).
