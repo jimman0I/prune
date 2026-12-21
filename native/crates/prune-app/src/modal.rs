@@ -27,7 +27,7 @@ use crate::app::Message;
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
-use crate::uninstall::{batch, dialog, forced, hunter, monitor, other_accounts, source};
+use crate::uninstall::{batch, dialog, find, forced, hunter, monitor, other_accounts, source};
 
 pub enum Modal {
     Uninstall(Box<Uninstall>),
@@ -37,6 +37,7 @@ pub enum Modal {
     Hunter(Box<hunter::Hunter>),
     Monitor(Box<monitor::MonitorDialog>),
     Accounts(Box<other_accounts::OtherAccounts>),
+    Find(Box<find::Find>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -48,6 +49,7 @@ pub enum ModalMsg {
     Hunter(hunter::Msg),
     Monitor(monitor::Msg),
     Accounts(other_accounts::Msg),
+    Find(find::Msg),
 }
 
 impl Modal {
@@ -61,6 +63,7 @@ impl Modal {
             Modal::Hunter(h) => h.busy(),
             Modal::Monitor(m) => m.busy(),
             Modal::Accounts(a) => a.busy(),
+            Modal::Find(f) => f.busy(),
         }
     }
 
@@ -73,6 +76,7 @@ impl Modal {
             Modal::Hunter(_) => ModalMsg::Hunter(hunter::Msg::Close),
             Modal::Monitor(_) => ModalMsg::Monitor(monitor::Msg::Close),
             Modal::Accounts(_) => ModalMsg::Accounts(other_accounts::Msg::Close),
+            Modal::Find(_) => ModalMsg::Find(find::Msg::Close),
         }
     }
 
@@ -88,6 +92,7 @@ impl Modal {
             Modal::Hunter(_) => catalog.t("uninstallerV3.hunter.title", &[]),
             Modal::Monitor(_) => catalog.t("uninstallerV3.monitor.title", &[]),
             Modal::Accounts(_) => catalog.t("otherV7.title", &[]),
+            Modal::Find(_) => catalog.t("explorerV3.find.title", &[]),
         }
     }
 
@@ -100,6 +105,7 @@ impl Modal {
             Modal::Hunter(h) => hunter::view(h, ctx).map(ModalMsg::Hunter),
             Modal::Monitor(m) => monitor::view(m, ctx).map(ModalMsg::Monitor),
             Modal::Accounts(a) => other_accounts::view(a, ctx).map(ModalMsg::Accounts),
+            Modal::Find(f) => find::view(f, ctx).map(ModalMsg::Find),
         }
     }
 }
@@ -303,6 +309,29 @@ pub fn scan_accounts(generation: u64, profiles: Vec<prune_core::programs::accoun
         move |send| {
             let answer = prune_core::programs::other_accounts::scan_other_accounts(&profiles);
             send(Message::Modal(ModalMsg::Accounts(other_accounts::Msg::Scanned(generation, answer))));
+        },
+        Some(panicked),
+    )
+}
+
+/// What a dropped program file or shortcut belongs to: which installed
+/// program owns it, found off the UI thread (reading a shortcut and walking
+/// the program list take a moment).
+pub fn find_lookup(generation: u64, path: String, programs: Vec<Program>) -> Task<Message> {
+    use prune_core::programs::find::{find_program_for_file, resolve_shortcut_target};
+    use prune_core::programs::protection::Env;
+    let answer = move |outcome: find::Outcome| Message::Modal(ModalMsg::Find(find::Msg::Found(generation, outcome)));
+    let panicked = answer(find::Outcome::Failed(PANICKED.into()));
+    worker_or(
+        move |send| {
+            let found = find_program_for_file(
+                &path,
+                &programs,
+                &Env::from_env(),
+                |p| std::path::Path::new(p).is_file(),
+                resolve_shortcut_target,
+            );
+            send(answer(find::outcome_of(found, &programs)));
         },
         Some(panicked),
     )

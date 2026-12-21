@@ -5,6 +5,7 @@ pub mod app;
 pub mod applications;
 pub mod aurora;
 pub mod dialog;
+pub mod drop_zone;
 #[cfg(windows)]
 pub mod hunter_widget;
 pub mod listener;

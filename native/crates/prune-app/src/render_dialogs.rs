@@ -58,10 +58,13 @@ pub enum Shot {
     MonitorIdle,
     MonitorRunning,
     MonitorDone,
+    FindLooking,
+    FindUnmatched,
+    FindWindows,
     UndoToast,
 }
 
-pub const SHOTS: [Shot; 31] = [
+pub const SHOTS: [Shot; 34] = [
     Shot::Confirm,
     Shot::ConfirmBroken,
     Shot::ConfirmRunning,
@@ -92,6 +95,9 @@ pub const SHOTS: [Shot; 31] = [
     Shot::MonitorIdle,
     Shot::MonitorRunning,
     Shot::MonitorDone,
+    Shot::FindLooking,
+    Shot::FindUnmatched,
+    Shot::FindWindows,
     Shot::UndoToast,
 ];
 
@@ -127,6 +133,9 @@ pub fn shot_name(s: Shot) -> &'static str {
         Shot::MonitorIdle => "monitor-idle",
         Shot::MonitorRunning => "monitor-running",
         Shot::MonitorDone => "monitor-done",
+        Shot::FindLooking => "find-looking",
+        Shot::FindUnmatched => "find-unmatched",
+        Shot::FindWindows => "find-windows",
         Shot::UndoToast => "undo-toast",
     }
 }
@@ -443,6 +452,24 @@ fn app_for(shot: Shot, o: &Options) -> App {
         | Shot::HunterUnreadable => Some(Modal::Hunter(Box::new(hunter_dialog(shot)))),
         Shot::MonitorIdle | Shot::MonitorRunning | Shot::MonitorDone => {
             Some(Modal::Monitor(Box::new(monitor_dialog(shot))))
+        }
+        Shot::FindLooking | Shot::FindUnmatched | Shot::FindWindows => {
+            use crate::uninstall::find::{Find, Msg, Outcome};
+            let mut d = Find::new(r"D:\Games\Old Game Launcher\Launcher.exe", G);
+            match shot {
+                Shot::FindUnmatched => {
+                    d.update(Msg::Found(
+                        G,
+                        Outcome::Unmatched { name: "Launcher".into(), folder: r"D:\Games\Old Game Launcher".into() },
+                    ));
+                }
+                Shot::FindWindows => {
+                    d.path = r"C:\Windows\System32\notepad.exe".into();
+                    d.update(Msg::Found(G, Outcome::Windows));
+                }
+                _ => {}
+            }
+            Some(Modal::Find(Box::new(d)))
         }
         Shot::UndoToast => None,
         other => Some(Modal::Uninstall(Box::new(single(other, &settings)))),

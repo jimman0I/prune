@@ -2,6 +2,7 @@
 //! views, and the pure rules they share.
 pub mod batch;
 pub mod dialog;
+pub mod find;
 pub mod flow;
 pub mod forced;
 pub mod hunter;

@@ -146,6 +146,10 @@ pub enum Message {
     /// A wheel turn; positive is away from the person. Zoom only with Ctrl.
     Wheel(Wheel),
     PointerPressed,
+    /// A file is being dragged over the window / left it.
+    DropHover(bool),
+    /// A file was dropped on the window.
+    FileDropped(PathBuf),
     /// The right button went down here (window coordinates).
     RightPressed(Point),
     /// Windows' Properties sheet was asked for: it opened, or why not.
@@ -193,6 +197,7 @@ enum Effects {
     Hunter(Vec<crate::uninstall::hunter::Effect>),
     Monitor(Vec<crate::uninstall::monitor::Effect>),
     Accounts(Vec<crate::uninstall::other_accounts::Effect>),
+    Find(Vec<crate::uninstall::find::Effect>),
 }
 
 pub struct App {
@@ -242,6 +247,8 @@ pub struct App {
     tray_present: bool,
     /// The window is hidden, waiting in the tray.
     hidden_to_tray: bool,
+    /// A file is being dragged over the Applications screen.
+    drop_hover: bool,
     /// When the window lost focus or was hidden, until it comes back
     /// (3.x `useReturnToWindow`'s `leftAt`): the first moment counts.
     away_since: Option<Instant>,
@@ -323,6 +330,7 @@ impl App {
             tray: None,
             tray_present: false,
             hidden_to_tray: false,
+            drop_hover: false,
             away_since: None,
             caption_hover: None,
             caption_pressed: None,
@@ -408,6 +416,11 @@ impl App {
 
     pub fn set_tray_present(&mut self, present: bool) {
         self.tray_present = present;
+    }
+
+    /// A file is being dragged over the Applications screen.
+    pub fn drop_hover(&self) -> bool {
+        self.drop_hover
     }
 
     /// The window is hidden, waiting in the tray.
@@ -508,6 +521,10 @@ impl App {
                 return self.toast(NewToast { tone: Tone::Danger, ..NewToast::new(words) });
             }
             Message::PropertiesDone(Ok(())) => {}
+            Message::DropHover(on) => {
+                self.drop_hover = on && self.screen == Screen::Applications && self.modal.is_none();
+            }
+            Message::FileDropped(path) => return self.file_dropped(&path),
             Message::TraceDeleted(id, ok) => {
                 let key =
                     if ok { "uninstallerV3.monitor.traceDeleted" } else { "uninstallerV3.monitor.traceDeleteFailed" };
@@ -876,8 +893,75 @@ impl App {
         self.next_generation
     }
 
+    /// The program with this id: among the rows showing, else on any of the
+    /// lists whatever filter or search is on (a program found by a dropped
+    /// file may be filtered out of view).
     fn find_program(&self, id: &str) -> Option<prune_core::programs::model::Program> {
-        self.applications.rows().find(|p| p.id == id).cloned()
+        // What is on screen first (browser extensions live only there), then everything.
+        self.applications
+            .rows()
+            .find(|p| p.id == id)
+            .or_else(|| self.applications.all_programs().find(|p| p.id == id))
+            .cloned()
+    }
+
+    /// A file dropped on the window: on the Applications screen, a program
+    /// (.exe) or shortcut (.lnk) is looked up; anything else is refused with
+    /// a reason that clears itself. Nothing is removed by dropping.
+    fn file_dropped(&mut self, path: &std::path::Path) -> Task<Message> {
+        self.drop_hover = false;
+        if self.screen != Screen::Applications || self.modal.is_some() {
+            return Task::none();
+        }
+        let text = path.to_string_lossy().into_owned();
+        let lower = text.to_lowercase();
+        let refusal = if !(lower.ends_with(".exe") || lower.ends_with(".lnk")) {
+            Some("explorerV3.drop.notProgram")
+        } else if !prune_core::programs::find::is_drive_path(&text) {
+            Some("explorerV3.drop.unreadable")
+        } else {
+            None
+        };
+        if let Some(key) = refusal {
+            let words = self.catalog.t(key, &[]);
+            return self.toast(NewToast { tone: Tone::Danger, ttl: Some(8000), ..NewToast::new(words) });
+        }
+        self.open_find(&text)
+    }
+
+    /// "Find in Prune": look the file up, then hand a match to the ordinary
+    /// uninstall dialog or offer Forced uninstall.
+    pub fn open_find(&mut self, path: &str) -> Task<Message> {
+        let generation = self.generation();
+        let programs: Vec<_> = self.applications.all_programs().cloned().collect();
+        self.modal = Some(crate::modal::Modal::Find(Box::new(crate::uninstall::find::Find::new(path, generation))));
+        crate::modal::find_lookup(generation, path.to_owned(), programs)
+    }
+
+    fn find_effect(&mut self, e: crate::uninstall::find::Effect) -> Task<Message> {
+        use crate::uninstall::find::Effect;
+        match e {
+            Effect::Remove { program_id } => self.open_removal(&program_id),
+            Effect::Forced { name, folder } => self.open_forced(&name, &folder),
+            Effect::Close => self.close_modal(false),
+        }
+    }
+
+    /// The right review for a program a dropped file belongs to: the uninstall
+    /// dialog for a registry program, the source dialog for Store apps,
+    /// packages, updates and features, Forced uninstall for what nothing
+    /// registered.
+    fn open_removal(&mut self, id: &str) -> Task<Message> {
+        use prune_core::programs::model::Source;
+        let Some(program) = self.find_program(id) else { return self.close_modal(false) };
+        match program.source {
+            Source::Registry => self.open_uninstall(id),
+            Source::Unregistered | Source::OtherUser => {
+                self.open_forced(&program.name, program.install_location.as_deref().unwrap_or(""))
+            }
+            Source::Extension => self.close_modal(false),
+            _ => self.open_source(id),
+        }
     }
 
     fn open_uninstall(&mut self, id: &str) -> Task<Message> {
@@ -1166,6 +1250,7 @@ impl App {
             (Some(Modal::Hunter(h)), ModalMsg::Hunter(m)) => Effects::Hunter(h.update(m)),
             (Some(Modal::Monitor(d)), ModalMsg::Monitor(m)) => Effects::Monitor(d.update(m)),
             (Some(Modal::Accounts(a)), ModalMsg::Accounts(m)) => Effects::Accounts(a.update(m)),
+            (Some(Modal::Find(f)), ModalMsg::Find(m)) => Effects::Find(f.update(m)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -1177,6 +1262,7 @@ impl App {
             Effects::Hunter(list) => list.into_iter().map(|e| self.hunter_effect(e)).collect(),
             Effects::Monitor(list) => list.into_iter().map(|e| self.monitor_effect(e)).collect(),
             Effects::Accounts(list) => list.into_iter().map(|e| self.accounts_effect(e)).collect(),
+            Effects::Find(list) => list.into_iter().map(|e| self.find_effect(e)).collect(),
         };
         Task::batch(tasks)
     }
@@ -1481,6 +1567,16 @@ impl App {
             }
             _ => space().into(),
         };
+        let content: Element<'_, Message> = if self.drop_hover && self.screen == Screen::Applications {
+            let overlay = crate::drop_zone::overlay(
+                self.catalog.t("explorerV3.drop.overlay", &[]),
+                self.catalog.t("explorerV3.drop.overlayHint", &[]),
+                p,
+            );
+            stack![content, overlay].width(Length::Fill).height(Length::Fill).into()
+        } else {
+            content
+        };
         let page = row![space().width(COLLAPSED_WIDTH), content].width(Length::Fill).height(Length::Fill);
         let rail = rail::view(
             Rail {
@@ -1558,6 +1654,9 @@ fn map_event(event: &Event, first_frame_seen: bool, at: Option<Point>) -> Option
             None => Some(Message::PointerPressed),
         },
         Event::Mouse(mouse::Event::ButtonPressed(_)) => Some(Message::PointerPressed),
+        Event::Window(window::Event::FileHovered(_)) => Some(Message::DropHover(true)),
+        Event::Window(window::Event::FilesHoveredLeft) => Some(Message::DropHover(false)),
+        Event::Window(window::Event::FileDropped(path)) => Some(Message::FileDropped(path.clone())),
         Event::Window(window::Event::Moved(_) | window::Event::Resized(_)) => Some(Message::WindowChanged),
         Event::Window(window::Event::Focused) => Some(Message::WindowFocused),
         Event::Window(window::Event::Unfocused) => Some(Message::WindowUnfocused),
