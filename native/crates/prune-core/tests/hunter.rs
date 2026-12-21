@@ -335,3 +335,32 @@ fn with_no_program_registering_the_folder_as_its_location_the_first_to_name_it_w
     let m = match_hunted(r"C:\Program Files (x86)\Steam\steam.exe", &list, &[], &env());
     assert_eq!(list[m.program.unwrap()].id, "first");
 }
+
+#[test]
+fn the_same_when_steam_registers_no_install_location_as_on_a_real_pc() {
+    // Real registrations: Steam has only an icon and uninstall.exe in its
+    // folder; every game's command is steam.exe steam://uninstall/<id>.
+    let steam = Program {
+        id: "steam".into(),
+        name: "Steam".into(),
+        display_icon: Some(r"C:\Program Files (x86)\Steam\uninstall.exe".into()),
+        uninstall_string: Some(r"C:\Program Files (x86)\Steam\uninstall.exe".into()),
+        ..Program::default()
+    };
+    let no_location = |id: &str| Program {
+        id: id.into(),
+        name: id.into(),
+        display_icon: Some(r"C:\Program Files (x86)\Steam\steam\games\abc.ico".into()),
+        uninstall_string: Some(r#""C:\Program Files (x86)\Steam\steam.exe" steam://uninstall/230410"#.into()),
+        ..Program::default()
+    };
+    let exe = r"C:\Program Files (x86)\Steam\steam.exe";
+    for list in [
+        vec![no_location("Warframe"), steam.clone()],
+        vec![steam.clone(), no_location("Warframe")],
+        vec![no_location("A"), no_location("B"), steam.clone()],
+    ] {
+        let m = match_hunted(exe, &list, &[], &env());
+        assert_eq!(list[m.program.unwrap()].id, "steam");
+    }
+}

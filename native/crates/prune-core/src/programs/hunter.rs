@@ -198,14 +198,22 @@ pub fn match_hunted(exe: &str, programs: &[Program], startup: &[StartupEntry], e
     if env.system_root.as_deref().is_some_and(|root| is_under(exe, root)) {
         return Matched { program: None, startup };
     }
-    // The deepest folder wins. On a tie, the program whose own InstallLocation
-    // it is wins over one that only has its icon or uninstaller there: every
-    // Steam game's uninstall command is `steam.exe steam://uninstall/<id>`, so
-    // each of them "owns" Steam's folder, and the first game in the list used
-    // to be offered when Steam's own program file was dropped on Prune.
+    // The deepest folder wins. On a tie, the better claim wins:
+    //   2  the program's own InstallLocation is that folder;
+    //   1  the program is named for the folder (or for the file being matched):
+    //      Steam, in the "Steam" folder, for steam.exe;
+    //   0  it only has its icon or uninstaller there.
+    // Every Steam game's uninstall command is `steam.exe steam://uninstall/<id>`
+    // and Steam registers no InstallLocation of its own, so every game "owned"
+    // Steam's folder as much as Steam did and the first in the list won the
+    // tie: dropping steam.exe on Prune offered to uninstall Warframe.
+    let compact = |text: &str| -> String { text.to_lowercase().chars().filter(char::is_ascii_alphanumeric).collect() };
+    let related = |a: &str, b: &str| a.len() >= 3 && b.len() >= 3 && (a.contains(b) || b.contains(a));
+    let file = exe.rsplit(['\\', '/']).next().unwrap_or(exe);
+    let stem = compact(file.rsplit_once('.').map_or(file, |(s, _)| s));
     let mut best: Option<usize> = None;
     let mut best_length = 0usize;
-    let mut best_is_location = false;
+    let mut best_rank = 0u8;
     let mut found = false;
     for (i, program) in programs.iter().enumerate() {
         let dirs = match (&program.source, &program.install_location) {
@@ -214,16 +222,24 @@ pub fn match_hunted(exe: &str, programs: &[Program], startup: &[StartupEntry], e
         };
         let location =
             program.install_location.as_deref().map(|l| norm(l.trim().trim_matches('"'))).unwrap_or_default();
+        let name = compact(&program.name);
         for dir in dirs {
             if !is_under(exe, &dir) {
                 continue;
             }
             let length = norm(&dir).len();
-            let is_location = !location.is_empty() && norm(&dir) == location;
-            if !found || length > best_length || (length == best_length && is_location && !best_is_location) {
+            let leaf = compact(dir.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or(""));
+            let rank = if !location.is_empty() && norm(&dir) == location {
+                2
+            } else if related(&name, &leaf) || related(&name, &stem) {
+                1
+            } else {
+                0
+            };
+            if !found || length > best_length || (length == best_length && rank > best_rank) {
                 best = Some(i);
                 best_length = length;
-                best_is_location = is_location;
+                best_rank = rank;
                 found = true;
             }
         }
