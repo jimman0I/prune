@@ -60,6 +60,11 @@ fn main() -> iced::Result {
         };
         std::process::exit(code);
     }
+    // Started by "Restart as administrator": the old instance holds the
+    // single-instance claim until it ends, so wait for it first.
+    if let Some(pid) = prune_core::relaunch::parse_relaunch_arg(&args) {
+        let _ = prune_core::relaunch::wait_for_parent(pid);
+    }
     let later_launches = match single_instance::claim(&args) {
         Claim::First(rx) => rx,
         // The running Prune has been told; this launch is done.

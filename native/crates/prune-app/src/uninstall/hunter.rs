@@ -14,8 +14,10 @@ use prune_core::i18n::FluentValue;
 use prune_core::programs::hunter::{Hunt, Picked, SelfInfo, StartupEntry, end_process_refusal, match_hunted};
 use prune_core::programs::model::Program;
 use prune_core::programs::protection::Env;
+use prune_core::relaunch::RestartOutcome;
 
 use super::view::{Ctx, label, primary};
+use crate::admin_restart::{self, AdminRestart};
 use crate::applications::widgets::{ghost, mono_label, plain};
 use crate::theme::Palette;
 
@@ -120,11 +122,18 @@ pub enum Msg {
     PropertiesDone(u64, Result<(), String>),
     Uninstall,
     Forced,
+    /// "Restart Prune as administrator", offered when a window could not be read.
+    RestartAdmin,
+    AdminRestarted(RestartOutcome),
     Close,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
+    /// Ask Windows to start Prune again as administrator (on a worker).
+    RestartAdmin,
+    /// The elevated copy is starting: quit.
+    Quit,
     /// Minimise Prune and open the crosshair.
     StartWidget {
         generation: u64,
@@ -167,6 +176,10 @@ pub struct Hunter {
     pub error: Option<String>,
     pub confirm_end: bool,
     pub opening_properties: bool,
+    /// Whether Prune already runs as administrator: the restart is offered only
+    /// when it does not.
+    pub elevated: bool,
+    pub admin: AdminRestart,
     pub generation: u64,
     /// The hunt in flight: a late answer from an earlier one is dropped.
     hunt: u64,
@@ -181,14 +194,16 @@ impl Hunter {
             error: None,
             confirm_end: false,
             opening_properties: false,
+            elevated: prune_core::uninstall::elevate::is_elevated(),
+            admin: AdminRestart::default(),
             generation,
             hunt: 0,
         }
     }
 
-    /// Hunting: Close does nothing until it ends.
+    /// Hunting, or waiting on the Windows prompt: Close does nothing until it ends.
     pub fn busy(&self) -> bool {
-        self.phase == Phase::Hunting
+        self.phase == Phase::Hunting || self.admin.restarting
     }
 
     pub fn found(&self) -> Option<&Found> {
@@ -298,6 +313,14 @@ impl Hunter {
                 }
                 _ => vec![],
             },
+            Msg::RestartAdmin if !self.elevated && self.admin.begin() => vec![Effect::RestartAdmin],
+            Msg::AdminRestarted(outcome) if self.admin.restarting => {
+                if self.admin.finished(outcome) {
+                    vec![Effect::Quit]
+                } else {
+                    vec![]
+                }
+            }
             Msg::Close if !self.busy() => vec![Effect::Close],
             _ => vec![],
         }
@@ -402,7 +425,13 @@ fn result_body<'a>(h: &'a Hunter, ctx: Ctx<'a>) -> Element<'a, Msg> {
                 c = c.push(actions.wrap());
             }
         }
-        Some(Outcome::Unreadable) => c = c.push(label(t("uninstallerV3.hunter.unreadable"), 13.0, p.text_secondary)),
+        Some(Outcome::Unreadable) => {
+            c = c.push(label(t("uninstallerV3.hunter.unreadable"), 13.0, p.text_secondary));
+            // Only a Prune that is not already elevated can be restarted as administrator.
+            if !h.elevated {
+                c = c.push(admin_restart::view(&h.admin, ctx.catalog, p, Msg::RestartAdmin));
+            }
+        }
         Some(Outcome::Nothing) => c = c.push(label(t("uninstallerV3.hunter.nothing"), 13.0, p.text_secondary)),
         Some(Outcome::Cancelled) => c = c.push(label(t("uninstallerV3.hunter.cancelled"), 13.0, p.text_secondary)),
         Some(Outcome::NoWindow) | None => c = c.push(label(t("uninstallerV3.hunter.noWindow"), 13.0, p.text_secondary)),

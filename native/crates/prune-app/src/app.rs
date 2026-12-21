@@ -1115,6 +1115,12 @@ impl App {
             Effect::Reveal(path) => crate::modal::reveal(path),
             Effect::Properties { generation, path } => crate::modal::properties(generation, path),
             Effect::Uninstall(id) => self.open_uninstall(&id),
+            Effect::RestartAdmin => crate::modal::restart_admin(),
+            Effect::Quit => {
+                // The elevated copy is starting and waits for this process to end.
+                self.save_window_state();
+                iced::exit()
+            }
             Effect::Forced { name, folder } => self.open_forced(&name, &folder),
             Effect::Close => self.close_modal(false),
         }

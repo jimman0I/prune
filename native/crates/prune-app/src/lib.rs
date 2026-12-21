@@ -1,6 +1,7 @@
 //! Prune's native UI. The window itself is the `Prune` binary; everything
 //! it runs on lives here so tests can reach it.
 
+pub mod admin_restart;
 pub mod app;
 pub mod applications;
 pub mod aurora;

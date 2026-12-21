@@ -6,6 +6,7 @@ use prune_app::uninstall::hunter::{Effect, Found, Hunter, Msg, Outcome, Owner, P
 use prune_core::programs::hunter::{Hunt, Picked, SelfInfo};
 use prune_core::programs::model::Program;
 use prune_core::programs::protection::Env;
+use prune_core::relaunch::RestartOutcome;
 
 const G: u64 = 5;
 
@@ -243,4 +244,66 @@ fn every_other_answer_passes_through() {
     assert_eq!(d(Hunt::Nothing), Outcome::Nothing);
     assert_eq!(d(Hunt::Unreadable { pid: Some(900), name: None }), Outcome::Unreadable);
     assert_eq!(d(Hunt::Failed("x".into())), Outcome::NoWindow);
+}
+
+// ------------------------------------------ restart as administrator (3.x)
+
+/// A dialog showing the "unreadable" answer, in a Prune that is not elevated.
+fn unreadable() -> Hunter {
+    let mut h = Hunter::new(G);
+    h.elevated = false;
+    let fx = h.update(Msg::Start);
+    let [Effect::StartWidget { generation }] = fx.as_slice() else { panic!("{fx:?}") };
+    h.update(Msg::Dropped(*generation, 10, 20));
+    h.update(Msg::Looked(*generation, Outcome::Unreadable));
+    assert_eq!(h.phase, Phase::Result);
+    h
+}
+
+#[test]
+fn a_press_asks_windows_once_and_the_dialog_cannot_be_closed_while_it_waits() {
+    let mut h = unreadable();
+    assert!(!h.busy());
+    assert_eq!(h.update(Msg::RestartAdmin), vec![Effect::RestartAdmin]);
+    assert!(h.busy(), "the Windows prompt is open");
+    assert_eq!(h.update(Msg::Close), vec![]);
+    // A second press while one is out raises no second prompt.
+    assert_eq!(h.update(Msg::RestartAdmin), vec![]);
+}
+
+#[test]
+fn a_started_elevated_copy_quits_this_one() {
+    let mut h = unreadable();
+    h.update(Msg::RestartAdmin);
+    assert_eq!(h.update(Msg::AdminRestarted(RestartOutcome::Started)), vec![Effect::Quit]);
+    assert!(h.admin.restarting, "it stays on Restarting while the app goes away");
+}
+
+#[test]
+fn a_declined_prompt_changes_nothing_and_says_so() {
+    let mut h = unreadable();
+    h.update(Msg::RestartAdmin);
+    assert_eq!(h.update(Msg::AdminRestarted(RestartOutcome::Declined)), vec![]);
+    assert!(!h.admin.restarting);
+    assert_eq!(h.admin.failure, Some(prune_app::admin_restart::Failure::Declined));
+    assert!(!h.busy());
+    // And it can be tried again.
+    assert_eq!(h.update(Msg::RestartAdmin), vec![Effect::RestartAdmin]);
+}
+
+#[test]
+fn a_failed_restart_keeps_the_reason() {
+    let mut h = unreadable();
+    h.update(Msg::RestartAdmin);
+    h.update(Msg::AdminRestarted(RestartOutcome::Failed("no thanks".into())));
+    assert_eq!(h.admin.failure, Some(prune_app::admin_restart::Failure::Failed("no thanks".into())));
+}
+
+#[test]
+fn an_already_elevated_prune_is_never_offered_a_restart_and_a_stray_answer_is_ignored() {
+    let mut h = unreadable();
+    h.elevated = true;
+    assert_eq!(h.update(Msg::RestartAdmin), vec![]);
+    assert!(!h.admin.restarting);
+    assert_eq!(h.update(Msg::AdminRestarted(RestartOutcome::Started)), vec![], "nothing was asked");
 }

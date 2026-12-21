@@ -7,6 +7,7 @@ pub mod i18n;
 pub mod leftovers;
 pub mod monitor;
 pub mod programs;
+pub mod relaunch;
 pub mod removal;
 pub mod settings;
 pub mod stats;

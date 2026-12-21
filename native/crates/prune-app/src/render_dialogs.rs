@@ -519,6 +519,7 @@ pub fn index() -> BTreeMap<usize, &'static str> {
 fn hunter_dialog(shot: Shot) -> crate::uninstall::hunter::Hunter {
     use crate::uninstall::hunter::{Found, Hunter, Msg, Outcome, Owner};
     let mut h = Hunter::new(G);
+    h.elevated = false;
     if shot == Shot::HunterIntro {
         return h;
     }

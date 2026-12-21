@@ -337,6 +337,18 @@ pub fn find_lookup(generation: u64, path: String, programs: Vec<Program>) -> Tas
     )
 }
 
+/// Asks Windows to start Prune again as administrator. Blocks on the prompt,
+/// so it runs on a worker; the answer goes to Hunter, which asks the app to
+/// quit when the elevated copy is starting.
+pub fn restart_admin() -> Task<Message> {
+    use prune_core::relaunch::{RestartOutcome, restart_elevated};
+    let answer = |o: RestartOutcome| Message::Modal(ModalMsg::Hunter(hunter::Msg::AdminRestarted(o)));
+    worker_or(
+        move |send| send(answer(restart_elevated(std::process::id()))),
+        Some(answer(RestartOutcome::Failed(PANICKED.into()))),
+    )
+}
+
 fn monitor_msg(m: monitor::Msg) -> Message {
     Message::Modal(ModalMsg::Monitor(m))
 }
