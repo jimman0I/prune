@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { productTokens, buildTokenPattern } from './leftoverMatch.js';
+import { productTokens, buildTokenPattern, buildMatchers, classifyLabel } from './leftoverMatch.js';
 
 describe('productTokens', () => {
   // Found comparing a real Notepad++ uninstall: "Team" from the publisher
@@ -51,5 +51,45 @@ describe('buildTokenPattern', () => {
   it('escapes regex metacharacters', () => {
     const re = new RegExp(buildTokenPattern(['c++lib']), 'i');
     expect(re.test('c++lib')).toBe(true);
+  });
+});
+
+describe('words that only name a kind of program', () => {
+  // Found live (2026-12-21) uninstalling File Converter: "file" matched the
+  // "File System" folder of other software, "File Explorer" and "File
+  // Locksmith" in PowerToys, and 176 registry file-type classes.
+  it('are not distinctive words, so File Converter has only its publisher to search on', () => {
+    expect(productTokens('File Converter', 'Adrien Allard')).toEqual(['adrien', 'allard']);
+  });
+
+  it.each(['file', 'manager', 'editor', 'viewer', 'reader', 'converter', 'cleaner', 'downloader', 'recorder',
+    'monitor', 'browser', 'explorer', 'utility', 'toolkit', 'suite', 'control', 'panel'])(
+    '%s is not distinctive on its own', (word) => {
+      expect(productTokens(`Acme ${word}`, '')).toEqual(['acme']);
+    });
+
+  it('keeps the word that does tell programs apart', () => {
+    expect(productTokens('Rainbow Six Siege', 'Ubisoft')).toEqual(['rainbow', 'siege', 'ubisoft']);
+    expect(productTokens('Process Hacker', '')).toEqual(['process', 'hacker']);
+  });
+});
+
+describe('buildMatchers for a program whose folders drop the space', () => {
+  const matchers = buildMatchers({
+    name: 'File Converter', publisher: 'Adrien Allard', tokens: productTokens('File Converter', 'Adrien Allard')
+  });
+
+  it("rates the real folder, keys and executable as the product's own name (likely)", () => {
+    for (const real of ['FileConverter', 'FileConverter_RASAPI32', 'FileConverterExtension.FileConverterExtension', 'File Converter']) {
+      expect(classifyLabel(real, matchers), real).toBe('likely');
+    }
+  });
+
+  it('leaves other software that merely has the word "file" unmatched', () => {
+    for (const other of ['File System', 'File Explorer', 'File Locksmith', 'Python.File', 'chm.file', 'file', 'JY_File_Cleaner']) {
+      expect(matchers.name.test(other), other).toBe(false);
+      expect(matchers.token.test(other), other).toBe(false);
+      expect(matchers.publisher.test(other), other).toBe(false);
+    }
   });
 });

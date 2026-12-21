@@ -202,3 +202,47 @@ describe('buildRegistryScript', () => {
     expect(script()).toContain("$vendor.PSChildName -match '^(Classes|WOW6432Node)$'");
   });
 });
+
+describe('file-type classes and the Classes hive (found 2026-12-21)', () => {
+  // Uninstalling File Converter offered 176 registry classes because "file"
+  // was searched as a word: `Python.File`, `chm.file`, even `Classes\file`,
+  // which is how Windows opens every file there is.
+  it.each([
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\file'],
+    ['HKEY_CURRENT_USER\\Software\\Classes\\file'],
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Folder'],
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Directory'],
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Drive'],
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\*'],
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\AllFilesystemObjects'],
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\exefile'],
+    ['HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\lnkfile']
+  ])('%s is never offered for deletion', (key) => {
+    expect(isProtectedKey(key)).toBe(true);
+  });
+
+  it('a ProgID that belongs to one program is still not protected', () => {
+    expect(isProtectedKey('HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\FileConverterExtension.FileConverterExtension')).toBe(false);
+  });
+
+  it("searches the Classes hive by the program's name and publisher only, never by single words", async () => {
+    runPowerShellJsonMock.mockResolvedValue([]);
+    await scanRegistryLeftovers('File Converter', 'Adrien Allard', {
+      advanced: true, extraPattern: '(?<![A-Za-z0-9])adrien(?![A-Za-z0-9])|(?<![A-Za-z0-9])allard(?![A-Za-z0-9])'
+    });
+    const script = runPowerShellJsonMock.mock.calls[0][0];
+    const patternOf = (variable) => script.match(new RegExp(`\\$${variable} = '([^']*)'`))[1];
+    expect(patternOf('pattern')).toContain('(?<![A-Za-z0-9])adrien(?![A-Za-z0-9])');
+    expect(patternOf('classesPattern')).not.toContain('(?![A-Za-z0-9])adrien');
+    expect(patternOf('classesPattern')).toContain('FileConverter');
+    expect(patternOf('classesPattern')).toContain('Adrien Allard');
+    expect(script).toMatch(/foreach \(\$root in @\('HKCU:\\Software\\Classes','HKLM:\\Software\\Classes'\)\) \{[\s\S]*?-match \$classesPattern/);
+  });
+
+  it("the program's own spaceless name is searched everywhere, not just in Classes", async () => {
+    runPowerShellJsonMock.mockResolvedValue([]);
+    await scanRegistryLeftovers('File Converter', 'Adrien Allard');
+    const script = runPowerShellJsonMock.mock.calls[0][0];
+    expect(script.match(/\$pattern = '([^']*)'/)[1]).toContain('FileConverter');
+  });
+});

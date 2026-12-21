@@ -1,6 +1,6 @@
 import { runPowerShellJson } from './powershell.js';
 import { scanRegistryLeftovers, scanRegistryAnchor, canonicalKeyPath } from './registryLeftovers.js';
-import { buildSearchPattern, psQuote } from './leftoverPattern.js';
+import { buildSearchPattern, nameTerms, psQuote } from './leftoverPattern.js';
 import { normalizeScanMode, advancedFileRoots } from './leftoverModes.js';
 import { existsSync } from 'node:fs';
 import { anchorDirectories, virtualStoreMirrors } from './leftoverAnchors.js';
@@ -301,7 +301,7 @@ async function withAnchorFiles(found, dirs) {
 }
 
 async function scanFiles(name, publisher) {
-  const pattern = buildSearchPattern(name, publisher);
+  const pattern = buildSearchPattern(...nameTerms(name), publisher);
   if (pattern === null) return { ok: true, items: [] };
   const script = `
 $roots = ${buildRootsExpression()} | Where-Object { $_ -and (Test-Path $_) }
@@ -324,7 +324,7 @@ $roots | ForEach-Object {
 const NEVER_ENTER = new Set(['windowsapps', 'windows nt', '$recycle.bin', 'system volume information']);
 
 async function scanFilesAdvanced(name, publisher, tokens, { fileRoots, walkOptions } = {}) {
-  const pattern = buildSearchPattern(name, publisher);
+  const pattern = buildSearchPattern(...nameTerms(name), publisher);
   if (pattern === null) return { ok: true, items: [] };
   const nameRe = new RegExp(pattern, 'i');
   const tokenPattern = buildTokenPattern(tokens);
@@ -371,7 +371,7 @@ function anchorsLiteral(dirs) {
 }
 
 async function scanScheduledTasks(name, anchorDirs = []) {
-  const pattern = buildSearchPattern(name);
+  const pattern = buildSearchPattern(...nameTerms(name));
   if (pattern === null && anchorDirs.length === 0) return { ok: true, items: [] };
   const script = `
 $pattern = '${psQuote(pattern ?? '(?!)')}'
@@ -404,7 +404,7 @@ Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object {
  * found so the person can look, and does not offer to take it away. Anything
  * running out of the Windows folder is dropped here, whatever it is called. */
 async function scanServices(name, publisher, tokens, anchorDirs = []) {
-  const base = buildSearchPattern(name, publisher);
+  const base = buildSearchPattern(...nameTerms(name), publisher);
   if (base === null && anchorDirs.length === 0) return { ok: true, items: [] };
   const extra = buildTokenPattern(tokens);
   const named = base ?? '(?!)';
