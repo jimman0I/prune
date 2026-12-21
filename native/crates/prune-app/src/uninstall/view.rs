@@ -10,6 +10,7 @@ use prune_core::uninstall::wizard::{Handover, WizardEvent};
 use super::dialog::{Msg, Step, Uninstall};
 use crate::applications::widgets::label as one_line;
 use crate::applications::widgets::{checkbox, ghost, icon, mono_label, plain};
+use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 
 /// A sentence: it wraps (at a word, or between characters where a language
@@ -47,21 +48,18 @@ pub fn warning<'a, M: 'a>(words: String, p: &'static Palette) -> Element<'a, M> 
 
 /// The accent button (`.btn-primary`).
 pub fn primary<'a, M: Clone + 'a>(word: String, on_press: Option<M>, p: &'static Palette) -> Element<'a, M> {
-    let enabled = on_press.is_some();
-    button(plain(word, 13.0).color(p.accent_ink))
-        .padding([9.0, 18.0])
-        .on_press_maybe(on_press)
-        .style(move |_, status| button::Style {
-            background: Some(Background::Color(match status {
-                _ if !enabled => Color { a: 0.4, ..p.accent_primary },
-                button::Status::Hovered | button::Status::Pressed => p.accent_primary_deep,
-                _ => p.accent_primary,
-            })),
-            border: Border { radius: 12.0.into(), ..Border::default() },
-            text_color: p.accent_ink,
-            ..button::Style::default()
-        })
-        .into()
+    let face = |fill: Color| Face { fill, border: Color::TRANSPARENT, ink: p.accent_ink };
+    // A button with nothing to do shows its resting face: dimmed.
+    let rest = if on_press.is_some() { p.accent_primary } else { Color { a: 0.4, ..p.accent_primary } };
+    let look = Look {
+        rest: face(rest),
+        hover: face(p.accent_primary_deep),
+        press: face(p.accent_primary_deep),
+        selected: None,
+        border_width: 0.0,
+        radius: 12.0,
+    };
+    SoftButton::new(plain(word, 13.0), look).padding([9.0, 18.0]).on_press_maybe(on_press).into()
 }
 
 fn mode_word(m: ScanMode) -> &'static str {
