@@ -56,6 +56,16 @@ Added 2026-12-21, approved by the owner. During the port, other Windows cleaners
 - It kept no backup of what it deleted unless its backup options were ticked (its backup list was empty afterwards). Prune's Quarantine and Undo already cover this.
 - To repeat on Prune: the same throwaway program, with the same before and after snapshots, so the two leftover lists can be compared item by item.
 
+**Same program removed with Prune 4.0, compared (2026-12-21).** The other tool's Advanced scan found the program's real leftovers: 2 registry keys, 26 registry values, 4 files, 2 folders (the per-user settings folder, a Prefetch file, tracing keys, usage records). Prune 4.0's Advanced scan found **none of them** and listed **185 unrelated items** instead, all "possible" and unticked. This is a bug in the 3.x rule that 4.0 reproduces, not a 4.0 regression. Two causes, both in the name matching (`leftoverMatch.js` and `leftoverPattern.js`, mirrored in `leftovers/pattern.rs`):
+- **Misses:** the name term is `File Converter` with a space, and the words are whole words, so the real folder `FileConverter` and keys such as `FileConverter_RASAPI32` never match. Programs very often name their folders and keys without the space.
+- **False matches:** the four-letter word `file` is not on the stop-word list, so it is searched as a "distinctive word" and matches other software's folders (`File System`, `File Explorer`) and 176 registry classes (`Python.File`, `chm.file`, even `Classes\file`).
+- **Proposed fix (3.x first, then the port, with matching tests in both):**
+  1. Add a **compact name** (the name with spaces and punctuation removed) as an extra name term, open at the end like the full name.
+  2. Add generic words to the stop list (`file`, `manager`, `editor`, `viewer`, `reader`, `converter`, `cleaner`, `downloader` and similar), and never accept a lone generic word in the Registry classes area.
+  3. Never list the operating system's own file-type classes (`Classes\file`, `*.file` ProgIDs of Windows or of other installed programs) as candidates.
+  4. Add a real-world test: removing a program whose folder name lacks the space, with the expected leftovers named.
+- Other differences seen: Prune runs the program's uninstaller silently (`/qn /norestart`), so there is no "Are you sure?" window, and the restore point is a setting that is off by default (to be pre-ticked, per the owner's decision).
+
 **What to compare, for a few programs of different kinds:** leftovers found after a removal (files, registry, tasks, services), how clearly the review explains each item, the safety nets offered, the install-monitoring flow, speed of the first list and of a scan, and features Prune does not have. Each finding is classed as already in 3.x, a bug to fix now, a candidate module, or not for Prune.
 
 Studied the same way: the file cleaner and the tweak app the owner pointed out earlier (their notes are in the memory files, not here).
