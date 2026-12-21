@@ -27,14 +27,25 @@ export function matchHunted(target, { programs = [], storeApps = [], startupItem
   const systemRoot = env?.SystemRoot || env?.windir;
   if (systemRoot && isUnder(exe, systemRoot)) return { program: null, startupItems: startup };
 
+  // The deepest folder wins. On a tie, the program whose own InstallLocation
+  // it is wins over one that only has its icon or uninstaller there: every
+  // Steam game's uninstall command is `steam.exe steam://uninstall/<id>`, so
+  // each of them "owns" Steam's folder, and the first game in the list used to
+  // be offered when Steam's own program file was dropped on Prune.
   let best = null;
   let bestLength = -1;
+  let bestIsLocation = false;
   for (const program of [...programs, ...storeApps]) {
     const dirs = program.source === 'store' && program.installLocation ? [program.installLocation] : footprintsOf(program, { env });
+    const location = norm(String(program.installLocation || '').trim().replace(/^"+|"+$/g, ''));
     for (const dir of dirs) {
-      if (isUnder(exe, dir) && norm(dir).length > bestLength) {
+      if (!isUnder(exe, dir)) continue;
+      const length = norm(dir).length;
+      const isLocation = location !== '' && norm(dir) === location;
+      if (length > bestLength || (length === bestLength && isLocation && !bestIsLocation)) {
         best = program;
-        bestLength = norm(dir).length;
+        bestLength = length;
+        bestIsLocation = isLocation;
       }
     }
   }

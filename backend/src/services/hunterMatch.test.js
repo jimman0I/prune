@@ -64,6 +64,36 @@ describe('matchHunted', () => {
   });
 });
 
+describe('matchHunted when a launcher is every game\'s uninstaller', () => {
+  // Found live (2026-12-21) dropping steam.exe on Prune's Applications screen:
+  // it offered to uninstall Warframe. Every Steam game's uninstall command is
+  // `steam.exe steam://uninstall/<id>`, so each game "owns" Steam's folder as
+  // much as Steam does, and the first one in the list won the tie.
+  const steam = { id: 'steam', name: 'Steam', installLocation: 'C:\\Program Files (x86)\\Steam' };
+  const game = (id, location) => ({
+    id, name: id, installLocation: location,
+    uninstallString: '"C:\\Program Files (x86)\\Steam\\steam.exe" steam://uninstall/230410'
+  });
+  const warframe = game('warframe', 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Warframe');
+  const exe = 'C:\\Program Files (x86)\\Steam\\steam.exe';
+
+  it('gives the launcher\'s own program file to the launcher, whatever order the list is in', () => {
+    for (const list of [[warframe, steam], [steam, warframe], [game('a', null), warframe, steam, game('b', null)]]) {
+      expect(matchHunted({ exePath: exe }, { programs: list, env: ENV }).program.id).toBe('steam');
+    }
+  });
+
+  it('still gives a game its own files, which sit in a deeper folder', () => {
+    const m = matchHunted({ exePath: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Warframe\\Warframe.x64.exe' }, { programs: [steam, warframe], env: ENV });
+    expect(m.program.id).toBe('warframe');
+  });
+
+  it('with no program registering that folder as its location, falls back to the first that names it', () => {
+    const m = matchHunted({ exePath: exe }, { programs: [game('first', null), game('second', null)], env: ENV });
+    expect(m.program.id).toBe('first');
+  });
+});
+
 describe('endProcessRefusal', () => {
   const self = { pid: 100, ppid: 99, execPath: 'C:\\Users\\me\\AppData\\Local\\Programs\\Prune\\Prune.exe' };
   it('refuses Prune itself, in any of its processes', () => {
