@@ -279,3 +279,59 @@ fn a_window_with_a_path_is_picked_and_one_without_is_unreadable() {
     // No process at all is a failure, not a program.
     assert!(matches!(classify("X", 0, None, None, String::new()), Hunt::Failed(_)));
 }
+
+// ---------------------------------------------- a launcher that uninstalls every game
+
+fn steam_game(id: &str, location: Option<&str>) -> Program {
+    Program {
+        id: id.into(),
+        name: id.into(),
+        install_location: location.map(str::to_owned),
+        uninstall_string: Some(r#""C:\Program Files (x86)\Steam\steam.exe" steam://uninstall/230410"#.into()),
+        ..Program::default()
+    }
+}
+
+#[test]
+fn the_launchers_own_program_file_goes_to_the_launcher_whatever_the_list_order() {
+    // Found live (2026-12-21) dropping steam.exe on Prune: it offered Warframe.
+    let steam = Program {
+        id: "steam".into(),
+        name: "Steam".into(),
+        install_location: Some(r"C:\Program Files (x86)\Steam".into()),
+        ..Program::default()
+    };
+    let warframe = steam_game("warframe", Some(r"C:\Program Files (x86)\Steam\steamapps\common\Warframe"));
+    let exe = r"C:\Program Files (x86)\Steam\steam.exe";
+    let env = env();
+    for list in [
+        vec![warframe.clone(), steam.clone()],
+        vec![steam.clone(), warframe.clone()],
+        vec![steam_game("a", None), warframe.clone(), steam.clone(), steam_game("b", None)],
+    ] {
+        let m = match_hunted(exe, &list, &[], &env);
+        assert_eq!(list[m.program.unwrap()].id, "steam");
+    }
+}
+
+#[test]
+fn a_game_still_gets_its_own_files_in_its_deeper_folder() {
+    let steam = Program {
+        id: "steam".into(),
+        name: "Steam".into(),
+        install_location: Some(r"C:\Program Files (x86)\Steam".into()),
+        ..Program::default()
+    };
+    let warframe = steam_game("warframe", Some(r"C:\Program Files (x86)\Steam\steamapps\common\Warframe"));
+    let list = vec![steam, warframe];
+    let m =
+        match_hunted(r"C:\Program Files (x86)\Steam\steamapps\common\Warframe\Warframe.x64.exe", &list, &[], &env());
+    assert_eq!(list[m.program.unwrap()].id, "warframe");
+}
+
+#[test]
+fn with_no_program_registering_the_folder_as_its_location_the_first_to_name_it_wins() {
+    let list = vec![steam_game("first", None), steam_game("second", None)];
+    let m = match_hunted(r"C:\Program Files (x86)\Steam\steam.exe", &list, &[], &env());
+    assert_eq!(list[m.program.unwrap()].id, "first");
+}

@@ -198,18 +198,32 @@ pub fn match_hunted(exe: &str, programs: &[Program], startup: &[StartupEntry], e
     if env.system_root.as_deref().is_some_and(|root| is_under(exe, root)) {
         return Matched { program: None, startup };
     }
+    // The deepest folder wins. On a tie, the program whose own InstallLocation
+    // it is wins over one that only has its icon or uninstaller there: every
+    // Steam game's uninstall command is `steam.exe steam://uninstall/<id>`, so
+    // each of them "owns" Steam's folder, and the first game in the list used
+    // to be offered when Steam's own program file was dropped on Prune.
     let mut best: Option<usize> = None;
     let mut best_length = 0usize;
+    let mut best_is_location = false;
     let mut found = false;
     for (i, program) in programs.iter().enumerate() {
         let dirs = match (&program.source, &program.install_location) {
             (Source::Store, Some(location)) => vec![location.clone()],
             _ => footprints_of(program, env),
         };
+        let location =
+            program.install_location.as_deref().map(|l| norm(l.trim().trim_matches('"'))).unwrap_or_default();
         for dir in dirs {
-            if is_under(exe, &dir) && (!found || norm(&dir).len() > best_length) {
+            if !is_under(exe, &dir) {
+                continue;
+            }
+            let length = norm(&dir).len();
+            let is_location = !location.is_empty() && norm(&dir) == location;
+            if !found || length > best_length || (length == best_length && is_location && !best_is_location) {
                 best = Some(i);
-                best_length = norm(&dir).len();
+                best_length = length;
+                best_is_location = is_location;
                 found = true;
             }
         }
