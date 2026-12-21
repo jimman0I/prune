@@ -15,6 +15,7 @@ use iced::{Alignment, Background, Border, Color, Element, Event, Length, Rectang
 use prune_core::programs::view::{TILE_INK, tile_color, tile_letter};
 
 use crate::screen::{geist, mono};
+use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 
 pub const TICK: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>"##;
@@ -171,31 +172,19 @@ pub fn ghost<'a, M: Clone + 'a>(
     let weight = if medium { font::Weight::Medium } else { font::Weight::Normal };
     // 8 px by 16 inside a 1 px border (CSS adds the border outside the
     // padding; iced draws it inside): 42 px tall at the page's 16 px.
-    let b = button(plain(word.into(), size).font(geist(weight))).padding([9.0, 17.0]).style(move |_, status| {
-        let hovered = matches!(status, button::Status::Hovered);
-        button::Style {
-            background: Some(Background::Color(match status {
-                button::Status::Pressed => p.surface_strong,
-                button::Status::Hovered => p.surface_hover,
-                _ => Color::TRANSPARENT,
-            })),
-            border: Border {
-                color: if hovered || matches!(status, button::Status::Pressed) {
-                    p.border_hover
-                } else {
-                    p.border_subtle
-                },
-                width: 1.0,
-                radius: 12.0.into(),
-            },
-            text_color: p.text_primary,
-            ..button::Style::default()
-        }
-    });
-    match on_press {
-        Some(m) => b.on_press(m).into(),
-        None => b.into(),
-    }
+    let face = |fill: Color, border: Color| Face { fill, border, ink: p.text_primary };
+    let look = Look {
+        rest: face(Color::TRANSPARENT, p.border_subtle),
+        hover: face(p.surface_hover, p.border_hover),
+        press: face(p.surface_strong, p.border_hover),
+        selected: None,
+        border_width: 1.0,
+        radius: 12.0,
+    };
+    SoftButton::new(plain(word.into(), size).font(geist(weight)), look)
+        .padding([9.0, 17.0])
+        .on_press_maybe(on_press)
+        .into()
 }
 
 /// `.btn-remove`: neutral and outlined, turning to the danger colours only

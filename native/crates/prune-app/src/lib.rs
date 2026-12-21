@@ -20,6 +20,7 @@ pub mod render_dialogs;
 pub mod screen;
 pub mod shortcut;
 pub mod single_instance;
+pub mod soft;
 pub mod theme;
 pub mod titlebar;
 pub mod toast;

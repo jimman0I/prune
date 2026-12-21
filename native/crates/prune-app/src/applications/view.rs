@@ -25,6 +25,7 @@ use super::widgets::{
 };
 use super::{Applications, Msg, SEARCH_ID, Tool};
 use crate::screen::{geist, mono};
+use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 
 pub const TABLE_ID: &str = "applications-table";
@@ -144,19 +145,19 @@ fn head<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
 /// font-medium`): selected on the hover surface in the primary ink, the rest
 /// muted until pointed at.
 fn chip<'a>(word: String, on: bool, msg: Msg, p: &'static Palette) -> Element<'a, Msg> {
-    button(plain(word, 12.5).font(geist(font::Weight::Medium)))
+    let face = |fill: Color, ink: Color| Face { fill, border: Color::TRANSPARENT, ink };
+    let look = Look {
+        rest: face(Color::TRANSPARENT, p.text_muted),
+        hover: face(Color::TRANSPARENT, p.text_primary),
+        press: face(Color::TRANSPARENT, p.text_primary),
+        selected: Some(face(p.surface_hover, p.text_primary)),
+        border_width: 0.0,
+        radius: 8.0,
+    };
+    SoftButton::new(plain(word, 12.5).font(geist(font::Weight::Medium)), look)
         .padding([6.0, 12.0])
+        .selected(on)
         .on_press(msg)
-        .style(move |_, status| button::Style {
-            background: on.then_some(Background::Color(p.surface_hover)),
-            border: Border { radius: 8.0.into(), ..Border::default() },
-            text_color: if on || matches!(status, button::Status::Hovered | button::Status::Pressed) {
-                p.text_primary
-            } else {
-                p.text_muted
-            },
-            ..button::Style::default()
-        })
         .into()
 }
 
