@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use iced::widget::{
     button, column, container, mouse_area, responsive, row, scrollable, space, stack, text, text_input,
 };
-use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Size, font, gradient};
+use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Size, font};
 
 use prune_core::i18n::{Catalog, FluentValue, count};
 use prune_core::programs::accounts::trace_for_program;
@@ -24,6 +24,7 @@ use super::widgets::{
     ghost, icon, label, mono_label, mono_plain, over, plain, remove, tile, with_alpha,
 };
 use super::{Applications, Msg, SEARCH_ID, Tool};
+use crate::breath;
 use crate::screen::{geist, mono};
 use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
@@ -828,9 +829,8 @@ fn empty_state<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
 
 /// `TableSkeleton.jsx`: the real column headers and ten rows of bars, in
 /// its own grid (`gap-3 px-5`, every column but the checkbox and the action,
-/// Version and Website included). Static, where 3.x's rows breathe: a running
-/// animation redraws the window at the display's rate, and this one would
-/// only ever run while the list loads.
+/// Version and Website included). The bars breathe as 3.x's rows do, at 30
+/// frames a second and only while the list loads ([`breath`]).
 fn skeleton<'a>(c: &Ctx<'a>, pane: f32) -> Element<'a, Msg> {
     let p = c.palette;
     // (catalog word, 3.x column key, fixed width or (floor, fr)).
@@ -863,15 +863,7 @@ fn skeleton<'a>(c: &Ctx<'a>, pane: f32) -> Element<'a, Msg> {
         let bars = TRACKS.iter().zip(&widths).fold(row![].spacing(12).align_y(Alignment::Center), |r, (track, w)| {
             // Seeded off the row and the column key, as 3.x's are.
             let share = (45 + (i * 7 + track.1.len() * 11) % 45) as f32 / 100.0;
-            let shimmer = gradient::Linear::new(std::f32::consts::FRAC_PI_2)
-                .add_stop(0.0, p.surface_subtle)
-                .add_stop(0.5, p.surface_strong)
-                .add_stop(1.0, p.surface_subtle);
-            let bar = container(space().width(w * share).height(9)).style(move |_| container::Style {
-                background: Some(Background::Gradient(shimmer.into())),
-                border: Border { radius: 999.0.into(), ..Border::default() },
-                ..container::Style::default()
-            });
+            let bar = breath::bar(w * share, 9.0, p.surface_subtle, p.surface_strong, breath::row_delay(i));
             r.push(cell(*w, bar))
         });
         if i > 0 {

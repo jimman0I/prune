@@ -5,6 +5,7 @@ pub mod admin_restart;
 pub mod app;
 pub mod applications;
 pub mod aurora;
+pub mod breath;
 pub mod dialog;
 pub mod drop_zone;
 #[cfg(windows)]
