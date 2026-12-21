@@ -1,5 +1,5 @@
 import { runPowerShellJson } from './powershell.js';
-import { buildSearchPattern, psQuote } from './leftoverPattern.js';
+import { buildSearchPattern, nameTerms, psQuote } from './leftoverPattern.js';
 
 /** Where a program's registry leftovers actually live.
  *
@@ -175,6 +175,11 @@ export function canonicalKeyPath(path) {
  * the other direction: a match INSIDE one of them is a leftover, the
  * container itself never is. Values are exempt from the rule -- removing
  * one value out of the Run key is the entire point of reading it. */
+const CORE_FILE_CLASSES = [
+  '*', 'file', 'folder', 'directory', 'drive', 'AllFilesystemObjects', 'Unknown', 'Applications', 'SystemFileAssociations',
+  'exefile', 'lnkfile', 'batfile', 'cmdfile', 'dllfile', 'inffile', 'inifile', 'txtfile', 'regfile', 'htmlfile'
+];
+
 const PROTECTED_KEYS = new Set([
   ...SOFTWARE_ROOTS, ...CLASSES_ROOTS, ...UNINSTALL_ROOTS, ...APP_PATH_ROOTS, ...RUN_ROOTS, ...SHARED_DLL_ROOTS,
   ...FIREWALL_RULE_ROOTS, ...MSCONFIG_STARTUP_ROOTS, ...EVENT_LOG_ROOTS,
@@ -199,7 +204,11 @@ const PROTECTED_KEYS = new Set([
   'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion',
   'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion',
   'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion',
-  'HKLM:\\Software\\Microsoft\\Windows NT\\CurrentVersion'
+  'HKLM:\\Software\\Microsoft\\Windows NT\\CurrentVersion',
+  // Windows' own file-type classes, in both hives. A whole-key delete of one
+  // of these breaks how every file or folder on the machine opens, and a
+  // program's name can only reach one of them by accident.
+  ...CORE_FILE_CLASSES.flatMap((name) => [`HKLM:\\Software\\Classes\\${name}`, `HKCU:\\Software\\Classes\\${name}`])
 ].map(canonicalKeyPath));
 
 /** Whether this key must never be offered for deletion on its own.
@@ -441,11 +450,16 @@ foreach ($root in ${psArray(roots.radar)}) {
 export function buildRegistryScript(pattern, {
   advanced = false, anchors = [], sharedDllRoots = SHARED_DLL_ROOTS,
   firewallRoots = FIREWALL_RULE_ROOTS, msconfigRoots = MSCONFIG_STARTUP_ROOTS, eventLogRoots = EVENT_LOG_ROOTS,
-  pathCacheRoots = PATH_CACHE_ROOTS
+  pathCacheRoots = PATH_CACHE_ROOTS, classesPattern = pattern
 } = {}) {
   return `
 $ErrorActionPreference = 'SilentlyContinue'
 $pattern = '${psQuote(pattern)}'
+# The Classes hive holds the file-type registrations of every program on the
+# machine, so a single shared word ("file") would match hundreds of them. It
+# is searched by the program's name and publisher only, never by the single
+# words the Advanced scan adds.
+$classesPattern = '${psQuote(classesPattern)}'
 # The program's own folders, lower-cased with a trailing separator, so that a
 # command line merely CONTAINING one is anchored and "...\\foo\\" never matches
 # "...\\foobar\\".
@@ -464,9 +478,14 @@ function Test-Anchored($value) {
 }
 
 # Vendor and product keys named for the program, one level down.
-foreach ($root in ${psArray([...SOFTWARE_ROOTS, ...CLASSES_ROOTS])}) {
+foreach ($root in ${psArray(SOFTWARE_ROOTS)}) {
   foreach ($key in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     if ($key.PSChildName -match $pattern) { Add-Found $key.Name $null $false }
+  }
+}
+foreach ($root in ${psArray(CLASSES_ROOTS)}) {
+  foreach ($key in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
+    if ($key.PSChildName -match $classesPattern) { Add-Found $key.Name $null $false }
   }
 }
 
@@ -614,7 +633,7 @@ export function normalizeRegistryItems(raw) {
  * Same contract as the other leftover scans: { ok, items }, and a failure
  * is the caller's to downgrade rather than this function's to hide. */
 export async function scanRegistryLeftovers(name, publisher, { advanced = false, extraPattern = null, anchorDirs = [] } = {}) {
-  const base = buildSearchPattern(name, publisher);
+  const base = buildSearchPattern(...nameTerms(name), publisher);
   // An empty pattern matches every key on the machine. With nothing to match
   // on by name the sweep can still run on the program's folders alone, with a
   // pattern that matches nothing.
@@ -625,7 +644,7 @@ export async function scanRegistryLeftovers(name, publisher, { advanced = false,
   // The Advanced sweep reads thousands of COM keys; the default 15 seconds
   // and a retry would time it out and then do the whole thing over again.
   const options = advanced ? { timeoutMs: 120000, retries: 0 } : undefined;
-  const raw = await runPowerShellJson(buildRegistryScript(pattern, { advanced, anchors: anchorDirs }), options);
+  const raw = await runPowerShellJson(buildRegistryScript(pattern, { advanced, anchors: anchorDirs, classesPattern: named }), options);
   const list = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
   return { ok: true, items: normalizeRegistryItems(list) };
 }

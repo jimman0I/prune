@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { buildSearchPattern } from './leftoverPattern.js';
+import { buildSearchPattern, compactName, nameTerms } from './leftoverPattern.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -104,4 +104,41 @@ describe('buildSearchPattern (real PowerShell -match)', () => {
     ]);
     expect(hits).toEqual(['Rainbow Six (R) Siege']);
   }, 60000);
+});
+
+describe('compactName and nameTerms', () => {
+  // Found uninstalling File Converter: its folder is `FileConverter` and its
+  // tracing keys `FileConverter_RASAPI32`, neither of which the pattern for
+  // "File Converter" matched, because the space in it was literal.
+  it('runs the words of a multi-word name together', () => {
+    expect(compactName('File Converter')).toBe('FileConverter');
+    expect(compactName('7-Zip')).toBe('7Zip');
+    expect(compactName('  Dr. Web  Security ')).toBe('DrWebSecurity');
+    expect(nameTerms('File Converter')).toEqual(['File Converter', 'FileConverter']);
+  });
+
+  it('has nothing to add for a one-word name, a name too short to mean anything, or no name', () => {
+    expect(compactName('Steam')).toBeNull();
+    expect(compactName('Notepad++')).toBeNull();
+    expect(compactName('A B')).toBeNull();
+    expect(compactName('')).toBeNull();
+    expect(compactName(null)).toBeNull();
+    expect(compactName(undefined)).toBeNull();
+    expect(nameTerms('Steam')).toEqual(['Steam']);
+  });
+
+  it('matches the program folder, its keys and its executable the way they are really named', () => {
+    const re = new RegExp(buildSearchPattern(...nameTerms('File Converter')), 'i');
+    for (const real of ['FileConverter', 'FileConverter_RASAPI32', 'FileConverterExtension.FileConverterExtension',
+      'FILECONVERTER.EXE-30255DE3.pf', 'C:\\Program Files\\File Converter\\FileConverter.exe', 'File Converter']) {
+      expect(re.test(real), real).toBe(true);
+    }
+  });
+
+  it('does not start matching in the middle of an unrelated word', () => {
+    const re = new RegExp(buildSearchPattern(...nameTerms('File Converter')), 'i');
+    for (const other of ['MyFileConverter', 'ProfileConverterX', 'File System', 'Python.File']) {
+      expect(re.test(other), other).toBe(false);
+    }
+  });
 });

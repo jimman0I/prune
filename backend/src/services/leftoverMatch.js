@@ -1,4 +1,4 @@
-import { buildSearchPattern } from './leftoverPattern.js';
+import { buildSearchPattern, nameTerms } from './leftoverPattern.js';
 
 /** What the Advanced scan searches on beyond the full product name.
  *
@@ -26,7 +26,15 @@ const STOP_WORDS = new Set([
   // Microsoft's "Windows Team Extension SDK".
   'team', 'group', 'labs', 'studio', 'studios', 'games', 'interactive', 'entertainment', 'technologies',
   'technology', 'digital', 'media', 'solutions', 'development', 'developers', 'project', 'contributors',
-  'authors', 'community', 'foundation', 'international', 'global', 'online', 'network', 'official'
+  'authors', 'community', 'foundation', 'international', 'global', 'online', 'network', 'official',
+  // Words that name a KIND of program, found live (2026-12-21) uninstalling
+  // "File Converter": "file" is four letters and was searched as if it were
+  // distinctive, which matched other software's "File System" and "File
+  // Explorer" folders and 176 registry file-type classes (`Python.File`,
+  // `chm.file`). A word every other program of the same kind also carries
+  // says nothing about whose folder it is.
+  'file', 'manager', 'editor', 'viewer', 'reader', 'converter', 'cleaner', 'downloader', 'recorder', 'monitor',
+  'browser', 'explorer', 'utility', 'utilities', 'toolkit', 'suite', 'center', 'centre', 'control', 'panel'
 ]);
 
 const MIN_TOKEN_LENGTH = 4;
@@ -57,7 +65,7 @@ export function productTokens(...texts) {
 export function buildMatchers({ name, publisher, tokens }) {
   const compile = (source) => (source ? new RegExp(source, 'i') : null);
   return {
-    name: compile(buildSearchPattern(name)),
+    name: compile(buildSearchPattern(...nameTerms(name))),
     publisher: compile(buildSearchPattern(publisher)),
     token: compile(buildTokenPattern(tokens))
   };

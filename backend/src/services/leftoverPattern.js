@@ -72,3 +72,34 @@ export function buildSearchPattern(...terms) {
     })
     .join('|');
 }
+
+/** The shortest compact name worth searching for. A compact name of one or
+ * two letters would be a word fragment; four is the first length at which
+ * "7Zip" or "GoPro" is a name. */
+const MIN_COMPACT_LENGTH = 4;
+
+/** A program's name written the way folders and keys are so often named:
+ * its words run together, no spaces or punctuation ("File Converter" becomes
+ * "FileConverter", "7-Zip" becomes "7Zip"). Null when the name is one word
+ * already, or too short for the result to mean anything.
+ *
+ * Found by uninstalling File Converter and comparing with another tool: the
+ * program's own folder, `FileConverter`, and its tracing keys,
+ * `FileConverter_RASAPI32`, never matched the name `File Converter`, because
+ * the space in the pattern is a literal space. */
+export function compactName(name) {
+  if (typeof name !== 'string') return null;
+  const words = name.trim().split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (words.length < 2) return null;
+  const compact = words.join('');
+  return compact.length >= MIN_COMPACT_LENGTH ? compact : null;
+}
+
+/** The terms a product NAME is searched under: the name itself and, when it
+ * has more than one word, the same words run together. The publisher is not
+ * given the same treatment: a publisher's folder is shared by everything it
+ * makes, so a second spelling of it only widens a match that is already weak. */
+export function nameTerms(name) {
+  const compact = compactName(name);
+  return compact ? [name, compact] : [name];
+}
