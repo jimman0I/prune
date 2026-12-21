@@ -245,3 +245,30 @@ fn the_overlay_is_drawn_over_the_page_and_the_rail_is_left_alone() {
     assert_eq!(at(&plain, rx, ry), at(&shown, rx, ry), "the rail is not covered");
     let _ = Point::ORIGIN;
 }
+
+/// The refusal is a long sentence: it has to wrap inside its toast, not run
+/// off the window's edge. Set `PRUNE_TOAST_PNG` to keep the picture.
+#[test]
+fn a_refusal_toast_is_drawn_inside_the_window() {
+    let o = Options::default();
+    let mut app = opened();
+    let plain = draw(&app, &o);
+    let _ = app.update(Message::FileDropped(r"C:\Users\u\Documents\notes.txt".into()));
+    let shown = draw(&app, &o);
+    if let Ok(path) = std::env::var("PRUNE_TOAST_PNG") {
+        prune_app::render::write_png(std::path::Path::new(&path), &shown).unwrap();
+    }
+    // The toast sits at the bottom right: something changed there, and the
+    // last columns of the window (past the toast's right margin) did not.
+    let changed = |x0: u32, x1: u32| {
+        let (y0, y1) = ((shown.height as f32 * 0.78) as u32, (shown.height as f32 * 0.93) as u32);
+        (y0..y1).any(|y| {
+            (x0..x1).any(|x| {
+                let i = ((y * plain.width + x) * 4) as usize;
+                plain.rgba[i..i + 4] != shown.rgba[i..i + 4]
+            })
+        })
+    };
+    assert!(changed(shown.width - 400, shown.width - 40), "the toast is drawn at the bottom right");
+    assert!(!changed(shown.width - 12, shown.width), "nothing is drawn past the toast's right margin");
+}

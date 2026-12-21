@@ -274,13 +274,17 @@ fn accent(tone: Tone, p: &Palette) -> (Color, Color) {
 /// action, the paths, and a close button.
 fn card<'a>(t: &'a Toast, armed: bool, p: &'static Palette, glass: container::Style) -> Element<'a, Msg> {
     let (bar, edge) = accent(t.tone, p);
-    let mut words = row![plain(t.message.as_str(), 12.5).color(p.text_primary)].spacing(6).align_y(Alignment::End);
+    // The helper's one-line default is right for a table row and wrong here: a long
+    // message (the refusal for a dropped file, "copied the extension's address") must wrap
+    // inside the card, not run off the window.
+    let message = plain(t.message.as_str(), 12.5).color(p.text_primary).wrapping(text::Wrapping::Word);
+    let mut words = row![message].spacing(6).align_y(Alignment::End);
     if t.count > 1 {
         words = words.push(mono_label(format!("\u{00D7}{}", t.count), 11.0, p.text_muted));
     }
     let mut body = column![words].spacing(4).width(Length::Fill);
     if let Some(detail) = &t.detail {
-        body = body.push(label(detail.as_str(), 11.5, p.text_secondary));
+        body = body.push(label(detail.as_str(), 11.5, p.text_secondary).wrapping(text::Wrapping::Word));
     }
     if let Some((word, _)) = &t.action {
         let press = armed.then(|| Msg::Press(t.id.clone()));
