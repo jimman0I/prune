@@ -21,14 +21,16 @@ A release candidate is good when every line here passes. Each has an owner check
 | 9 | Usable without a mouse | Keyboard parity with 3.x on every screen: Tab order, visible focus, Enter, Escape, arrow keys, shortcuts (checked by state tests and the owner) |
 | 10 | Upgrades and rolls back cleanly | The 3.x to 4.0 update through 3.x's own updater, both install modes, and a rollback to 3.2, run in a clean Windows (Sandbox or VM) |
 
-## Where it stands (2026-12-10)
+## Where it stands (2026-12-21)
 
 | Phase | State |
 |---|---|
 | 1 Foundation (window, rail, tray, theme, i18n, render-to-PNG) | Done, CI green |
 | 2a Applications list, read-only | Done: 134/84/18/33/5/13+6 rows equal to 3.x, 1.9 s against 25.5 s |
-| 2b Removing a program | In progress: 8 of 25 tasks (the whole leftover scan), paused at Task 9 |
-| 2c Hunter, install monitor, Forced uninstall tool, row menu, other accounts | Not started |
+| 2b Removing a program | Done: the whole uninstall flow, checked end to end against a real program on this PC (same leftovers and same clean-up as another uninstaller) |
+| 2c Hunter, install monitor, Forced uninstall tool, row menu, other accounts | Done 2026-12-21: also drag-a-file-to-find-its-program, restart as administrator, the right-click menu. Left for Phase 5 because they need that screen: Hunter's "disable startup" buttons |
+| Rough-edge pass | Done 2026-12-21: measured text cuts, fading and sinking buttons, breathing skeleton; blur measured and closed (see the table below) |
+| AccessKit spike | Next |
 | 3 Deep Clean, 4 Disk Map + Duplicates, 5 the rest, 6 Ship | Not started |
 
 ## The rough edges, and how each is closed
