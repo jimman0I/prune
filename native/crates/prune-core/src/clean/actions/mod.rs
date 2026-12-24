@@ -10,6 +10,8 @@ use crate::removal::quarantine::{Store, schedule_delete_on_reboot};
 use crate::removal::recycle::{RecycleOutcome, send_to_recycle_bin};
 
 pub mod delete;
+pub mod shell;
+pub mod winreg;
 
 /// What one action did when it ran.
 ///
@@ -31,6 +33,11 @@ pub struct ActionResult {
     pub recycled: bool,
     /// The Quarantine batch the files went into, when they did.
     pub quarantine_batch: Option<String>,
+    /// Registry keys and values removed (a registry action only).
+    pub registry_keys_removed: u64,
+    /// A command was run (a shell action only), and how it failed if it did.
+    pub ran_command: bool,
+    pub error: Option<String>,
 }
 
 /// Why opening a file for writing failed, in the two ways that mean "another

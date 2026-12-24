@@ -100,6 +100,33 @@ fn status(code: windows::Win32::Foundation::WIN32_ERROR) -> io::Result<()> {
     if code.is_ok() { Ok(()) } else { Err(io::Error::from_raw_os_error(code.0 as i32)) }
 }
 
+/// Whether a registry key (or, with `value`, one value inside it) is there:
+/// read through the registry API in the 64-bit view, the same view the delete
+/// uses, with nothing spawned. A key that cannot be opened for any reason
+/// (missing, access denied, not a hive Prune reads) reads as absent, which is
+/// what `reg query` gave 3.x. Value names are case-insensitive, as the registry is.
+#[cfg(windows)]
+pub fn key_has_value(key: &str, value: Option<&str>) -> bool {
+    use windows::Win32::System::Registry::{
+        HKEY, KEY_READ, KEY_WOW64_64KEY, RegCloseKey, RegOpenKeyExW, RegQueryValueExW,
+    };
+    use windows::core::HSTRING;
+    let Ok((root, sub)) = root_and_sub(key) else { return false };
+    let mut handle = HKEY::default();
+    // SAFETY: a predefined root handle, a NUL-terminated subkey, and a handle closed below.
+    unsafe {
+        if RegOpenKeyExW(root, &HSTRING::from(sub), None, KEY_READ | KEY_WOW64_64KEY, &mut handle).is_err() {
+            return false;
+        }
+        let found = match value {
+            None => true,
+            Some(name) => RegQueryValueExW(handle, &HSTRING::from(name), None, None, None, None).is_ok(),
+        };
+        let _ = RegCloseKey(handle);
+        found
+    }
+}
+
 /// The key and everything under it.
 #[cfg(windows)]
 pub fn delete_key(key: &str) -> io::Result<()> {
@@ -144,4 +171,8 @@ pub fn delete_key(_: &str) -> io::Result<()> {
 #[cfg(not(windows))]
 pub fn delete_value(_: &str, _: &str) -> io::Result<()> {
     Err(io::Error::other("Windows only"))
+}
+#[cfg(not(windows))]
+pub fn key_has_value(_: &str, _: Option<&str>) -> bool {
+    false
 }
