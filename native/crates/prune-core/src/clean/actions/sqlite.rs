@@ -47,7 +47,7 @@ impl fmt::Display for SqliteError {
 
 impl std::error::Error for SqliteError {}
 
-fn classify(e: rusqlite::Error) -> SqliteError {
+pub(crate) fn classify(e: rusqlite::Error) -> SqliteError {
     match &e {
         rusqlite::Error::SqliteFailure(failure, _) => match failure.code {
             ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked => SqliteError::Locked,
@@ -62,6 +62,11 @@ fn classify(e: rusqlite::Error) -> SqliteError {
 /// open keeps it, so waiting longer would only make a clean slow.
 const BUSY_WAIT: Duration = Duration::from_millis(250);
 
+/// Opens `path` with these flags (never with the create flag: callers pass read-only or read-write).
+pub(crate) fn open_with(path: &Path, flags: OpenFlags) -> Result<Connection, SqliteError> {
+    open(path, flags | OpenFlags::SQLITE_OPEN_NO_MUTEX)
+}
+
 fn open(path: &Path, flags: OpenFlags) -> Result<Connection, SqliteError> {
     let conn = Connection::open_with_flags(path, flags).map_err(classify)?;
     conn.busy_timeout(BUSY_WAIT).map_err(classify)?;
@@ -75,6 +80,26 @@ fn open_read_write(path: &Path) -> Result<Connection, SqliteError> {
 /// Runs `sql` (any number of statements) against the database at `db`.
 pub fn exec(db: &Path, sql: &str) -> Result<(), SqliteError> {
     open_read_write(db)?.execute_batch(sql).map_err(classify)
+}
+
+/// Which of `names` is a table in the database (the first that is), `None` when
+/// none is. Unlike [`table_exists`] a file that is not a database, or is locked, is
+/// an error that says which.
+pub fn find_table(db: &Path, names: &[&str]) -> Result<Option<String>, SqliteError> {
+    if !has_magic_header(db) {
+        return Err(SqliteError::NotADatabase);
+    }
+    let conn = open(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    for name in names {
+        let found =
+            conn.query_row("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1", [name], |_| Ok(()));
+        match found {
+            Ok(()) => return Ok(Some((*name).to_owned())),
+            Err(rusqlite::Error::QueryReturnedNoRows) => {}
+            Err(e) => return Err(classify(e)),
+        }
+    }
+    Ok(None)
 }
 
 /// Every valid SQLite file starts with this exact 16-byte header.

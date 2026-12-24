@@ -219,6 +219,19 @@ pub fn collect_files_until(
     }
 }
 
+/// Every concrete path an expanded action path (which may hold `*`) currently
+/// names (`resolveBespokeActionPaths`): one path with no `*` is itself, whether or
+/// not it exists; a `*` expands to every match (every browser profile), possibly
+/// none. A path with no drive names nothing.
+pub fn resolve_action_paths(expanded: &str) -> Vec<String> {
+    let segments = path_to_segments(expanded);
+    let Some((drive, rest)) = segments.split_first() else { return Vec::new() };
+    if !is_drive(drive) || expanded.trim_start().starts_with(r"\\") {
+        return Vec::new();
+    }
+    resolve_glob(drive, rest)
+}
+
 /// A drive letter and a colon: the only first segment a rule's path may start with.
 fn is_drive(segment: &str) -> bool {
     let b = segment.as_bytes();
