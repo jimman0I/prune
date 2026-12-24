@@ -424,7 +424,11 @@ fn panel<'a>(s: &'a Applications, c: &Ctx<'a>, size: Size) -> Element<'a, Msg> {
 
 /// 3.x's `::-webkit-scrollbar`: a 10 px bar, no track, the thumb in the
 /// subtle border colour with a 2 px ring of the page colour.
-fn scrollbar_style(theme: &iced::Theme, status: scrollable::Status, p: &'static Palette) -> scrollable::Style {
+pub(crate) fn scrollbar_style(
+    theme: &iced::Theme,
+    status: scrollable::Status,
+    p: &'static Palette,
+) -> scrollable::Style {
     let base = scrollable::default(theme, status);
     let rail = scrollable::Rail {
         background: None,

@@ -349,7 +349,7 @@ pub fn resolve_program_icons(programs: &[Program]) -> HashMap<String, IconImage>
 
 /// Extracts the distinct icons on a few threads: opening a hundred executables
 /// is I/O, and nothing in it depends on another file.
-fn extract_many(distinct: &[(String, i32)]) -> Vec<((String, i32), Option<IconImage>)> {
+pub(crate) fn extract_many(distinct: &[(String, i32)]) -> Vec<((String, i32), Option<IconImage>)> {
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
     let next = AtomicUsize::new(0);

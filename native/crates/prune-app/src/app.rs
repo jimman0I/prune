@@ -1137,6 +1137,7 @@ impl App {
         let units = self.applications.units;
         match effect {
             Effect::Load => deep_clean::load(deep_clean_ui_file()).map(Message::DeepClean),
+            Effect::LoadIcons => deep_clean::icons().map(Message::DeepClean),
             Effect::StartScan(number) => {
                 self.scan_stop = Stopper::default();
                 deep_clean::scan(number, &self.settings, self.scan_stop.clone()).map(Message::DeepClean)

@@ -78,6 +78,7 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 31. **The Windows task is registered straight from the definition** through Task Scheduler's own interface; 3.x writes it to a temporary file and runs `schtasks`. Nothing is left on disk that could be changed between writing and reading.
 32. **The scheduled runner reads the settings again before it records a run**, so a setting changed while a clean was running is not written over (3.x saves the copy it read before the run).
 33. **A file this account may not even look at makes its rule say "needs administrator".** Node asks Windows for such a file's size by name, which newer Windows answers, so 3.x lists a Defender log it can neither open nor move. Seen on two rules, `defender_history` and `defender_logs`, in a run without administrator rights.
+34. **Where a line has no room, a rule's size goes under its name and its description is left out.** That is the narrow list a clean shows beside its log. 3.x squeezes the description to a word a line there.
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 
@@ -473,8 +474,9 @@ The 3.x CLI already prints `--json`, so the comparison needs no 3.x change. **Re
 ### Task 20: The tree and the category icons
 
 **Files:**
-- Create: `native/crates/prune-app/src/deep_clean/tree.rs`, `native/crates/prune-app/src/deep_clean/icons.rs`
-- Test: `native/crates/prune-app/tests/deep_clean_tree.rs`
+- Create: `native/crates/prune-app/src/deep_clean/tree.rs`, `.../sections.rs` (headings that stay in sight while their rows scroll), `.../motion.rs` (a result arriving; the wash over the row being read), `native/crates/prune-core/src/clean/category_icons.rs`
+- Modify: `measure.rs` (`clamp`: text cut at two lines), `render.rs` (`draw_view`: any view, after given events)
+- Test: `native/crates/prune-app/tests/deep_clean_tree.rs`, `native/crates/prune-core/tests/clean_category_icons.rs`
 
 **Interfaces:** `tree::view(state, ctx) -> Element<Msg>`: category rows (a tri-state checkbox that ticks every present rule in the category, a category icon or a lettered tile, the name, "N of M selected", the size, an expand control) and, expanded, rule rows (checkbox, name, description, size or a dash, "at least" when a figure is incomplete, "not installed" dimmed, "needs administrator" when a scan said `accessible: false`, "long running" for the deep scans, "loses data" for risky rules, an "imported" badge, "locked" and "protected" notes, and for a scanned rule the **biggest files it would take** as a short list with full paths). The filter box matches rule and category names; "hide cleaners that don't apply" hides not-installed rules and shows "N hidden". The active row shows the sweep 3.x draws while a rule is being read (through the breathing pattern's frame request, only while a scan or clean runs). `icons`: the category icons come from the programs' own executables (3.x `cleanerCategoryIcons.js` with `cleanerIcons.json`), fetched once off the UI thread after the tree is on screen with 2a's icon code; a category whose program is not installed keeps its lettered tile.
 

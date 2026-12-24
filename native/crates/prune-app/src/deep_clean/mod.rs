@@ -18,7 +18,10 @@ use prune_core::clean::ui_memory::Memory;
 use prune_core::clean::user_rules::load_user_rules;
 use prune_core::settings::Settings;
 
+pub mod motion;
+pub mod sections;
 pub mod state;
+pub mod tree;
 pub mod words;
 
 pub use state::{DeepClean, Effect, Env, Msg};
@@ -104,6 +107,15 @@ pub fn load(memory: PathBuf) -> Task<Msg> {
     crate::applications::blocking(move || {
         let rules = load_all(load_user_rules()).map_err(|e| e.to_string());
         Msg::Listed(Arc::new(state::Listed { rules, memory: Memory::load(&memory) }))
+    })
+}
+
+/// Reads the icons of the programs the categories are named after.
+pub fn icons() -> Task<Msg> {
+    crate::applications::blocking(|| {
+        let found = std::panic::catch_unwind(prune_core::clean::category_icons::category_icons);
+        // A missing icon is a lettered tile, never an error.
+        Msg::Icons(Arc::new(found.unwrap_or_default()))
     })
 }
 

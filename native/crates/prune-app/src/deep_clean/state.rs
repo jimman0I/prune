@@ -5,19 +5,22 @@
 //!
 //! The tree is on screen from the rule list alone. A size nobody has measured is
 //! `None` and is drawn as a dash, because "not measured" is not "empty".
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::Arc;
 
+use iced::widget::image::Handle;
 use prune_core::clean::engine::{Event, RuleProgress, RuleResult, RuleScan};
 use prune_core::clean::jobs::ElevatedClean;
 use prune_core::clean::rules::Rule;
 use prune_core::clean::top_files::TopFile;
 use prune_core::clean::ui_memory::{Measured, Memory, Scan, fingerprint};
 use prune_core::i18n::Catalog;
+use prune_core::programs::icons::IconImage;
 use prune_core::settings::Settings;
 use serde_json::Value;
 
 use super::words;
+use crate::applications::widgets::IconHandle;
 
 /// Part of what a remembered scan depends on: another version may measure differently.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -191,6 +194,8 @@ pub struct Listed {
 #[derive(Debug, Clone)]
 pub enum Msg {
     Listed(Arc<Listed>),
+    /// Category → its program's icon.
+    Icons(Arc<HashMap<String, IconImage>>),
     /// An event of the scan (or clean) with this number.
     Scanning(u64, Event),
     Cleaning(u64, Event),
@@ -228,6 +233,8 @@ pub enum Msg {
 pub enum Effect {
     /// Read the rules and the remembered scan.
     Load,
+    /// Read the category icons, once.
+    LoadIcons,
     StartScan(u64),
     StopScan,
     /// `removal`: the confirm bar's choice when it differs from the setting.
@@ -322,6 +329,9 @@ pub struct DeepClean {
     pub elevating: bool,
     pub elevated_error: Option<String>,
 
+    /// Decoded once: a handle made on every frame would hash its pixels each time.
+    pub icons: HashMap<String, IconHandle>,
+    icons_asked: bool,
     seeded: bool,
     /// Numbers each scan and clean, so a late answer is dropped.
     number: u64,
@@ -467,7 +477,17 @@ impl DeepClean {
 
     fn apply(&mut self, msg: Msg, env: &Env, out: &mut Vec<Effect>) {
         match msg {
-            Msg::Listed(listed) => self.listed(&listed, env, out),
+            Msg::Listed(listed) => {
+                self.listed(&listed, env, out);
+                if self.groups.is_some() && !self.icons_asked {
+                    self.icons_asked = true;
+                    out.push(Effect::LoadIcons);
+                }
+            }
+            Msg::Icons(found) => {
+                let handle = |i: &IconImage| IconHandle::Raster(Handle::from_rgba(i.width, i.height, i.rgba.clone()));
+                self.icons = found.iter().map(|(category, i)| (category.clone(), handle(i))).collect();
+            }
             Msg::Scanning(number, event) if self.scanning && number == self.number => self.scan_event(event, env, out),
             Msg::Cleaning(number, event) if self.cleaning && number == self.number => self.clean_event(event, env, out),
             Msg::ElevatedDone(number, done) if self.elevating && number == self.number => {

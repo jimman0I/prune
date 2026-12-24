@@ -2,6 +2,7 @@
 
 pub mod actions;
 pub mod cancel;
+pub mod category_icons;
 pub mod cleaner_import;
 pub mod custom_locations;
 pub mod engine;

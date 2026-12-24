@@ -99,3 +99,52 @@ pub fn fit(text: &str, room: f32, size: f32, monospace: bool) -> String {
     });
     answer
 }
+
+type ClampKey = (String, u32, u32, u32, usize);
+
+thread_local! {
+    static CLAMPS: RefCell<HashMap<ClampKey, String>> = RefCell::new(HashMap::new());
+}
+
+/// `text` as it fits on `lines` lines of `room` px, broken at words: unchanged
+/// when it fits, else cut with a trailing "…" (CSS `line-clamp`).
+pub fn clamp(text: &str, room: f32, size: f32, line: f32, lines: usize) -> String {
+    let key = (text.to_owned(), room.to_bits(), size.to_bits(), line.to_bits(), lines);
+    if let Some(done) = CLAMPS.with(|c| c.borrow().get(&key).cloned()) {
+        return done;
+    }
+    let fits = |text: &str| {
+        let paragraph = Paragraph::with_text(Text {
+            content: text,
+            bounds: Size::new(room, f32::INFINITY),
+            size: Pixels(size),
+            line_height: LineHeight::Relative(line),
+            font: geist(font::Weight::Normal),
+            align_x: Alignment::Default,
+            align_y: alignment::Vertical::Top,
+            shaping: Shaping::Advanced,
+            wrapping: Wrapping::Word,
+        });
+        paragraph.min_height() < size * line * (lines as f32 + 0.5)
+    };
+    let answer = if fits(text) {
+        text.to_owned()
+    } else {
+        let chars: Vec<char> = text.chars().collect();
+        let cut = |kept: usize| format!("{}\u{2026}", chars[..kept].iter().collect::<String>().trim_end());
+        let (mut low, mut high) = (0usize, chars.len());
+        while low < high {
+            let middle = (low + high).div_ceil(2);
+            if fits(&cut(middle)) { low = middle } else { high = middle - 1 }
+        }
+        cut(low)
+    };
+    CLAMPS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= CACHE_LIMIT {
+            c.clear();
+        }
+        c.insert(key, answer.clone());
+    });
+    answer
+}

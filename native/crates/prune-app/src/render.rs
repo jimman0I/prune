@@ -19,14 +19,15 @@ use iced::advanced::graphics::text::font_system;
 use iced::advanced::layout::{Layout, Limits};
 use iced::advanced::renderer;
 use iced::advanced::widget::Tree;
-use iced::{Pixels, Size, mouse};
+use iced::advanced::{Shell, clipboard};
+use iced::{Element, Event, Pixels, Point, Size, mouse};
 use iced_tiny_skia::window::compositor::screenshot;
 
 use prune_core::settings::{Settings, ThemeChoice};
 
 use crate::app::{App, Message, Startup};
 use crate::screen::{self, Screen};
-use crate::theme;
+use crate::theme::{self, Palette};
 use crate::window_state::{DEFAULT_HEIGHT, DEFAULT_WIDTH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,27 +131,39 @@ pub fn render_screen(screen: Screen, o: &Options) -> Image {
 
 /// The app as it stands, drawn into a pixel buffer with no window.
 pub fn draw(app: &App, o: &Options) -> Image {
+    draw_view(app.view(), app.palette(), app.is_dark(), default_client_px(o.scale), o.scale, &[], None)
+}
+
+/// Any view, `physical` px in size, on the page's colour, as it is after
+/// `events` with the pointer at `pointer`.
+pub fn draw_view<M>(
+    mut element: Element<'_, M>,
+    palette: &Palette,
+    dark: bool,
+    physical: Size<u32>,
+    scale: f32,
+    events: &[Event],
+    pointer: Option<Point>,
+) -> Image {
     register_fonts();
-    let physical = default_client_px(o.scale);
-    let viewport = Viewport::with_physical_size(physical, o.scale);
+    let viewport = Viewport::with_physical_size(physical, scale);
     let logical = viewport.logical_size();
 
     let mut ui = iced_tiny_skia::Renderer::new(screen::geist(iced::font::Weight::Normal), Pixels(16.0));
-    let mut element = app.view();
     let mut tree = Tree::new(element.as_widget());
     let node = element.as_widget_mut().layout(&mut tree, &ui, &Limits::new(Size::ZERO, logical));
-    let style = renderer::Style { text_color: app.palette().text_primary };
-    let iced_theme = if app.is_dark() { iced::Theme::Dark } else { iced::Theme::Light };
-    element.as_widget().draw(
-        &tree,
-        &mut ui,
-        &iced_theme,
-        &style,
-        Layout::new(&node),
-        mouse::Cursor::Unavailable,
-        &iced::Rectangle::with_size(logical),
-    );
-    let rgba = screenshot(&mut ui, &viewport, app.palette().bg_base);
+    let cursor = pointer.map_or(mouse::Cursor::Unavailable, mouse::Cursor::Available);
+    let bounds = iced::Rectangle::with_size(logical);
+    for event in events {
+        let (mut said, layout) = (Vec::new(), Layout::new(&node));
+        let mut shell = Shell::new(&mut said);
+        let view = element.as_widget_mut();
+        view.update(&mut tree, event, layout, cursor, &ui, &mut clipboard::Null, &mut shell, &bounds);
+    }
+    let style = renderer::Style { text_color: palette.text_primary };
+    let iced_theme = if dark { iced::Theme::Dark } else { iced::Theme::Light };
+    element.as_widget().draw(&tree, &mut ui, &iced_theme, &style, Layout::new(&node), cursor, &bounds);
+    let rgba = screenshot(&mut ui, &viewport, palette.bg_base);
     Image { width: physical.width, height: physical.height, rgba }
 }
 
