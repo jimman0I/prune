@@ -1,0 +1,5 @@
+# The C runtime goes into the programs. Without this they need vcruntime140.dll,
+# which Windows does not come with: on a PC where nothing has installed it, Prune
+# would not start. Tests are built the same way, so they run what is shipped.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
