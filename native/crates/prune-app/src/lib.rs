@@ -9,9 +9,11 @@ pub mod aurora;
 pub mod breath;
 pub mod deep_clean;
 pub mod dialog;
+pub mod disk_map;
 pub mod drop_zone;
 #[cfg(windows)]
 pub mod hunter_widget;
+pub mod into_view;
 pub mod listener;
 pub mod measure;
 pub mod modal;

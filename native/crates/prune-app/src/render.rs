@@ -44,6 +44,8 @@ pub struct Options {
     pub lang: String,
     pub scale: f32,
     pub rail: RailMode,
+    /// Only the pictures whose file name starts with this.
+    pub only: String,
 }
 
 impl Default for Options {
@@ -54,6 +56,7 @@ impl Default for Options {
             lang: "en".into(),
             scale: 1.0,
             rail: RailMode::Collapsed,
+            only: String::new(),
         }
     }
 }
@@ -123,21 +126,15 @@ pub fn render_screen(screen: Screen, o: &Options) -> Image {
 
 /// The app with `screen` open and made-up contents in it.
 fn open_app(screen: Screen, o: &Options) -> App {
-    register_fonts();
-    let mut settings = Settings::default();
-    settings.theme = if o.theme == ThemeChoice::Light { ThemeChoice::Light } else { ThemeChoice::Dark };
-    settings.theme_synced = true;
-    settings.language = o.lang.clone();
-    // Reduced motion makes every transition land at once.
-    let mut app = App::new(Startup { settings, reduced_motion: true, ..Startup::default() });
-    // The task a first visit to Applications returns (its load) is dropped,
-    // never run: the screen is filled with made-up rows instead.
-    let _ = app.update(Message::Navigate(screen));
+    let mut app = open_plain(screen, o);
     if screen == Screen::Applications {
         app.load_applications_fixture(o.applications);
     }
     if screen == Screen::DeepClean {
         app = deep_clean_app(crate::deep_clean::fixture::Shot::Scanned, o);
+    }
+    if screen == Screen::DiskMap {
+        app = disk_map_app(crate::disk_map::fixture::Shot::Scanned, o);
     }
     if o.rail == RailMode::Expanded {
         let _ = app.update(Message::RailHover(true));
@@ -147,15 +144,56 @@ fn open_app(screen: Screen, o: &Options) -> App {
 
 /// The app on Deep Clean, in the state `shot`.
 pub fn deep_clean_app(shot: crate::deep_clean::fixture::Shot, o: &Options) -> App {
+    let mut app = open_plain(Screen::DeepClean, o);
+    crate::deep_clean::fixture::show(&mut app, shot);
+    app
+}
+
+/// The app on the Disk Map, in the state `shot`.
+pub fn disk_map_app(shot: crate::disk_map::fixture::Shot, o: &Options) -> App {
+    let mut app = open_plain(Screen::DiskMap, o);
+    crate::disk_map::fixture::show(&mut app, shot);
+    app
+}
+
+/// The app with `screen` open and nothing in it yet.
+fn open_plain(screen: Screen, o: &Options) -> App {
     register_fonts();
     let mut settings = Settings::default();
     settings.theme = if o.theme == ThemeChoice::Light { ThemeChoice::Light } else { ThemeChoice::Dark };
     settings.theme_synced = true;
     settings.language = o.lang.clone();
+    // Reduced motion makes every transition land at once.
     let mut app = App::new(Startup { settings, reduced_motion: true, ..Startup::default() });
-    let _ = app.update(Message::Navigate(Screen::DeepClean));
-    crate::deep_clean::fixture::show(&mut app, shot);
+    // The task a first visit returns (its load) is dropped, never run: the
+    // screen is filled with made-up things instead.
+    let _ = app.update(Message::Navigate(screen));
     app
+}
+
+/// Every Disk Map state into `dir`, at the default window, at the narrowest one
+/// and at one long enough for the whole page.
+pub fn render_disk_map(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir)?;
+    let mut files = Vec::new();
+    for shot in crate::disk_map::fixture::SHOTS {
+        if !wanted(o, &format!("disk-map-{}-", shot.name())) {
+            continue;
+        }
+        let app = disk_map_app(shot, o);
+        for (width, size) in [
+            ("default", default_client_px(o.scale)),
+            ("narrow", narrow_client_px(o.scale)),
+            ("long", Size::new(default_client_px(o.scale).width, (1_700.0 * o.scale) as u32)),
+        ] {
+            let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
+            let name = format!("disk-map-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
+            let path = dir.join(name);
+            write_png(&path, &img)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
 }
 
 /// Every Deep Clean state into `dir`, at the default window and at the
@@ -164,6 +202,9 @@ pub fn render_deep_clean(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
     fs::create_dir_all(dir)?;
     let mut files = Vec::new();
     for shot in crate::deep_clean::fixture::SHOTS {
+        if !wanted(o, &format!("deep-clean-{}-", shot.name())) {
+            continue;
+        }
         let app = deep_clean_app(shot, o);
         for (width, size) in [("default", default_client_px(o.scale)), ("narrow", narrow_client_px(o.scale))] {
             let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
@@ -224,12 +265,18 @@ pub fn write_png(path: &Path, img: &Image) -> io::Result<()> {
     writer.finish().map_err(io::Error::other)
 }
 
+/// Whether `--only` asks for this picture; `name` may be the start of its name.
+pub fn wanted(o: &Options, name: &str) -> bool {
+    name.starts_with(&o.only) || o.only.starts_with(name)
+}
+
 /// All eight screens into `dir` (made if missing), in rail order; returns
 /// the files written.
 pub fn render_screens(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
     fs::create_dir_all(dir)?;
     Screen::ORDER
         .iter()
+        .filter(|&&s| wanted(o, &file_name(s, o)))
         .map(|&s| {
             let path = dir.join(file_name(s, o));
             write_png(&path, &render_screen(s, o))?;
@@ -238,7 +285,7 @@ pub fn render_screens(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
         .collect()
 }
 
-const USAGE: &str = "usage: Prune --render-screens <dir> [--theme dark|light] [--lang <code>] [--scale <f32>] [--rail expanded|collapsed]";
+const USAGE: &str = "usage: Prune --render-screens <dir> [--theme dark|light] [--lang <code>] [--scale <f32>] [--rail expanded|collapsed] [--only <start of a file name>]";
 
 /// `None` when the command line is not asking for a render; otherwise the
 /// directory and options, or what is wrong with them.
@@ -274,6 +321,7 @@ fn parse(rest: &[String]) -> Result<(PathBuf, Options), String> {
                     .filter(|s| s.is_finite() && (0.25..=4.0).contains(s))
                     .ok_or_else(|| format!("--scale is a number from 0.25 to 4, not {value}"))?;
             }
+            "--only" => o.only.clone_from(value),
             "--rail" => {
                 o.rail = match value.as_str() {
                     "expanded" => RailMode::Expanded,
@@ -292,6 +340,7 @@ pub fn run(dir: &Path, o: &Options) -> i32 {
     match render_screens(dir, o).and_then(|mut files| {
         files.extend(crate::render_dialogs::render_dialogs(dir, o)?);
         files.extend(render_deep_clean(dir, o)?);
+        files.extend(render_disk_map(dir, o)?);
         Ok(files)
     }) {
         Ok(files) => {

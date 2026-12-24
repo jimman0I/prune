@@ -637,8 +637,18 @@ pub fn format_short_date(date: &str) -> Option<String> {
 
 /// A moment (milliseconds since 1970) as the person's own short date and time:
 /// two files left on the same day are told apart by the hour.
-#[cfg(windows)]
 pub fn format_short_date_time(ms: u64) -> Option<String> {
+    let (date, time) = short_date_and_time(ms)?;
+    Some(format!("{date} {time}"))
+}
+
+/// The day of a moment, where this PC is, as the person writes it.
+pub fn format_local_date(ms: u64) -> Option<String> {
+    short_date_and_time(ms).map(|(date, _)| date)
+}
+
+#[cfg(windows)]
+fn short_date_and_time(ms: u64) -> Option<(String, String)> {
     use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
     use windows::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx, GetTimeFormatEx, TIME_NOSECONDS};
     use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
@@ -657,12 +667,14 @@ pub fn format_short_date_time(ms: u64) -> Option<String> {
         )
     };
     let text = |buf: &[u16], n: i32| String::from_utf16_lossy(&buf[..n as usize - 1]);
-    (d > 1 && t > 1).then(|| format!("{} {}", text(&date, d), text(&time, t)))
+    (d > 1 && t > 1).then(|| (text(&date, d), text(&time, t)))
 }
 
 #[cfg(not(windows))]
-pub fn format_short_date_time(ms: u64) -> Option<String> {
-    format_short_date(&date_from_day_number((ms / 86_400_000) as i64))
+fn short_date_and_time(ms: u64) -> Option<(String, String)> {
+    let minutes = ms / 60_000 % 1440;
+    let date = format_short_date(&date_from_day_number((ms / 86_400_000) as i64))?;
+    Some((date, format!("{:02}:{:02}", minutes / 60, minutes % 60)))
 }
 
 /// The `YYYY-MM-DD` of a day number: the inverse of [`day_number`].

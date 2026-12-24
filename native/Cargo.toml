@@ -32,3 +32,81 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# The tests draw hundreds of screens. Unoptimized, what puts the pixels down
+# takes seconds for each.
+[profile.dev.package.arrayref]
+opt-level = 3
+debug = false
+
+[profile.dev.package.cosmic-text]
+opt-level = 3
+debug = false
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+debug = false
+
+[profile.dev.package.fdeflate]
+opt-level = 3
+debug = false
+
+[profile.dev.package.flate2]
+opt-level = 3
+debug = false
+
+[profile.dev.package.harfrust]
+opt-level = 3
+debug = false
+
+[profile.dev.package.iced_core]
+opt-level = 3
+debug = false
+
+[profile.dev.package.iced_graphics]
+opt-level = 3
+debug = false
+
+[profile.dev.package.iced_tiny_skia]
+opt-level = 3
+debug = false
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+debug = false
+
+[profile.dev.package.png]
+opt-level = 3
+debug = false
+
+[profile.dev.package.read-fonts]
+opt-level = 3
+debug = false
+
+[profile.dev.package.skrifa]
+opt-level = 3
+debug = false
+
+[profile.dev.package.strict-num]
+opt-level = 3
+debug = false
+
+[profile.dev.package.swash]
+opt-level = 3
+debug = false
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
+debug = false
+
+[profile.dev.package.tiny-skia-path]
+opt-level = 3
+debug = false
+
+[profile.dev.package.yazi]
+opt-level = 3
+debug = false
+
+[profile.dev.package.zeno]
+opt-level = 3
+debug = false

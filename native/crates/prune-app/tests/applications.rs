@@ -414,8 +414,9 @@ fn nothing_is_read_before_the_screen_is_first_opened() {
     let a = app.applications();
     assert!(a.table.loading() && !a.load_running() && !a.list_arrived(), "a fresh app has read nothing");
     for screen in Screen::ORDER.iter().copied().filter(|s| *s != Screen::Applications) {
-        // Deep Clean reads its own rules; no other screen reads anything yet.
-        let reads = screen == Screen::DeepClean;
+        // Deep Clean reads its own rules and the Disk Map which drives there
+        // are; no other screen reads anything yet.
+        let reads = matches!(screen, Screen::DeepClean | Screen::DiskMap);
         assert_eq!(app.update(Message::Navigate(screen)).units() > 0, reads, "{screen:?}");
         assert!(!app.applications().load_running());
     }
@@ -620,7 +621,14 @@ fn a_failed_list_shows_its_own_message() {
 /* ------------------------------------------------------------- looks */
 
 fn options(fixture: Fixture, theme: ThemeChoice, lang: &str) -> Options {
-    Options { applications: fixture, theme, lang: lang.into(), scale: 1.0, rail: RailMode::Collapsed }
+    Options {
+        applications: fixture,
+        theme,
+        lang: lang.into(),
+        scale: 1.0,
+        rail: RailMode::Collapsed,
+        only: String::new(),
+    }
 }
 
 fn shot(fixture: Fixture, theme: ThemeChoice, lang: &str) -> Image {

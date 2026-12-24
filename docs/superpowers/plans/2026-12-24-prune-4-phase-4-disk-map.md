@@ -28,8 +28,8 @@
 ## Tasks
 
 - [x] 1. The engine and its tests (`tests/disk_ntfs.rs`, `disk_walk.rs`, `disk_saved.rs`, `disk_view.rs`)
-- [ ] 2. Disk Map: choosing a drive, scanning, the table, the map, the files list
-- [ ] 3. Disk Map: search, export, menu, properties, Quarantine with Undo, saved scans, what grew
+- [x] 2. Disk Map: choosing a drive, scanning, the table, the map, the files list
+- [x] 3. Disk Map: search, export, menu, properties, Quarantine with Undo, saved scans, what grew
 - [ ] 4. Duplicates
 - [ ] 5. Keyboard, screen reader, reduced motion; renders in both themes compared with 3.x
 - [ ] 6. Translations reviewed, real drive measured against 3.x, the gate

@@ -16,6 +16,7 @@ fn opts(lang: &str, scale: f32) -> Options {
         lang: lang.into(),
         scale,
         rail: RailMode::Collapsed,
+        only: String::new(),
     }
 }
 

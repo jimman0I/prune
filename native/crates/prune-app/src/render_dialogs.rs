@@ -495,6 +495,7 @@ pub fn render_dialogs(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
     std::fs::create_dir_all(dir)?;
     SHOTS
         .iter()
+        .filter(|&&s| crate::render::wanted(o, &file_name(s, o)))
         .map(|&s| {
             let path = dir.join(file_name(s, o));
             write_png(&path, &render_shot(s, o))?;

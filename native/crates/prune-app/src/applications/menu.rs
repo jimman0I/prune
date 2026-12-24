@@ -179,53 +179,83 @@ impl Menu {
         self.items.len() as f32 * ITEM_HEIGHT + 2.0 * PAD + dividers * DIVIDER
     }
 
-    /// Where the top-left corner goes: at the pointer, pulled back inside the
-    /// window when it would hang off an edge. A menu whose items are off the
-    /// screen is a menu with no items.
     pub fn corner(&self, window: Size) -> Point {
-        let left = self.at.x.min(window.width - WIDTH - MARGIN).max(MARGIN);
-        let top = self.at.y.min(window.height - self.height() - MARGIN).max(MARGIN);
-        Point::new(left, top)
+        corner(self.at, self.height(), window)
     }
 
     /// An arrow key, Home or End: Down steps in at the top and Up at the
     /// bottom; both wrap.
     pub fn step(&mut self, to: RowMove) {
-        let n = self.items.len();
-        if n == 0 {
-            return;
-        }
-        self.focused = Some(match (to, self.focused) {
-            (RowMove::Home, _) => 0,
-            (RowMove::End, _) => n - 1,
-            (RowMove::Down, None) => 0,
-            (RowMove::Down, Some(i)) => (i + 1) % n,
-            (RowMove::Up, None) => n - 1,
-            (RowMove::Up, Some(i)) => (i + n - 1) % n,
-        });
+        self.focused = step(self.focused, self.items.len(), to);
     }
+}
+
+/// Where a menu's top-left corner goes: at the pointer, pulled back inside the
+/// window when it would hang off an edge. A menu whose items are off the screen is
+/// a menu with no items.
+pub fn corner(at: Point, height: f32, window: Size) -> Point {
+    let left = at.x.min(window.width - WIDTH - MARGIN).max(MARGIN);
+    let top = at.y.min(window.height - height - MARGIN).max(MARGIN);
+    Point::new(left, top)
+}
+
+/// Where the keyboard goes next in a menu of `n`.
+pub fn step(focused: Option<usize>, n: usize, to: RowMove) -> Option<usize> {
+    if n == 0 {
+        return None;
+    }
+    Some(match (to, focused) {
+        (RowMove::Home, _) => 0,
+        (RowMove::End, _) => n - 1,
+        (RowMove::Down, None) => 0,
+        (RowMove::Down, Some(i)) => (i + 1) % n,
+        (RowMove::Up, None) => n - 1,
+        (RowMove::Up, Some(i)) => (i + n - 1) % n,
+    })
 }
 
 /// The menu over the page: a transparent layer that closes it on any press
 /// outside, and the menu itself at the pointer.
 pub fn view<'a>(menu: &'a Menu, label: impl Fn(&str) -> String + 'a, p: &'static Palette) -> Element<'a, Msg> {
+    let rows = move || {
+        let row = |(i, it): (usize, &Item)| {
+            row_of(Msg::MenuPick(i), it.danger, it.separated, menu.focused == Some(i), label(it.key), p)
+        };
+        menu.items.iter().enumerate().map(row).collect()
+    };
+    layer(menu.at, menu.height(), rows, Msg::CloseMenu, Msg::MenuIgnore, p)
+}
+
+/// Any menu over a page: `rows` at `at`, and what a press beside it or on its edge
+/// says.
+pub fn layer<'a, M: Clone + 'a>(
+    at: Point,
+    height: f32,
+    rows: impl Fn() -> Vec<Element<'a, M>> + 'a,
+    close: M,
+    ignore: M,
+    p: &'static Palette,
+) -> Element<'a, M> {
     responsive(move |window| {
         let backdrop = mouse_area(Space::new().width(Length::Fill).height(Length::Fill))
-            .on_press(Msg::CloseMenu)
-            .on_right_press(Msg::CloseMenu);
-        let mut list = column![].width(Length::Fill).padding(Padding::from([PAD, 0.0]));
-        for (i, it) in menu.items.iter().enumerate() {
-            list = list.push(row_of(i, it, menu.focused == Some(i), label(it.key), p));
-        }
+            .on_press(close.clone())
+            .on_right_press(close.clone());
+        let list = column(rows()).width(Length::Fill).padding(Padding::from([PAD, 0.0]));
         let panel = container(list).width(WIDTH).style(move |_| crate::rail::glass(p, true));
-        let at = menu.corner(window);
-        stack![backdrop, pin(mouse_area(panel).on_press(Msg::MenuIgnore)).x(at.x).y(at.y)].into()
+        let at = corner(at, height, window);
+        stack![backdrop, pin(mouse_area(panel).on_press(ignore.clone())).x(at.x).y(at.y)].into()
     })
     .into()
 }
 
-fn row_of<'a>(index: usize, it: &Item, focused: bool, word: String, p: &'static Palette) -> Element<'a, Msg> {
-    let danger = it.danger;
+pub fn row_of<'a, M: Clone + 'a>(
+    pick: M,
+    danger: bool,
+    separated: bool,
+    focused: bool,
+    word: String,
+    p: &'static Palette,
+) -> Element<'a, M> {
     let b = button(
         container(plain(word, 12.5).font(geist(iced::font::Weight::Normal)))
             .height(Length::Fill)
@@ -234,7 +264,7 @@ fn row_of<'a>(index: usize, it: &Item, focused: bool, word: String, p: &'static 
     .width(Length::Fill)
     .height(ITEM_HEIGHT)
     .padding([0.0, 14.0])
-    .on_press(Msg::MenuPick(index))
+    .on_press(pick)
     .style(move |_, status| {
         let hot = focused || matches!(status, button::Status::Hovered | button::Status::Pressed);
         let (background, ink) = match (danger, hot) {
@@ -245,7 +275,7 @@ fn row_of<'a>(index: usize, it: &Item, focused: bool, word: String, p: &'static 
         };
         button::Style { background, text_color: ink, border: Border::default(), ..button::Style::default() }
     });
-    if it.separated {
+    if separated {
         let line = container(Space::new().width(Length::Fill).height(1)).width(Length::Fill).style(move |_| {
             container::Style { background: Some(Background::Color(p.border_subtle)), ..container::Style::default() }
         });

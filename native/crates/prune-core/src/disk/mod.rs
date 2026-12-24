@@ -10,6 +10,7 @@ pub mod archive;
 pub mod colors;
 pub mod compare;
 pub mod duplicates;
+pub mod edit;
 pub mod exclude;
 pub mod export;
 pub mod fast;

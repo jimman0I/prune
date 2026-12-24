@@ -3,6 +3,7 @@
 //! `limitCells.test.js`, `unscannedRemainder.test.js`, `searchFilter.test.js`,
 //! `exportCsv.test.js`, `breadcrumbTrail.test.js`, `mftSubtree.test.js`).
 use prune_core::disk::colors::{self, PALETTE, TypeColors, contrast, ink};
+use prune_core::disk::edit::{put_back, take_out};
 use prune_core::disk::export::{csv, field, file_name};
 use prune_core::disk::fold::extension_of;
 use prune_core::disk::paths::{breadcrumbs, drive_letter_of, drive_root_letter, folder_at, parent};
@@ -359,4 +360,33 @@ fn a_folder_is_found_in_a_scan_only_if_its_list_is_there() {
     }
     assert_eq!(folder_at(&tree, r"D:\Stuff", r"d:\stuff\Games").unwrap().size, 800);
     assert_eq!(folder_at(&tree, r"D:\Stuff", r"D:\"), None);
+}
+
+#[test]
+fn what_is_taken_out_of_a_scan_can_be_put_back_as_it_was() {
+    let mut tree = Tree { root: sample(), ..Tree::default() };
+    tree.root.counts = Some(Box::new(Counts { files: 4, folders: 4 }));
+    let whole = tree.clone();
+    let taken = take_out(&mut tree, r"C:\", r"c:\games\SUB").expect("letter case does not matter");
+    assert_eq!((tree.root.size, tree.root.child("Games").unwrap().size), (760, 600));
+    assert!(tree.root.child("Games").unwrap().child("sub").is_none());
+    assert_eq!(tree.root.counts.as_ref().unwrap().folders, 3);
+    assert!(take_out(&mut tree, r"C:\", r"C:\Games\sub").is_none(), "it is gone");
+    assert!(put_back(&mut tree, r"C:\", &taken));
+    assert_eq!((tree.root.size, tree.root.counts.clone()), (whole.root.size, whole.root.counts.clone()));
+    assert_eq!(tree.root.children, whole.root.children, "and in its place");
+    assert!(!put_back(&mut tree, r"C:\", &taken), "there already");
+}
+
+#[test]
+fn only_what_a_scan_covers_is_taken_out_of_it() {
+    let mut tree = Tree { root: sample(), ..Tree::default() };
+    for path in [r"C:\", r"D:\Games", r"C:\Nothing", r"C:\Games\a.pak\inside", ""] {
+        assert!(take_out(&mut tree, r"C:\", path).is_none(), "{path}");
+    }
+    assert_eq!(tree.root, sample());
+    // A walk of one folder: its own path is above everything in it.
+    let mut games = Tree { root: sample().child("Games").unwrap().clone(), ..Tree::default() };
+    assert!(take_out(&mut games, r"C:\Games", r"C:\Games\a.pak").is_some());
+    assert_eq!(games.root.size, 200);
 }

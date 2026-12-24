@@ -7,6 +7,8 @@
 //! At rest [`App::subscription`] is empty, which is what lets an idle
 //! Prune sit at 0% CPU.
 
+mod disk;
+
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -108,6 +110,9 @@ impl KeyInput {
             Key::Named(Named::ArrowDown) => "ArrowDown".into(),
             Key::Named(Named::Home) => "Home".into(),
             Key::Named(Named::End) => "End".into(),
+            Key::Named(Named::Backspace) => "Backspace".into(),
+            Key::Named(Named::ContextMenu) => "ContextMenu".into(),
+            Key::Named(Named::F10) => "F10".into(),
             _ => return None,
         };
         let code = match physical_key {
@@ -152,6 +157,8 @@ pub enum Message {
     /// A wheel turn; positive is away from the person. Zoom only with Ctrl.
     Wheel(Wheel),
     PointerPressed,
+    /// The left button went down here (window coordinates).
+    PressedAt(Point),
     /// A file is being dragged over the window / left it.
     DropHover(bool),
     /// A file was dropped on the window.
@@ -186,6 +193,10 @@ pub enum Message {
     Applications(applications::Msg),
     /// The Deep Clean screen's own messages.
     DeepClean(crate::deep_clean::Msg),
+    /// The Disk Map's own messages.
+    DiskMap(crate::disk_map::Msg),
+    /// Windows would not open a file's folder: why.
+    RevealFailed(String),
     /// The schedule ran while Prune was open: what it saved about that.
     ScheduleRan(Value),
     /// Whether the search box has the keyboard, from the focus query run after a click.
@@ -213,6 +224,7 @@ enum Effects {
     Junk(Vec<crate::deep_clean::junk_dialog::Effect>),
     Shred(Vec<crate::deep_clean::shred_dialog::Effect>),
     Wipe(Vec<crate::deep_clean::wipe_dialog::Effect>),
+    Disk(Vec<crate::disk_map::dialogs::Effect>),
 }
 
 pub struct App {
@@ -274,6 +286,7 @@ pub struct App {
     maximized: bool,
     applications: Applications,
     deep_clean: crate::deep_clean::DeepClean,
+    disk_map: crate::disk_map::DiskMap,
     /// Stops the running scan / clean.
     scan_stop: crate::deep_clean::Stopper,
     clean_stop: crate::deep_clean::Stopper,
@@ -287,6 +300,7 @@ pub struct App {
     checker: crate::schedule::Checker,
     settings_saver: crate::deep_clean::Saver,
     memory_saver: crate::deep_clean::Saver,
+    disk_saver: crate::deep_clean::Saver,
     toasts: Toasts,
     /// The toasts' clock: milliseconds are counted from here.
     epoch: Instant,
@@ -367,6 +381,7 @@ impl App {
             maximized: false,
             applications,
             deep_clean: Default::default(),
+            disk_map: Default::default(),
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
@@ -375,6 +390,7 @@ impl App {
             checker: Default::default(),
             settings_saver: Default::default(),
             memory_saver: Default::default(),
+            disk_saver: Default::default(),
         }
     }
 
@@ -555,6 +571,8 @@ impl App {
         } else if self.screen == Screen::DeepClean {
             let summary = crate::deep_clean::page::subtitle(&self.deep_clean_ctx());
             crate::access::Snapshot { heading: t("deepClean.title"), summary, ..Default::default() }
+        } else if self.screen == Screen::DiskMap {
+            crate::access::Snapshot { heading: t("diskMap.title"), ..Default::default() }
         } else {
             crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
         };
@@ -580,6 +598,9 @@ impl App {
             let title = modal.label(&self.catalog);
             let laid = lay(items, &title);
             return Some((Some(title), laid));
+        }
+        if self.screen == Screen::DiskMap {
+            return Some(self.disk_map_access());
         }
         if self.screen != Screen::DeepClean {
             return None;
@@ -638,15 +659,14 @@ impl App {
                     Command::Press(id) => match self.access_page().and_then(|(_, page)| page.presses.get(&id).cloned())
                     {
                         // A field is written in, not pressed.
-                        None | Some(Message::DeepClean(crate::deep_clean::Msg::Filter(_))) => Task::none(),
-                        Some(message) => self.update_inner(message),
+                        Some(message) if written(&message, "").is_none() => self.update_inner(message),
+                        _ => Task::none(),
                     },
                     Command::Write(id, text) => {
-                        match self.access_page().and_then(|(_, page)| page.presses.get(&id).cloned()) {
-                            Some(Message::DeepClean(crate::deep_clean::Msg::Filter(_))) => {
-                                self.deep_clean_update(crate::deep_clean::Msg::Filter(text))
-                            }
-                            _ => Task::none(),
+                        let field = self.access_page().and_then(|(_, page)| page.presses.get(&id).cloned());
+                        match field.and_then(|field| written(&field, &text)) {
+                            Some(message) => self.update_inner(message),
+                            None => Task::none(),
                         }
                     }
                     Command::Nav(i) => match Screen::ORDER.get(i) {
@@ -701,6 +721,9 @@ impl App {
                 if self.modal.is_none() && self.screen == Screen::Applications && !self.typing {
                     return self.applications_update(applications::Msg::OpenMenu(at));
                 }
+                if self.modal.is_none() && self.screen == Screen::DiskMap {
+                    return self.disk_map_update(crate::disk_map::Msg::RightPressed(at));
+                }
             }
             Message::PropertiesDone(Err(reason)) => {
                 let words = self
@@ -724,6 +747,13 @@ impl App {
                 let _ = self.applications.update(applications::Msg::TraceDeleted(id, ok));
                 return self.toast(NewToast { tone, ..NewToast::new(words) });
             }
+            Message::PressedAt(at) => {
+                self.disk_map.pointer = at;
+                return self.update_inner(Message::PointerPressed);
+            }
+            Message::RevealFailed(why) => {
+                return self.toast(NewToast { tone: Tone::Warning, ..NewToast::new(why) });
+            }
             Message::PointerPressed => {
                 // A click is not keyboard focus (`:focus-visible`).
                 if self.focus.take().is_some() {
@@ -739,6 +769,10 @@ impl App {
                 if self.screen == Screen::DeepClean {
                     use crate::deep_clean::tree::FILTER_ID;
                     return iced::widget::operation::is_focused(FILTER_ID).map(Message::SearchFocus);
+                }
+                if self.screen == Screen::DiskMap {
+                    use crate::disk_map::page::SEARCH_ID;
+                    return iced::widget::operation::is_focused(SEARCH_ID).map(Message::SearchFocus);
                 }
             }
             Message::WindowOpened(id) => {
@@ -799,6 +833,7 @@ impl App {
                 }
                 return self.deep_clean_update(m);
             }
+            Message::DiskMap(m) => return self.disk_map_update(m),
             Message::ScheduleRan(result) => {
                 // The runner wrote this to the file; the copy in memory follows.
                 if let Some(at) = result["at"].as_i64() {
@@ -897,6 +932,7 @@ impl App {
     fn go(&mut self, screen: Screen) -> Task<Message> {
         let was = self.screen;
         self.applications.menu = None;
+        self.disk_map.menu = None;
         self.navigate(screen);
         if was == screen {
             return Task::none();
@@ -911,6 +947,7 @@ impl App {
                 let effects = self.deep_clean.opened();
                 Task::batch(effects.into_iter().map(|e| self.deep_clean_effect(e)).collect::<Vec<_>>())
             }
+            Screen::DiskMap => self.disk_map_opened(),
             _ => Task::none(),
         }
     }
@@ -1066,6 +1103,11 @@ impl App {
                 return self.applications_update(msg);
             }
         }
+        if self.screen == Screen::DiskMap
+            && let Some(done) = self.disk_map_key(k)
+        {
+            return done;
+        }
         if k.key == "Escape" && self.typing {
             use crate::deep_clean::{Msg, tree::FILTER_ID};
             // The field has let go of the keyboard. In Deep Clean the first
@@ -1095,6 +1137,10 @@ impl App {
                 self.typing = true;
                 self.applications.blur_row();
                 iced::widget::operation::focus(applications::SEARCH_ID)
+            }
+            Some(Shortcut::Search) if self.screen == Screen::DiskMap => {
+                self.typing = true;
+                iced::widget::operation::focus(crate::disk_map::page::SEARCH_ID)
             }
             // The shortcut list arrives with its dialog.
             Some(Shortcut::Search | Shortcut::Help) => Task::none(),
@@ -1751,6 +1797,7 @@ impl App {
             (Some(Modal::Junk(j)), ModalMsg::Junk(m)) => Effects::Junk(j.update(m)),
             (Some(Modal::Shred(s)), ModalMsg::Shred(m)) => Effects::Shred(s.update(m)),
             (Some(Modal::Wipe(w)), ModalMsg::Wipe(m)) => Effects::Wipe(w.update(m)),
+            (Some(Modal::Disk(d)), ModalMsg::Disk(m)) => Effects::Disk(d.update(m, &self.catalog)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -1766,6 +1813,7 @@ impl App {
             Effects::Junk(list) => list.into_iter().map(|e| self.junk_effect(e)).collect(),
             Effects::Shred(list) => list.into_iter().map(|e| self.shred_effect(e)).collect(),
             Effects::Wipe(list) => list.into_iter().map(|e| self.wipe_effect(e)).collect(),
+            Effects::Disk(list) => list.into_iter().map(|e| self.disk_dialog_effect(e)).collect(),
         };
         Task::batch(tasks)
     }
@@ -1953,10 +2001,12 @@ impl App {
         }
         // Files a clean had moved: Deep Clean's rows offer them again.
         let rows = self.deep_clean_update(crate::deep_clean::Msg::Restored(outcome.restored.clone()));
+        // And the Disk Map counts what it had taken out.
+        let map = self.disk_map_update(crate::disk_map::Msg::Restored(outcome.restored.clone()));
         let restored = crate::deep_clean::junk_dialog::Msg::Restored(outcome.restored.clone());
         let junk = self.modal_update(crate::modal::ModalMsg::Junk(restored));
         // What came back is installed again: the list is read again.
-        Task::batch([said, rows, junk, self.applications.refresh().map(Message::Applications)])
+        Task::batch([said, rows, map, junk, self.applications.refresh().map(Message::Applications)])
     }
 
     /// Tab / Shift+Tab move keyboard focus through the rail (the only
@@ -2068,6 +2118,8 @@ impl App {
             let narrow = self.clean_split.value();
             crate::deep_clean::page::view(&self.deep_clean, self.deep_clean_ctx(), unix_ms(), narrow)
                 .map(Message::DeepClean)
+        } else if self.screen == Screen::DiskMap {
+            crate::disk_map::page::view(&self.disk_map, self.disk_map_ctx()).map(Message::DiskMap)
         } else {
             screen::view(self.screen, &self.catalog, p)
         };
@@ -2075,6 +2127,10 @@ impl App {
             Some(m) if self.screen == Screen::Applications => {
                 applications::menu::view(m, |key| self.catalog.t(key, &[]), p).map(Message::Applications)
             }
+            _ if self.screen == Screen::DiskMap => match &self.disk_map.menu {
+                Some(m) => crate::disk_map::menu::view(m, &self.catalog, p).map(Message::DiskMap),
+                None => space().into(),
+            },
             _ => space().into(),
         };
         let content: Element<'_, Message> = if self.drop_hover && self.screen == Screen::Applications {
@@ -2158,6 +2214,24 @@ impl App {
     }
 }
 
+/// What a screen reader wrote, in the field whose message this is; `None` when it
+/// is no field.
+fn written(field: &Message, text: &str) -> Option<Message> {
+    use crate::disk_map::dialogs;
+    use crate::modal::ModalMsg;
+    let text = text.to_owned();
+    Some(match field {
+        Message::DeepClean(crate::deep_clean::Msg::Filter(_)) => {
+            Message::DeepClean(crate::deep_clean::Msg::Filter(text))
+        }
+        Message::DiskMap(crate::disk_map::Msg::Search(_)) => Message::DiskMap(crate::disk_map::Msg::Search(text)),
+        Message::Modal(ModalMsg::Disk(dialogs::Msg::Name(_))) => {
+            Message::Modal(ModalMsg::Disk(dialogs::Msg::Name(text)))
+        }
+        _ => return None,
+    })
+}
+
 /// Milliseconds since 1970.
 fn unix_ms() -> u64 {
     let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
@@ -2177,6 +2251,9 @@ fn map_event(event: &Event, first_frame_seen: bool, at: Option<Point>) -> Option
             Some(at) => Some(Message::RightPressed(at)),
             None => Some(Message::PointerPressed),
         },
+        Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
+            Some(at.map_or(Message::PointerPressed, Message::PressedAt))
+        }
         Event::Mouse(mouse::Event::ButtonPressed(_)) => Some(Message::PointerPressed),
         Event::Window(window::Event::FileHovered(_)) => Some(Message::DropHover(true)),
         Event::Window(window::Event::FilesHoveredLeft) => Some(Message::DropHover(false)),
