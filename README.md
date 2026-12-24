@@ -96,29 +96,29 @@ It isn't a code signature, so SmartScreen still warns, but it shows the file cam
 
 ## Privacy
 
-No telemetry, crash reports or analytics. The window talks only to Prune's own background service on `127.0.0.1`.
+No telemetry, crash reports or analytics. Prune is one program on your PC: it runs no service and listens on no port.
 
-The one exception is the update check, which is off until you turn it on. Then Prune asks `api.github.com` once a day whether there's a newer release, sending nothing but a User-Agent. The only code that reaches the internet is `backend/src/services/updateCheck.js` and `electron/updater.cjs`. [PRIVACY.md](PRIVACY.md) lists what Prune keeps on your PC and where.
+The one exception is the update check, which is off until you turn it on. Then Prune asks `api.github.com` once a day whether there's a newer release, sending nothing but a User-Agent. Clicking the update button downloads the installer from the GitHub release. The only code that reaches the internet is [`updates.rs`](native/crates/prune-core/src/updates.rs) and [`update_install.rs`](native/crates/prune-core/src/update_install.rs), through [`http.rs`](native/crates/prune-core/src/http.rs). [PRIVACY.md](PRIVACY.md) lists what Prune keeps on your PC and where.
 
 ## How it's built
 
-Electron with an Express backend and a React frontend. Over 6,000 automated tests run on every push. Prune is built with heavy use of AI coding tools; the tests, the undo-first design and the attested public builds are how you can check it rather than trust it.
+A native Windows app in Rust, in [`native/`](native/): one crate for the engine, one for the window (drawn with [iced](https://iced.rs), no browser engine) and one for the command line. Over 2,300 automated tests run on every push. Prune is built with heavy use of AI coding tools; the tests, the undo-first design and the attested public builds are how you can check it rather than trust it. [native/perf](native/perf/README.md) has the startup, memory and idle measurements and how they are taken.
 
-A native Rust version (4.0) is in progress in [`native/`](native/). It uses about a tenth of the memory and starts faster; see [native/perf](native/perf/README.md) for the measurements.
+`backend/`, `frontend/` and `electron/` are Prune 3, which 4.0 was written from. Two parts of it are still in use: the cleaner rules (`backend/src/data/cleaners.json`) and the installer's pages and languages (`electron/`).
 
 <a id="build-it-yourself"></a>
 
 ## Build it yourself
 
-Needs Node.js 18 or newer.
+Needs [Rust](https://rustup.rs) 1.90 or newer and the Visual Studio C++ build tools.
 
 ```bash
-cd backend && npm install && npm run dev     # backend on port 3101
-cd frontend && npm install && npm run dev    # second terminal, port 5174
-cd electron && npm install && npm start      # third terminal, once both are up
+cd native
+cargo run --release -p prune-app     # the app
+cargo test --workspace               # the tests
 ```
 
-Tests, one suite at a time ([why](CONTRIBUTING.md)): `npm test` in `backend`, `frontend` and `electron`. An installer: `cd electron && npm run dist`, which writes the installer, the zip and `SHA256SUMS.txt` to `electron/dist/`. [RELEASING.md](RELEASING.md) has the release checklist.
+The installer also needs Node.js 24, for the tool that packs it: `cd electron && npm ci`, then `node native/installer/build.mjs` from the repository's root. It writes the installer, the zip and `SHA256SUMS.txt` to `native/target/installer/dist/`. [RELEASING.md](RELEASING.md) has the release checklist.
 
 ## Known limitations
 

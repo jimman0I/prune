@@ -1,39 +1,28 @@
 # Releasing
 
-The build itself is documented in [electron/README.md](electron/README.md).
+The build itself is [native/installer/build.mjs](native/installer/build.mjs).
 This is the checklist around it — the steps that are easy to forget
 because they happen once per release rather than once per build.
 
 ## Before the build
 
-1. **Bump the version** in `electron/package.json` -- the installer
-   filename and the release tag both come from it, and it's what
-   electron-updater bakes into the installed .exe's own resource. **Also
-   bump `backend/package.json` to the same version** -- that is the
-   SEPARATE file the app's own Settings screen and its update-checker
-   actually read (`backend/src/services/updateCheck.js`'s `appVersion()`).
-   The two silently drifted on v2.6.0: only `electron/package.json` was
-   bumped, so the installed .exe was genuinely 2.6.0 but Settings kept
-   showing 2.5.1 and the update-checker kept nagging forever, unable to
-   ever resolve (electron-updater correctly refused to "update" to a
-   version already installed). `backend/src/services/updateCheck.test.js`
-   now asserts the two files match, but bump both by hand regardless --
-   don't rely on the test alone to catch a mistake before it ships.
+1. **Bump the version** in `native/Cargo.toml` (`[workspace.package]`), then
+   run `cargo build` in `native/` so `Cargo.lock` follows. Everything reads
+   it from there: both programs' version blocks, Settings, the update check,
+   the installer's name and `latest.yml`. The workflow refuses a tag that says
+   another version. `electron/package.json` and `backend/package.json` stay at
+   the last 3.x.
 2. **Write the CHANGELOG entry.** The release notes are assembled from
    it, so anything not in the changelog is not in the notes.
-3. **Run both suites.** One at a time — see
-   [CONTRIBUTING.md](CONTRIBUTING.md) for why.
-4. **`npm audit --omit=dev`, in `backend/` and `frontend/`.** Production
-   dependencies only; a dev-only advisory does not ship. This is not
-   theatre — express pins a `qs` range that had two open advisories in
-   it as recently as 2.2.0, and reaching the fix needed an explicit
-   `overrides` entry rather than `npm audit fix`.
+3. **Run the tests**: `cargo test --workspace` in `native/`.
+4. **`cargo deny check licenses` and `cargo deny check advisories`** in
+   `native/`: what is linked into the programs is what ships.
 
 ## The build
 
 GitHub Actions builds the release, not this machine. Pushing a version
-tag runs [.github/workflows/build.yml](.github/workflows/build.yml): both
-suites on a Windows runner, the same `npm run dist` a local build uses, a
+tag runs [.github/workflows/build.yml](.github/workflows/build.yml): every
+suite on a Windows runner, the same script a local build uses, a
 re-check of `SHA256SUMS.txt` against the files it names, an attestation
 for the installer, the zip and `latest.yml`, and a **draft** release with
 all five files attached: the installer and its `.blockmap`, the zip,
@@ -55,11 +44,11 @@ A local build still works, and is still the way to try one before
 tagging:
 
 ```bash
-cd electron
-npm run dist
+(cd electron && npm ci)     # once
+node native/installer/build.mjs
 ```
 
-It produces the same three files in `electron/dist/`, which is cleared
+It produces the same five files in `native/target/installer/dist/`, which is cleared
 first so it holds only what this build made. Nothing built locally has an
 attestation, so a local build should not be what ships.
 

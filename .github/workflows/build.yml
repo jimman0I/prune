@@ -9,10 +9,12 @@
 # of this public repository. It is also what SignPath Foundation needs
 # before it will sign anything: a verifiable, automated build.
 #
-# Windows runners throughout. The backend shells out to reg.exe and
-# PowerShell, its tests include real-PowerShell and real-Recycle-Bin
-# checks, and the installer is built with NSIS -- none of which exist on
-# Linux.
+# Windows runners throughout: Prune is a Windows program, its tests use the
+# registry and the Recycle Bin's own functions, and the installer is built with
+# NSIS.
+#
+# Since 4.0 what ships is native/. The backend and frontend are 3.x, kept as the
+# description of what 4.0 has to do; their tests hold that description.
 name: Build
 
 on:
@@ -102,7 +104,7 @@ jobs:
 
   build:
     name: Build installer
-    needs: [backend-tests, frontend-tests]
+    needs: [native, backend-tests, frontend-tests]
     runs-on: windows-latest
     permissions:
       contents: read
@@ -118,26 +120,30 @@ jobs:
           # setup-node advises for jobs with elevated permissions: what is
           # attested should come from a clean install, not a restored one.
           package-manager-cache: false
-      - run: npm ci
-        working-directory: frontend
+      # electron-builder, which makes the installer. Prune itself has no Node
+      # in it any more.
       - run: npm ci
         working-directory: electron
         env:
-          # electron-builder downloads the Electron it packages itself; the
-          # copy electron's own postinstall fetches would never be used.
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-      # The updater's consent rules and the installer's languages, before
-      # anything is built. Node's own test runner, so no new dependency.
+      # The installer's languages and pages, before anything is built.
       - run: npm test
         working-directory: electron
-      # The same script a local release runs: frontend build, a clean
-      # production-only backend install, electron-builder, SHA256SUMS.txt.
-      - run: npm run dist
-        working-directory: electron
+      # A tag has to be the version the programs were built with: the installer,
+      # latest.yml and the app's own check all take it from Cargo.toml.
+      - name: Check the tag against native/Cargo.toml
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content -Raw native/Cargo.toml), '(?ms)^\[workspace\.package\][^\[]*?^version = "([^"]+)"').Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME and native/Cargo.toml says $version" }
+      # The same script a local release runs: both programs, the folder they are
+      # installed as, the installer and the zip, SHA256SUMS.txt.
+      - run: node native/installer/build.mjs
 
       - name: Check the checksums against the files
         shell: pwsh
-        working-directory: electron/dist
+        working-directory: native/target/installer/dist
         run: |
           foreach ($line in Get-Content SHA256SUMS.txt) {
             $hash, $name = $line -split '  ', 2
@@ -153,9 +159,9 @@ jobs:
           # latest.yml too: it holds the SHA-512 the in-app updater checks
           # every download against, so it is worth being able to verify.
           subject-path: |
-            electron/dist/*.exe
-            electron/dist/*.zip
-            electron/dist/latest.yml
+            native/target/installer/dist/*.exe
+            native/target/installer/dist/*.zip
+            native/target/installer/dist/latest.yml
 
       - uses: actions/upload-artifact@v7
         with:
@@ -167,11 +173,11 @@ jobs:
           # nothing, and the blockmap lets the NEXT release download only
           # the parts of the installer that changed.
           path: |
-            electron/dist/*.exe
-            electron/dist/*.zip
-            electron/dist/SHA256SUMS.txt
-            electron/dist/latest.yml
-            electron/dist/*.blockmap
+            native/target/installer/dist/*.exe
+            native/target/installer/dist/*.zip
+            native/target/installer/dist/SHA256SUMS.txt
+            native/target/installer/dist/latest.yml
+            native/target/installer/dist/*.blockmap
           if-no-files-found: error
           retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 14 }}
 

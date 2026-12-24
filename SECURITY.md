@@ -49,21 +49,14 @@ These are the parts where a bug does real damage. All of them are things
 Prune does on purpose, so the vulnerability would be in the guard rather
 than in the capability.
 
-- **The local API.** The backend listens on `127.0.0.1:3101` (or, when
-  another program already has that port, a free one chosen at start), and
-  loopback is not the protection it sounds like: every web page the user
-  has open can reach it too. A `localOnly` guard checks the `Host` header
-  before the body is parsed, and CORS reflects rather than wildcards.
-  Before its first request the window checks it reached its own backend:
-  the backend must answer a random nonce with an HMAC of a token made for
-  that launch, and the token itself is never sent.
-  Anything that gets a request past that guard is in scope — it would let
-  any site the user is browsing list their installed programs, toggle
-  startup entries, run a Deep Clean, or empty the quarantine and destroy
-  every undo the app holds.
+- **The updater.** It downloads an installer and runs it. The version comes
+  from GitHub's API; the installer's name, which must be exactly Prune's own,
+  and its SHA-512 come from the release's `latest.yml`, over HTTPS. The file
+  is checked and started through one handle that keeps anyone else from
+  changing it in between. Anything that gets another file run is in scope.
 - **Path handling in the cleaner and the quarantine.** Deep Clean and the
   leftover sweep both delete by rule, and every deletion is guarded by an
-  exclusion list that no rule may override (`lib/cleanGuards.js`). A path
+  exclusion list that no rule may override (`clean/guards.rs` in `prune-core`). A path
   that escapes those guards, or a quarantine restore that writes outside
   the directory it was captured from, is in scope.
 - **Command construction.** Uninstalling runs the program's own
@@ -111,24 +104,20 @@ verifiable rather than a promise: **nothing Prune does leaves the
 machine unless you turn on the update check.** There is no telemetry, no
 crash reporting and no analytics.
 
-The only HTTP in the app is the window talking to its own backend on
-`127.0.0.1` (port 3101 unless another program has it), with one opt-in exception: **Settings → Check for
-updates**, off by default — the installer asks too, on a fresh install,
-with the box unticked. When it is on, the backend asks
+Prune listens on no port and has no service. There is one opt-in exception to
+its silence: **Settings → Check for updates**, off by default — the installer
+asks too, on a fresh install, with the box unticked. When it is on, Prune asks
 `https://api.github.com/repos/jimman0I/prune/releases/latest` at most once
-a day, sending a User-Agent and nothing else. The link it shows is built
-from the checked version number, never taken from GitHub's reply, and the
-endpoint that opens it takes no address from its caller.
+a day, sending a User-Agent and nothing else. The link it opens is built
+from the checked version number, never taken from GitHub's reply.
 
 Installing an update is a separate step, and it is the user's. When the
 check has found a newer release, a button appears at the bottom of the side
 bar; only clicking it — or turning on **Install updates automatically**,
-also off by default — makes the Electron shell's `electron-updater`
-download the installer from that GitHub release, check it against the
-SHA-512 in the release's `latest.yml`, and run it. The window can only name
-the version it showed: where the update comes from is fixed in the build,
-and any version other than the one shown is refused
-(`electron/updater.cjs`).
+also off by default — makes Prune download the installer from that GitHub
+release, check it against the SHA-512 in the release's `latest.yml`, and run
+it. Where the update comes from is fixed in the build, and any version other
+than the one shown is refused.
 
 What that trusts, plainly: the GitHub release. Prune is unsigned, so
 nothing checks who built the new installer — the SHA-512 proves the file
@@ -136,9 +125,7 @@ matches `latest.yml`, and both come from the same release. That is the same
 trust as downloading it from the release page by hand. Every file on a
 release carries a build attestation you can check yourself; see the README.
 
-Grep for it: `backend/src/services/updateCheck.js` and
-`electron/updater.cjs` (through `electron-updater`) are the only code that
-opens a connection to a host that is not loopback, and neither does
-anything while the update check is off. The sole other non-loopback URL in
-the Electron shell is `http://localhost:5174`, the Vite dev server, used
-only when running from source.
+Grep for it: `native/crates/prune-core/src/http.rs` is the only code that opens
+a connection. `updates.rs` (the check) and `update_install.rs` (the download)
+are the only code that calls it, and neither does anything while the update
+check is off.

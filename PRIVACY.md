@@ -9,7 +9,6 @@ where, and how you get it back or get rid of it.
 
 Nothing, unless you ask for it. There are two cases, and both start with you.
 
-- The Prune window talks only to its own backend on `127.0.0.1`, inside your PC.
 - **Report a bug** opens a prefilled GitHub issue in your browser. The address
   carries what you wrote plus Prune's version, your Windows version and the
   architecture, and no paths, scan results or username. Prune posts nothing:
@@ -17,8 +16,10 @@ Nothing, unless you ask for it. There are two cases, and both start with you.
 - **Settings → Check for updates** is off by default. The installer's
   Updates page offers the same choice as an unticked box. Turned on, Prune asks
   `api.github.com` once a day whether a newer release exists. The request
-  carries a User-Agent and nothing else. Only clicking the update button
-  downloads the installer, from the GitHub release.
+  carries a User-Agent and nothing else. The installer is downloaded, from the
+  GitHub release, only when you click the update button, or on its own if you
+  also turned on **Install updates automatically**. It is kept in
+  `%LOCALAPPDATA%\Prune\updates` until the new version has started.
 
 ## What Prune keeps on your PC
 

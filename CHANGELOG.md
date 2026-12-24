@@ -3,6 +3,29 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
+## v4.0.0
+
+Prune is now a native Windows app. It was rewritten from the ground up in Rust: the browser engine and the background service that 3.x ran on are gone. What Prune does, and the rules it follows before it removes anything, are the same.
+
+### Changed
+
+- **It opens faster and uses far less memory.** MEASURED-STARTUP
+- **Nothing runs while nothing happens.** With the window open and idle, Prune uses no processor time that can be measured.
+- **Applications shows what is installed much sooner.** The list comes first, and sizes fill in as they are measured.
+- **The download is much smaller.** MEASURED-SIZE
+- **There is no local web service any more.** 3.x's window talked to a service on `127.0.0.1`. Prune 4 is one program and listens on nothing.
+- **The command line prints directly.** `prune-cli` is now a program of its own, `prune-cli.exe`. Scripts and scheduled tasks that name `prune-cli.cmd` keep working.
+
+### Added
+
+- **`prune-cli programs`** lists the installed programs, with their sizes, versions and uninstall commands.
+- **Screen readers can read the whole app.** Every screen and dialog gives Windows' own accessibility interface its names, states and values.
+
+### Updating from 3.x
+
+- **Your data stays.** Settings, Quarantine, backups, saved scans and history are read from the same folder, and the installer replaces 3.x where it is. A scheduled clean, starting with Windows and the File Explorer menu keep working.
+- **Going back works too.** Everything 4.0 writes can be read by 3.2 and later.
+
 ## v3.3.0
 
 ### Added

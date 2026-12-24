@@ -15,36 +15,35 @@ be. A change that argues with it is a conversation, not a patch.
 
 ## Running it
 
-Three terminals. Node 18 or newer; developed on 24.
+Prune is the Rust workspace in `native/`. Rust 1.90 or newer, and the
+Visual Studio C++ build tools.
 
 ```bash
-cd backend   && npm install && npm run dev    # Express, port 3101
-cd frontend  && npm install && npm run dev    # Vite, port 5174
-cd electron  && npm install && npm start      # once both are up
+cd native
+cargo run -p prune-app
 ```
 
-Tests, which must pass before anything is sent:
+Before anything is sent, from the same folder:
 
 ```bash
-cd backend  && npm test
-cd frontend && npm test
-cd electron && npm test
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
-That is 1,918 of them. The backend and frontend take about half a minute
-each; the electron suite — the updater's rules and the installer's
-languages, on Node's own test runner — takes a second. GitHub Actions
-runs all three on every push and pull request, on a Windows runner, but a
-red build is a slower way to find out than running them first.
+GitHub Actions runs all of it on every push and pull request, on a Windows
+runner, but a red build is a slower way to find out than running it first.
 
-**Run one suite at a time.** A handful of backend tests create and delete
-a real registry key, because the thing being tested is that Prune removes
-something Windows actually holds — a mock cannot prove that. The key name
-is unique per process, so two runs no longer destroy each other's
-fixture, but they still both drive `reg.exe`, and two suites racing it
-will occasionally lose. Measured: one failure across three concurrent
-pairs, on a different test each time. If a quarantine test fails and you
-have another run going, that is why.
+The tests work on throwaway folders and registry keys of their own
+(`HKCU\Software\PruneTest-…`), and no test asks for administrator rights,
+empties the Recycle Bin or touches a program you have installed. A test for
+something Windows holds uses the real thing in such a place, because a mock
+cannot prove that Prune removes it.
+
+`backend/`, `frontend/` and `electron/` are Prune 3. 4.0 was written from
+them, and a comment at the top of most files in `native/` names the 3.x file it
+follows. They get no new features. The cleaner rules and the installer's pages
+in them are still what 4.0 ships.
 
 ## How code is written here
 
@@ -69,10 +68,9 @@ exactly that and were rewritten or deleted; two files carry comments
 explaining what could not be tested and why, rather than shipping an
 assertion that could not fail.
 
-**Say what you could not test.** If jsdom or the environment genuinely
-cannot express the thing, write a comment saying so and how it was
-verified instead. `ContextMenu.render.test.jsx` and
-`TitleBar.render.test.jsx` both do this.
+**Say what you could not test.** If a test cannot express the thing (a real
+UAC prompt, a real notification), write a comment saying so and how it was
+verified instead.
 
 **Prefer the root cause.** Two symptoms with one cause get one fix. A
 guard belongs with the function it protects rather than repeated at every
@@ -96,9 +94,9 @@ things from the machine you are developing on.
   other guard in the app.
 - **Cleaner rules stay English in `backend/src/data/cleaners.json`.** Their
   translated names, descriptions and category labels live in
-  `frontend/src/i18n/cleaner/<lang>.js`. The coverage test
-  (`cleanerText.coverage.test.js`) fails if a rule or a category is missing
-  in any language, so add a new rule to all of them.
+  `native/crates/prune-core/locales/<lang>/cleaners.ftl`. A test fails if a
+  rule or a category is missing in any language, so add a new rule to all of
+  them.
 
 ## Commits
 
@@ -106,8 +104,6 @@ Conventional-commit subjects (`fix(startup): …`, `feat(deep-clean): …`),
 and a body that explains the reasoning rather than restating the diff.
 The existing log is the reference — commits here tend to be long, because
 what was tried and rejected is worth as much as what landed.
-
-Backend and frontend changes are committed separately.
 
 ## Security
 
