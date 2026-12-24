@@ -395,3 +395,19 @@ fn a_move_that_fails_says_why_and_leaves_no_batch() {
     assert!(held_path.exists());
     assert_eq!(fs::read_dir(&store.root).unwrap().count(), 0);
 }
+
+#[test]
+fn a_file_still_being_written_has_its_size() {
+    use std::io::Write;
+    let t = Temp::new("open");
+    let mut file = fs::File::create(t.0.join("log.etl")).unwrap();
+    file.write_all(&[7; 300_000]).unwrap();
+    // Open all the while: the folder's own listing may still say nothing.
+    let walked = t.scan();
+    let log = walked.tree.root.child("log.etl").unwrap();
+    assert_eq!(log.size, 300_000);
+    assert!(log.allocated.unwrap() >= 300_000);
+    t.file("empty", b"");
+    assert_eq!(t.scan().tree.root.child("empty").unwrap().size, 0);
+    drop(file);
+}

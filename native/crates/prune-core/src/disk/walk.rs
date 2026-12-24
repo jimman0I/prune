@@ -233,8 +233,9 @@ pub(crate) mod list {
         CreateFileW, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_OFFLINE,
         FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_SPARSE_FILE,
         FILE_FLAG_BACKUP_SEMANTICS, FILE_ID_BOTH_DIR_INFO, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ,
-        FILE_SHARE_WRITE, FileIdBothDirectoryInfo, GetCompressedFileSizeW, GetFileInformationByHandleEx,
-        GetVolumeInformationW, GetVolumePathNameW, OPEN_EXISTING,
+        FILE_SHARE_WRITE, FileIdBothDirectoryInfo, GetCompressedFileSizeW, GetFileAttributesExW, GetFileExInfoStandard,
+        GetFileInformationByHandleEx, GetVolumeInformationW, GetVolumePathNameW, OPEN_EXISTING,
+        WIN32_FILE_ATTRIBUTE_DATA,
     };
     use windows::core::{HSTRING, PCWSTR};
 
@@ -331,7 +332,19 @@ pub(crate) mod list {
             let is_dir = has(FILE_ATTRIBUTE_DIRECTORY.0);
             // For a reparse point Windows puts its tag in the EA size.
             let is_link = has(FILE_ATTRIBUTE_REPARSE_POINT.0) && matches!(info.EaSize, TAG_SYMLINK | TAG_MOUNT_POINT);
+            let in_cloud = has(FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0 | FILE_ATTRIBUTE_OFFLINE.0);
+            let mut size = info.EndOfFile.max(0).cast_unsigned();
             let mut allocated = info.AllocationSize.max(0).cast_unsigned();
+            // The folder's listing keeps the size a file had when it was last
+            // closed: nothing at all for one still being written for the first
+            // time. The file itself knows.
+            if size == 0 && !is_dir && !is_link && !in_cloud {
+                let path = super::join(folder, &name);
+                size = length(&path).unwrap_or(0);
+                if size > 0 {
+                    allocated = compressed_size(&path).unwrap_or(size).next_multiple_of(4096);
+                }
+            }
             if !is_dir && has(FILE_ATTRIBUTE_COMPRESSED.0 | FILE_ATTRIBUTE_SPARSE_FILE.0) {
                 allocated = compressed_size(&super::join(folder, &name)).unwrap_or(allocated);
             }
@@ -340,8 +353,8 @@ pub(crate) mod list {
                 name,
                 is_dir,
                 is_link,
-                in_cloud: has(FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0 | FILE_ATTRIBUTE_OFFLINE.0),
-                size: info.EndOfFile.max(0).cast_unsigned(),
+                in_cloud,
+                size,
                 // Whole 512-byte blocks, as 3.x has it: a file inside its own
                 // record takes none.
                 allocated: allocated / 512 * 512,
@@ -349,6 +362,15 @@ pub(crate) mod list {
                 modified: (modified > 0).then_some(modified),
             }
         }
+    }
+
+    /// A file's length, by its own account.
+    fn length(path: &str) -> Option<u64> {
+        let wide = HSTRING::from(extended(Path::new(path)));
+        let mut data = WIN32_FILE_ATTRIBUTE_DATA::default();
+        // SAFETY: a terminated string and an out parameter of the type asked for.
+        unsafe { GetFileAttributesExW(&wide, GetFileExInfoStandard, (&raw mut data).cast()) }.ok()?;
+        Some((u64::from(data.nFileSizeHigh) << 32) | u64::from(data.nFileSizeLow))
     }
 
     fn compressed_size(path: &str) -> Option<u64> {
