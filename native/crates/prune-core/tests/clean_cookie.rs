@@ -420,3 +420,42 @@ fn the_databases_come_from_the_rules_cookie_actions_so_the_two_cannot_drift() {
     assert_eq!(paths.len(), 2);
     assert!(paths[0].ends_with(r"U\Default\Cookies") && paths[1].ends_with(r"U\Profile 1\Cookies"), "{paths:?}");
 }
+
+#[test]
+fn a_cookie_file_opened_without_sharing_is_reported_as_in_use_not_as_broken() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let sc = Scratch::new("g7");
+    let f = sc.path("Cookies");
+    chromium(&f, &["example.com", "other.com"]);
+    let holder = std::fs::OpenOptions::new().read(true).share_mode(0).open(&f).unwrap();
+    let r = run(&sc, &f, &keep(&["example.com"]));
+    drop(holder);
+    assert!(r.skipped[0].reason.contains("in use"), "{}", r.skipped[0].reason);
+}
+
+#[test]
+fn removing_the_whole_file_keeps_what_was_only_in_the_write_ahead_log() {
+    let sc = Scratch::new("g8");
+    let live = sc.path("live.sqlite");
+    let holder = Connection::open(&live).unwrap();
+    holder
+        .execute_batch(
+            "PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0;
+             CREATE TABLE moz_cookies (host TEXT, name TEXT, value TEXT);
+             INSERT INTO moz_cookies VALUES ('only-in-the-log.com', 'n', 'v');",
+        )
+        .unwrap();
+    // A browser that stopped without a checkpoint: database and log, copied while open.
+    let f = sc.path("crashed/cookies.sqlite");
+    std::fs::create_dir(f.parent().unwrap()).unwrap();
+    std::fs::copy(&live, &f).unwrap();
+    std::fs::copy(sc.path("live.sqlite-wal"), sc.path("crashed/cookies.sqlite-wal")).unwrap();
+    drop(holder);
+
+    let r = run(&sc, &f, &CleanGuards::default());
+    assert!(!f.exists());
+    // The browser starts again before Undo: a log left beside a missing database is discarded.
+    let _ = std::fs::remove_file(sc.path("crashed/cookies.sqlite-wal"));
+    sc.store().restore(Path::new(&r.quarantine_batch.unwrap())).unwrap();
+    assert_eq!(hosts(&f, "moz_cookies", "host"), ["only-in-the-log.com"]);
+}

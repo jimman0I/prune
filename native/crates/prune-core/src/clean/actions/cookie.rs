@@ -19,7 +19,7 @@ use std::path::Path;
 use rusqlite::{Connection, OpenFlags};
 
 use super::cookie_sql::{KEEP_TABLE, kept_condition, normalize_domain};
-use super::sqlite::{SqliteError, classify, find_table, open_with};
+use super::sqlite::{SqliteError, classify, find_table, open_with, prepare_for_edit};
 use super::{ActionResult, Hooks, modified_ms, single_file_hold};
 use crate::clean::guards::{CleanGuards, Held};
 use crate::removal::model::FailedFile;
@@ -136,6 +136,9 @@ pub fn execute(path: &str, rule_name: &str, guards: &CleanGuards, hooks: &Hooks)
             Err(e) => return skip(path, format!("not a valid cookie database: {e}")),
         };
         if kept > 0 {
+            if prepare_for_edit(file).is_err() {
+                return skip(path, COULD_NOT_CLEAN);
+            }
             let mut edit = |real: &Path| delete_all_but(real, table, keep).map_err(std::io::Error::other);
             return match hooks.store.quarantine_file_edit(&program, file, Edit::Run(&mut edit)) {
                 Ok(manifest) => {
@@ -165,6 +168,9 @@ pub fn execute(path: &str, rule_name: &str, guards: &CleanGuards, hooks: &Hooks)
         return ActionResult { moved_bytes: before.len(), recycled: true, ..ActionResult::default() };
     }
 
+    // Best effort: fold a write-ahead log into the file, so the copy Undo restores is
+    // complete. A file that is not a database, or is in use, is left to the removal.
+    let _ = prepare_for_edit(file);
     let manifest = hooks.store.quarantine_and_delete(&program, &[path.to_owned()], &[], &QuarantineOptions::default());
     if manifest.files.is_empty() {
         let skipped =

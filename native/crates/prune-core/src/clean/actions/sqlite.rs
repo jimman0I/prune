@@ -86,8 +86,11 @@ pub fn exec(db: &Path, sql: &str) -> Result<(), SqliteError> {
 /// none is. Unlike [`table_exists`] a file that is not a database, or is locked, is
 /// an error that says which.
 pub fn find_table(db: &Path, names: &[&str]) -> Result<Option<String>, SqliteError> {
-    if !has_magic_header(db) {
-        return Err(SqliteError::NotADatabase);
+    match read_header(db) {
+        // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION: a running program's file.
+        Err(e) if matches!(e.raw_os_error(), Some(32 | 33)) => return Err(SqliteError::Locked),
+        Ok(header) if &header == MAGIC => {}
+        _ => return Err(SqliteError::NotADatabase),
     }
     let conn = open(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     for name in names {
@@ -102,12 +105,32 @@ pub fn find_table(db: &Path, names: &[&str]) -> Result<Option<String>, SqliteErr
     Ok(None)
 }
 
+/// Gets a database ready for an edit that must be undoable: it must be writable
+/// now (so a running program's file is refused *before* anything is copied
+/// aside), and anything still sitting in its write-ahead log is folded into the
+/// main file, which is the only file Quarantine copies.
+pub fn prepare_for_edit(db: &Path) -> Result<(), SqliteError> {
+    let conn = open_read_write(db)?;
+    // A checkpoint that could not finish (something is still reading the log) says so
+    // in its first column rather than failing.
+    let busy: i64 = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0)).map_err(classify)?;
+    if busy != 0 {
+        return Err(SqliteError::Locked);
+    }
+    conn.execute_batch("BEGIN IMMEDIATE; ROLLBACK;").map_err(classify)
+}
+
 /// Every valid SQLite file starts with this exact 16-byte header.
 const MAGIC: &[u8; 16] = b"SQLite format 3\0";
 
-fn has_magic_header(path: &Path) -> bool {
+fn read_header(path: &Path) -> std::io::Result<[u8; 16]> {
     let mut header = [0u8; 16];
-    std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut header)).is_ok() && &header == MAGIC
+    std::fs::File::open(path)?.read_exact(&mut header)?;
+    Ok(header)
+}
+
+fn has_magic_header(path: &Path) -> bool {
+    read_header(path).is_ok_and(|header| &header == MAGIC)
 }
 
 /// Whether `table` is in the database: `false` for a missing table **or** a file

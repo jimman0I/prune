@@ -9,6 +9,7 @@ use crate::removal::permanent::{Candidate, remove_permanently};
 use crate::removal::quarantine::{Store, schedule_delete_on_reboot};
 use crate::removal::recycle::{RecycleOutcome, send_to_recycle_bin};
 
+pub mod browser;
 pub mod cookie;
 pub mod cookie_domains;
 pub mod cookie_sql;
