@@ -11,13 +11,12 @@
 //! gets its own mutex and pipe, the way Electron keys its lock by the
 //! profile directory, so it never hands over to an unrelated Prune.
 
-/// 3.x's `--start-minimized`.
-pub const START_MINIMIZED_FLAG: &str = "--start-minimized";
-
 /// Whether a second launch with this command line should bring the window
-/// back. `args[0]` is the program and never a flag.
+/// back: not the silent one Windows makes at sign-in, unless it asks for
+/// something to be shown.
 pub fn should_reveal(args: &[String]) -> bool {
-    !args.iter().skip(1).any(|a| a == START_MINIMIZED_FLAG)
+    use prune_core::open_request::{parse, starts_minimized};
+    !starts_minimized(args) || parse(args).is_some()
 }
 
 /// The mutex name, and a suffix shared with the pipe.
@@ -532,5 +531,6 @@ mod tests {
         assert!(should_reveal(&v(&["Prune.exe"])));
         assert!(!should_reveal(&v(&["Prune.exe", "--start-minimized"])));
         assert!(should_reveal(&v(&["--start-minimized"])), "argv[0] is never a flag");
+        assert!(should_reveal(&v(&["Prune.exe", "--start-minimized", "--shred", r"C:\a.txt"])));
     }
 }

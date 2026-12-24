@@ -13,6 +13,7 @@ use prune_core::clean::report;
 use prune_core::clean::schedule::{LocalZone, Zone, schedule_of};
 use prune_core::clean::scheduled_task::{EnableError, ScheduledTask, TaskStatus, WindowsTasks, task_schedule};
 use prune_core::clean::scheduler::{self, Check, Scheduler};
+use prune_core::integration::{Place, explorer_menu, start_with_windows};
 use serde_json::Value;
 
 use crate::app::Message;
@@ -76,13 +77,17 @@ pub fn set_task(on: bool, automation: &Value) -> Result<TaskStatus, String> {
 
 /// What a launch owes the schedule: the space a clean freed while Prune was
 /// closed is counted, a Windows task that exists follows the schedule and this
-/// folder, and what a wipe that was cut short left on a drive is deleted.
-pub fn upkeep(automation: Value) -> Task<Message> {
+/// folder, what a wipe that was cut short left on a drive is deleted, and the
+/// entries Windows has for Prune follow it to where it is now (none is made).
+pub fn upkeep(automation: Value, language: String) -> Task<Message> {
     crate::modal::worker(move |_| {
         std::thread::sleep(UPKEEP_AFTER);
         report::ingest(now_ms().unsigned_abs());
         follow(&automation);
         cleanup_all_leftovers();
+        let place = Place::system();
+        let _ = start_with_windows::repair(&place);
+        let _ = explorer_menu::repair(&place, &language);
     })
 }
 

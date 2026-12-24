@@ -520,6 +520,12 @@ pub fn format_gigabytes(bytes: u64, units: SizeUnits) -> String {
     format!("{} {label}", to_fixed_1(bytes as f64 / gigabyte))
 }
 
+/// The same with its one decimal always there, for figures under each other.
+pub fn format_gigabytes_fixed(bytes: u64, units: SizeUnits) -> String {
+    let (gigabyte, label) = gigabyte(units);
+    format!("{:.1} {label}", bytes as f64 / gigabyte)
+}
+
 fn gigabyte(units: SizeUnits) -> (f64, &'static str) {
     match units {
         SizeUnits::Windows => (1024f64.powi(3), "GB"),

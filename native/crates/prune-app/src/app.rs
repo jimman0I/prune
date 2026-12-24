@@ -10,11 +10,13 @@
 mod dashboard;
 mod disk;
 mod duplicates;
+mod entry;
 mod notices;
 mod preferences;
 mod quarantine;
 mod startup;
 
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -24,6 +26,7 @@ use iced::{Background, Element, Event, Length, Point, Size, Subscription, Task, 
 use serde_json::Value;
 
 use prune_core::i18n::Catalog;
+use prune_core::open_request::{OpenRequest, StartMode};
 
 use crate::toast::{NewToast, ToastAction, Toasts, Tone};
 use prune_core::settings::{self, Settings, ThemeChoice};
@@ -31,6 +34,7 @@ use prune_core::settings::{self, Settings, ThemeChoice};
 use crate::applications::{self, Applications};
 use crate::aurora;
 use crate::listener::listener;
+use crate::low_disk_watch::InFront;
 use crate::motion::{STANDARD, Tween};
 use crate::rail::{self, COLLAPSED_WIDTH, EXPANDED_WIDTH, Rail, Stop};
 use crate::screen::Screen;
@@ -70,6 +74,10 @@ pub struct Startup {
     pub reduced_motion: bool,
     /// Prune runs as administrator.
     pub elevated: bool,
+    /// Asked to stay out of the way, or not.
+    pub start: StartMode,
+    /// What File Explorer started Prune for.
+    pub request: Option<OpenRequest>,
     /// Set by `PRUNE_TRACE_STARTUP=1`: when the process started.
     pub trace_startup: Option<Instant>,
     /// Where a changed setting is saved; `None` never writes (the tests).
@@ -339,6 +347,13 @@ pub struct App {
     modal: Option<crate::modal::Modal>,
     /// What's new has been open since Prune started.
     whats_new_settled: bool,
+    start: StartMode,
+    /// What File Explorer asked for and could not be shown yet, oldest first.
+    requests: VecDeque<OpenRequest>,
+    /// What a launch owes has been started.
+    chores_done: bool,
+    /// For the low-disk watcher, which is on a thread of its own.
+    in_front: InFront,
     /// Numbers each dialog, so work answering a closed one is dropped.
     next_generation: u64,
 }
@@ -352,6 +367,8 @@ impl App {
             os_light,
             reduced_motion,
             elevated,
+            start,
+            request,
             trace_startup,
             settings_path,
         } = startup;
@@ -374,6 +391,10 @@ impl App {
             settings_path,
             modal: None,
             whats_new_settled: false,
+            start,
+            requests: request.into_iter().collect(),
+            chores_done: false,
+            in_front: InFront::default(),
             next_generation: 0,
             rail_hover: false,
             item_hover: None,
@@ -592,6 +613,11 @@ impl App {
                 | Message::Modal(crate::modal::ModalMsg::Junk(crate::deep_clean::junk_dialog::Msg::Scrolled(_)))
         );
         let task = self.update_inner(message);
+        let task = match self.next_request() {
+            Some(open) => Task::batch([task, self.show_request(open)]),
+            None => task,
+        };
+        self.in_front.store(self.is_in_front(), std::sync::atomic::Ordering::Relaxed);
         if !looks_only {
             self.publish_access();
         }
@@ -860,6 +886,9 @@ impl App {
                 self.trace("window-shown");
                 let reveal = std::mem::take(&mut self.reveal_requested);
                 let Some(id) = self.window else { return Task::none() };
+                if self.start != StartMode::Normal && !reveal && self.requests.is_empty() {
+                    return self.start_out_of_the_way(id);
+                }
                 let mut show = window::set_mode(id, window::Mode::Windowed);
                 // `prepare` already maximized it while hidden, so it shows
                 // maximized; this only keeps winit's own state in step.
@@ -939,6 +968,12 @@ impl App {
                 self.save_window_state();
                 return iced::exit();
             }
+            Message::Tray(TrayCommand::QuickClean) => return self.quick_clean(),
+            Message::Tray(TrayCommand::Pointed) => {
+                if let Some(tray) = &self.tray {
+                    tray.say(&tray::tooltip_now(self.settings.size_units));
+                }
+            }
             Message::FirstFrame => {
                 // A frame drawn while the window is still hidden is not one
                 // anybody saw; the next one, after showing, is.
@@ -951,15 +986,13 @@ impl App {
                 }
             }
             Message::FirstFramePresented => {
-                // Created now, not at boot, so it never delays the first frame.
-                self.tray = Tray::create();
-                self.tray_present = self.tray.is_some();
+                // Now, not at boot, so that it never delays the first frame.
+                let chores = self.launch_chores();
                 if let Some(start) = self.trace_startup {
                     eprintln!("tray-created={}", self.tray_present);
                     eprintln!("first-frame-ms={:.1}", start.elapsed().as_secs_f64() * 1000.0);
                 }
-                let schedule = self.start_schedule();
-                return Task::batch([schedule, self.start_dashboard(), self.whats_new_soon()]);
+                return Task::batch([chores, self.start_dashboard(), self.whats_new_soon()]);
             }
             Message::IconReady(icon) => {
                 if let Some(id) = self.window {
@@ -970,6 +1003,7 @@ impl App {
             Message::Caption(CaptionEvent::Pressed(b)) => self.caption_pressed = b,
             Message::Caption(CaptionEvent::Maximized(m)) => self.maximized = m,
             Message::SecondInstance(args) => {
+                self.ask(prune_core::open_request::parse(&args));
                 if crate::single_instance::should_reveal(&args) {
                     eprintln!("focus-request");
                     if !self.shown {
@@ -1069,7 +1103,7 @@ impl App {
         }
         let automation = self.settings.rest.get("automation").cloned().unwrap_or(Value::Null);
         let checker = if crate::schedule::is_on(Some(&automation)) { self.checker.start() } else { Task::none() };
-        Task::batch([crate::schedule::upkeep(automation), checker])
+        Task::batch([crate::schedule::upkeep(automation, self.settings.language.clone()), checker])
     }
 
     /// For the Settings screen when the schedule changes: saved, followed by a

@@ -99,3 +99,18 @@ pub fn system_program(relative: &str) -> Option<PathBuf> {
 pub fn powershell() -> Option<PathBuf> {
     system_program(r"WindowsPowerShell\v1.0\powershell.exe")
 }
+
+/// The PC's memory: `(free, total)` in bytes.
+#[cfg(windows)]
+pub fn memory() -> Option<(u64, u64)> {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    // SAFETY: `status` is one MEMORYSTATUSEX that says how long it is.
+    unsafe { GlobalMemoryStatusEx(&raw mut status) }.ok()?;
+    Some((status.ullAvailPhys, status.ullTotalPhys))
+}
+
+#[cfg(not(windows))]
+pub fn memory() -> Option<(u64, u64)> {
+    None
+}

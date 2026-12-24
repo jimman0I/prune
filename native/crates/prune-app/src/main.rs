@@ -8,7 +8,7 @@ use iced::{font, theme};
 use prune_app::app::{App, Startup};
 use prune_app::single_instance::{self, Claim};
 use prune_app::{motion, screen, window_state};
-use prune_core::settings;
+use prune_core::{open_request, settings};
 
 fn view(app: &App, _window: iced::window::Id) -> iced::Element<'_, prune_app::app::Message> {
     app.view()
@@ -71,10 +71,13 @@ fn main() -> iced::Result {
         Claim::Second => return Ok(()),
     };
 
+    prune_core::notify::name_process();
     let state_path = window_state::path();
     let saved = settings::load_or_begin(&settings::settings_path());
     motion::set_low_power(prune_app::settings::state::is_true(&saved, "lowPowerMode"));
     let startup = Startup {
+        start: open_request::start_mode(&args, saved.minimize_to_tray),
+        request: open_request::parse(&args),
         settings: saved,
         window_state: window_state::load(&state_path),
         window_state_path: Some(state_path),

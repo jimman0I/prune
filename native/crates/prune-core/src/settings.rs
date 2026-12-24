@@ -233,21 +233,7 @@ pub fn is_small_pc(memory: u64, cores: usize) -> bool {
 
 fn small_pc() -> bool {
     let cores = std::thread::available_parallelism().map_or(4, usize::from);
-    is_small_pc(total_memory().unwrap_or(u64::MAX), cores)
-}
-
-#[cfg(windows)]
-fn total_memory() -> Option<u64> {
-    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
-    let mut status = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
-    // SAFETY: `status` is one MEMORYSTATUSEX that says how long it is.
-    unsafe { GlobalMemoryStatusEx(&raw mut status) }.ok()?;
-    Some(status.ullTotalPhys)
-}
-
-#[cfg(not(windows))]
-fn total_memory() -> Option<u64> {
-    None
+    is_small_pc(crate::system::memory().map_or(u64::MAX, |(_, total)| total), cores)
 }
 
 /// The language Windows shows itself in.

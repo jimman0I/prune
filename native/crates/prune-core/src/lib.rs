@@ -13,6 +13,8 @@ pub mod integration;
 pub mod leftovers;
 pub mod low_disk;
 pub mod monitor;
+pub mod notify;
+pub mod open_request;
 pub mod programs;
 pub mod relative_time;
 pub mod relaunch;

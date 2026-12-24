@@ -1,8 +1,8 @@
 //! The notification-area icon and "close hides to the tray".
 //!
 //! 3.x (`backend/src/lib/trayManager.js`) always shows the icon, with a menu
-//! of "Open Prune" and "Quit" (and a Quick Clean item that comes back with
-//! the cleaner, Phase 3), and a left click opens the window. Closing the
+//! of "Open Prune", "Quick Clean (Temp Files)" and "Quit", and a left click
+//! opens the window. Closing the
 //! window hides it when `minimizeToTray` is on and quits otherwise. The menu
 //! labels are English-only, as in 3.x.
 //!
@@ -14,27 +14,55 @@
 //! no timer: a hidden Prune costs 0% CPU.
 
 use iced::futures::channel::mpsc::UnboundedReceiver;
+use prune_core::clean::local_drives::drive_space;
+use prune_core::programs::view::format_gigabytes_fixed;
+use prune_core::settings::SizeUnits;
 
-/// What the person asked of the tray.
+/// What the person asked of the tray, or is about to read in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayCommand {
     Open,
+    /// Cleans the temporary files, without a window.
+    QuickClean,
     Quit,
+    /// The pointer came to the icon: its tooltip is due.
+    Pointed,
 }
 
 /// 3.x's menu labels, verbatim.
 pub const OPEN_LABEL: &str = "Open Prune";
+pub const QUICK_CLEAN_LABEL: &str = "Quick Clean (Temp Files)";
 pub const QUIT_LABEL: &str = "Quit";
 
-/// The tooltip over the icon.
-pub const TOOLTIP: &str = "Prune";
+/// The tooltip over the icon: each pair is what is free and what there is.
+pub fn tooltip(memory: Option<(u64, u64)>, disk: Option<(u64, u64)>, units: SizeUnits) -> String {
+    let line = |name: &str, space: Option<(u64, u64)>| match space {
+        Some((free, total)) => {
+            let gb = |bytes| format_gigabytes_fixed(bytes, units);
+            format!("{name}: {} free / {}", gb(free), gb(total))
+        }
+        None => format!("{name}: unavailable"),
+    };
+    format!("Prune - System Optimizer\n{}\n{}", line("RAM", memory), line("Disk", disk))
+}
+
+/// The tooltip as things are now.
+pub fn tooltip_now(units: SizeUnits) -> String {
+    let disk = drive_space(std::path::Path::new(&format!("{}\\", system_drive()))).ok();
+    tooltip(prune_core::system::memory(), disk, units)
+}
+
+fn system_drive() -> String {
+    std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into())
+}
 
 /// Menu item ids, in the order of the menu.
 pub const OPEN_ID: &str = "prune-tray-open";
+pub const QUICK_CLEAN_ID: &str = "prune-tray-quick-clean";
 pub const QUIT_ID: &str = "prune-tray-quit";
 
 /// The menu as (id, label) rows.
-pub const MENU: [(&str, &str); 2] = [(OPEN_ID, OPEN_LABEL), (QUIT_ID, QUIT_LABEL)];
+pub const MENU: [(&str, &str); 3] = [(OPEN_ID, OPEN_LABEL), (QUICK_CLEAN_ID, QUICK_CLEAN_LABEL), (QUIT_ID, QUIT_LABEL)];
 
 /// What closing the window does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +84,7 @@ pub fn close_action(minimize_to_tray: bool, tray_present: bool) -> CloseAction {
 pub fn command_for_menu_id(id: &str) -> Option<TrayCommand> {
     match id {
         OPEN_ID => Some(TrayCommand::Open),
+        QUICK_CLEAN_ID => Some(TrayCommand::QuickClean),
         QUIT_ID => Some(TrayCommand::Quit),
         _ => None,
     }
@@ -113,22 +142,36 @@ pub fn install_event_forwarding() -> UnboundedReceiver<TrayCommand> {
     iced::futures::channel::mpsc::unbounded().1
 }
 
+/// Asks for the window, from any thread: what a click on a notification does.
+pub fn ask_to_open() {
+    #[cfg(windows)]
+    imp::ask_to_open();
+}
+
 /// The live icon. Dropping it removes the icon from the notification area.
 pub struct Tray {
     #[cfg(windows)]
-    _icon: tray_icon::TrayIcon,
+    icon: tray_icon::TrayIcon,
 }
 
 impl Tray {
     /// Creates the icon and its menu. Must run on the thread that pumps
     /// Windows messages (the UI thread). `None` if Windows refused.
     #[cfg(windows)]
-    pub fn create() -> Option<Tray> {
-        imp::create().map(|_icon| Tray { _icon })
+    pub fn create(tooltip: &str) -> Option<Tray> {
+        imp::create(tooltip).map(|icon| Tray { icon })
+    }
+
+    /// Says something else in the tooltip.
+    pub fn say(&self, tooltip: &str) {
+        #[cfg(windows)]
+        let _ = self.icon.set_tooltip(Some(tooltip));
+        #[cfg(not(windows))]
+        let _ = tooltip;
     }
 
     #[cfg(not(windows))]
-    pub fn create() -> Option<Tray> {
+    pub fn create(_: &str) -> Option<Tray> {
         None
     }
 }
@@ -141,11 +184,12 @@ mod imp {
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-    use super::{MENU, TOOLTIP, TrayCommand, command_for_click, command_for_menu_id, decode_png_rgba, ico_png};
+    use super::{MENU, TrayCommand, command_for_click, command_for_menu_id, decode_png_rgba, ico_png};
 
     static ICO: &[u8] = include_bytes!("../../../../electron/build/icon.ico");
 
-    /// Kept so a debug build can post a command by itself (`PRUNE_TEST_TRAY`).
+    /// For what is not the icon itself: a click on a notification, and a debug
+    /// build posting a command by itself (`PRUNE_TEST_TRAY`).
     static SENDER: OnceLock<UnboundedSender<TrayCommand>> = OnceLock::new();
 
     pub fn install() -> UnboundedReceiver<TrayCommand> {
@@ -158,6 +202,8 @@ mod imp {
                 if let Some(command) = command {
                     let _ = clicks.unbounded_send(command);
                 }
+            } else if let TrayIconEvent::Enter { .. } = event {
+                let _ = clicks.unbounded_send(TrayCommand::Pointed);
             }
         }));
         MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
@@ -168,7 +214,13 @@ mod imp {
         rx
     }
 
-    pub fn create() -> Option<TrayIcon> {
+    pub fn ask_to_open() {
+        if let Some(tx) = SENDER.get() {
+            let _ = tx.unbounded_send(TrayCommand::Open);
+        }
+    }
+
+    pub fn create(tooltip: &str) -> Option<TrayIcon> {
         let (rgba, w, h) = decode_png_rgba(ico_png(ICO, 32)?)?;
         let icon = Icon::from_rgba(rgba, w, h).ok()?;
         let menu = Menu::new();
@@ -177,7 +229,7 @@ mod imp {
         }
         let tray = TrayIconBuilder::new()
             .with_icon(icon)
-            .with_tooltip(TOOLTIP)
+            .with_tooltip(tooltip)
             .with_menu(Box::new(menu))
             // The left click opens the window; the menu is the right click's.
             .with_menu_on_left_click(false)
@@ -221,10 +273,20 @@ mod tests {
     #[test]
     fn menu_labels_match_3x() {
         let labels: Vec<&str> = MENU.iter().map(|(_, l)| *l).collect();
-        assert_eq!(labels, ["Open Prune", "Quit"]);
-        assert_eq!(command_for_menu_id(MENU[0].0), Some(TrayCommand::Open));
-        assert_eq!(command_for_menu_id(MENU[1].0), Some(TrayCommand::Quit));
+        assert_eq!(labels, ["Open Prune", "Quick Clean (Temp Files)", "Quit"]);
+        let commands: Vec<_> = MENU.iter().filter_map(|(id, _)| command_for_menu_id(id)).collect();
+        assert_eq!(commands, [TrayCommand::Open, TrayCommand::QuickClean, TrayCommand::Quit]);
         assert_eq!(command_for_menu_id("something-else"), None);
+    }
+
+    #[test]
+    fn the_tooltip_says_what_is_free_as_3x_does() {
+        const GB: u64 = 1 << 30;
+        let words = tooltip(Some((8 * GB + GB / 2, 16 * GB)), Some((120 * GB, 476 * GB)), SizeUnits::Windows);
+        assert_eq!(words, "Prune - System Optimizer\nRAM: 8.5 GB free / 16.0 GB\nDisk: 120.0 GB free / 476.0 GB");
+        assert!(words.encode_utf16().count() < 128, "Windows cuts a longer one");
+        assert!(tooltip(None, None, SizeUnits::Windows).ends_with("RAM: unavailable\nDisk: unavailable"));
+        assert!(!tooltip_now(SizeUnits::Windows).contains("unavailable"), "this PC can be read");
     }
 
     #[test]
