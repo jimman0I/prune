@@ -94,7 +94,7 @@ impl App {
             Effect::ReadWear => effects::read_wear().map(Message::Dashboard),
             Effect::Clean(msg) => self.deep_clean_update(msg),
             Effect::Go(screen) => self.go(screen),
-            Effect::OpenHistory => self.go(Screen::Quarantine),
+            Effect::OpenHistory => self.open_kept(crate::quarantine::Tab::History),
             Effect::OpenTools => {
                 let number = self.generation();
                 self.modal = Some(Modal::Tools(Box::new(Tools::new(number))));

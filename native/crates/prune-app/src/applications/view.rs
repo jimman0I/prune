@@ -213,7 +213,7 @@ fn head<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
 /// One segment of a filter group (`px-3 py-1.5 rounded-lg text-[12.5px]
 /// font-medium`): selected on the hover surface in the primary ink, the rest
 /// muted until pointed at.
-fn chip<'a>(word: String, on: bool, msg: Msg, p: &'static Palette) -> Element<'a, Msg> {
+pub fn chip<'a, M: Clone + 'a>(word: String, on: bool, msg: M, p: &'static Palette) -> Element<'a, M> {
     let face = |fill: Color, ink: Color| Face { fill, border: Color::TRANSPARENT, ink };
     let look = Look {
         rest: face(Color::TRANSPARENT, p.text_muted),
@@ -231,7 +231,7 @@ fn chip<'a>(word: String, on: bool, msg: Msg, p: &'static Palette) -> Element<'a
 }
 
 /// A group's frame (`flex items-center gap-1 p-1 bg-panel border rounded-xl`).
-fn group<'a>(chips: Vec<Element<'a, Msg>>, p: &'static Palette) -> Element<'a, Msg> {
+pub fn group<'a, M: 'a>(chips: Vec<Element<'a, M>>, p: &'static Palette) -> Element<'a, M> {
     // `p-1` inside the 1 px border: 40.75 px tall around 30.75 px segments.
     container(row(chips).spacing(4).align_y(Alignment::Center))
         .padding(5)

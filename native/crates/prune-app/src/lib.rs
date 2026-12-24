@@ -22,6 +22,7 @@ pub mod measure;
 pub mod modal;
 pub mod motion;
 pub mod overflow;
+pub mod quarantine;
 pub mod rail;
 pub mod render;
 pub mod render_dialogs;

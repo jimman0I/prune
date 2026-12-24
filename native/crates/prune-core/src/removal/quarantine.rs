@@ -498,20 +498,23 @@ impl Store {
     /// Permanently: nothing is left to restore. The space really comes back
     /// here, and only here, so this is where it is counted, once.
     pub fn delete_permanently(&self, batch_dir: &Path) -> DeleteResult {
+        self.try_delete_permanently(batch_dir).unwrap_or(DeleteResult { deleted: false, freed_bytes: 0 })
+    }
+
+    /// The same, but a batch that is there and would not go says why.
+    pub fn try_delete_permanently(&self, batch_dir: &Path) -> io::Result<DeleteResult> {
         let manifest_path = batch_dir.join("manifest.json");
         if !manifest_path.exists() {
-            return DeleteResult { deleted: false, freed_bytes: 0 };
+            return Ok(DeleteResult { deleted: false, freed_bytes: 0 });
         }
         let freed_bytes = std::fs::read_to_string(&manifest_path)
             .ok()
             .and_then(|t| serde_json::from_str::<Manifest>(&t).ok())
             .and_then(|m| m.total_size_bytes)
             .unwrap_or(0);
-        if remove_batch_dir(batch_dir).is_err() {
-            return DeleteResult { deleted: false, freed_bytes: 0 };
-        }
+        remove_batch_dir(batch_dir)?;
         crate::stats::record_freed_in(&self.stats, freed_bytes, now_ms());
-        DeleteResult { deleted: true, freed_bytes }
+        Ok(DeleteResult { deleted: true, freed_bytes })
     }
 
     /// Every batch, deleted permanently. A quarantine that was never made is

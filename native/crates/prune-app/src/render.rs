@@ -142,6 +142,9 @@ fn open_app(screen: Screen, o: &Options) -> App {
     if screen == Screen::Duplicates {
         app = duplicates_app(crate::duplicates::fixture::Shot::Ticked, o);
     }
+    if screen == Screen::Quarantine {
+        app = quarantine_app(crate::quarantine::fixture::Shot::Held, o);
+    }
     if screen == Screen::Startup {
         app = startup_app(crate::startup::fixture::Shot::Listed, o);
     }
@@ -169,6 +172,13 @@ pub fn disk_map_app(shot: crate::disk_map::fixture::Shot, o: &Options) -> App {
 pub fn duplicates_app(shot: crate::duplicates::fixture::Shot, o: &Options) -> App {
     let mut app = open_plain(Screen::Duplicates, o);
     crate::duplicates::fixture::show(&mut app, shot);
+    app
+}
+
+/// The app on Quarantine, in the state `shot`.
+pub fn quarantine_app(shot: crate::quarantine::fixture::Shot, o: &Options) -> App {
+    let mut app = open_plain(Screen::Quarantine, o);
+    crate::quarantine::fixture::show(&mut app, shot);
     app
 }
 
@@ -218,6 +228,26 @@ pub fn render_disk_map(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
         ] {
             let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
             let name = format!("disk-map-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
+            let path = dir.join(name);
+            write_png(&path, &img)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
+/// Every Quarantine state into `dir`, at the default window and the narrowest one.
+pub fn render_quarantine(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir)?;
+    let mut files = Vec::new();
+    for shot in crate::quarantine::fixture::SHOTS {
+        if !wanted(o, &format!("quarantine-{}-", shot.name())) {
+            continue;
+        }
+        let app = quarantine_app(shot, o);
+        for (width, size) in [("default", default_client_px(o.scale)), ("narrow", narrow_client_px(o.scale))] {
+            let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
+            let name = format!("quarantine-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
             let path = dir.join(name);
             write_png(&path, &img)?;
             files.push(path);
@@ -439,6 +469,7 @@ pub fn run(dir: &Path, o: &Options) -> i32 {
         files.extend(render_disk_map(dir, o)?);
         files.extend(render_duplicates(dir, o)?);
         files.extend(render_startup(dir, o)?);
+        files.extend(render_quarantine(dir, o)?);
         files.extend(render_dashboard(dir, o)?);
         Ok(files)
     }) {

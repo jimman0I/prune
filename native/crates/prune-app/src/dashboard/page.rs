@@ -108,23 +108,26 @@ fn small_box<'a, M: Clone + 'a>(
     SoftButton::new(content, look).padding([7.0, 13.0]).on_press_maybe(press).into()
 }
 
+/// The one a card is for (`btn-primary`, as small).
+pub fn small_primary<'a, M: Clone + 'a>(word: String, press: Option<M>, p: &'static Palette) -> Element<'a, M> {
+    let face = |fill: Color| Face { fill, border: Color::TRANSPARENT, ink: p.accent_ink };
+    let look = SoftLook {
+        rest: face(p.accent_primary),
+        hover: face(p.accent_primary_deep),
+        press: face(p.accent_primary_deep),
+        selected: None,
+        border_width: 0.0,
+        radius: 8.0,
+    };
+    let word = plain(word, 12.0).font(geist(font::Weight::Medium));
+    SoftButton::new(word, look).padding([7.0, 17.0]).on_press_maybe(press).into()
+}
+
 fn draw_button<'a>(b: Button, p: &'static Palette) -> El<'a> {
     match b.look {
         Look::Ghost => small(b.word, b.press, p),
         Look::Danger => crate::uninstall::view::danger(b.word, 12.0, [7.0, 17.0], b.press, p),
-        Look::Primary => {
-            let face = |fill: Color| Face { fill, border: Color::TRANSPARENT, ink: p.accent_ink };
-            let look = SoftLook {
-                rest: face(p.accent_primary),
-                hover: face(p.accent_primary_deep),
-                press: face(p.accent_primary_deep),
-                selected: None,
-                border_width: 0.0,
-                radius: 8.0,
-            };
-            let word = plain(b.word, 12.0).font(geist(font::Weight::Medium));
-            SoftButton::new(word, look).padding([7.0, 17.0]).on_press_maybe(b.press).into()
-        }
+        Look::Primary => small_primary(b.word, b.press, p),
     }
 }
 

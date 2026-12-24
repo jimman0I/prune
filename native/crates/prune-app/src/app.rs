@@ -10,6 +10,7 @@
 mod dashboard;
 mod disk;
 mod duplicates;
+mod quarantine;
 mod startup;
 
 use std::path::PathBuf;
@@ -201,6 +202,7 @@ pub enum Message {
     Duplicates(crate::duplicates::Msg),
     Startup(crate::startup::Msg),
     Dashboard(crate::dashboard::Msg),
+    Quarantine(crate::quarantine::Msg),
     /// Time to read what Deep Clean knows, for the Dashboard.
     ReadRules,
     /// Windows would not open a file's folder: why.
@@ -302,6 +304,7 @@ pub struct App {
     duplicates: crate::duplicates::Duplicates,
     startup: crate::startup::Startup,
     dashboard: crate::dashboard::Dashboard,
+    quarantine: crate::quarantine::Quarantine,
     /// Stops the running scan / clean.
     scan_stop: crate::deep_clean::Stopper,
     clean_stop: crate::deep_clean::Stopper,
@@ -401,6 +404,7 @@ impl App {
             duplicates: Default::default(),
             startup: Default::default(),
             dashboard: Default::default(),
+            quarantine: Default::default(),
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
@@ -571,6 +575,7 @@ impl App {
                 | Message::Wheel(_)
                 | Message::Caption(_)
                 | Message::WindowChanged
+                | Message::Quarantine(crate::quarantine::Msg::Scrolled(_))
                 | Message::Modal(crate::modal::ModalMsg::Junk(crate::deep_clean::junk_dialog::Msg::Scrolled(_)))
         );
         let task = self.update_inner(message);
@@ -596,6 +601,8 @@ impl App {
             crate::access::Snapshot { heading: t("duplicates.title"), ..Default::default() }
         } else if self.screen == Screen::Startup {
             crate::access::Snapshot { heading: t("startup.title"), ..Default::default() }
+        } else if self.screen == Screen::Quarantine {
+            crate::access::Snapshot { heading: t("quarantine.title"), ..Default::default() }
         } else {
             crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
         };
@@ -633,6 +640,9 @@ impl App {
         }
         if self.screen == Screen::Dashboard {
             return Some((None, self.dashboard_access()));
+        }
+        if self.screen == Screen::Quarantine {
+            return Some((None, self.quarantine_access()));
         }
         if self.screen != Screen::DeepClean {
             return None;
@@ -843,7 +853,9 @@ impl App {
             }
             Message::WindowChanged => return self.window_changed(Instant::now()),
             Message::SaveTimer => return self.save_timer(Instant::now()),
-            Message::Applications(applications::Msg::OpenQuarantine) => return self.go(Screen::Quarantine),
+            Message::Applications(applications::Msg::OpenQuarantine) => {
+                return self.open_kept(crate::quarantine::Tab::Quarantine);
+            }
             Message::Applications(applications::Msg::Uninstall(id) | applications::Msg::ForceRemove(id)) => {
                 return self.open_uninstall(&id);
             }
@@ -881,6 +893,7 @@ impl App {
             Message::Duplicates(m) => return self.duplicates_update(m),
             Message::Startup(m) => return self.startup_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
+            Message::Quarantine(m) => return self.quarantine_update(m),
             Message::ReadRules => return self.read_rules(),
             Message::ScheduleRan(result) => {
                 // The runner wrote this to the file; the copy in memory follows.
@@ -994,6 +1007,9 @@ impl App {
         if was == Screen::Dashboard {
             self.dashboard.left();
         }
+        if was == Screen::Quarantine {
+            self.quarantine.left();
+        }
         match screen {
             Screen::Dashboard => self.dashboard_opened(),
             Screen::Applications => self.applications.opened().map(Message::Applications),
@@ -1004,6 +1020,7 @@ impl App {
             Screen::DiskMap => self.disk_map_opened(),
             Screen::Duplicates => self.load_disk_memory(),
             Screen::Startup => self.startup_opened(),
+            Screen::Quarantine => self.quarantine_opened(),
             _ => Task::none(),
         }
     }
@@ -1651,7 +1668,7 @@ impl App {
                 Task::batch([said, self.toast(toast)])
             }
             Effect::SayFailed(why) => self.toast(NewToast { tone: Tone::Warning, ..NewToast::new(why) }),
-            Effect::OpenQuarantine => self.go(Screen::Quarantine),
+            Effect::OpenQuarantine => self.open_kept(crate::quarantine::Tab::Quarantine),
             Effect::OpenJunk => self.open_junk(),
             Effect::OpenShred => self.open_shred(Vec::new()),
         }
@@ -2076,17 +2093,9 @@ impl App {
         if restored == 0 {
             return said;
         }
-        // Files a clean had moved: Deep Clean's rows offer them again.
-        let rows = self.deep_clean_update(crate::deep_clean::Msg::Restored(outcome.restored.clone()));
-        // And the Disk Map counts what it had taken out.
-        let map = self.disk_map_update(crate::disk_map::Msg::Restored(outcome.restored.clone()));
-        // And so do the sets of duplicates.
-        let copies = self.duplicates_update(crate::duplicates::Msg::Restored(outcome.restored.clone()));
-        let startup = self.startup_changed();
-        let restored = crate::deep_clean::junk_dialog::Msg::Restored(outcome.restored.clone());
-        let junk = self.modal_update(crate::modal::ModalMsg::Junk(restored));
-        // What came back is installed again: the list is read again.
-        Task::batch([said, rows, map, copies, startup, junk, self.applications.refresh().map(Message::Applications)])
+        let others = self.came_back(&outcome.restored);
+        let kept = self.quarantine_changed();
+        Task::batch([said, others, kept])
     }
 
     /// Tab / Shift+Tab move keyboard focus through the rail (the only
@@ -2208,6 +2217,9 @@ impl App {
         } else if self.screen == Screen::Dashboard {
             crate::dashboard::page::view(&self.dashboard, self.dashboard_data(), self.disk_map_ctx())
                 .map(Message::Dashboard)
+        } else if self.screen == Screen::Quarantine {
+            crate::quarantine::page::view(&self.quarantine, self.quarantine_rules(), self.disk_map_ctx())
+                .map(Message::Quarantine)
         } else {
             screen::view(self.screen, &self.catalog, p)
         };
