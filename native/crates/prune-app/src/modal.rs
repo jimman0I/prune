@@ -145,7 +145,7 @@ where
     worker_or(work, None)
 }
 
-const PANICKED: &str = "Something went wrong inside Prune. Nothing more was changed by this step.";
+pub(crate) const PANICKED: &str = "Something went wrong inside Prune. Nothing more was changed by this step.";
 
 fn single(m: dialog::Msg) -> Message {
     Message::Modal(ModalMsg::Uninstall(m))

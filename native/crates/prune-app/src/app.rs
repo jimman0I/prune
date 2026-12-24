@@ -178,6 +178,8 @@ pub enum Message {
     Caption(CaptionEvent),
     /// The Applications screen's own messages.
     Applications(applications::Msg),
+    /// The Deep Clean screen's own messages.
+    DeepClean(crate::deep_clean::Msg),
     /// Whether the search box has the keyboard, from the focus query run after a click.
     SearchFocus(bool),
     /// The toasts' own messages.
@@ -260,6 +262,12 @@ pub struct App {
     /// Maximized: the maximize button shows the restore glyph.
     maximized: bool,
     applications: Applications,
+    deep_clean: crate::deep_clean::DeepClean,
+    /// Stops the running scan / clean.
+    scan_stop: crate::deep_clean::Stopper,
+    clean_stop: crate::deep_clean::Stopper,
+    settings_saver: crate::deep_clean::Saver,
+    memory_saver: crate::deep_clean::Saver,
     toasts: Toasts,
     /// The toasts' clock: milliseconds are counted from here.
     epoch: Instant,
@@ -338,6 +346,11 @@ impl App {
             caption_pressed: None,
             maximized: false,
             applications,
+            deep_clean: Default::default(),
+            scan_stop: Default::default(),
+            clean_stop: Default::default(),
+            settings_saver: Default::default(),
+            memory_saver: Default::default(),
         }
     }
 
@@ -648,6 +661,7 @@ impl App {
             }
             Message::Modal(msg) => return self.modal_update(msg),
             Message::Applications(m) => return self.applications_update(m),
+            Message::DeepClean(m) => return self.deep_clean_update(m),
             Message::SearchFocus(on) => self.typing = on,
             Message::WindowFocused => return self.window_back_at(Instant::now()),
             Message::WindowUnfocused => self.window_away_at(Instant::now()),
@@ -1089,14 +1103,95 @@ impl App {
             NewToast::new(self.catalog.t("hiddenProgramsV1.unhiddenToast", &name))
         };
         let said = self.toast(toast);
-        let Some(path) = self.settings_path.clone() else { return said };
-        let saved = self.settings.clone();
-        Task::batch([
-            said,
-            crate::modal::worker(move |_| {
-                let _ = settings::save(&path, &saved);
-            }),
-        ])
+        Task::batch([said, self.save_settings()])
+    }
+
+    /// Writes the settings as they are now. Two saves close together land in the
+    /// order they were asked for.
+    fn save_settings(&mut self) -> Task<Message> {
+        let Some(path) = self.settings_path.clone() else { return Task::none() };
+        let settings = self.settings.clone();
+        let save = self.settings_saver.save(move || {
+            let _ = settings::save(&path, &settings);
+        });
+        crate::modal::worker(move |_| save())
+    }
+
+    pub fn deep_clean(&self) -> &crate::deep_clean::DeepClean {
+        &self.deep_clean
+    }
+
+    fn deep_clean_update(&mut self, msg: crate::deep_clean::Msg) -> Task<Message> {
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+        let env = crate::deep_clean::Env { settings: &self.settings, catalog: self.catalog, now_ms };
+        let effects = self.deep_clean.update(msg, &env);
+        let tasks: Vec<Task<Message>> = effects.into_iter().map(|e| self.deep_clean_effect(e)).collect();
+        Task::batch(tasks)
+    }
+
+    fn deep_clean_effect(&mut self, effect: crate::deep_clean::Effect) -> Task<Message> {
+        use crate::deep_clean::{self, Effect, Stopper, words};
+        use prune_core::data_dirs::deep_clean_ui_file;
+        let units = self.applications.units;
+        match effect {
+            Effect::Load => deep_clean::load(deep_clean_ui_file()).map(Message::DeepClean),
+            Effect::StartScan(number) => {
+                self.scan_stop = Stopper::default();
+                deep_clean::scan(number, &self.settings, self.scan_stop.clone()).map(Message::DeepClean)
+            }
+            Effect::StopScan => {
+                self.scan_stop.stop();
+                Task::none()
+            }
+            Effect::StartClean { number, ids, removal } => {
+                self.clean_stop = Stopper::default();
+                deep_clean::clean(number, ids, removal, &self.settings, self.clean_stop.clone()).map(Message::DeepClean)
+            }
+            Effect::StopClean => {
+                self.clean_stop.stop();
+                Task::none()
+            }
+            Effect::CleanElevated { number, ids } => {
+                deep_clean::elevated(number, ids, &self.settings).map(Message::DeepClean)
+            }
+            Effect::Set(key, value) => {
+                self.settings.set_rest(key, value);
+                self.save_settings()
+            }
+            Effect::Remember(memory) => {
+                let save = self.memory_saver.save(move || {
+                    let _ = memory.save(&deep_clean_ui_file());
+                });
+                crate::modal::worker(move |_| save())
+            }
+            Effect::SayCleaned { result, undo } => {
+                let lead = if result.stopped { "deepClean.cleanupStopped" } else { "deepClean.cleanupComplete" };
+                let words =
+                    format!("{} {}", self.catalog.t(lead, &[]), words::result_text(&self.catalog, &result, units));
+                let tone = if result.stopped { Tone::Warning } else { Tone::Success };
+                let label = self.catalog.t("dashboardQolV3.undo.action", &[]);
+                let action = (!undo.is_empty()).then_some((label, ToastAction::Undo(undo)));
+                let said = self.toast(NewToast { tone, action, ..NewToast::new(words) });
+                let locked = if result.stopped { Vec::new() } else { words::locked_files(&result) };
+                if locked.is_empty() {
+                    return said;
+                }
+                let n = [("count", prune_core::i18n::count(locked.len()))];
+                let toast = NewToast {
+                    tone: Tone::Warning,
+                    detail: Some(self.catalog.t("deepClean.locked.detail", &[])),
+                    paths: locked.iter().take(5).map(|p| (*p).to_owned()).collect(),
+                    ..NewToast::new(self.catalog.t("deepClean.locked.message", &n))
+                };
+                Task::batch([said, self.toast(toast)])
+            }
+            Effect::SayFailed(why) => self.toast(NewToast { tone: Tone::Warning, ..NewToast::new(why) }),
+            Effect::OpenQuarantine => self.go(Screen::Quarantine),
+            // Their dialogs come with the screen's dialogs.
+            Effect::OpenJunk | Effect::OpenShred => Task::none(),
+        }
     }
 
     /// An extension's "Copy page address": the address goes on the clipboard
@@ -1345,11 +1440,7 @@ impl App {
     fn save_scan_mode(&mut self, mode: prune_core::leftovers::model::ScanMode) -> Task<Message> {
         let word = crate::uninstall::dialog::scan_mode_word(mode);
         self.settings.set_rest("leftoverScanMode", Value::String(word.into()));
-        let Some(path) = self.settings_path.clone() else { return Task::none() };
-        let saved = self.settings.clone();
-        crate::modal::worker(move |_| {
-            let _ = settings::save(&path, &saved);
-        })
+        self.save_settings()
     }
 
     fn uninstall_effect(
@@ -1505,8 +1596,13 @@ impl App {
             NewToast { tone: Tone::Warning, ..NewToast::new(self.catalog.t("dashboardQolV3.undo.gone", &[])) }
         };
         let said = self.toast(toast);
+        if restored == 0 {
+            return said;
+        }
+        // Files a clean had moved: Deep Clean's rows offer them again.
+        let rows = self.deep_clean_update(crate::deep_clean::Msg::Restored(outcome.restored.clone()));
         // What came back is installed again: the list is read again.
-        if restored > 0 { Task::batch([said, self.applications.refresh().map(Message::Applications)]) } else { said }
+        Task::batch([said, rows, self.applications.refresh().map(Message::Applications)])
     }
 
     /// Tab / Shift+Tab move keyboard focus through the rail (the only
