@@ -2,5 +2,7 @@
 
 pub mod expand;
 pub mod glob;
+pub mod guards;
+pub mod path_guard;
 pub mod rules;
 pub mod top_files;
