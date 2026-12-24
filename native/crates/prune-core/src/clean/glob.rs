@@ -17,6 +17,7 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
+use super::cancel::Cancel;
 use crate::programs::walk::{ReadDirError, read_dir_checked};
 
 /// One real file a rule's paths currently match.
@@ -153,6 +154,20 @@ pub fn collect_files(
     exclude_names: Option<&HashSet<String>>,
     files_only: bool,
 ) {
+    collect_files_until(target, sink, denied, exclude_names, files_only, &Cancel::never());
+}
+
+/// [`collect_files`] that stops, quietly, once `cancel` is set. What it had
+/// already handed to `sink` stays handed; the caller decides what a cut-short
+/// walk means (a scan drops it).
+pub fn collect_files_until(
+    target: &str,
+    sink: &mut dyn FnMut(FoundFile),
+    denied: &mut Vec<String>,
+    exclude_names: Option<&HashSet<String>>,
+    files_only: bool,
+    cancel: &Cancel,
+) {
     // `metadata` follows a link: the matched path itself may be a junction.
     match std::fs::metadata(target) {
         Err(e) => {
@@ -171,6 +186,9 @@ pub fn collect_files(
 
     let mut pending = vec![target.to_owned()];
     while let Some(dir) = pending.pop() {
+        if cancel.is_cancelled() {
+            return;
+        }
         let entries = match read_dir_checked(Path::new(&dir)) {
             Ok(entries) => entries,
             // A folder that exists but refuses to be listed is not an empty one:
@@ -183,6 +201,9 @@ pub fn collect_files(
         };
         let mut folders = Vec::new();
         for entry in entries {
+            if cancel.is_cancelled() {
+                return;
+            }
             if exclude_names.is_some_and(|names| names.contains(&entry.name.to_lowercase())) {
                 continue;
             }
@@ -216,6 +237,18 @@ pub fn walk_paths(
     exclude_names: &[String],
     files_only: bool,
 ) {
+    walk_paths_until(expanded_paths, sink, denied, exclude_names, files_only, &Cancel::never());
+}
+
+/// [`walk_paths`] that stops, quietly, once `cancel` is set.
+pub fn walk_paths_until(
+    expanded_paths: &[String],
+    sink: &mut dyn FnMut(FoundFile),
+    denied: &mut Vec<String>,
+    exclude_names: &[String],
+    files_only: bool,
+    cancel: &Cancel,
+) {
     let exclude: Option<HashSet<String>> =
         (!exclude_names.is_empty()).then(|| exclude_names.iter().map(|n| n.to_lowercase()).collect());
     for expanded in expanded_paths {
@@ -225,7 +258,10 @@ pub fn walk_paths(
             continue;
         }
         for matched in resolve_glob(drive, rest) {
-            collect_files(&matched, sink, denied, exclude.as_ref(), files_only);
+            if cancel.is_cancelled() {
+                return;
+            }
+            collect_files_until(&matched, sink, denied, exclude.as_ref(), files_only, cancel);
         }
     }
 }

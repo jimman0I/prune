@@ -53,6 +53,8 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 6. **Recycle Bin results are per item** (2b's `IFileOperation` callback), where 3.x's PowerShell left some paths in neither list.
 7. **A rule path with no drive letter matches nothing.** 3.x takes the first segment as a drive without checking, so `\x` (what `%USERPROFILE%\x` becomes when that variable is not set, which 3.x's own comment says should "match nothing") was read against the process's working folder. UNC paths match nothing for the same reason. A matched path that is itself a junction is still entered, as in 3.x (it is what makes a redirected Temp folder cleanable); only links met *inside* a walk are skipped.
 8. **In a path segment only `*` is a wildcard.** 3.x builds a regular expression from the segment with `*` turned into `.*` but leaves `?` alone, so a `?` next to a `*` would silently mean "the previous character is optional". No rule does that; `?` is an ordinary character here.
+9. **A file Quarantine could not move is reported.** 3.x's delete action takes `freedBytes` and the batch from the manifest and ignores the manifest's failed list, so a file that could not be moved appears in neither the skipped list nor the totals. 4.0 adds each failed file to `skipped` with Quarantine's own reason (Review Focus 2: a partly failed removal must never read as complete).
+10. **Freed and moved are separate fields from the start** (`ActionResult.freed_bytes` and `moved_bytes`), where 3.x has one `freedBytes` and a flag (`quarantineBatch` or `recycled`) that the engine's tally reads afterwards. Same numbers, but the two can no longer be summed by mistake.
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 
