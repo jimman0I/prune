@@ -173,7 +173,94 @@ pub fn settings_path() -> PathBuf {
 /// Reads the file. A missing or corrupt file gives defaults; nothing is
 /// written, so a corrupt file is left for the person to look at.
 pub fn load(path: &Path) -> Settings {
-    fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    match fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()) {
+        Some(Value::Object(map)) => Settings::from_map(up_to_date(map)),
+        _ => Settings::default(),
+    }
+}
+
+/// [`load`] for the window. A file that is not there yet is a first start: Prune
+/// opens in Windows' own language, and in low power mode on a small PC.
+pub fn load_or_begin(path: &Path) -> Settings {
+    if path.exists() { load(path) } else { begin(&display_language(), small_pc()) }
+}
+
+/// What a first start opens with on a PC in the language `locale`.
+pub fn begin(locale: &str, small_pc: bool) -> Settings {
+    let mut s = Settings { language: match_language(locale).unwrap_or("en").to_owned(), ..Settings::default() };
+    s.set_rest("lowPowerMode", Value::Bool(small_pc));
+    s
+}
+
+/// A file of an earlier version, with the settings added since (3.x's
+/// `getSettings`).
+fn up_to_date(mut map: Map<String, Value>) -> Map<String, Value> {
+    // It said `false` when that was the default and not a choice.
+    if map.get("hideUnavailableDefaultApplied") != Some(&Value::Bool(true)) {
+        map.insert("hideUnavailableRules".into(), Value::Bool(true));
+        map.insert("hideUnavailableDefaultApplied".into(), Value::Bool(true));
+    }
+    // Leftovers came ticked before there was a setting: that stays as it was.
+    map.entry("preselectLeftovers").or_insert(Value::Bool(true));
+    for (key, value) in Settings::default().rest {
+        map.entry(key).or_insert(value);
+    }
+    map
+}
+
+/// The one of the 40 languages a locale like `el-GR` or `zh-Hans-CN` means.
+pub fn match_language(locale: &str) -> Option<&'static str> {
+    let parts: Vec<&str> = locale.split('-').filter(|p| !p.is_empty()).collect();
+    let named = |code: &str| LANGUAGES.into_iter().find(|l| l.eq_ignore_ascii_case(code));
+    if let Some(exact) = (1..=parts.len()).rev().find_map(|n| named(&parts[..n].join("-"))) {
+        return Some(exact);
+    }
+    // Only Chinese has no code without a region, which may stand further on.
+    let primary = parts.first()?;
+    let same = |l: &&str| l.split('-').next().is_some_and(|p| p.eq_ignore_ascii_case(primary));
+    let candidates: Vec<&'static str> = LANGUAGES.into_iter().filter(same).collect();
+    let region = parts[1..].iter().find(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_alphabetic()));
+    let there = region.and_then(|r| candidates.iter().find(|l| l[l.len() - 2..].eq_ignore_ascii_case(r)));
+    there.or(candidates.first()).copied()
+}
+
+/// 3.x's `isLowSpecHardware`: under 8 GiB of memory, or under 4 cores.
+pub fn is_small_pc(memory: u64, cores: usize) -> bool {
+    memory < 8 * 1024 * 1024 * 1024 || cores < 4
+}
+
+fn small_pc() -> bool {
+    let cores = std::thread::available_parallelism().map_or(4, usize::from);
+    is_small_pc(total_memory().unwrap_or(u64::MAX), cores)
+}
+
+#[cfg(windows)]
+fn total_memory() -> Option<u64> {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    // SAFETY: `status` is one MEMORYSTATUSEX that says how long it is.
+    unsafe { GlobalMemoryStatusEx(&raw mut status) }.ok()?;
+    Some(status.ullTotalPhys)
+}
+
+#[cfg(not(windows))]
+fn total_memory() -> Option<u64> {
+    None
+}
+
+/// The language Windows shows itself in.
+#[cfg(windows)]
+fn display_language() -> String {
+    use windows::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
+    let mut name = [0u16; 85];
+    // SAFETY: the buffer's length goes with it (LOCALE_NAME_MAX_LENGTH).
+    let len = unsafe { LCIDToLocaleName(u32::from(GetUserDefaultUILanguage()), Some(&mut name), 0) };
+    String::from_utf16_lossy(&name[..usize::try_from(len - 1).unwrap_or(0)])
+}
+
+#[cfg(not(windows))]
+fn display_language() -> String {
+    String::new()
 }
 
 /// Writes the file the way 3.x does: two-space JSON, no trailing newline, to

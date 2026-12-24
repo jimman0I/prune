@@ -150,3 +150,38 @@ fn two_writers_lose_nothing_and_leave_no_temp_file() {
     assert_eq!(kept.count(), 100);
     assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
 }
+
+#[test]
+fn an_older_file_gets_the_settings_added_since() {
+    let s = load_json(json!({ "hideUnavailableRules": false, "skipRecentHours": 0, "ownKey": 7 }));
+    assert_eq!(s.rest["createRestorePoint"], true);
+    assert_eq!(s.rest["skipRecentHours"], 0, "what was chosen stays");
+    assert_eq!(s.rest["hideUnavailableRules"], true, "it was the old default, not a choice");
+    assert_eq!(s.rest["preselectLeftovers"], true, "as that version behaved");
+    assert_eq!(s.rest["ownKey"], 7);
+    // Said once: after that an "off" is a choice.
+    let s = load_json(json!({ "hideUnavailableRules": false, "hideUnavailableDefaultApplied": true }));
+    assert_eq!(s.rest["hideUnavailableRules"], false);
+}
+
+#[test]
+fn a_first_start_speaks_the_language_of_windows() {
+    use prune_core::settings::{begin, is_small_pc, match_language};
+    for (locale, code) in [
+        ("el-GR", Some("el")),
+        ("pt-BR", Some("pt-BR")),
+        ("pt-PT", Some("pt")),
+        ("zh-Hans-CN", Some("zh-CN")),
+        ("zh-Hant-TW", Some("zh-TW")),
+        ("zh", Some("zh-CN")),
+        ("nb-NO", Some("nb")),
+        ("xx-YY", None),
+        ("", None),
+    ] {
+        assert_eq!(match_language(locale), code, "{locale}");
+    }
+    let s = begin("de-AT", true);
+    assert_eq!((s.language.as_str(), &s.rest["lowPowerMode"]), ("de", &true.into()));
+    assert_eq!(begin("xx", false).language, "en");
+    assert!(is_small_pc(4 << 30, 8) && is_small_pc(32 << 30, 2) && !is_small_pc(8 << 30, 4));
+}

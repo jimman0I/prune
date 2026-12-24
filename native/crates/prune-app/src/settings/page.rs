@@ -1,0 +1,397 @@
+//! Settings, drawn from its blocks.
+use iced::widget::pick_list::{self, Handle};
+use iced::widget::{Column, Row, column, container, mouse_area, pick_list as list_box, row, space, text};
+use iced::widget::{overlay, text_input};
+use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Vector, font};
+
+use super::blocks::{self, Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Tone};
+use super::state::{Msg, SettingsPage, Slot, Tab};
+use super::switch::switch;
+use super::tabs::{Ctx, panels};
+use crate::admin_restart;
+use crate::applications::view::{PAGE_MAX, PAGE_PAD_X, PAGE_PAD_Y, chip, group};
+use crate::applications::widgets::{BadgeKind, LINE, badge, checkbox, icon, mono_label, plain, with_alpha};
+use crate::dashboard::page::{small, small_primary};
+use crate::deep_clean::parts::{self, cross, hairline, radio};
+use crate::screen::{geist, mono};
+use crate::soft::{Face, Look as SoftLook, SoftButton};
+use crate::theme::Palette;
+use crate::uninstall::view::{danger, label, warning};
+
+pub const PAGE_ID: &str = "settings-page";
+type El<'a> = Element<'a, Msg>;
+
+/// 3.x's `max-w-[110ch]` at 12.5 px.
+const WORDS: f32 = 840.0;
+/// The cookie list scrolls past this.
+const LIST: f32 = 320.0;
+/// A list that drops down shows this much of itself.
+const MENU: f32 = 288.0;
+
+const TICK: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>"##;
+const CROSS: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>"##;
+
+pub fn view<'a>(s: &'a SettingsPage, c: Ctx<'a>) -> El<'a> {
+    let p = c.app.palette;
+    let title = text(c.t("settings.title"))
+        .size(30)
+        .line_height(1.0)
+        .color(p.text_primary)
+        .font(geist(font::Weight::Semibold))
+        .shaping(text::Shaping::Advanced);
+    let mut out = column![title, space().height(24), tabs(s, &c), space().height(24)];
+    if let Some(why) = &s.save_error {
+        out = out.push(trouble(c.with("settings.saveError", why), p)).push(space().height(20));
+    }
+    let cards = panels(s, &c).into_iter().map(|panel| card(panel, s, &c));
+    let page = container(out.push(Column::with_children(cards).spacing(16)))
+        .padding([PAGE_PAD_Y, PAGE_PAD_X])
+        .max_width(PAGE_MAX)
+        .width(Length::Fill);
+    parts::scroll(page, p).id(PAGE_ID).height(Length::Fill).into()
+}
+
+fn tabs<'a>(s: &SettingsPage, c: &Ctx<'a>) -> El<'a> {
+    let p = c.app.palette;
+    let face = |fill: Color, ink: Color| Face { fill, border: Color::TRANSPARENT, ink };
+    let look = SoftLook {
+        rest: face(Color::TRANSPARENT, p.text_secondary),
+        hover: face(p.surface_hover, p.text_primary),
+        press: face(p.surface_strong, p.text_primary),
+        selected: Some(face(p.accent_primary_soft, p.accent_primary)),
+        border_width: 0.0,
+        radius: 8.0,
+    };
+    let one = |tab: Tab| -> El<'a> {
+        let word = plain(c.t(&format!("settings.tabs.{}", tab.key())), 13.0).font(geist(font::Weight::Medium));
+        SoftButton::new(word, look).padding([8.0, 16.0]).selected(tab == s.tab).on_press(Msg::Show(tab)).into()
+    };
+    Row::with_children(Tab::ALL.map(one)).spacing(6).wrap().vertical_spacing(6).into()
+}
+
+fn trouble<'a>(words: String, p: &'static Palette) -> El<'a> {
+    container(label(words, 12.5, p.danger_ink))
+        .padding([12.0, 14.0])
+        .width(Length::Fill)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.danger_soft)),
+            border: Border { color: with_alpha(p.danger, 0.25), width: 1.0, radius: 12.0.into() },
+            ..container::Style::default()
+        })
+        .into()
+}
+
+fn card<'a>(panel: Panel, s: &'a SettingsPage, c: &Ctx<'a>) -> El<'a> {
+    let p = c.app.palette;
+    let mut out = Column::new();
+    for (gap, block) in panel.0 {
+        if gap > 0.0 {
+            out = out.push(space().height(gap));
+        }
+        out = out.push(draw(block, s, c));
+    }
+    container(out.width(Length::Fill))
+        .padding(25)
+        .width(Length::Fill)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.glass_bg)),
+            border: Border { color: p.glass_border, width: 1.0, radius: 12.0.into() },
+            ..container::Style::default()
+        })
+        .into()
+}
+
+fn ink(tone: Tone, p: &'static Palette) -> Color {
+    match tone {
+        Tone::Plain => p.text_primary,
+        Tone::Quiet => p.text_secondary,
+        Tone::Muted => p.text_muted,
+        Tone::Good => p.success,
+        Tone::Warning => p.warning,
+        Tone::Danger => p.danger_ink,
+    }
+}
+
+/// Sentences, no wider than can be read.
+fn words<'a>(words: String, size: f32, tone: Tone, p: &'static Palette) -> El<'a> {
+    container(label(words, size, ink(tone, p)).line_height(1.6)).max_width(WORDS).into()
+}
+
+fn draw<'a>(block: Block, s: &'a SettingsPage, c: &Ctx<'a>) -> El<'a> {
+    let p = c.app.palette;
+    match block {
+        Block::Heading(word) => mono_label(word, 11.0, p.text_muted).into(),
+        Block::Name(word) => {
+            plain(word, 20.0).font(geist(font::Weight::Semibold)).line_height(1.2).color(p.text_primary).into()
+        }
+        Block::Rule => hairline(p.border_subtle),
+        Block::Row(r) => setting(r, p),
+        Block::Text { words: w, tone, size, mono: false, .. } => words(w, size, tone, p),
+        Block::Text { words: w, tone, size, mono: true, .. } => {
+            label(w, size, ink(tone, p)).font(mono(font::Weight::Normal)).into()
+        }
+        Block::Bullets(all) => {
+            let line = |w: String| {
+                let dot = container(space()).width(4).height(4).style(move |_| container::Style {
+                    background: Some(Background::Color(p.text_muted)),
+                    border: Border { radius: 2.0.into(), ..Border::default() },
+                    ..container::Style::default()
+                });
+                let dot = container(dot).padding(Padding { top: 8.0, left: 8.0, right: 8.0, bottom: 0.0 });
+                Element::from(row![dot, words(w, 12.5, Tone::Quiet, p)])
+            };
+            Column::with_children(all.into_iter().map(line)).spacing(4).into()
+        }
+        Block::Radios { choices, .. } => {
+            let one = |o: Choice| {
+                let lines = column![
+                    label(o.word, 13.5, p.text_primary).font(geist(font::Weight::Medium)),
+                    words(o.about, 12.5, Tone::Quiet, p)
+                ];
+                radio(o.on, lines, Some(o.msg), p)
+            };
+            Column::with_children(choices.into_iter().map(one)).spacing(6).into()
+        }
+        Block::Field { slot, placeholder, value, mono, button, .. } => {
+            let input = field(slot, &placeholder, &value, mono, p).width(Length::Fill);
+            row![input].push(button.map(|b| draw_button(b, p))).spacing(8).align_y(Alignment::Center).into()
+        }
+        Block::Picks(fields) => {
+            let one = |(name, picks): (String, Vec<Pick>)| {
+                let picks = picks.into_iter().map(|pick| drop_down(pick, p));
+                let picks = Row::with_children(picks).spacing(4).align_y(Alignment::Center);
+                Element::from(column![mono_label(name, 11.0, p.text_muted), picks].spacing(6))
+            };
+            Row::with_children(fields.into_iter().map(one)).spacing(12).wrap().vertical_spacing(12).into()
+        }
+        Block::Buttons(all) => buttons(all, p),
+        Block::Warn(w) => warning(w, p),
+        Block::Boxes(all) => Column::with_children(all.into_iter().map(|e| boxed(e, p))).spacing(6).into(),
+        Block::Frame(all) => frame(all.into_iter().map(|e| entry(e, p)).collect(), p),
+        Block::CheckFrame(all) => frame(all.into_iter().map(|k| check_row(k, p)).collect(), p),
+        Block::CheckBoxes(all) => {
+            let rows = all.into_iter().take(crate::access::MAX_ROWS).map(|k| {
+                container(check_row(k, p)).style(move |_| container::Style {
+                    background: Some(Background::Color(p.surface_subtle)),
+                    border: Border { radius: 8.0.into(), ..Border::default() },
+                    ..container::Style::default()
+                })
+            });
+            // The bar stands beside the rows, not on them.
+            let rows = Column::with_children(rows.map(Element::from)).spacing(4);
+            let rows = container(rows).padding(Padding { right: 12.0, ..Padding::ZERO });
+            container(parts::scroll(rows, p)).max_height(LIST).into()
+        }
+        Block::Step { name, detail, passed } => {
+            let (mark, tone) = if passed { (TICK, p.success) } else { (CROSS, p.danger) };
+            let mark = container(icon(mark, 10.0, tone)).center_x(18).center_y(18).style(move |_| container::Style {
+                background: Some(Background::Color(with_alpha(tone, 0.2))),
+                border: Border { radius: 9.0.into(), ..Border::default() },
+                ..container::Style::default()
+            });
+            let detail = label(detail, 11.0, p.text_muted).font(mono(font::Weight::Normal));
+            row![mark, column![label(name, 12.5, p.text_primary), detail].spacing(2).width(Length::Fill)]
+                .spacing(12)
+                .into()
+        }
+        Block::Restart => admin_restart::view(&s.restart, c.app.catalog, p, Msg::RestartAdmin),
+    }
+}
+
+fn setting<'a>(r: blocks::Row, p: &'static Palette) -> El<'a> {
+    let mut lines = Column::new().spacing(4).width(Length::Fill);
+    if !r.title.is_empty() {
+        lines = lines.push(label(r.title, r.size, ink(r.tone, p)).font(geist(font::Weight::Medium)));
+    }
+    for (w, tone) in r.about {
+        lines = lines.push(words(w, 12.5, tone, p));
+    }
+    row![lines].push(r.control.map(|control| draw_control(control, p))).spacing(16).align_y(Alignment::Center).into()
+}
+
+fn draw_control<'a>(control: Control, p: &'static Palette) -> El<'a> {
+    match control {
+        Control::Switch { on, word, press } => {
+            let word = (!word.is_empty()).then(|| plain(word, 12.5).color(p.text_secondary));
+            Row::new().push(word).push(switch(on, press, p)).spacing(12).align_y(Alignment::Center).into()
+        }
+        Control::Pick(pick) => drop_down(pick, p),
+        Control::Number { slot, value, placeholder, unit, width, .. } => {
+            row![field(slot, &placeholder, &value, true, p).width(width), plain(unit, 12.5).color(p.text_muted)]
+                .spacing(8)
+                .align_y(Alignment::Center)
+                .into()
+        }
+        Control::Buttons(all) => buttons(all, p),
+        Control::Chips(all) => group(all.into_iter().map(|o| chip(o.word, o.on, o.msg, p)).collect(), p),
+        Control::Radios(all) => {
+            let one = |o: Choice| radio(o.on, plain(o.word, 12.5).color(p.text_primary), Some(o.msg), p);
+            Column::with_children(all.into_iter().map(one)).spacing(2).into()
+        }
+    }
+}
+
+fn draw_button<'a>(b: Press, p: &'static Palette) -> El<'a> {
+    match b.look {
+        Look::Ghost => small(b.word, b.press, p),
+        Look::Primary => small_primary(b.word, b.press, p),
+        Look::Danger => danger(b.word, 12.0, [7.0, 17.0], b.press, p),
+    }
+}
+
+fn buttons<'a>(all: Vec<Press>, p: &'static Palette) -> El<'a> {
+    let all = all.into_iter().map(|b| draw_button(b, p));
+    Row::with_children(all).spacing(8).align_y(Alignment::Center).wrap().vertical_spacing(8).into()
+}
+
+fn field<'a>(
+    slot: Slot,
+    placeholder: &str,
+    value: &str,
+    in_mono: bool,
+    p: &'static Palette,
+) -> text_input::TextInput<'a, Msg> {
+    let weight = font::Weight::Normal;
+    text_input(placeholder, value)
+        .on_input(move |text| Msg::Type(slot, text))
+        .on_submit(Msg::Submit(slot))
+        .padding([8.0, 12.0])
+        .size(12.5)
+        .line_height(LINE)
+        .font(if in_mono { mono(weight) } else { geist(weight) })
+        .style(move |_, status| {
+            let focused = matches!(status, text_input::Status::Focused { .. });
+            text_input::Style {
+                background: Background::Color(p.surface_hover),
+                border: Border {
+                    color: if focused { with_alpha(p.accent_primary, 0.5) } else { p.border_subtle },
+                    width: 1.0,
+                    radius: 8.0.into(),
+                },
+                icon: p.text_muted,
+                placeholder: p.text_muted,
+                value: p.text_primary,
+                selection: p.accent_primary_soft,
+            }
+        })
+}
+
+/// One line of a list that drops down.
+#[derive(Debug, Clone, PartialEq)]
+struct Line(usize, String);
+
+impl std::fmt::Display for Line {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.1)
+    }
+}
+
+fn drop_down<'a>(pick: Pick, p: &'static Palette) -> El<'a> {
+    let lines: Vec<Line> = pick.choices.iter().enumerate().map(|(i, o)| Line(i, o.word.clone())).collect();
+    let chosen = pick.choices.iter().position(|o| o.on).map(|i| lines[i].clone());
+    let messages: Vec<Msg> = pick.choices.into_iter().map(|o| o.msg).collect();
+    let tall = lines.len() as f32 * (12.5 * LINE + 16.0);
+    let weight = font::Weight::Normal;
+    list_box(lines, chosen, move |line: Line| messages[line.0].clone())
+        .padding(Padding { top: 8.0, bottom: 8.0, left: 12.0, right: 10.0 })
+        .text_size(12.5)
+        .text_line_height(LINE)
+        .text_shaping(text::Shaping::Advanced)
+        .font(if pick.mono { mono(weight) } else { geist(weight) })
+        .handle(Handle::Arrow { size: Some(10.0.into()) })
+        .menu_height(tall.min(MENU))
+        .style(move |_, status| {
+            let edge = match status {
+                pick_list::Status::Active => p.border_subtle,
+                pick_list::Status::Hovered => p.border_hover,
+                pick_list::Status::Opened { .. } => p.accent_primary,
+            };
+            pick_list::Style {
+                text_color: p.text_primary,
+                placeholder_color: p.text_muted,
+                handle_color: p.text_muted,
+                background: Background::Color(p.bg_panel),
+                border: Border { color: edge, width: 1.0, radius: 8.0.into() },
+            }
+        })
+        .menu_style(move |_| overlay::menu::Style {
+            background: Background::Color(p.bg_panel),
+            border: Border { color: p.border_hover, width: 1.0, radius: 8.0.into() },
+            text_color: p.text_primary,
+            selected_text_color: p.accent_primary,
+            selected_background: Background::Color(p.accent_primary_soft),
+            shadow: Shadow {
+                color: Color { a: 0.35, ..Color::BLACK },
+                offset: Vector::new(0.0, 8.0),
+                blur_radius: 24.0,
+            },
+        })
+        .into()
+}
+
+/* --------------------------------------------------------------- lists */
+
+/// Rows in one frame, with a line between each two.
+fn frame<'a>(rows: Vec<El<'a>>, p: &'static Palette) -> El<'a> {
+    let mut out = Column::new();
+    for (i, one) in rows.into_iter().enumerate() {
+        out = out.push((i > 0).then(|| hairline(p.border_subtle))).push(one);
+    }
+    container(out)
+        .padding(1)
+        .width(Length::Fill)
+        .style(move |_| container::Style {
+            border: Border { color: p.border_subtle, width: 1.0, radius: 8.0.into() },
+            ..container::Style::default()
+        })
+        .into()
+}
+
+fn entry<'a>(e: Entry, p: &'static Palette) -> El<'a> {
+    let name = if e.mono {
+        label(e.words, 12.0, p.text_primary).font(mono(font::Weight::Normal))
+    } else {
+        label(e.words, 13.0, p.text_primary).font(geist(font::Weight::Medium))
+    };
+    let about = (!e.about.is_empty()).then(|| label(e.about, 12.0, p.text_muted));
+    let badge = (!e.badge.is_empty()).then(|| badge(&e.badge, BadgeKind::Muted, p));
+    row![]
+        .push(badge)
+        .push(column![name].push(about).width(Length::Fill))
+        .push(cross(Some(e.remove.1), p))
+        .spacing(8)
+        .padding([6.0, 12.0])
+        .align_y(Alignment::Center)
+        .into()
+}
+
+fn boxed<'a>(e: Entry, p: &'static Palette) -> El<'a> {
+    container(entry(e, p))
+        .style(move |_| container::Style {
+            background: Some(Background::Color(p.surface_subtle)),
+            border: Border { radius: 8.0.into(), ..Border::default() },
+            ..container::Style::default()
+        })
+        .into()
+}
+
+/// The whole row but its cross ticks it.
+fn check_row<'a>(k: Check, p: &'static Palette) -> El<'a> {
+    let ink = if k.on { p.text_primary } else { p.text_muted };
+    let name = label(k.words, 12.5, ink).font(mono(font::Weight::Normal));
+    let about = (!k.about.is_empty()).then(|| label(k.about, 12.0, p.text_muted));
+    let words = row![name].push(about).spacing(12).wrap().vertical_spacing(2);
+    let end = (!k.end.is_empty()).then(|| mono_label(k.end, 11.0, p.text_muted));
+    let target = row![checkbox(k.on, true, k.press.clone(), p), container(words).width(Length::Fill)]
+        .spacing(8)
+        .align_y(Alignment::Center);
+    let target = mouse_area(target).on_press(k.press).interaction(iced::mouse::Interaction::Pointer);
+    row![target]
+        .push((!k.badge.is_empty()).then(|| badge(&k.badge, BadgeKind::Neutral, p)))
+        .push(end)
+        .push(k.remove.map(|(_, msg)| cross(Some(msg), p)))
+        .spacing(12)
+        .padding([6.0, 12.0])
+        .align_y(Alignment::Center)
+        .into()
+}

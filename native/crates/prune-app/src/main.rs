@@ -72,8 +72,10 @@ fn main() -> iced::Result {
     };
 
     let state_path = window_state::path();
+    let saved = settings::load_or_begin(&settings::settings_path());
+    motion::set_low_power(prune_app::settings::state::is_true(&saved, "lowPowerMode"));
     let startup = Startup {
-        settings: settings::load(&settings::settings_path()),
+        settings: saved,
         window_state: window_state::load(&state_path),
         window_state_path: Some(state_path),
         os_light: prune_app::theme::os_prefers_light(),

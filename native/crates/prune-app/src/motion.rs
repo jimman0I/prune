@@ -10,6 +10,7 @@
 //! a CSS transition starts on the next frame. That also keeps `update`
 //! free of clock reads, so tests drive time by hand.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// `cubic-bezier(x1, y1, x2, y2)`.
@@ -139,10 +140,22 @@ impl Tween {
     }
 }
 
-/// Windows' "Animation effects" is off (`SPI_GETCLIENTAREAANIMATION`), so
-/// transitions jump to their end, as 3.x's reduced-motion rules do.
-#[cfg(windows)]
+/// Prune's own low power mode.
+static LOW_POWER: AtomicBool = AtomicBool::new(false);
+
+pub fn set_low_power(on: bool) {
+    LOW_POWER.store(on, Ordering::Relaxed);
+}
+
+/// Nothing moves: Windows' "Animation effects" is off, or low power mode is on.
+/// Transitions jump to their end, as 3.x's reduced-motion rules do.
 pub fn reduced_motion() -> bool {
+    LOW_POWER.load(Ordering::Relaxed) || windows_stills()
+}
+
+/// `SPI_GETCLIENTAREAANIMATION` is off.
+#[cfg(windows)]
+fn windows_stills() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{
         SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
     };
@@ -160,7 +173,7 @@ pub fn reduced_motion() -> bool {
 }
 
 #[cfg(not(windows))]
-pub fn reduced_motion() -> bool {
+fn windows_stills() -> bool {
     false
 }
 

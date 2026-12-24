@@ -73,18 +73,25 @@ pub fn view<'a, M: Clone + 'a>(
     p: &'static Palette,
     on_press: M,
 ) -> Element<'a, M> {
-    let word = catalog
-        .t(if state.restarting { "diskMapV3.elevation.restarting" } else { "diskMapV3.elevation.restartButton" }, &[]);
-    let mut c = column![ghost(word, 12.0, true, (!state.restarting).then_some(on_press), p)].spacing(8);
-    match &state.failure {
-        Some(Failure::Declined) => {
-            c = c.push(label(catalog.t("diskMapV3.elevation.restartDeclined", &[]), 12.5, p.warning));
+    let press = (!state.restarting).then_some(on_press);
+    column![ghost(word(state, catalog), 12.0, true, press, p)]
+        .push(said(state, catalog).map(|words| label(words, 12.5, p.warning)))
+        .spacing(8)
+        .into()
+}
+
+/// What the button says.
+pub fn word(state: &AdminRestart, catalog: &Catalog) -> String {
+    catalog
+        .t(if state.restarting { "diskMapV3.elevation.restarting" } else { "diskMapV3.elevation.restartButton" }, &[])
+}
+
+/// Why the last try came to nothing.
+pub fn said(state: &AdminRestart, catalog: &Catalog) -> Option<String> {
+    Some(match state.failure.as_ref()? {
+        Failure::Declined => catalog.t("diskMapV3.elevation.restartDeclined", &[]),
+        Failure::Failed(why) => {
+            catalog.t("diskMapV3.elevation.restartFailed", &[("a", FluentValue::from(why.as_str()))])
         }
-        Some(Failure::Failed(why)) => {
-            let words = catalog.t("diskMapV3.elevation.restartFailed", &[("a", FluentValue::from(why.as_str()))]);
-            c = c.push(label(words, 12.5, p.warning));
-        }
-        None => {}
-    }
-    c.into()
+    })
 }

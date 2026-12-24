@@ -10,6 +10,7 @@
 mod dashboard;
 mod disk;
 mod duplicates;
+mod preferences;
 mod quarantine;
 mod startup;
 
@@ -31,7 +32,7 @@ use crate::aurora;
 use crate::listener::listener;
 use crate::motion::{STANDARD, Tween};
 use crate::rail::{self, COLLAPSED_WIDTH, EXPANDED_WIDTH, Rail};
-use crate::screen::{self, Screen};
+use crate::screen::Screen;
 use crate::shortcut::{KeyPress, Shortcut, match_shortcut};
 use crate::theme::{self, Palette};
 use crate::titlebar::{self, Bar, Button, CaptionEvent};
@@ -203,6 +204,7 @@ pub enum Message {
     Startup(crate::startup::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
+    Settings(crate::settings::Msg),
     /// Time to read what Deep Clean knows, for the Dashboard.
     ReadRules,
     /// Windows would not open a file's folder: why.
@@ -305,6 +307,7 @@ pub struct App {
     startup: crate::startup::Startup,
     dashboard: crate::dashboard::Dashboard,
     quarantine: crate::quarantine::Quarantine,
+    settings_page: crate::settings::SettingsPage,
     /// Stops the running scan / clean.
     scan_stop: crate::deep_clean::Stopper,
     clean_stop: crate::deep_clean::Stopper,
@@ -405,6 +408,7 @@ impl App {
             startup: Default::default(),
             dashboard: Default::default(),
             quarantine: Default::default(),
+            settings_page: Default::default(),
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
@@ -603,6 +607,8 @@ impl App {
             crate::access::Snapshot { heading: t("startup.title"), ..Default::default() }
         } else if self.screen == Screen::Quarantine {
             crate::access::Snapshot { heading: t("quarantine.title"), ..Default::default() }
+        } else if self.screen == Screen::Settings {
+            crate::access::Snapshot { heading: t("settings.title"), ..Default::default() }
         } else {
             crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
         };
@@ -643,6 +649,9 @@ impl App {
         }
         if self.screen == Screen::Quarantine {
             return Some((None, self.quarantine_access()));
+        }
+        if self.screen == Screen::Settings {
+            return Some((None, self.settings_access()));
         }
         if self.screen != Screen::DeepClean {
             return None;
@@ -894,6 +903,7 @@ impl App {
             Message::Startup(m) => return self.startup_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
+            Message::Settings(m) => return self.settings_update(m),
             Message::ReadRules => return self.read_rules(),
             Message::ScheduleRan(result) => {
                 // The runner wrote this to the file; the copy in memory follows.
@@ -1010,6 +1020,9 @@ impl App {
         if was == Screen::Quarantine {
             self.quarantine.left();
         }
+        if was == Screen::Settings {
+            self.settings_page.left();
+        }
         match screen {
             Screen::Dashboard => self.dashboard_opened(),
             Screen::Applications => self.applications.opened().map(Message::Applications),
@@ -1021,7 +1034,7 @@ impl App {
             Screen::Duplicates => self.load_disk_memory(),
             Screen::Startup => self.startup_opened(),
             Screen::Quarantine => self.quarantine_opened(),
-            _ => Task::none(),
+            Screen::Settings => self.settings_opened(),
         }
     }
 
@@ -1441,10 +1454,18 @@ impl App {
     fn save_settings(&mut self) -> Task<Message> {
         let Some(path) = self.settings_path.clone() else { return Task::none() };
         let settings = self.settings.clone();
+        let (said, heard) = std::sync::mpsc::channel();
         let save = self.settings_saver.save(move || {
-            let _ = prune_core::clean::scheduler::save_beside_the_runner(&path, &settings);
+            let saved = prune_core::clean::scheduler::save_beside_the_runner(&path, &settings);
+            let _ = said.send(saved.err().map(|e| e.to_string()));
         });
-        crate::modal::worker(move |_| save())
+        crate::modal::worker(move |send| {
+            save();
+            // Nothing is said when a newer save has written these settings too.
+            if let Ok(error) = heard.try_recv() {
+                send(Message::Settings(crate::settings::Msg::Saved(error)));
+            }
+        })
     }
 
     pub fn deep_clean(&self) -> &crate::deep_clean::DeepClean {
@@ -2221,7 +2242,7 @@ impl App {
             crate::quarantine::page::view(&self.quarantine, self.quarantine_rules(), self.disk_map_ctx())
                 .map(Message::Quarantine)
         } else {
-            screen::view(self.screen, &self.catalog, p)
+            self.settings_view()
         };
         let menu: Element<'_, Message> = match &self.applications.menu {
             Some(m) if self.screen == Screen::Applications => {
@@ -2342,12 +2363,15 @@ fn written(field: &Message, text: &str) -> Option<Message> {
         Message::Modal(ModalMsg::Disk(dialogs::Msg::Name(_))) => {
             Message::Modal(ModalMsg::Disk(dialogs::Msg::Name(text)))
         }
+        Message::Settings(crate::settings::Msg::Type(slot, _)) => {
+            Message::Settings(crate::settings::Msg::Type(*slot, text))
+        }
         _ => return None,
     })
 }
 
 /// Milliseconds since 1970.
-fn unix_ms() -> u64 {
+pub(crate) fn unix_ms() -> u64 {
     let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     since.map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }

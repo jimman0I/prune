@@ -145,6 +145,9 @@ fn open_app(screen: Screen, o: &Options) -> App {
     if screen == Screen::Quarantine {
         app = quarantine_app(crate::quarantine::fixture::Shot::Held, o);
     }
+    if screen == Screen::Settings {
+        app = settings_app(crate::settings::fixture::Shot::General, o);
+    }
     if screen == Screen::Startup {
         app = startup_app(crate::startup::fixture::Shot::Listed, o);
     }
@@ -179,6 +182,13 @@ pub fn duplicates_app(shot: crate::duplicates::fixture::Shot, o: &Options) -> Ap
 pub fn quarantine_app(shot: crate::quarantine::fixture::Shot, o: &Options) -> App {
     let mut app = open_plain(Screen::Quarantine, o);
     crate::quarantine::fixture::show(&mut app, shot);
+    app
+}
+
+/// The app on Settings, in the state `shot`.
+pub fn settings_app(shot: crate::settings::fixture::Shot, o: &Options) -> App {
+    let mut app = open_plain(Screen::Settings, o);
+    crate::settings::fixture::show(&mut app, shot);
     app
 }
 
@@ -248,6 +258,29 @@ pub fn render_quarantine(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
         for (width, size) in [("default", default_client_px(o.scale)), ("narrow", narrow_client_px(o.scale))] {
             let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
             let name = format!("quarantine-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
+            let path = dir.join(name);
+            write_png(&path, &img)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
+/// Every Settings state into `dir`, at the default window and at the narrowest
+/// one, both long enough for the whole tab.
+pub fn render_settings(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir)?;
+    let mut files = Vec::new();
+    for shot in crate::settings::fixture::SHOTS {
+        if !wanted(o, &format!("settings-{}-", shot.name())) {
+            continue;
+        }
+        let app = settings_app(shot, o);
+        let (wide, narrow) = (default_client_px(o.scale), narrow_client_px(o.scale));
+        let long = |width: u32, tall: f32| Size::new(width, (shot.tall() * tall * o.scale) as u32);
+        for (width, size) in [("default", long(wide.width, 1.0)), ("narrow", long(narrow.width, 1.2))] {
+            let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
+            let name = format!("settings-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
             let path = dir.join(name);
             write_png(&path, &img)?;
             files.push(path);
@@ -470,6 +503,7 @@ pub fn run(dir: &Path, o: &Options) -> i32 {
         files.extend(render_duplicates(dir, o)?);
         files.extend(render_startup(dir, o)?);
         files.extend(render_quarantine(dir, o)?);
+        files.extend(render_settings(dir, o)?);
         files.extend(render_dashboard(dir, o)?);
         Ok(files)
     }) {

@@ -1,11 +1,5 @@
-//! The eight screens, in the rail's order, and their empty Phase 1 pages.
-
-use iced::widget::{container, text};
-use iced::{Element, Font, Length, font};
-
-use prune_core::i18n::Catalog;
-
-use crate::theme::Palette;
+//! The eight screens, in the rail's order, and the two typefaces.
+use iced::{Font, font};
 
 /// A place in the app. The order of [`Screen::ORDER`] is 3.x's
 /// `SCREEN_ORDER` (`frontend/src/lib/screenOrder.js`): Ctrl+1 to Ctrl+8 go to
@@ -77,16 +71,4 @@ pub fn geist(weight: font::Weight) -> Font {
 /// JetBrains Mono, for key chips and other code-like text.
 pub fn mono(weight: font::Weight) -> Font {
     Font { weight, ..Font::with_name("JetBrains Mono") }
-}
-
-/// An empty screen: its translated title, set like 3.x's page heading
-/// (`Page`: 40 px above, 48 px beside; `display-heading text-[30px]
-/// leading-none`, Geist 600).
-pub fn view<'a, M: 'a>(screen: Screen, catalog: &Catalog, palette: &'static Palette) -> Element<'a, M> {
-    let title = text(catalog.t(screen.nav_key(), &[]))
-        .size(30)
-        .line_height(1.0)
-        .font(geist(font::Weight::Semibold))
-        .color(palette.text_primary);
-    container(title).padding([40, 48]).width(Length::Fill).height(Length::Fill).into()
 }

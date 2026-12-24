@@ -28,6 +28,7 @@ pub mod render;
 pub mod render_dialogs;
 pub mod schedule;
 pub mod screen;
+pub mod settings;
 pub mod shortcut;
 pub mod single_instance;
 pub mod soft;

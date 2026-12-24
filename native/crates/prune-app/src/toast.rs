@@ -105,6 +105,10 @@ impl Toasts {
         Toasts { reduced, ..Toasts::default() }
     }
 
+    pub fn set_reduced_motion(&mut self, reduced: bool) {
+        self.reduced = reduced;
+    }
+
     /// Newest first.
     pub fn list(&self) -> &[Toast] {
         &self.list

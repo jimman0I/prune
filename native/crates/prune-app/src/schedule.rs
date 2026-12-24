@@ -11,7 +11,7 @@ use iced::futures::channel::mpsc::Sender;
 use prune_core::clean::actions::wipe::cleanup_all_leftovers;
 use prune_core::clean::report;
 use prune_core::clean::schedule::{LocalZone, Zone, schedule_of};
-use prune_core::clean::scheduled_task::{ScheduledTask, WindowsTasks, task_schedule};
+use prune_core::clean::scheduled_task::{EnableError, ScheduledTask, TaskStatus, WindowsTasks, task_schedule};
 use prune_core::clean::scheduler::{self, Check, Scheduler};
 use serde_json::Value;
 
@@ -42,7 +42,36 @@ fn follow(automation: &Value) {
 
 /// Puts a Windows task that exists in line with the saved schedule.
 pub fn reconcile(automation: Value) -> Task<Message> {
-    crate::modal::worker(move |_| follow(&automation))
+    crate::modal::worker(move |send| {
+        follow(&automation);
+        send(Message::Settings(crate::settings::Msg::TaskFollowed));
+    })
+}
+
+/// Whether Windows runs the schedule, so Prune does not.
+pub fn delegates() -> bool {
+    windows_task().is_some_and(ScheduledTask::delegates)
+}
+
+const NO_TASK: &str = "Prune could not tell where it is installed.";
+
+/// The Windows task as it is, against the saved schedule.
+pub fn task_status(automation: &Value) -> Result<TaskStatus, String> {
+    windows_task().ok_or(NO_TASK)?.status(task_schedule(Some(automation)).as_ref())
+}
+
+/// Makes the Windows task, or takes it away.
+pub fn set_task(on: bool, automation: &Value) -> Result<TaskStatus, String> {
+    let task = windows_task().ok_or(NO_TASK)?;
+    let schedule = task_schedule(Some(automation));
+    if !on {
+        return task.disable(schedule.as_ref());
+    }
+    task.enable(schedule.as_ref(), LocalZone.civil(now_ms())).map_err(|e| match e {
+        EnableError::Unsupported(_) => "This can only be set from the installed Prune app.".into(),
+        EnableError::NeedsSchedule => "The schedule has to be on, and set to clean.".into(),
+        EnableError::Windows(why) => why,
+    })
 }
 
 /// What a launch owes the schedule: the space a clean freed while Prune was
@@ -96,7 +125,6 @@ impl Checker {
                             let _ = iced::futures::executor::block_on(out.send(Message::ScheduleRan(result)));
                         }
                     };
-                    let delegates = || windows_task().is_some_and(ScheduledTask::delegates);
                     let running = scheduler::start(Arc::new(Scheduler::system(Box::new(delegates))), told);
                     let _ = let_go.recv();
                     drop(running);

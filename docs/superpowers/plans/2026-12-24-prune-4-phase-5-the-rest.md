@@ -27,7 +27,7 @@ registry outside a throwaway key, a real service, a real task, or raises a Windo
 - [x] 3. Drives, Windows tools, low disk
 - [x] 4. Dashboard
 - [x] 5. Quarantine, backups, history
-- [ ] 6. Settings
+- [x] 6. Settings
 - [ ] 7. What's new, Report a bug
 - [ ] 8. Windows entry points
 - [ ] 9. Command line
