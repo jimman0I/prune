@@ -13,6 +13,7 @@ pub mod delete;
 pub mod json;
 pub mod json_address;
 pub mod shell;
+pub mod sqlite;
 pub mod winreg;
 
 /// What one action did when it ran.
