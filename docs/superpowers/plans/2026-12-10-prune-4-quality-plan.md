@@ -31,7 +31,8 @@ A release candidate is good when every line here passes. Each has an owner check
 | 2c Hunter, install monitor, Forced uninstall tool, row menu, other accounts | Done 2026-12-21: also drag-a-file-to-find-its-program, restart as administrator, the right-click menu. Left for Phase 5 because they need that screen: Hunter's "disable startup" buttons |
 | Rough-edge pass | Done 2026-12-21: measured text cuts, fading and sinking buttons, breathing skeleton; blur measured and closed (see the table below) |
 | AccessKit spike | Built and checked through UI Automation 2026-12-24 (commit `fcea037`); waits for the owner's Narrator check and decision |
-| 3 Deep Clean, 4 Disk Map + Duplicates, 5 the rest, 6 Ship | Not started |
+| 3 Deep Clean | Plan written 2026-12-24 (`2026-12-24-prune-4-phase-3-deep-clean.md`, 24 tasks); not started |
+| 4 Disk Map + Duplicates, 5 the rest, 6 Ship | Not started |
 
 ## The rough edges, and how each is closed
 
