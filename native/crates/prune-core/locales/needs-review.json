@@ -12,12 +12,7 @@
     "startup.counts.total",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "af": [
@@ -33,12 +28,7 @@
     "startup.counts.total",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ar": [
@@ -50,15 +40,10 @@
     "dashboard.space.unsized",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
-    "duplicates.empty.scanned",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ca": [
@@ -75,14 +60,8 @@
     "startup.counts.total",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
     "uninstallModal.summary.recycle",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "cs": [
@@ -91,10 +70,7 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
-    "duplicates.summarySets",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "cy": [
@@ -104,9 +80,6 @@
     "quarantine.summary.withLimit",
     "startup.counts.total",
     "startup.removeInvalid.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "da": [
@@ -118,17 +91,12 @@
     "dashboard.space.unsized",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.aggregateCell",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "de": [
@@ -146,12 +114,6 @@
     "startup.counts.broken",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "el": [
@@ -171,15 +133,8 @@
     "startup.counts.runningNow",
     "startup.counts.broken",
     "startup.removeInvalid.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
     "uninstallModal.summary.recycle",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "es": [
@@ -197,14 +152,7 @@
     "startup.counts.enabled",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "et": [
@@ -218,30 +166,18 @@
     "startup.counts.total",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "fi": [
     "settings.cookiesToPreserve.countSuffix",
     "settings.warningConfirmations.someSet",
     "dashboard.quiet.leftCount",
-    "diskMap.aggregateCell",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
     "startup.removeInvalid.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "fr": [
@@ -259,15 +195,8 @@
     "startup.counts.enabled",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
     "uninstallModal.summary.recycle",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "he": [
@@ -279,35 +208,21 @@
     "dashboard.space.unsized",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.aggregateCell",
-    "diskMap.fastIndexSummary",
-    "diskMap.extensionPanel.typeCount",
-    "diskMap.extensionPanel.footer",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.showAllFiles",
     "startup.counts.total",
-    "duplicates.empty.scanned",
-    "duplicates.summarySets",
-    "duplicates.group.identicalCopies",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "hu": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "id": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "is": [
@@ -320,12 +235,7 @@
     "startup.counts.total",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "it": [
@@ -343,26 +253,17 @@
     "startup.counts.broken",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ja": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ko": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "lt": [
@@ -371,24 +272,15 @@
     "dashboard.driveHealth.uncorrectedErrors",
     "dashboard.space.unsized",
     "dashboard.quiet.leftCount",
-    "diskMap.aggregateCell",
-    "diskMap.extensionPanel.typeCount",
-    "diskMap.extensionPanel.footer",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
-    "duplicates.summarySets",
-    "duplicates.group.identicalCopies",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ms": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "nb": [
@@ -401,17 +293,13 @@
     "dashboard.largest.installedCount",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
     "startup.counts.total",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "nl": [
@@ -423,20 +311,13 @@
     "dashboard.space.unsized",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
     "startup.counts.broken",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "pl": [
@@ -446,10 +327,7 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
-    "duplicates.summarySets",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ps": [
@@ -459,21 +337,11 @@
     "dashboard.space.unsized",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.aggregateCell",
-    "diskMap.fastIndexSummary",
-    "diskMap.scanProgress.durationSeconds",
-    "diskMap.scanProgress.durationMinutes",
-    "diskMap.extensionPanel.typeCount",
-    "diskMap.extensionPanel.footer",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
     "startup.counts.enabled",
-    "duplicates.empty.scanned",
-    "duplicates.summarySets",
-    "duplicates.footer.wouldLose",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "pt-BR": [
@@ -486,7 +354,6 @@
     "dashboard.largest.installedCount",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
@@ -494,14 +361,7 @@
     "startup.counts.enabled",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "pt": [
@@ -514,7 +374,6 @@
     "dashboard.largest.installedCount",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
@@ -522,14 +381,7 @@
     "startup.counts.enabled",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.summarySets",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ro": [
@@ -542,25 +394,12 @@
     "dashboard.largest.installedCount",
     "dashboard.quiet.junkBasis",
     "dashboard.quiet.leftCount",
-    "diskMap.aggregateCell",
-    "diskMap.fastIndexSummary",
-    "diskMap.extensionPanel.typeCount",
-    "diskMap.extensionPanel.footer",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
     "startup.counts.total",
     "startup.counts.enabled",
-    "duplicates.empty.scanned",
-    "duplicates.summarySets",
-    "duplicates.group.identicalCopies",
-    "duplicates.footer.selected",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "ru": [
@@ -568,7 +407,6 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "sk": [
@@ -577,9 +415,7 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
-    "duplicates.summarySets",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "sq": [
@@ -592,12 +428,7 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
-    "duplicates.toasts.failed",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "sr": [
@@ -607,18 +438,10 @@
     "dashboard.driveHealth.uncorrectedErrors",
     "dashboard.space.unsized",
     "dashboard.quiet.leftCount",
-    "diskMap.aggregateCell",
-    "diskMap.extensionPanel.typeCount",
-    "diskMap.extensionPanel.footer",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "startup.counts.total",
-    "duplicates.summarySets",
-    "duplicates.group.identicalCopies",
-    "duplicates.footer.wouldLose",
-    "duplicates.modal.heading",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "sv": [
@@ -628,7 +451,6 @@
     "dashboard.scheduleBadge.missed",
     "dashboard.largest.installedCount",
     "dashboard.quiet.junkBasis",
-    "diskMap.extensionPanel.typeCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
@@ -636,23 +458,17 @@
     "startup.counts.enabled",
     "startup.removeInvalid.toast",
     "startup.removeDisabled.toast",
-    "duplicates.footer.selected",
-    "duplicates.modal.heading",
-    "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "th": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "tr": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "uk": [
@@ -660,25 +476,21 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "uninstallModal.summary.registryKey",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "vi": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "zh-CN": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "zh-TW": [
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "diskMapV3.large.tooLarge",
     "uninstallerV3.history.restoreNotCreated"
   ]
 }

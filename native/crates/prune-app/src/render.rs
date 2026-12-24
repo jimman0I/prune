@@ -136,6 +136,9 @@ fn open_app(screen: Screen, o: &Options) -> App {
     if screen == Screen::DiskMap {
         app = disk_map_app(crate::disk_map::fixture::Shot::Scanned, o);
     }
+    if screen == Screen::Duplicates {
+        app = duplicates_app(crate::duplicates::fixture::Shot::Ticked, o);
+    }
     if o.rail == RailMode::Expanded {
         let _ = app.update(Message::RailHover(true));
     }
@@ -153,6 +156,13 @@ pub fn deep_clean_app(shot: crate::deep_clean::fixture::Shot, o: &Options) -> Ap
 pub fn disk_map_app(shot: crate::disk_map::fixture::Shot, o: &Options) -> App {
     let mut app = open_plain(Screen::DiskMap, o);
     crate::disk_map::fixture::show(&mut app, shot);
+    app
+}
+
+/// The app on Duplicates, in the state `shot`.
+pub fn duplicates_app(shot: crate::duplicates::fixture::Shot, o: &Options) -> App {
+    let mut app = open_plain(Screen::Duplicates, o);
+    crate::duplicates::fixture::show(&mut app, shot);
     app
 }
 
@@ -188,6 +198,26 @@ pub fn render_disk_map(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
         ] {
             let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
             let name = format!("disk-map-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
+            let path = dir.join(name);
+            write_png(&path, &img)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
+/// Every Duplicates state into `dir`, at the default window and the narrowest one.
+pub fn render_duplicates(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir)?;
+    let mut files = Vec::new();
+    for shot in crate::duplicates::fixture::SHOTS {
+        if !wanted(o, &format!("duplicates-{}-", shot.name())) {
+            continue;
+        }
+        let app = duplicates_app(shot, o);
+        for (width, size) in [("default", default_client_px(o.scale)), ("narrow", narrow_client_px(o.scale))] {
+            let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
+            let name = format!("duplicates-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
             let path = dir.join(name);
             write_png(&path, &img)?;
             files.push(path);
@@ -341,6 +371,7 @@ pub fn run(dir: &Path, o: &Options) -> i32 {
         files.extend(crate::render_dialogs::render_dialogs(dir, o)?);
         files.extend(render_deep_clean(dir, o)?);
         files.extend(render_disk_map(dir, o)?);
+        files.extend(render_duplicates(dir, o)?);
         Ok(files)
     }) {
         Ok(files) => {

@@ -238,3 +238,15 @@ fn phase3_namespaces_have_no_needs_review() {
         assert!(left.is_empty(), "{lang}: still need review: {left:?}");
     }
 }
+
+#[test]
+fn phase4_namespaces_have_no_needs_review() {
+    let json = fs::read_to_string(locales().join("needs-review.json")).unwrap();
+    let review: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&json).unwrap();
+    let ours = ["diskMap", "diskMapV3", "diskMapQolV3", "diskMapCountingV1", "duplicates"];
+    for (lang, keys) in &review {
+        let left = keys.as_array().unwrap().iter().filter_map(|k| k.as_str());
+        let left: Vec<_> = left.filter(|k| ours.iter().any(|p| k.starts_with(&format!("{p}.")))).collect();
+        assert!(left.is_empty(), "{lang}: still need review: {left:?}");
+    }
+}

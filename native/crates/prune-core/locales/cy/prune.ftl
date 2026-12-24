@@ -510,8 +510,11 @@ duplicates-readingNote = Meintiau'n gyntaf, yna sampl 64 KB o unrhyw beth sy'n r
 duplicates-empty-heading = Dim ffeiliau dyblyg yma.
 duplicates-empty-scanned = { $count } ffeil wedi'u cymharu.
 duplicates-empty-truncatedSuffix = {" "}Cafodd y sgan ei dorri'n fyr, felly nid dyma'r ffolder gyfan.
-# needs-review
-duplicates-summarySets = { $count } setiau
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } set
+       *[other] { $count } setiau
+    }
 duplicates-recoverable = { $formatted } adenilladwy
 duplicates-keepOldest = Cadw'r hynaf
 duplicates-keepNewest = Cadw'r diweddaraf
@@ -523,8 +526,11 @@ duplicates-group-identicalCopies = { $count } copi union yr un fath · { $size }
 duplicates-group-allTickedWarning = Mae pob copi yn y set hon wedi'i dicio — dad-diciwch un i'w gadw.
 duplicates-footer-selected = { $count } wedi'u dewis · { $formatted }
 duplicates-footer-moving = Wrthi'n symud…
-# needs-review
-duplicates-footer-wouldLose = Byddai { $count } setiau yn colli pob copi
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] Byddai { $count } set yn colli pob copi
+       *[other] Byddai { $count } setiau yn colli pob copi
+    }
 duplicates-footer-moveButton = Symud y dewisiedig i'r Cwarantin
 duplicates-modal-label = Symud dyblygiadau i'r Cwarantin
 duplicates-modal-heading = Symud { $count } copi i'r Cwarantin?
@@ -838,8 +844,7 @@ app-installedApplications = Rhaglenni
 app-applicationsSummary = { $count } rhaglen wedi'u gosod · { $size }
 app-applicationsSummaryFiltered = { $shown } o { $total } yn cael eu dangos · { $size }
 app-removeStoreApp = Tynnu { $name }
-# needs-review
-diskMapV3-large-tooLarge = Mae mwy o ffeiliau ar y gyriant nag y gall Prune eu dal mewn un sgan. Defnyddiwch “undefined” i'w sganio un ffolder ar y tro, neu eithriwch ffolderi mawr yn y Gosodiadau.
+diskMapV3-large-tooLarge = Mae mwy o ffeiliau ar y gyriant nag y gall Prune eu dal mewn un sgan. Defnyddiwch “{ $a }” i'w sganio un ffolder ar y tro, neu eithriwch ffolderi mawr yn y Gosodiadau.
 diskMapV3-large-foldedNote = Mae pob ffolder yn rhestru ei { $a } ffeil fwyaf; mae'r { $b } ffeil arall wedi'u cyfuno'n un rhes ar gyfer pob ffolder. Maen nhw'n dal i gyfrif ym mhob cyfanswm ac yn y ffigurau math o ffeil.
 diskMapV3-large-foldedFloorNote = Mae cymaint o ffeiliau ar y gyriant hwn fel mai dim ond ffeiliau o { $b } neu fwy sy'n cael eu rhestru'n unigol; mae'r { $a } ffeil arall wedi'u cyfuno'n un rhes ar gyfer pob ffolder. Maen nhw'n dal i gyfrif ym mhob cyfanswm ac yn y ffigurau math o ffeil.
 diskMapV3-drives-label = Gyriannau

@@ -11,6 +11,7 @@ pub mod deep_clean;
 pub mod dialog;
 pub mod disk_map;
 pub mod drop_zone;
+pub mod duplicates;
 #[cfg(windows)]
 pub mod hunter_widget;
 pub mod into_view;

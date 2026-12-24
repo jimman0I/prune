@@ -522,8 +522,11 @@ duplicates-readingNote = Zuerst Größen, dann eine 64-KB-Stichprobe von allem m
 duplicates-empty-heading = Keine doppelten Dateien hier.
 duplicates-empty-scanned = { $count } Dateien verglichen.
 duplicates-empty-truncatedSuffix = {" "}Der Scan wurde vorzeitig abgebrochen, das ist also nicht der ganze Ordner.
-# needs-review
-duplicates-summarySets = { $count } Gruppen
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } Gruppe
+       *[other] { $count } Gruppen
+    }
 duplicates-recoverable = { $formatted } einsparbar
 duplicates-keepOldest = Älteste behalten
 duplicates-keepNewest = Neueste behalten
@@ -535,20 +538,32 @@ duplicates-group-identicalCopies = { $count } identische Kopien · je { $size }
 duplicates-group-allTickedWarning = Jede Kopie in dieser Gruppe ist markiert — wähle eine ab, um sie zu behalten.
 duplicates-footer-selected = { $count } ausgewählt · { $formatted }
 duplicates-footer-moving = Wird verschoben…
-# needs-review
-duplicates-footer-wouldLose = { $count } Gruppen würden jede Kopie verlieren
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } Gruppe würde jede Kopie verlieren
+       *[other] { $count } Gruppen würden jede Kopie verlieren
+    }
 duplicates-footer-moveButton = Auswahl in Quarantäne verschieben
 duplicates-modal-label = Duplikate in Quarantäne verschieben
-# needs-review
-duplicates-modal-heading = { $count } Kopien in Quarantäne verschieben?
+duplicates-modal-heading =
+    { $count ->
+        [one] { $count } Kopie in Quarantäne verschieben?
+       *[other] { $count } Kopien in Quarantäne verschieben?
+    }
 duplicates-modal-body = Sobald du die Quarantäne leerst, werden { $a } frei. Jede Gruppe behält mindestens eine Kopie, und nichts wird gelöscht – in der Quarantäne kannst du alles wiederherstellen.
 duplicates-modal-cancel = Abbrechen
 duplicates-modal-confirmButton = In Quarantäne verschieben
-# needs-review
-duplicates-toasts-moved = { $count } Kopien in Quarantäne verschoben.
+duplicates-toasts-moved =
+    { $count ->
+        [one] { $count } Kopie in Quarantäne verschoben.
+       *[other] { $count } Kopien in Quarantäne verschoben.
+    }
 duplicates-toasts-restoreHint = Stelle sie über den Bildschirm Quarantäne wieder her.
-# needs-review
-duplicates-toasts-failed = { $count } konnten nicht verschoben werden.
+duplicates-toasts-failed =
+    { $count ->
+        [one] { $count } konnte nicht verschoben werden.
+       *[other] { $count } konnten nicht verschoben werden.
+    }
 duplicates-toasts-failedDetail = Sie sind möglicherweise geöffnet oder auf einem anderen Laufwerk.
 deepClean-title = Gründliche Bereinigung
 deepClean-subtitle = Jeder Cache, jedes Protokoll, jeder Dump und jeder Rückstand, den Prune finden kann, auf diesem Rechner gemessen statt geschätzt. Nichts wird sofort gelöscht — alles, was die Reinigung mitnimmt, wandert zuerst in die Quarantäne, wo du es zurückholen kannst.
@@ -927,8 +942,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } von { $total } angezeigt · { $size }
 app-removeStoreApp = { $name } entfernen
-# needs-review
-diskMapV3-large-tooLarge = Das Laufwerk enthält mehr Dateien, als Prune in einem Scan verarbeiten kann. Mit „undefined“ lässt es sich Ordner für Ordner scannen, oder Sie schließen große Ordner in den Einstellungen aus.
+diskMapV3-large-tooLarge = Das Laufwerk enthält mehr Dateien, als Prune in einem Scan verarbeiten kann. Mit „{ $a }“ lässt es sich Ordner für Ordner scannen, oder Sie schließen große Ordner in den Einstellungen aus.
 diskMapV3-large-foldedNote = Jeder Ordner listet seine { $a } größten Dateien auf; die übrigen { $b } Dateien sind pro Ordner in einer Zeile zusammengefasst. Sie zählen weiterhin in allen Summen und in den Dateityp-Zahlen mit.
 diskMapV3-large-foldedFloorNote = Dieses Laufwerk hat so viele Dateien, dass nur Dateien ab { $b } einzeln aufgeführt werden; die übrigen { $a } Dateien sind pro Ordner in einer Zeile zusammengefasst. Sie zählen weiterhin in allen Summen und in den Dateityp-Zahlen mit.
 diskMapV3-drives-label = Laufwerke

@@ -520,8 +520,11 @@ duplicates-readingNote = Eers groottes, dan 'n 64 KB-monster van enigiets wat ee
 duplicates-empty-heading = Geen duplikaatlêers hier nie.
 duplicates-empty-scanned = { $count } lêers vergelyk.
 duplicates-empty-truncatedSuffix = {" "}Die skandering is vroeg gestop, so dit is nie die hele vouer nie.
-# needs-review
-duplicates-summarySets = { $count } stelle
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } stel
+       *[other] { $count } stelle
+    }
 duplicates-recoverable = { $formatted } herwinbaar
 duplicates-keepOldest = Hou oudste
 duplicates-keepNewest = Hou nuutste
@@ -533,17 +536,26 @@ duplicates-group-identicalCopies = { $count } identiese kopieë · { $size } elk
 duplicates-group-allTickedWarning = Elke kopie in hierdie stel is gemerk — ontmerk een om dit te behou.
 duplicates-footer-selected = { $count } gekies · { $formatted }
 duplicates-footer-moving = Skuif tans…
-# needs-review
-duplicates-footer-wouldLose = { $count } stelle sal elke kopie verloor
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } stel sal elke kopie verloor
+       *[other] { $count } stelle sal elke kopie verloor
+    }
 duplicates-footer-moveButton = Skuif gekiesdes na karantyn
 duplicates-modal-label = Skuif duplikate na karantyn
-# needs-review
-duplicates-modal-heading = Skuif { $count } kopieë na karantyn?
+duplicates-modal-heading =
+    { $count ->
+        [one] Skuif { $count } kopie na karantyn?
+       *[other] Skuif { $count } kopieë na karantyn?
+    }
 duplicates-modal-body = Dit maak { $a } vry sodra jy karantyn leegmaak. Elke groep behou ten minste een kopie, en niks word uitgevee nie — herstel enigiets daarvan in Karantyn.
 duplicates-modal-cancel = Kanselleer
 duplicates-modal-confirmButton = Skuif na karantyn
-# needs-review
-duplicates-toasts-moved = { $count } kopieë na karantyn geskuif.
+duplicates-toasts-moved =
+    { $count ->
+        [one] { $count } kopie na karantyn geskuif.
+       *[other] { $count } kopieë na karantyn geskuif.
+    }
 duplicates-toasts-restoreHint = Herstel hulle vanaf die Karantyn-skerm.
 duplicates-toasts-failed = { $count } kon nie geskuif word nie.
 duplicates-toasts-failedDetail = Hulle is dalk oop of op 'n ander skyf.
@@ -921,8 +933,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } van { $total } gewys · { $size }
 app-removeStoreApp = Verwyder { $name }
-# needs-review
-diskMapV3-large-tooLarge = Die skyf het meer lêers as wat Prune in een skandering kan hou. Gebruik “undefined” om dit een vouer op ’n slag te skandeer, of sluit groot vouers in Instellings uit.
+diskMapV3-large-tooLarge = Die skyf het meer lêers as wat Prune in een skandering kan hou. Gebruik “{ $a }” om dit een vouer op ’n slag te skandeer, of sluit groot vouers in Instellings uit.
 diskMapV3-large-foldedNote = Elke vouer wys sy { $a } grootste lêers; die ander { $b } lêers word in een ry per vouer opgetel. Hulle tel steeds in elke totaal en in die lêertipe-syfers.
 diskMapV3-large-foldedFloorNote = Hierdie skyf het soveel lêers dat net lêers van { $b } of groter individueel gelys word; die ander { $a } lêers word in een ry per vouer opgetel. Hulle tel steeds in elke totaal en in die lêertipe-syfers.
 diskMapV3-drives-label = Skywe

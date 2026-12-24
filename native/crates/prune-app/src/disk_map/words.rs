@@ -1,13 +1,13 @@
 //! The Disk Map's words and figures.
 use prune_core::disk::compare::Change;
 use prune_core::disk::view::{Row, What};
-use prune_core::i18n::{Catalog, FluentValue, grouped};
+use prune_core::i18n::{Catalog, FluentValue, grouped, grouped_count};
 use prune_core::programs::view::{format_bytes, format_local_date, format_short_date_time};
 use prune_core::settings::SizeUnits;
 
 /// A row's name, or what stands for it where it has none.
 pub fn row_name(row: &Row, catalog: &Catalog) -> String {
-    let smaller = |n: u64| catalog.t("diskMap.aggregateCell", &[("count", FluentValue::from(grouped(n)))]);
+    let smaller = |n: u64| catalog.t("diskMap.aggregateCell", &[("count", grouped_count(n))]);
     match row.what {
         What::Folder | What::File => row.name.clone(),
         What::SmallerFiles(n) => smaller(n),

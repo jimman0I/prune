@@ -280,8 +280,11 @@ diskMap-folderTable-columns-files = Filer
 diskMap-folderTable-columns-folders = Mapper
 diskMap-folderTable-columns-modified = Endret
 diskMap-extensionPanel-header = Etter filtype
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } typer
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] { $n } type
+       *[other] { $n } typer
+    }
 diskMap-extensionPanel-noType = ingen type
 diskMap-extensionPanel-footer = { $bytes } fordelt på { $count } filer
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } i mapper skanningen ikke åpnet
@@ -547,13 +550,19 @@ duplicates-footer-moving = Flytter…
 duplicates-footer-wouldLose = { $count } sett ville mistet alle kopier
 duplicates-footer-moveButton = Flytt valgte til karantene
 duplicates-modal-label = Flytt duplikater til karantene
-# needs-review
-duplicates-modal-heading = Flytte { $count } kopier til Karantene?
+duplicates-modal-heading =
+    { $count ->
+        [one] Flytte { $count } kopi til Karantene?
+       *[other] Flytte { $count } kopier til Karantene?
+    }
 duplicates-modal-body = Flyttingen frigjør { $a } når du har tømt Karantene. Hvert sett beholder minst én kopi, og ingenting slettes — gjenopprett hvilken som helst fra Karantene-skjermen.
 duplicates-modal-cancel = Avbryt
 duplicates-modal-confirmButton = Flytt til karantene
-# needs-review
-duplicates-toasts-moved = Flyttet { $count } kopier til karantene.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Flyttet { $count } kopi til karantene.
+       *[other] Flyttet { $count } kopier til karantene.
+    }
 duplicates-toasts-restoreHint = Gjenopprett dem fra Karantene-skjermen.
 duplicates-toasts-failed = { $count } kunne ikke flyttes.
 duplicates-toasts-failedDetail = De kan være åpne eller på en annen stasjon.
@@ -931,8 +940,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } av { $total } vist · { $size }
 app-removeStoreApp = Fjern { $name }
-# needs-review
-diskMapV3-large-tooLarge = Stasjonen har flere filer enn Prune kan håndtere i én skanning. Bruk «undefined» for å skanne den mappe for mappe, eller ekskluder store mapper i Innstillinger.
+diskMapV3-large-tooLarge = Stasjonen har flere filer enn Prune kan håndtere i én skanning. Bruk «{ $a }» for å skanne den mappe for mappe, eller ekskluder store mapper i Innstillinger.
 diskMapV3-large-foldedNote = Hver mappe viser de { $a } største filene sine; de øvrige { $b } filene er slått sammen i én rad per mappe. De teller fortsatt med i alle summer og i filtypetallene.
 diskMapV3-large-foldedFloorNote = Denne stasjonen har så mange filer at bare filer på { $b } eller større vises enkeltvis; de øvrige { $a } filene er slått sammen i én rad per mappe. De teller fortsatt med i alle summer og i filtypetallene.
 diskMapV3-drives-label = Stasjoner

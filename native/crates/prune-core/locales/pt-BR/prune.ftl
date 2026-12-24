@@ -280,8 +280,12 @@ diskMap-folderTable-columns-files = Arquivos
 diskMap-folderTable-columns-folders = Pastas
 diskMap-folderTable-columns-modified = Modificado
 diskMap-extensionPanel-header = Por tipo de arquivo
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } tipos
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [0] { $n } tipos
+        [one] { $n } tipo
+       *[other] { $n } tipos
+    }
 diskMap-extensionPanel-noType = sem tipo
 diskMap-extensionPanel-footer = { $bytes } em { $count } arquivos
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } em pastas que a verificação não abriu
@@ -541,8 +545,12 @@ duplicates-readingNote = Tamanhos primeiro, depois uma amostra de 64 KB de tudo 
 duplicates-empty-heading = Nenhum arquivo duplicado aqui.
 duplicates-empty-scanned = { $count } arquivos comparados.
 duplicates-empty-truncatedSuffix = {" "}A verificação foi interrompida, então esta não é a pasta inteira.
-# needs-review
-duplicates-summarySets = { $count } conjuntos
+duplicates-summarySets =
+    { $count ->
+        [0] { $count } conjuntos
+        [one] { $count } conjunto
+       *[other] { $count } conjuntos
+    }
 duplicates-recoverable = { $formatted } recuperáveis
 duplicates-keepOldest = Manter o mais antigo
 duplicates-keepNewest = Manter o mais recente
@@ -552,23 +560,43 @@ duplicates-tags-keep = Manter
 duplicates-tags-toQuarantine = Vai para a Quarentena
 duplicates-group-identicalCopies = { $count } cópias idênticas · { $size } cada
 duplicates-group-allTickedWarning = Toda cópia neste conjunto está marcada — desmarque uma para mantê-la.
-# needs-review
-duplicates-footer-selected = { $count } selecionados · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [0] { $count } selecionados · { $formatted }
+        [one] { $count } selecionado · { $formatted }
+       *[other] { $count } selecionados · { $formatted }
+    }
 duplicates-footer-moving = Movendo…
-# needs-review
-duplicates-footer-wouldLose = { $count } conjuntos perderiam todas as cópias
+duplicates-footer-wouldLose =
+    { $count ->
+        [0] { $count } conjuntos perderiam todas as cópias
+        [one] { $count } conjunto perderia todas as cópias
+       *[other] { $count } conjuntos perderiam todas as cópias
+    }
 duplicates-footer-moveButton = Mover selecionados para quarentena
 duplicates-modal-label = Mover duplicados para quarentena
-# needs-review
-duplicates-modal-heading = Mover { $count } cópias para a Quarentena?
+duplicates-modal-heading =
+    { $count ->
+        [0] Mover { $count } cópias para a Quarentena?
+        [one] Mover { $count } cópia para a Quarentena?
+       *[other] Mover { $count } cópias para a Quarentena?
+    }
 duplicates-modal-body = Ao movê-las, você libera { $a } depois de esvaziar a Quarentena. Cada conjunto mantém pelo menos uma cópia e nada é excluído — restaure qualquer uma pela tela Quarentena.
 duplicates-modal-cancel = Cancelar
 duplicates-modal-confirmButton = Mover para quarentena
-# needs-review
-duplicates-toasts-moved = { $count } cópias movidas para quarentena.
+duplicates-toasts-moved =
+    { $count ->
+        [0] { $count } cópias movidas para quarentena.
+        [one] { $count } cópia movida para quarentena.
+       *[other] { $count } cópias movidas para quarentena.
+    }
 duplicates-toasts-restoreHint = Restaure-as a partir da tela Quarentena.
-# needs-review
-duplicates-toasts-failed = { $count } não puderam ser movidos.
+duplicates-toasts-failed =
+    { $count ->
+        [0] { $count } não puderam ser movidos.
+        [one] { $count } não pôde ser movido.
+       *[other] { $count } não puderam ser movidos.
+    }
 duplicates-toasts-failedDetail = Podem estar abertos ou em outro disco.
 deepClean-title = Limpeza profunda
 deepClean-subtitle = Cada cache, log, dump e resíduo que o Prune sabe encontrar, medido nesta máquina em vez de estimado. Nada é excluído diretamente — tudo o que a Limpeza pega vai primeiro para a Quarentena, de onde você pode devolvê-lo.
@@ -981,8 +1009,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } de { $total } exibidos · { $size }
 app-removeStoreApp = Remover { $name }
-# needs-review
-diskMapV3-large-tooLarge = A unidade tem mais arquivos do que o Prune consegue manter em uma única verificação. Use “undefined” para verificá-la pasta por pasta ou exclua pastas grandes em Configurações.
+diskMapV3-large-tooLarge = A unidade tem mais arquivos do que o Prune consegue manter em uma única verificação. Use “{ $a }” para verificá-la pasta por pasta ou exclua pastas grandes em Configurações.
 diskMapV3-large-foldedNote = Cada pasta lista seus { $a } maiores arquivos; os outros { $b } arquivos são somados em uma única linha por pasta. Eles continuam contando em todos os totais e nos números por tipo de arquivo.
 diskMapV3-large-foldedFloorNote = Esta unidade tem tantos arquivos que só os de { $b } ou mais são listados individualmente; os outros { $a } arquivos são somados em uma única linha por pasta. Eles continuam contando em todos os totais e nos números por tipo de arquivo.
 diskMapV3-drives-label = Unidades

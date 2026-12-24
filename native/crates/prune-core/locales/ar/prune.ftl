@@ -279,8 +279,15 @@ diskMap-folderTable-columns-files = الملفات
 diskMap-folderTable-columns-folders = المجلدات
 diskMap-folderTable-columns-modified = تاريخ التعديل
 diskMap-extensionPanel-header = حسب نوع الملف
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } نوعًا
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [1] نوع واحد
+        [2] نوعان
+       *[other] { MOD($n, 100) ->
+            [few] { $n } أنواع
+           *[other] { $n } نوعًا
+        }
+    }
 diskMap-extensionPanel-noType = بلا نوع
 diskMap-extensionPanel-footer = { $bytes } عبر { $count } ملف
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } في مجلدات لم يفتحها الفحص
@@ -526,11 +533,25 @@ duplicates-compareNote = تتم مقارنة الأحجام أولاً، ثم ع
 duplicates-reading = جارٍ قراءة { $folder }
 duplicates-readingNote = الأحجام أولاً، ثم عينة 64 كيلوبايت من أي شيء يشترك في حجم، ثم المحتوى الكامل لما لا يزال متطابقًا.
 duplicates-empty-heading = لا توجد ملفات مكررة هنا.
-# needs-review
-duplicates-empty-scanned = تمت مقارنة { $count } ملفًا.
+duplicates-empty-scanned =
+    { $count ->
+        [1] تمت مقارنة ملف واحد.
+        [2] تمت مقارنة ملفين.
+       *[other] { MOD($count, 100) ->
+            [few] تمت مقارنة { $count } ملفات.
+           *[other] تمت مقارنة { $count } ملفًا.
+        }
+    }
 duplicates-empty-truncatedSuffix = {" "}تم اختصار الفحص، لذا هذا ليس المجلد بأكمله.
-# needs-review
-duplicates-summarySets = { $count } مجموعة
+duplicates-summarySets =
+    { $count ->
+        [1] مجموعة واحدة
+        [2] مجموعتان
+       *[other] { MOD($count, 100) ->
+            [few] { $count } مجموعات
+           *[other] { $count } مجموعة
+        }
+    }
 duplicates-recoverable = { $formatted } قابل للاسترداد
 duplicates-keepOldest = الاحتفاظ بالأقدم
 duplicates-keepNewest = الاحتفاظ بالأحدث
@@ -542,8 +563,15 @@ duplicates-group-identicalCopies = { $count } نسخة متطابقة · { $size
 duplicates-group-allTickedWarning = كل نسخة في هذه المجموعة محددة — قم بإلغاء تحديد واحدة للاحتفاظ بها.
 duplicates-footer-selected = تم تحديد { $count } · { $formatted }
 duplicates-footer-moving = جارٍ النقل…
-# needs-review
-duplicates-footer-wouldLose = { $count } مجموعة ستفقد كل نسخة
+duplicates-footer-wouldLose =
+    { $count ->
+        [1] مجموعة واحدة ستفقد كل نسخة
+        [2] مجموعتان ستفقدان كل نسخة
+       *[other] { MOD($count, 100) ->
+            [few] { $count } مجموعات ستفقد كل نسخة
+           *[other] { $count } مجموعة ستفقد كل نسخة
+        }
+    }
 duplicates-footer-moveButton = نقل المحدد إلى الحجر الصحي
 duplicates-modal-label = نقل الملفات المكررة إلى الحجر الصحي
 duplicates-modal-heading = نقل النسخ المكررة ({ $count }) إلى الحجر الصحي؟
@@ -909,8 +937,7 @@ app-installedApplications = التطبيقات
 app-applicationsSummary = التطبيقات المثبتة: { $count } · { $size }
 app-applicationsSummaryFiltered = المعروض { $shown } من { $total } · { $size }
 app-removeStoreApp = إزالة { $name }
-# needs-review
-diskMapV3-large-tooLarge = يحتوي هذا القرص على ملفات أكثر مما يستطيع Prune استيعابه في فحص واحد. استخدم “undefined” لفحصه مجلداً تلو الآخر، أو استبعد المجلدات الكبيرة من الإعدادات.
+diskMapV3-large-tooLarge = يحتوي هذا القرص على ملفات أكثر مما يستطيع Prune استيعابه في فحص واحد. استخدم “{ $a }” لفحصه مجلداً تلو الآخر، أو استبعد المجلدات الكبيرة من الإعدادات.
 diskMapV3-large-foldedNote = يعرض كل مجلد أكبر { $a } ملف فيه؛ أما الملفات الأخرى وعددها { $b } فتُجمع في صف واحد لكل مجلد. وتبقى محسوبة في كل إجمالي وفي أرقام أنواع الملفات.
 diskMapV3-large-foldedFloorNote = يحتوي هذا القرص على عدد كبير من الملفات بحيث لا تُعرض فرادى إلا الملفات بحجم { $b } أو أكبر؛ أما الملفات الأخرى وعددها { $a } فتُجمع في صف واحد لكل مجلد. وتبقى محسوبة في كل إجمالي وفي أرقام أنواع الملفات.
 diskMapV3-drives-label = محركات الأقراص

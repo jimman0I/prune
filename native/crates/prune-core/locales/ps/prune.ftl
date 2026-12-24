@@ -218,11 +218,17 @@ dashboard-recentActivity-empty = تراوسه هیڅ لرې کول نشته.
 dashboard-recentActivity-freed = خلاص شوی
 diskMap-title = د ډیسک نقشه
 diskMap-unscannedLabel = سکین شوی نه دی
-# needs-review
-diskMap-aggregateCell = { $count } کوچني توکي
+diskMap-aggregateCell =
+    { $count ->
+        [one] { $count } کوچنی توکی
+       *[other] { $count } کوچني توکي
+    }
 diskMap-subtitle = د ډیسک کارول: په دې ډیسک کې ځای څه شی نیسي، او چیرته.
-# needs-review
-diskMap-fastIndexSummary = { $count } فایلونه او فولډرونه د ډرایو له خپل شاخص څخه ولوستل شول.
+diskMap-fastIndexSummary =
+    { $count ->
+        [one] { $count } توکی د ډرایو له خپل شاخص څخه ولوستل شو.
+       *[other] { $count } فایلونه او فولډرونه د ډرایو له خپل شاخص څخه ولوستل شول.
+    }
 diskMap-browsingInstant = له دې ځایه لټون سمدلاسه دی.
 diskMap-indexIncomplete = د شاخص یوه برخه نه شوه لوستل، نو ټولې اندازې یو ټیټ حد دی.
 diskMap-scanningDrive = ډرایو سکین کیږي…
@@ -254,9 +260,11 @@ diskMap-scanProgress-upToLeft = تر { $time } پورې پاتې
 diskMap-scanProgress-aboutLeft = شاوخوا { $time } پاتې، ستاسو د وروستي سکین پر بنسټ
 diskMap-scanProgress-takingLonger = د ستاسو د وروستي سکین په پرتله ډیر وخت نیسي
 diskMap-scanProgress-indexNoteEstimate = کله چې د ډرایو انډیکس لوستل کېږي، Windows پرمختګ نه راپور کوي، نو سلنه نشته — دا اټکل هغه وخت دی چې ستاسو وروستي سکین ونیو.
-# needs-review
-diskMap-scanProgress-durationSeconds = { $n } ثانیې
-# needs-review
+diskMap-scanProgress-durationSeconds =
+    { $n ->
+        [one] { $n } ثانیه
+       *[other] { $n } ثانیې
+    }
 diskMap-scanProgress-durationMinutes = { $m } دقیقې { $s } ثانیې
 diskMap-scanProgress-stopping = ودرول کیږي…
 diskMap-scanProgress-scanAgain = بیا سکین کړئ
@@ -281,11 +289,17 @@ diskMap-folderTable-columns-files = فایلونه
 diskMap-folderTable-columns-folders = فولډرونه
 diskMap-folderTable-columns-modified = د بدلون نیټه
 diskMap-extensionPanel-header = د فایل ډول له مخې
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } ډولونه
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] { $n } ډول
+       *[other] { $n } ډولونه
+    }
 diskMap-extensionPanel-noType = هیڅ ډول نشته
-# needs-review
-diskMap-extensionPanel-footer = { $bytes } په { $count } فایلونو کې
+diskMap-extensionPanel-footer =
+    { $count ->
+        [one] { $bytes } په { $count } فایل کې
+       *[other] { $bytes } په { $count } فایلونو کې
+    }
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } په هغو فولډرونو کې چې سکین یې نه دی خلاص کړی
 diskMap-largestFiles-empty = سکین هیڅ فایل ونه موند چې ولیست شي.
 diskMap-tooltip-notMeasured = { $bytes } اندازه نشوې
@@ -526,11 +540,17 @@ duplicates-compareNote = لومړی اندازې پرتله کوي، بیا یو
 duplicates-reading = { $folder } لوستل کیږي
 duplicates-readingNote = لومړی اندازې، بیا د هر هغه شي 64 KB نمونه چې یو شریکوي، بیا د هر هغه شي بشپړ منځپانګه چې لاهم مطابقت لري.
 duplicates-empty-heading = دلته تکراري فایلونه نشته.
-# needs-review
-duplicates-empty-scanned = { $count } فایلونه پرتله شوي.
+duplicates-empty-scanned =
+    { $count ->
+        [one] { $count } فایل پرتله شو.
+       *[other] { $count } فایلونه پرتله شوي.
+    }
 duplicates-empty-truncatedSuffix = {" "}سکین مخکې ودرول شو، نو دا ټول فولډر نه دی.
-# needs-review
-duplicates-summarySets = { $count } سیټونه
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } سیټ
+       *[other] { $count } سیټونه
+    }
 duplicates-recoverable = { $formatted } بیرته ترلاسه کیدونکي
 duplicates-keepOldest = زوړ وساتئ
 duplicates-keepNewest = نوی وساتئ
@@ -542,8 +562,11 @@ duplicates-group-identicalCopies = { $count } ورته کاپي · هره یوه
 duplicates-group-allTickedWarning = په دې سیټ کې هره کاپي نښه شوې ده — یوه لغوه کړئ ترڅو یې وساتئ.
 duplicates-footer-selected = { $count } ټاکل شوي · { $formatted }
 duplicates-footer-moving = لیږدول کیږي…
-# needs-review
-duplicates-footer-wouldLose = { $count } سیټونه به هره کاپي له لاسه ورکړي
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } سیټ به هره کاپي له لاسه ورکړي
+       *[other] { $count } سیټونه به هره کاپي له لاسه ورکړي
+    }
 duplicates-footer-moveButton = ټاکل شوي قرنطین ته لیږدول
 duplicates-modal-label = تکراري فایلونه قرنطین ته لیږدول
 duplicates-modal-heading = { $count } کاپي قرنطین ته لیږدول شي؟
@@ -929,8 +952,7 @@ app-installedApplications = غوښتنلیکونه
 app-applicationsSummary = نصب شوي غوښتنلیکونه: { $count } · { $size }
 app-applicationsSummaryFiltered = { $total } څخه { $shown } ښودل شوي · { $size }
 app-removeStoreApp = { $name } لرې کول
-# needs-review
-diskMapV3-large-tooLarge = په دې ډرایو کې له هغه ډېر فایلونه دي چې Prune یې په یوه سکین کې سمبالولی شي. د فولډر په فولډر سکین لپاره “undefined” وکاروئ، یا په تنظیماتو کې لوی فولډرونه ګوښه کړئ.
+diskMapV3-large-tooLarge = په دې ډرایو کې له هغه ډېر فایلونه دي چې Prune یې په یوه سکین کې سمبالولی شي. د فولډر په فولډر سکین لپاره “{ $a }” وکاروئ، یا په تنظیماتو کې لوی فولډرونه ګوښه کړئ.
 diskMapV3-large-foldedNote = هر فولډر خپل { $a } تر ټولو لوی فایلونه ښیي؛ نور { $b } فایلونه د هر فولډر لپاره په یوه کتار کې راټول شوي دي. دوی لاهم په ټولو مجموعو او د فایل ډول په شمېرو کې حسابېږي.
 diskMapV3-large-foldedFloorNote = په دې ډرایو کې دومره ډېر فایلونه دي چې یوازې { $b } یا له هغه لوی فایلونه جلا جلا ښودل کېږي؛ نور { $a } فایلونه د هر فولډر لپاره په یوه کتار کې راټول شوي دي. دوی لاهم په ټولو مجموعو او د فایل ډول په شمېرو کې حسابېږي.
 diskMapV3-drives-label = ډرایونه

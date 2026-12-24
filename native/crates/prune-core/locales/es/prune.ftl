@@ -534,8 +534,11 @@ duplicates-readingNote = Tamaños primero, luego una muestra de 64 KB de todo lo
 duplicates-empty-heading = No hay archivos duplicados aquí.
 duplicates-empty-scanned = { $count } archivos comparados.
 duplicates-empty-truncatedSuffix = {" "}El escaneo se cortó antes de tiempo, así que esta no es toda la carpeta.
-# needs-review
-duplicates-summarySets = { $count } conjuntos
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } conjunto
+       *[other] { $count } conjuntos
+    }
 duplicates-recoverable = { $formatted } recuperables
 duplicates-keepOldest = Mantener el más antiguo
 duplicates-keepNewest = Mantener el más reciente
@@ -545,23 +548,38 @@ duplicates-tags-keep = Conservar
 duplicates-tags-toQuarantine = A cuarentena
 duplicates-group-identicalCopies = { $count } copias idénticas · { $size } cada una
 duplicates-group-allTickedWarning = Todas las copias de este conjunto están marcadas — desmarca una para conservarla.
-# needs-review
-duplicates-footer-selected = { $count } seleccionados · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [one] { $count } seleccionado · { $formatted }
+       *[other] { $count } seleccionados · { $formatted }
+    }
 duplicates-footer-moving = Moviendo…
-# needs-review
-duplicates-footer-wouldLose = { $count } conjuntos perderían todas las copias
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } conjunto perdería todas las copias
+       *[other] { $count } conjuntos perderían todas las copias
+    }
 duplicates-footer-moveButton = Mover seleccionados a cuarentena
 duplicates-modal-label = Mover duplicados a cuarentena
-# needs-review
-duplicates-modal-heading = ¿Mover { $count } copias a cuarentena?
+duplicates-modal-heading =
+    { $count ->
+        [one] ¿Mover { $count } copia a cuarentena?
+       *[other] ¿Mover { $count } copias a cuarentena?
+    }
 duplicates-modal-body = Al vaciar la Cuarentena se liberarán { $a }. Cada conjunto conserva al menos una copia y no se elimina nada: puedes restaurar lo que quieras desde la pantalla de Cuarentena.
 duplicates-modal-cancel = Cancelar
 duplicates-modal-confirmButton = Mover a cuarentena
-# needs-review
-duplicates-toasts-moved = Se movieron { $count } copias a cuarentena.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Se movió { $count } copia a cuarentena.
+       *[other] Se movieron { $count } copias a cuarentena.
+    }
 duplicates-toasts-restoreHint = Restáuralas desde la pantalla de Cuarentena.
-# needs-review
-duplicates-toasts-failed = { $count } no se pudieron mover.
+duplicates-toasts-failed =
+    { $count ->
+        [one] { $count } no se pudo mover.
+       *[other] { $count } no se pudieron mover.
+    }
 duplicates-toasts-failedDetail = Puede que estén abiertos o en otro disco.
 deepClean-title = Limpieza profunda
 deepClean-subtitle = Cada caché, registro, volcado y resto que Prune sabe encontrar, medido en esta máquina en lugar de estimado. Nada se elimina directamente — todo lo que Limpieza toma va primero a Cuarentena, donde puedes restaurarlo.
@@ -950,8 +968,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } de { $total } mostrados · { $size }
 app-removeStoreApp = Quitar { $name }
-# needs-review
-diskMapV3-large-tooLarge = La unidad tiene más archivos de los que Prune puede manejar en un solo análisis. Usa “undefined” para analizarla carpeta por carpeta, o excluye carpetas grandes en Ajustes.
+diskMapV3-large-tooLarge = La unidad tiene más archivos de los que Prune puede manejar en un solo análisis. Usa “{ $a }” para analizarla carpeta por carpeta, o excluye carpetas grandes en Ajustes.
 diskMapV3-large-foldedNote = Cada carpeta muestra sus { $a } archivos más grandes; los otros { $b } archivos se suman en una sola fila por carpeta. Siguen contando en todos los totales y en las cifras por tipo de archivo.
 diskMapV3-large-foldedFloorNote = Esta unidad tiene tantos archivos que solo se muestran uno a uno los de { $b } o más; los otros { $a } archivos se suman en una sola fila por carpeta. Siguen contando en todos los totales y en las cifras por tipo de archivo.
 diskMapV3-drives-label = Unidades

@@ -532,7 +532,6 @@ duplicates-readingNote = Πρώτα τα μεγέθη, μετά ένα δείγ�
 duplicates-empty-heading = Δεν υπάρχουν διπλότυπα αρχεία εδώ.
 duplicates-empty-scanned = { $count } αρχεία συγκρίθηκαν.
 duplicates-empty-truncatedSuffix = {" "}Η σάρωση διακόπηκε νωρίς, οπότε αυτός δεν είναι ολόκληρος ο φάκελος.
-# needs-review
 duplicates-summarySets = { $count } σετ
 duplicates-recoverable = { $formatted } ανακτήσιμα
 duplicates-keepOldest = Διατήρηση παλαιότερου
@@ -543,23 +542,38 @@ duplicates-tags-keep = Διατήρηση
 duplicates-tags-toQuarantine = Στην καραντίνα
 duplicates-group-identicalCopies = { $count } πανομοιότυπα αντίγραφα · { $size } το καθένα
 duplicates-group-allTickedWarning = Κάθε αντίγραφο σε αυτό το σετ είναι επιλεγμένο — αποεπιλέξτε ένα για να το κρατήσετε.
-# needs-review
-duplicates-footer-selected = { $count } επιλέχθηκαν · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [one] { $count } επιλέχθηκε · { $formatted }
+       *[other] { $count } επιλέχθηκαν · { $formatted }
+    }
 duplicates-footer-moving = Μετακίνηση…
-# needs-review
-duplicates-footer-wouldLose = { $count } σετ θα έχαναν κάθε αντίγραφο
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } σετ θα έχανε κάθε αντίγραφο
+       *[other] { $count } σετ θα έχαναν κάθε αντίγραφο
+    }
 duplicates-footer-moveButton = Μετακίνηση επιλεγμένων σε καραντίνα
 duplicates-modal-label = Μετακίνηση διπλότυπων σε καραντίνα
-# needs-review
-duplicates-modal-heading = Μετακίνηση { $count } αντιγράφων σε καραντίνα;
+duplicates-modal-heading =
+    { $count ->
+        [one] Μετακίνηση { $count } αντιγράφου σε καραντίνα;
+       *[other] Μετακίνηση { $count } αντιγράφων σε καραντίνα;
+    }
 duplicates-modal-body = Μόλις αδειάσετε την Καραντίνα, θα ελευθερωθούν { $a }. Κάθε σετ κρατά τουλάχιστον ένα αντίγραφο και τίποτα δεν διαγράφεται — μπορείτε να επαναφέρετε οτιδήποτε από την οθόνη Καραντίνα.
 duplicates-modal-cancel = Ακύρωση
 duplicates-modal-confirmButton = Μετακίνηση σε καραντίνα
-# needs-review
-duplicates-toasts-moved = Μετακινήθηκαν { $count } αντίγραφα σε καραντίνα.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Μετακινήθηκε { $count } αντίγραφο σε καραντίνα.
+       *[other] Μετακινήθηκαν { $count } αντίγραφα σε καραντίνα.
+    }
 duplicates-toasts-restoreHint = Επαναφέρετέ τα από την οθόνη Καραντίνας.
-# needs-review
-duplicates-toasts-failed = { $count } δεν μπόρεσαν να μετακινηθούν.
+duplicates-toasts-failed =
+    { $count ->
+        [one] { $count } δεν μπόρεσε να μετακινηθεί.
+       *[other] { $count } δεν μπόρεσαν να μετακινηθούν.
+    }
 duplicates-toasts-failedDetail = Ενδέχεται να είναι ανοιχτά ή σε άλλο δίσκο.
 deepClean-title = Βαθύς καθαρισμός
 deepClean-subtitle = Κάθε κρυφή μνήμη, αρχείο καταγραφής, dump και κατάλοιπο που το Prune ξέρει να βρίσκει, μετρημένο σε αυτό το μηχάνημα αντί να εκτιμάται. Τίποτα δεν διαγράφεται απευθείας — οτιδήποτε παίρνει ο Καθαρισμός πηγαίνει πρώτα σε καραντίνα, όπου μπορείτε να το επαναφέρετε.
@@ -944,8 +958,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } από { $total } εμφανίζονται · { $size }
 app-removeStoreApp = Κατάργηση { $name }
-# needs-review
-diskMapV3-large-tooLarge = Ο δίσκος έχει περισσότερα αρχεία από όσα μπορεί να χειριστεί το Prune σε μία σάρωση. Χρησιμοποιήστε το «undefined» για να τον σαρώσετε φάκελο προς φάκελο ή εξαιρέστε μεγάλους φακέλους από τις Ρυθμίσεις.
+diskMapV3-large-tooLarge = Ο δίσκος έχει περισσότερα αρχεία από όσα μπορεί να χειριστεί το Prune σε μία σάρωση. Χρησιμοποιήστε το «{ $a }» για να τον σαρώσετε φάκελο προς φάκελο ή εξαιρέστε μεγάλους φακέλους από τις Ρυθμίσεις.
 diskMapV3-large-foldedNote = Κάθε φάκελος εμφανίζει τα { $a } μεγαλύτερα αρχεία του· τα υπόλοιπα { $b } αρχεία αθροίζονται σε μία γραμμή ανά φάκελο. Εξακολουθούν να υπολογίζονται σε όλα τα σύνολα και στα στοιχεία ανά τύπο αρχείου.
 diskMapV3-large-foldedFloorNote = Αυτός ο δίσκος έχει τόσα πολλά αρχεία που μόνο όσα έχουν μέγεθος { $b } ή μεγαλύτερο εμφανίζονται ξεχωριστά· τα υπόλοιπα { $a } αρχεία αθροίζονται σε μία γραμμή ανά φάκελο. Εξακολουθούν να υπολογίζονται σε όλα τα σύνολα και στα στοιχεία ανά τύπο αρχείου.
 diskMapV3-drives-label = Μονάδες δίσκου

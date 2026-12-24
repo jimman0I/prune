@@ -220,11 +220,17 @@ dashboard-recentActivity-empty = אין עדיין הסרות.
 dashboard-recentActivity-freed = שוחרר
 diskMap-title = מפת הדיסק
 diskMap-unscannedLabel = לא נסרק
-# needs-review
-diskMap-aggregateCell = { $count } פריטים קטנים יותר
+diskMap-aggregateCell =
+    { $count ->
+        [one] פריט אחד קטן יותר
+       *[other] { $count } פריטים קטנים יותר
+    }
 diskMap-subtitle = שימוש בדיסק: מה תופס מקום בדיסק הזה, והיכן.
-# needs-review
-diskMap-fastIndexSummary = { $count } קבצים ותיקיות נקראו מהאינדקס של הדיסק עצמו.
+diskMap-fastIndexSummary =
+    { $count ->
+        [one] נקרא פריט אחד מהאינדקס של הדיסק עצמו.
+       *[other] { $count } קבצים ותיקיות נקראו מהאינדקס של הדיסק עצמו.
+    }
 diskMap-browsingInstant = הדפדוף מיידי מכאן.
 diskMap-indexIncomplete = לא ניתן היה לקרוא חלק מהאינדקס, לכן הסכומים הם גבול תחתון.
 diskMap-scanningDrive = סורק את הדיסק…
@@ -281,11 +287,19 @@ diskMap-folderTable-columns-files = קבצים
 diskMap-folderTable-columns-folders = תיקיות
 diskMap-folderTable-columns-modified = תאריך שינוי
 diskMap-extensionPanel-header = לפי סוג קובץ
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } סוגים
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] סוג אחד
+        [two] שני סוגים
+       *[other] { $n } סוגים
+    }
 diskMap-extensionPanel-noType = ללא סוג
-# needs-review
-diskMap-extensionPanel-footer = { $bytes } על פני { $count } קבצים
+diskMap-extensionPanel-footer =
+    { $count ->
+        [one] { $bytes } על פני קובץ אחד
+        [two] { $bytes } על פני שני קבצים
+       *[other] { $bytes } על פני { $count } קבצים
+    }
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } בתיקיות שהסריקה לא פתחה
 diskMap-largestFiles-empty = הסריקה לא מצאה קבצים להצגה.
 diskMap-tooltip-notMeasured = { $bytes } לא נמדד
@@ -544,11 +558,18 @@ duplicates-compareNote = משווה גדלים תחילה, ואז דגימה, ו
 duplicates-reading = קורא { $folder }
 duplicates-readingNote = גדלים תחילה, ואז דגימה של 64 קילובייט מכל דבר שמשתף גודל, ואז התוכן המלא של כל מה שעדיין תואם.
 duplicates-empty-heading = אין כאן קבצים כפולים.
-# needs-review
-duplicates-empty-scanned = { $count } קבצים הושוו.
+duplicates-empty-scanned =
+    { $count ->
+        [one] קובץ אחד הושווה.
+        [two] שני קבצים הושוו.
+       *[other] { $count } קבצים הושוו.
+    }
 duplicates-empty-truncatedSuffix = {" "}הסריקה קוצרה, כך שזו אינה כל התיקייה.
-# needs-review
-duplicates-summarySets = { $count } קבוצות
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } קבוצה
+       *[other] { $count } קבוצות
+    }
 duplicates-recoverable = { $formatted } ניתן לפינוי
 duplicates-keepOldest = שמור את הישן ביותר
 duplicates-keepNewest = שמור את החדש ביותר
@@ -556,23 +577,40 @@ duplicates-clear = נקה
 duplicates-truncatedWarning = הסריקה קוצרה, כך שייתכן שיש יותר קבוצות מאלה.
 duplicates-tags-keep = השאר
 duplicates-tags-toQuarantine = להעברה להסגר
-# needs-review
-duplicates-group-identicalCopies = { $count } עותקים זהים · { $size } כל אחד
+duplicates-group-identicalCopies =
+    { $count ->
+        [one] עותק אחד · { $size } כל אחד
+        [two] שני עותקים זהים · { $size } כל אחד
+       *[other] { $count } עותקים זהים · { $size } כל אחד
+    }
 duplicates-group-allTickedWarning = כל עותק בקבוצה זו מסומן — בטל סימון של אחד כדי לשמור אותו.
-# needs-review
-duplicates-footer-selected = { $count } נבחרו · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [one] { $count } נבחר · { $formatted }
+       *[other] { $count } נבחרו · { $formatted }
+    }
 duplicates-footer-moving = מעביר…
-# needs-review
-duplicates-footer-wouldLose = { $count } קבוצות יאבדו כל עותק
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } קבוצה תאבד כל עותק
+       *[other] { $count } קבוצות יאבדו כל עותק
+    }
 duplicates-footer-moveButton = העבר את הנבחרים להסגר
 duplicates-modal-label = העבר כפילויות להסגר
-# needs-review
-duplicates-modal-heading = להעביר להסגר { $count } עותקים?
+duplicates-modal-heading =
+    { $count ->
+        [one] להעביר להסגר עותק אחד?
+       *[other] להעביר להסגר { $count } עותקים?
+    }
 duplicates-modal-body = ההעברה משחררת { $a } לאחר שתרוקן את ההסגר. כל קבוצה שומרת לפחות עותק אחד, ושום דבר לא נמחק — אפשר לשחזר הכול ממסך ההסגר.
 duplicates-modal-cancel = ביטול
 duplicates-modal-confirmButton = העבר להסגר
-# needs-review
-duplicates-toasts-moved = הועברו { $count } עותקים להסגר.
+duplicates-toasts-moved =
+    { $count ->
+        [one] הועבר עותק אחד להסגר.
+        [two] הועברו שני עותקים להסגר.
+       *[other] הועברו { $count } עותקים להסגר.
+    }
 duplicates-toasts-restoreHint = שחזר אותם ממסך ההסגר.
 duplicates-toasts-failed = לא ניתן היה להעביר { $count }.
 duplicates-toasts-failedDetail = ייתכן שהם פתוחים או בכונן אחר.
@@ -974,8 +1012,7 @@ app-installedApplications = אפליקציות
 app-applicationsSummary = אפליקציות מותקנות: { $count } · { $size }
 app-applicationsSummaryFiltered = { $shown } מתוך { $total } מוצגים · { $size }
 app-removeStoreApp = הסר את { $name }
-# needs-review
-diskMapV3-large-tooLarge = בכונן יש יותר קבצים ממה ש-Prune יכול להכיל בסריקה אחת. השתמשו ב“undefined” כדי לסרוק אותו תיקייה אחר תיקייה, או החריגו תיקיות גדולות בהגדרות.
+diskMapV3-large-tooLarge = בכונן יש יותר קבצים ממה ש-Prune יכול להכיל בסריקה אחת. השתמשו ב“{ $a }” כדי לסרוק אותו תיקייה אחר תיקייה, או החריגו תיקיות גדולות בהגדרות.
 diskMapV3-large-foldedNote = כל תיקייה מציגה את { $a } הקבצים הגדולים ביותר שלה; { $b } הקבצים האחרים מסוכמים בשורה אחת לכל תיקייה. הם עדיין נספרים בכל הסכומים ובנתוני סוגי הקבצים.
 diskMapV3-large-foldedFloorNote = בכונן הזה יש כל כך הרבה קבצים שרק קבצים בגודל { $b } ומעלה מוצגים בנפרד; { $a } הקבצים האחרים מסוכמים בשורה אחת לכל תיקייה. הם עדיין נספרים בכל הסכומים ובנתוני סוגי הקבצים.
 diskMapV3-drives-label = כוננים

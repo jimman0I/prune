@@ -27,6 +27,7 @@ use serde_json::Value;
 use crate::app::Message;
 use crate::deep_clean::{junk_dialog, shred_dialog, wipe_dialog};
 use crate::disk_map::dialogs as disk;
+use crate::duplicates::confirm;
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
@@ -45,6 +46,7 @@ pub enum Modal {
     Shred(Box<shred_dialog::Shred>),
     Wipe(Box<wipe_dialog::Wipe>),
     Disk(Box<disk::Dialog>),
+    Duplicates(confirm::Confirm),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -61,6 +63,7 @@ pub enum ModalMsg {
     Shred(shred_dialog::Msg),
     Wipe(wipe_dialog::Msg),
     Disk(disk::Msg),
+    Duplicates(confirm::Msg),
 }
 
 impl Modal {
@@ -77,7 +80,7 @@ impl Modal {
             Modal::Find(f) => f.busy(),
             Modal::Junk(j) => j.busy(),
             Modal::Shred(s) => s.busy(),
-            Modal::Wipe(_) | Modal::Disk(_) => false,
+            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) => false,
         }
     }
 
@@ -95,6 +98,7 @@ impl Modal {
             Modal::Shred(_) => ModalMsg::Shred(shred_dialog::Msg::Close),
             Modal::Wipe(_) => ModalMsg::Wipe(wipe_dialog::Msg::Cancel),
             Modal::Disk(_) => ModalMsg::Disk(disk::Msg::Close),
+            Modal::Duplicates(_) => ModalMsg::Duplicates(confirm::Msg::Close),
         }
     }
 
@@ -115,6 +119,7 @@ impl Modal {
             Modal::Shred(_) => catalog.t("deepCleanV3.shred.title", &[]),
             Modal::Wipe(_) => catalog.t("deepClean.wipe.title", &[]),
             Modal::Disk(d) => d.label(catalog),
+            Modal::Duplicates(d) => d.label(catalog),
         }
     }
 
@@ -132,6 +137,7 @@ impl Modal {
             Modal::Shred(s) => all(access::shred(s, ctx), ModalMsg::Shred),
             Modal::Wipe(w) => all(access::wipe(w, ctx), ModalMsg::Wipe),
             Modal::Disk(d) => all(crate::disk_map::access::dialog(d, ctx), ModalMsg::Disk),
+            Modal::Duplicates(d) => all(crate::duplicates::access::dialog(d, ctx), ModalMsg::Duplicates),
             _ => None,
         }
     }
@@ -150,6 +156,7 @@ impl Modal {
             Modal::Shred(s) => shred_dialog::view(s, ctx).map(ModalMsg::Shred),
             Modal::Wipe(w) => wipe_dialog::view(w, ctx).map(ModalMsg::Wipe),
             Modal::Disk(d) => disk::view(d, ctx).map(ModalMsg::Disk),
+            Modal::Duplicates(d) => confirm::view(d, ctx).map(ModalMsg::Duplicates),
         }
     }
 }

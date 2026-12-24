@@ -515,8 +515,12 @@ duplicates-readingNote = Najpierw rozmiary, potem 64 KB próbka wszystkiego, co 
 duplicates-empty-heading = Nie ma tu duplikatów plików.
 duplicates-empty-scanned = Porównano plików: { $count }.
 duplicates-empty-truncatedSuffix = {" "}Skanowanie zostało przerwane przedwcześnie, więc to nie jest cały folder.
-# needs-review
-duplicates-summarySets = { $count } zestawów
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } zestaw
+        [few] { $count } zestawy
+       *[other] { $count } zestawów
+    }
 duplicates-recoverable = { $formatted } do odzyskania
 duplicates-keepOldest = Zachowaj najstarszy
 duplicates-keepNewest = Zachowaj najnowszy
@@ -535,8 +539,12 @@ duplicates-modal-heading = Przenieść kopie do kwarantanny ({ $count })?
 duplicates-modal-body = Przeniesienie zwolni { $a } po opróżnieniu kwarantanny. W każdym zestawie zostaje co najmniej jedna kopia i nic nie jest usuwane — każdą kopię możesz przywrócić na ekranie Kwarantanna.
 duplicates-modal-cancel = Anuluj
 duplicates-modal-confirmButton = Przenieś do kwarantanny
-# needs-review
-duplicates-toasts-moved = Przeniesiono { $count } kopii do kwarantanny.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Przeniesiono { $count } kopię do kwarantanny.
+        [few] Przeniesiono { $count } kopie do kwarantanny.
+       *[other] Przeniesiono { $count } kopii do kwarantanny.
+    }
 duplicates-toasts-restoreHint = Przywróć je z ekranu Kwarantanna.
 duplicates-toasts-failed = Nie udało się przenieść: { $count }.
 duplicates-toasts-failedDetail = Mogą być otwarte lub na innym dysku.
@@ -906,8 +914,7 @@ app-installedApplications = Aplikacje
 app-applicationsSummary = Zainstalowane aplikacje: { $count } · { $size }
 app-applicationsSummaryFiltered = Pokazano { $shown } z { $total } · { $size }
 app-removeStoreApp = Usuń { $name }
-# needs-review
-diskMapV3-large-tooLarge = Dysk zawiera więcej plików, niż Prune może obsłużyć w jednym skanowaniu. Użyj „undefined”, aby skanować go folder po folderze, lub wyklucz duże foldery w Ustawieniach.
+diskMapV3-large-tooLarge = Dysk zawiera więcej plików, niż Prune może obsłużyć w jednym skanowaniu. Użyj „{ $a }”, aby skanować go folder po folderze, lub wyklucz duże foldery w Ustawieniach.
 diskMapV3-large-foldedNote = Każdy folder wyświetla swoje { $a } największych plików; pozostałe { $b } plików zsumowano w jednym wierszu na folder. Nadal są wliczane do wszystkich sum i zestawień według typu pliku.
 diskMapV3-large-foldedFloorNote = Ten dysk zawiera tak wiele plików, że osobno wyświetlane są tylko pliki o rozmiarze { $b } lub większe; pozostałe { $a } plików zsumowano w jednym wierszu na folder. Nadal są wliczane do wszystkich sum i zestawień według typu pliku.
 diskMapV3-drives-label = Dyski

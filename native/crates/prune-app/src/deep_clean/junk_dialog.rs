@@ -210,7 +210,7 @@ pub fn split_path(path: &str) -> (&str, &str, &str) {
 }
 
 /// The folder in `room` px, cut in the middle.
-fn folder_line(head: &str, tail: &str, room: f32) -> String {
+pub(crate) fn folder_line(head: &str, tail: &str, room: f32) -> String {
     let whole = format!("{head}{tail}");
     if tail.is_empty() || measure::width(&whole, 11.0, true) <= room {
         return fit(&whole, room, 11.0, true);

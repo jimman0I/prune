@@ -221,11 +221,27 @@ dashboard-recentActivity-empty = Încă nicio dezinstalare.
 dashboard-recentActivity-freed = eliberat
 diskMap-title = Harta discului
 diskMap-unscannedLabel = Nescanat
-# needs-review
-diskMap-aggregateCell = { $count } de elemente mai mici
+diskMap-aggregateCell =
+    { $count ->
+        [1] { $count } element mai mic
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de elemente mai mici
+            [one] { $count } elemente mai mici
+            [few] { $count } elemente mai mici
+           *[other] { $count } de elemente mai mici
+        }
+    }
 diskMap-subtitle = Ce ocupă spațiul pe acest disc și unde.
-# needs-review
-diskMap-fastIndexSummary = { $count } de fișiere și foldere citite din propriul index al discului.
+diskMap-fastIndexSummary =
+    { $count ->
+        [1] { $count } fișier sau folder citit din propriul index al discului.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de fișiere și foldere citite din propriul index al discului.
+            [one] { $count } fișiere și foldere citite din propriul index al discului.
+            [few] { $count } fișiere și foldere citite din propriul index al discului.
+           *[other] { $count } de fișiere și foldere citite din propriul index al discului.
+        }
+    }
 diskMap-browsingInstant = De aici încolo, navigarea este instantanee.
 diskMap-indexIncomplete = O parte din index nu a putut fi citită, deci totalurile sunt o limită inferioară.
 diskMap-scanningDrive = Se scanează discul…
@@ -282,11 +298,27 @@ diskMap-folderTable-columns-files = Fișiere
 diskMap-folderTable-columns-folders = Foldere
 diskMap-folderTable-columns-modified = Modificat
 diskMap-extensionPanel-header = După tipul de fișier
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } de tipuri
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [1] { $n } tip
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de tipuri
+            [one] { $n } tipuri
+            [few] { $n } tipuri
+           *[other] { $n } de tipuri
+        }
+    }
 diskMap-extensionPanel-noType = fără tip
-# needs-review
-diskMap-extensionPanel-footer = { $bytes } în { $count } de fișiere
+diskMap-extensionPanel-footer =
+    { $count ->
+        [1] { $bytes } într-un fișier
+       *[other] { MOD($count, 100) ->
+            [0] { $bytes } în { $count } de fișiere
+            [one] { $bytes } în { $count } fișiere
+            [few] { $bytes } în { $count } fișiere
+           *[other] { $bytes } în { $count } de fișiere
+        }
+    }
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } în foldere pe care scanarea nu le-a deschis
 diskMap-largestFiles-empty = Scanarea nu a găsit fișiere de listat.
 diskMap-tooltip-notMeasured = { $bytes } nemăsurat
@@ -562,11 +594,27 @@ duplicates-compareNote = Compară mai întâi dimensiunile, apoi un eșantion, a
 duplicates-reading = Se citește { $folder }
 duplicates-readingNote = Mai întâi dimensiunile, apoi un eșantion de 64 KB din tot ce are aceeași dimensiune, apoi conținutul complet al tuturor fișierelor care încă se potrivesc.
 duplicates-empty-heading = Niciun fișier duplicat aici.
-# needs-review
-duplicates-empty-scanned = { $count } de fișiere comparate.
+duplicates-empty-scanned =
+    { $count ->
+        [1] { $count } fișier comparat.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de fișiere comparate.
+            [one] { $count } fișiere comparate.
+            [few] { $count } fișiere comparate.
+           *[other] { $count } de fișiere comparate.
+        }
+    }
 duplicates-empty-truncatedSuffix = {" "}Scanarea a fost întreruptă, deci acesta nu este întregul folder.
-# needs-review
-duplicates-summarySets = { $count } de seturi
+duplicates-summarySets =
+    { $count ->
+        [1] { $count } set
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de seturi
+            [one] { $count } seturi
+            [few] { $count } seturi
+           *[other] { $count } de seturi
+        }
+    }
 duplicates-recoverable = { $formatted } recuperabili
 duplicates-keepOldest = Păstrează cel mai vechi
 duplicates-keepNewest = Păstrează cel mai nou
@@ -574,26 +622,69 @@ duplicates-clear = Golește
 duplicates-truncatedWarning = Scanarea a fost întreruptă, deci pot exista mai multe seturi decât acestea.
 duplicates-tags-keep = Păstrează
 duplicates-tags-toQuarantine = În carantină
-# needs-review
-duplicates-group-identicalCopies = { $count } de copii identice · { $size } fiecare
+duplicates-group-identicalCopies =
+    { $count ->
+        [1] { $count } copie identică · { $size } fiecare
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de copii identice · { $size } fiecare
+            [one] { $count } copii identice · { $size } fiecare
+            [few] { $count } copii identice · { $size } fiecare
+           *[other] { $count } de copii identice · { $size } fiecare
+        }
+    }
 duplicates-group-allTickedWarning = Fiecare copie din acest set este bifată — debifează una pentru a o păstra.
-# needs-review
-duplicates-footer-selected = { $count } selectate · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [one] { $count } selectat · { $formatted }
+       *[other] { $count } selectate · { $formatted }
+    }
 duplicates-footer-moving = Se mută…
-# needs-review
-duplicates-footer-wouldLose = { $count } de seturi și-ar pierde toate copiile
+duplicates-footer-wouldLose =
+    { $count ->
+        [1] { $count } set și-ar pierde toate copiile
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de seturi și-ar pierde toate copiile
+            [one] { $count } seturi și-ar pierde toate copiile
+            [few] { $count } seturi și-ar pierde toate copiile
+           *[other] { $count } de seturi și-ar pierde toate copiile
+        }
+    }
 duplicates-footer-moveButton = Mută selecția în carantină
 duplicates-modal-label = Mută duplicatele în carantină
-# needs-review
-duplicates-modal-heading = Muți { $count } de copii în carantină?
+duplicates-modal-heading =
+    { $count ->
+        [1] Muți o copie în carantină?
+       *[other] { MOD($count, 100) ->
+            [0] Muți { $count } de copii în carantină?
+            [one] Muți { $count } copii în carantină?
+            [few] Muți { $count } copii în carantină?
+           *[other] Muți { $count } de copii în carantină?
+        }
+    }
 duplicates-modal-body = Mutarea lor eliberează { $a } după ce golești Carantina. Fiecare set păstrează cel puțin o copie și nimic nu este șters — poți restaura orice din ecranul Carantină.
 duplicates-modal-cancel = Anulează
 duplicates-modal-confirmButton = Mută în carantină
-# needs-review
-duplicates-toasts-moved = { $count } de copii mutate în carantină.
+duplicates-toasts-moved =
+    { $count ->
+        [1] { $count } copie mutată în carantină.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de copii mutate în carantină.
+            [one] { $count } copii mutate în carantină.
+            [few] { $count } copii mutate în carantină.
+           *[other] { $count } de copii mutate în carantină.
+        }
+    }
 duplicates-toasts-restoreHint = Restaurează-le din ecranul Carantină.
-# needs-review
-duplicates-toasts-failed = { $count } de copii nu au putut fi mutate.
+duplicates-toasts-failed =
+    { $count ->
+        [1] { $count } copie nu a putut fi mutată.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de copii nu au putut fi mutate.
+            [one] { $count } copii nu au putut fi mutate.
+            [few] { $count } copii nu au putut fi mutate.
+           *[other] { $count } de copii nu au putut fi mutate.
+        }
+    }
 duplicates-toasts-failedDetail = Pot fi deschise sau pe un alt disc.
 deepClean-title = Curățare profundă
 deepClean-subtitle = Fiecare cache, jurnal, dump și rest pe care Prune știe să-l găsească, măsurat pe acest calculator în loc să fie estimat. Nimic nu este șters direct — tot ce ia Curățarea merge mai întâi în Carantină, de unde îl poți restaura.
@@ -1122,8 +1213,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } din { $total } afișate · { $size }
 app-removeStoreApp = Elimină { $name }
-# needs-review
-diskMapV3-large-tooLarge = Unitatea are mai multe fișiere decât poate gestiona Prune într-o singură scanare. Folosiți „undefined” pentru a o scana folder cu folder sau excludeți folderele mari din Setări.
+diskMapV3-large-tooLarge = Unitatea are mai multe fișiere decât poate gestiona Prune într-o singură scanare. Folosiți „{ $a }” pentru a o scana folder cu folder sau excludeți folderele mari din Setări.
 diskMapV3-large-foldedNote = Fiecare folder listează cele mai mari { $a } fișiere ale sale; celelalte { $b } fișiere sunt însumate într-un singur rând per folder. Ele continuă să conteze în toate totalurile și în cifrele pe tipuri de fișiere.
 diskMapV3-large-foldedFloorNote = Această unitate are atât de multe fișiere încât doar cele de { $b } sau mai mari sunt listate individual; celelalte { $a } fișiere sunt însumate într-un singur rând per folder. Ele continuă să conteze în toate totalurile și în cifrele pe tipuri de fișiere.
 diskMapV3-drives-label = Unități

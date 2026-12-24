@@ -520,8 +520,11 @@ duplicates-readingNote = Sizes first, then a 64 KB sample of anything that share
 duplicates-empty-heading = No duplicate files here.
 duplicates-empty-scanned = { $count } files compared.
 duplicates-empty-truncatedSuffix = {" "}The scan was cut short, so this is not the whole folder.
-# needs-review
-duplicates-summarySets = { $count } sets
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } set
+       *[other] { $count } sets
+    }
 duplicates-recoverable = { $formatted } recoverable
 duplicates-keepOldest = Keep oldest
 duplicates-keepNewest = Keep newest
@@ -533,17 +536,26 @@ duplicates-group-identicalCopies = { $count } identical copies · { $size } each
 duplicates-group-allTickedWarning = Every copy in this set is ticked — untick one to keep it.
 duplicates-footer-selected = { $count } selected · { $formatted }
 duplicates-footer-moving = Moving…
-# needs-review
-duplicates-footer-wouldLose = { $count } sets would lose every copy
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } set would lose every copy
+       *[other] { $count } sets would lose every copy
+    }
 duplicates-footer-moveButton = Move selected to quarantine
 duplicates-modal-label = Move duplicates to quarantine
-# needs-review
-duplicates-modal-heading = Move { $count } copies to quarantine?
+duplicates-modal-heading =
+    { $count ->
+        [one] Move { $count } copy to quarantine?
+       *[other] Move { $count } copies to quarantine?
+    }
 duplicates-modal-body = Moving them frees { $a } once you empty Quarantine. Every set keeps at least one copy, and nothing is deleted — restore any of it from the Quarantine screen.
 duplicates-modal-cancel = Cancel
 duplicates-modal-confirmButton = Move to quarantine
-# needs-review
-duplicates-toasts-moved = Moved { $count } copies to quarantine.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Moved { $count } copy to quarantine.
+       *[other] Moved { $count } copies to quarantine.
+    }
 duplicates-toasts-restoreHint = Restore them from the Quarantine screen.
 duplicates-toasts-failed = { $count } could not be moved.
 duplicates-toasts-failedDetail = They may be open or on another drive.
@@ -929,8 +941,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } of { $total } shown · { $size }
 app-removeStoreApp = Remove { $name }
-# needs-review
-diskMapV3-large-tooLarge = The drive has more files than Prune could hold in one scan. Use “undefined” to scan it a folder at a time, or exclude large folders in Settings.
+diskMapV3-large-tooLarge = The drive has more files than Prune could hold in one scan. Use “{ $a }” to scan it a folder at a time, or exclude large folders in Settings.
 diskMapV3-large-foldedNote = Each folder lists its { $a } largest files; the other { $b } files are summed into one row per folder. They still count toward every total and the file-type figures.
 diskMapV3-large-foldedFloorNote = This drive has so many files that only files of { $b } or larger are listed individually; the other { $a } files are summed into one row per folder. They still count toward every total and the file-type figures.
 diskMapV3-drives-label = Drives

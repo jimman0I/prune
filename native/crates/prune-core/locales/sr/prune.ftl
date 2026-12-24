@@ -218,8 +218,12 @@ dashboard-recentActivity-empty = Још увек нема деинсталаци
 dashboard-recentActivity-freed = ослобођено
 diskMap-title = Мапа диска
 diskMap-unscannedLabel = Није скенирано
-# needs-review
-diskMap-aggregateCell = { $count } мањих ставки
+diskMap-aggregateCell =
+    { $count ->
+        [one] { $count } мања ставка
+        [few] { $count } мање ставке
+       *[other] { $count } мањих ставки
+    }
 diskMap-subtitle = Шта заузима простор на овом диску и где.
 diskMap-fastIndexSummary = Прочитано датотека и фасцикли из сопственог индекса диска: { $count }.
 diskMap-browsingInstant = Прегледање одавде је тренутно.
@@ -278,11 +282,19 @@ diskMap-folderTable-columns-files = Датотеке
 diskMap-folderTable-columns-folders = Фасцикле
 diskMap-folderTable-columns-modified = Измењено
 diskMap-extensionPanel-header = По типу датотеке
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } типова
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] { $n } тип
+        [few] { $n } типа
+       *[other] { $n } типова
+    }
 diskMap-extensionPanel-noType = без типа
-# needs-review
-diskMap-extensionPanel-footer = { $bytes } у { $count } датотека
+diskMap-extensionPanel-footer =
+    { $count ->
+        [one] { $bytes } у { $count } датотеци
+        [few] { $bytes } у { $count } датотеке
+       *[other] { $bytes } у { $count } датотека
+    }
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } у фасциклама које скенирање није отворило
 diskMap-largestFiles-empty = Скенирање није пронашло датотеке за приказ.
 diskMap-tooltip-notMeasured = { $bytes } није измерено
@@ -529,8 +541,12 @@ duplicates-readingNote = Прво величине, затим узорак од
 duplicates-empty-heading = Овде нема дуплираних датотека.
 duplicates-empty-scanned = Упоређено датотека: { $count }.
 duplicates-empty-truncatedSuffix = {" "}Скенирање је прекинуто пре времена, тако да ово није цела фасцикла.
-# needs-review
-duplicates-summarySets = { $count } скупова
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } скуп
+        [few] { $count } скупа
+       *[other] { $count } скупова
+    }
 duplicates-recoverable = { $formatted } могуће ослободити
 duplicates-keepOldest = Задржи најстарији
 duplicates-keepNewest = Задржи најновији
@@ -538,17 +554,29 @@ duplicates-clear = Обриши
 duplicates-truncatedWarning = Скенирање је прекинуто пре времена, тако да можда има више скупова од ових.
 duplicates-tags-keep = Задржи
 duplicates-tags-toQuarantine = У карантин
-# needs-review
-duplicates-group-identicalCopies = { $count } идентичних копија · по { $size }
+duplicates-group-identicalCopies =
+    { $count ->
+        [one] { $count } идентична копија · по { $size }
+        [few] { $count } идентичне копије · по { $size }
+       *[other] { $count } идентичних копија · по { $size }
+    }
 duplicates-group-allTickedWarning = Свака копија у овом скупу је означена — уклоните ознаку са једне да бисте је задржали.
 duplicates-footer-selected = { $count } изабрано · { $formatted }
 duplicates-footer-moving = Премештање…
-# needs-review
-duplicates-footer-wouldLose = { $count } скупова би изгубило све копије
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } скуп би изгубио све копије
+        [few] { $count } скупа би изгубила све копије
+       *[other] { $count } скупова би изгубило све копије
+    }
 duplicates-footer-moveButton = Премести изабрано у карантин
 duplicates-modal-label = Премести дупликате у карантин
-# needs-review
-duplicates-modal-heading = Преместити { $count } копија у карантин?
+duplicates-modal-heading =
+    { $count ->
+        [one] Преместити { $count } копију у карантин?
+        [few] Преместити { $count } копије у карантин?
+       *[other] Преместити { $count } копија у карантин?
+    }
 duplicates-modal-body = Премештањем се ослобађа { $a } када испразните Карантин. Сваки скуп задржава најмање једну копију и ништа се не брише — било коју можете вратити са екрана Карантин.
 duplicates-modal-cancel = Откажи
 duplicates-modal-confirmButton = Премести у карантин
@@ -928,8 +956,7 @@ app-installedApplications = Апликације
 app-applicationsSummary = Инсталираних апликација: { $count } · { $size }
 app-applicationsSummaryFiltered = Приказано { $shown } од { $total } · { $size }
 app-removeStoreApp = Уклони { $name }
-# needs-review
-diskMapV3-large-tooLarge = Диск има више датотека него што Prune може да обради у једном скенирању. Користите „undefined“ да га скенирате фасциклу по фасциклу или изузмите велике фасцикле у Подешавањима.
+diskMapV3-large-tooLarge = Диск има више датотека него што Prune може да обради у једном скенирању. Користите „{ $a }“ да га скенирате фасциклу по фасциклу или изузмите велике фасцикле у Подешавањима.
 diskMapV3-large-foldedNote = Свака фасцикла приказује својих { $a } највећих датотека; осталих { $b } датотека је сабрано у један ред по фасцикли. И даље се рачунају у све збирове и у бројеве по врсти датотеке.
 diskMapV3-large-foldedFloorNote = Овај диск има толико датотека да се појединачно приказују само оне од { $b } или веће; осталих { $a } датотека је сабрано у један ред по фасцикли. И даље се рачунају у све збирове и у бројеве по врсти датотеке.
 diskMapV3-drives-label = Дискови

@@ -534,8 +534,11 @@ duplicates-readingNote = Prima le dimensioni, poi un campione di 64 KB di tutto 
 duplicates-empty-heading = Nessun file duplicato qui.
 duplicates-empty-scanned = { $count } file confrontati.
 duplicates-empty-truncatedSuffix = {" "}La scansione è stata interrotta, quindi questa non è l'intera cartella.
-# needs-review
-duplicates-summarySets = { $count } insiemi
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } insieme
+       *[other] { $count } insiemi
+    }
 duplicates-recoverable = { $formatted } recuperabili
 duplicates-keepOldest = Mantieni il più vecchio
 duplicates-keepNewest = Mantieni il più recente
@@ -545,23 +548,38 @@ duplicates-tags-keep = Mantieni
 duplicates-tags-toQuarantine = In quarantena
 duplicates-group-identicalCopies = { $count } copie identiche · { $size } ciascuna
 duplicates-group-allTickedWarning = Ogni copia in questo insieme è selezionata — deseleziona una per conservarla.
-# needs-review
-duplicates-footer-selected = { $count } selezionati · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [one] { $count } selezionato · { $formatted }
+       *[other] { $count } selezionati · { $formatted }
+    }
 duplicates-footer-moving = Spostamento…
-# needs-review
-duplicates-footer-wouldLose = { $count } insiemi perderebbero tutte le copie
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } insieme perderebbe tutte le copie
+       *[other] { $count } insiemi perderebbero tutte le copie
+    }
 duplicates-footer-moveButton = Sposta i selezionati in quarantena
 duplicates-modal-label = Sposta duplicati in quarantena
-# needs-review
-duplicates-modal-heading = Spostare { $count } copie in quarantena?
+duplicates-modal-heading =
+    { $count ->
+        [one] Spostare { $count } copia in quarantena?
+       *[other] Spostare { $count } copie in quarantena?
+    }
 duplicates-modal-body = Una volta svuotata la Quarantena, verranno liberati { $a }. Ogni insieme conserva almeno una copia e non viene eliminato nulla: puoi ripristinare tutto dalla schermata Quarantena.
 duplicates-modal-cancel = Annulla
 duplicates-modal-confirmButton = Sposta in quarantena
-# needs-review
-duplicates-toasts-moved = Spostate { $count } copie in quarantena.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Spostata { $count } copia in quarantena.
+       *[other] Spostate { $count } copie in quarantena.
+    }
 duplicates-toasts-restoreHint = Ripristinale dalla schermata Quarantena.
-# needs-review
-duplicates-toasts-failed = { $count } non è stato possibile spostarli.
+duplicates-toasts-failed =
+    { $count ->
+        [one] { $count } non è stato possibile spostarlo.
+       *[other] { $count } non è stato possibile spostarli.
+    }
 duplicates-toasts-failedDetail = Potrebbero essere aperti o su un altro disco.
 deepClean-title = Pulizia approfondita
 deepClean-subtitle = Ogni cache, log, dump e residuo che Prune sa trovare, misurato su questo computer anziché stimato. Nulla viene eliminato direttamente — tutto ciò che Pulisci prende va prima in quarantena, da dove puoi ripristinarlo.
@@ -945,8 +963,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } di { $total } mostrati · { $size }
 app-removeStoreApp = Rimuovi { $name }
-# needs-review
-diskMapV3-large-tooLarge = L’unità contiene più file di quanti Prune ne possa gestire in una sola scansione. Usa “undefined” per analizzarla cartella per cartella, oppure escludi le cartelle grandi dalle Impostazioni.
+diskMapV3-large-tooLarge = L’unità contiene più file di quanti Prune ne possa gestire in una sola scansione. Usa “{ $a }” per analizzarla cartella per cartella, oppure escludi le cartelle grandi dalle Impostazioni.
 diskMapV3-large-foldedNote = Ogni cartella elenca i suoi { $a } file più grandi; gli altri { $b } file sono sommati in un’unica riga per cartella. Continuano a contare in tutti i totali e nelle cifre per tipo di file.
 diskMapV3-large-foldedFloorNote = Questa unità contiene così tanti file che solo quelli di { $b } o più sono elencati singolarmente; gli altri { $a } file sono sommati in un’unica riga per cartella. Continuano a contare in tutti i totali e nelle cifre per tipo di file.
 diskMapV3-drives-label = Unità

@@ -277,8 +277,11 @@ diskMap-folderTable-columns-files = Filer
 diskMap-folderTable-columns-folders = Mappar
 diskMap-folderTable-columns-modified = Ändrad
 diskMap-extensionPanel-header = Efter filtyp
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } typer
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] { $n } typ
+       *[other] { $n } typer
+    }
 diskMap-extensionPanel-noType = ingen typ
 diskMap-extensionPanel-footer = { $bytes } fördelat på { $count } filer
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } i mappar skanningen inte öppnade
@@ -528,19 +531,28 @@ duplicates-tags-keep = Behåll
 duplicates-tags-toQuarantine = Till karantän
 duplicates-group-identicalCopies = { $count } identiska kopior · { $size } vardera
 duplicates-group-allTickedWarning = Varje kopia i detta set är markerad — avmarkera en för att behålla den.
-# needs-review
-duplicates-footer-selected = { $count } valda · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [one] { $count } vald · { $formatted }
+       *[other] { $count } valda · { $formatted }
+    }
 duplicates-footer-moving = Flyttar…
 duplicates-footer-wouldLose = { $count } set skulle förlora alla kopior
 duplicates-footer-moveButton = Flytta valda till karantän
 duplicates-modal-label = Flytta dubbletter till karantän
-# needs-review
-duplicates-modal-heading = Flytta { $count } kopior till Karantän?
+duplicates-modal-heading =
+    { $count ->
+        [one] Flytta { $count } kopia till Karantän?
+       *[other] Flytta { $count } kopior till Karantän?
+    }
 duplicates-modal-body = Flyttningen frigör { $a } när du har tömt Karantän. Varje set behåller minst en kopia och inget raderas — återställ vilken som helst från skärmen Karantän.
 duplicates-modal-cancel = Avbryt
 duplicates-modal-confirmButton = Flytta till karantän
-# needs-review
-duplicates-toasts-moved = Flyttade { $count } kopior till karantän.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Flyttade { $count } kopia till karantän.
+       *[other] Flyttade { $count } kopior till karantän.
+    }
 duplicates-toasts-restoreHint = Återställ dem från Karantän-skärmen.
 duplicates-toasts-failed = { $count } kunde inte flyttas.
 duplicates-toasts-failedDetail = De kan vara öppna eller på en annan enhet.
@@ -880,8 +892,7 @@ app-installedApplications = Program
 app-applicationsSummary = { $count } installerade program · { $size }
 app-applicationsSummaryFiltered = { $shown } av { $total } visas · { $size }
 app-removeStoreApp = Ta bort { $name }
-# needs-review
-diskMapV3-large-tooLarge = Enheten har fler filer än Prune kan hantera i en enda skanning. Använd ”undefined” för att skanna den mapp för mapp, eller undanta stora mappar i Inställningar.
+diskMapV3-large-tooLarge = Enheten har fler filer än Prune kan hantera i en enda skanning. Använd ”{ $a }” för att skanna den mapp för mapp, eller undanta stora mappar i Inställningar.
 diskMapV3-large-foldedNote = Varje mapp visar sina { $a } största filer; de övriga { $b } filerna är sammanräknade på en rad per mapp. De räknas fortfarande med i alla summor och i filtypssiffrorna.
 diskMapV3-large-foldedFloorNote = Den här enheten har så många filer att bara filer på { $b } eller större visas enskilt; de övriga { $a } filerna är sammanräknade på en rad per mapp. De räknas fortfarande med i alla summor och i filtypssiffrorna.
 diskMapV3-drives-label = Enheter

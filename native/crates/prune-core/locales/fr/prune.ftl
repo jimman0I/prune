@@ -538,8 +538,12 @@ duplicates-readingNote = D'abord les tailles, puis un échantillon de 64 Ko de t
 duplicates-empty-heading = Aucun fichier en double ici.
 duplicates-empty-scanned = { $count } fichiers comparés.
 duplicates-empty-truncatedSuffix = {" "}L'analyse a été interrompue, ce n'est donc pas tout le dossier.
-# needs-review
-duplicates-summarySets = { $count } ensembles
+duplicates-summarySets =
+    { $count ->
+        [0] { $count } ensembles
+        [one] { $count } ensemble
+       *[other] { $count } ensembles
+    }
 duplicates-recoverable = { $formatted } récupérables
 duplicates-keepOldest = Garder le plus ancien
 duplicates-keepNewest = Garder le plus récent
@@ -549,23 +553,43 @@ duplicates-tags-keep = Conserver
 duplicates-tags-toQuarantine = Vers la quarantaine
 duplicates-group-identicalCopies = { $count } copies identiques · { $size } chacune
 duplicates-group-allTickedWarning = Chaque copie de cet ensemble est cochée — décochez-en une pour la conserver.
-# needs-review
-duplicates-footer-selected = { $count } sélectionnés · { $formatted }
+duplicates-footer-selected =
+    { $count ->
+        [0] { $count } sélectionnés · { $formatted }
+        [one] { $count } sélectionné · { $formatted }
+       *[other] { $count } sélectionnés · { $formatted }
+    }
 duplicates-footer-moving = Déplacement…
-# needs-review
-duplicates-footer-wouldLose = { $count } ensembles perdraient toutes leurs copies
+duplicates-footer-wouldLose =
+    { $count ->
+        [0] { $count } ensembles perdraient toutes leurs copies
+        [one] { $count } ensemble perdrait toutes ses copies
+       *[other] { $count } ensembles perdraient toutes leurs copies
+    }
 duplicates-footer-moveButton = Déplacer la sélection vers la quarantaine
 duplicates-modal-label = Déplacer les doublons vers la quarantaine
-# needs-review
-duplicates-modal-heading = Déplacer { $count } copies vers la quarantaine ?
+duplicates-modal-heading =
+    { $count ->
+        [0] Déplacer { $count } copies vers la quarantaine ?
+        [one] Déplacer { $count } copie vers la quarantaine ?
+       *[other] Déplacer { $count } copies vers la quarantaine ?
+    }
 duplicates-modal-body = Une fois la Quarantaine vidée, vous libérerez { $a }. Chaque ensemble conserve au moins une copie et rien n'est supprimé : vous pouvez tout restaurer depuis l'écran Quarantaine.
 duplicates-modal-cancel = Annuler
 duplicates-modal-confirmButton = Déplacer vers la quarantaine
-# needs-review
-duplicates-toasts-moved = { $count } copies déplacées vers la quarantaine.
+duplicates-toasts-moved =
+    { $count ->
+        [0] { $count } copies déplacées vers la quarantaine.
+        [one] { $count } copie déplacée vers la quarantaine.
+       *[other] { $count } copies déplacées vers la quarantaine.
+    }
 duplicates-toasts-restoreHint = Restaurez-les depuis l'écran Quarantaine.
-# needs-review
-duplicates-toasts-failed = { $count } n'ont pas pu être déplacés.
+duplicates-toasts-failed =
+    { $count ->
+        [0] { $count } n'ont pas pu être déplacés.
+        [one] { $count } n'a pas pu être déplacé.
+       *[other] { $count } n'ont pas pu être déplacés.
+    }
 duplicates-toasts-failedDetail = Ils sont peut-être ouverts ou sur un autre disque.
 deepClean-title = Nettoyage approfondi
 deepClean-subtitle = Chaque cache, journal, vidage et résidu que Prune sait trouver, mesuré sur cette machine plutôt qu'estimé. Rien n'est supprimé directement — tout ce que Nettoyer prend va d'abord en quarantaine, d'où vous pouvez le restaurer.
@@ -980,8 +1004,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } sur { $total } affichés · { $size }
 app-removeStoreApp = Supprimer { $name }
-# needs-review
-diskMapV3-large-tooLarge = Le lecteur contient plus de fichiers que Prune n’en peut gérer en une seule analyse. Utilisez « undefined » pour l’analyser dossier par dossier, ou excluez les gros dossiers dans les Paramètres.
+diskMapV3-large-tooLarge = Le lecteur contient plus de fichiers que Prune n’en peut gérer en une seule analyse. Utilisez « { $a } » pour l’analyser dossier par dossier, ou excluez les gros dossiers dans les Paramètres.
 diskMapV3-large-foldedNote = Chaque dossier liste ses { $a } plus gros fichiers ; les { $b } autres fichiers sont additionnés sur une seule ligne par dossier. Ils comptent toujours dans tous les totaux et dans les chiffres par type de fichier.
 diskMapV3-large-foldedFloorNote = Ce lecteur contient tant de fichiers que seuls ceux de { $b } ou plus sont listés individuellement ; les { $a } autres fichiers sont additionnés sur une seule ligne par dossier. Ils comptent toujours dans tous les totaux et dans les chiffres par type de fichier.
 diskMapV3-drives-label = Lecteurs

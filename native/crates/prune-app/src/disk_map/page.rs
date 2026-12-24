@@ -3,7 +3,7 @@
 use iced::widget::{button, column, container, responsive, row, space, stack, text, text_input};
 use iced::{Alignment, Background, Border, Element, Length, Padding, font};
 use prune_core::disk::paths::breadcrumbs;
-use prune_core::i18n::{FluentValue, grouped};
+use prune_core::i18n::grouped_count;
 
 use super::state::{DiskMap, Msg, View};
 use super::table::{Ctx, files, folder_table, legend, panel, types};
@@ -108,8 +108,7 @@ fn body<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, wide: bool) -> Element<'a, M
 /// The line under the title: what the scan read, or what the page is for.
 pub fn about(s: &DiskMap, c: &Ctx) -> Vec<String> {
     let Some(stats) = s.stats() else { return vec![c.t("diskMap.subtitle")] };
-    let count = grouped(stats.records_read);
-    let mut words = c.ta("diskMap.fastIndexSummary", &[("count", FluentValue::from(count))]);
+    let mut words = c.ta("diskMap.fastIndexSummary", &[("count", grouped_count(stats.records_read))]);
     words.push(' ');
     words.push_str(&c.t("diskMap.browsingInstant"));
     let mut out = vec![words];

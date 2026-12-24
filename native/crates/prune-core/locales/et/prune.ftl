@@ -514,8 +514,11 @@ duplicates-readingNote = Kõigepealt suurused, siis 64 KB näidis kõigest, mis 
 duplicates-empty-heading = Siin pole duplikaatfaile.
 duplicates-empty-scanned = { $count } faili võrreldud.
 duplicates-empty-truncatedSuffix = {" "}Skannimine katkestati enneaegselt, seega pole see terve kaust.
-# needs-review
-duplicates-summarySets = { $count } komplekti
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } komplekt
+       *[other] { $count } komplekti
+    }
 duplicates-recoverable = { $formatted } vabastatav
 duplicates-keepOldest = Säilita vanim
 duplicates-keepNewest = Säilita uusim
@@ -527,17 +530,26 @@ duplicates-group-identicalCopies = { $count } identset koopiat · igaüks { $siz
 duplicates-group-allTickedWarning = Kõik selle komplekti koopiad on märgitud — eemalda ühelt märge, et see säilitada.
 duplicates-footer-selected = { $count } valitud · { $formatted }
 duplicates-footer-moving = Teisaldamine…
-# needs-review
-duplicates-footer-wouldLose = { $count } komplekti kaotaks kõik koopiad
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } komplekt kaotaks kõik koopiad
+       *[other] { $count } komplekti kaotaks kõik koopiad
+    }
 duplicates-footer-moveButton = Teisalda valitud karantiini
 duplicates-modal-label = Teisalda duplikaadid karantiini
-# needs-review
-duplicates-modal-heading = Teisaldada { $count } koopiat karantiini?
+duplicates-modal-heading =
+    { $count ->
+        [one] Teisaldada { $count } koopia karantiini?
+       *[other] Teisaldada { $count } koopiat karantiini?
+    }
 duplicates-modal-body = Teisaldamine vabastab { $a }, kui tühjendad karantiini. Igast rühmast jääb alles vähemalt üks koopia ja midagi ei kustutata — kõik saab Karantiini vaatest taastada.
 duplicates-modal-cancel = Tühista
 duplicates-modal-confirmButton = Teisalda karantiini
-# needs-review
-duplicates-toasts-moved = Teisaldati { $count } koopiat karantiini.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Teisaldati { $count } koopia karantiini.
+       *[other] Teisaldati { $count } koopiat karantiini.
+    }
 duplicates-toasts-restoreHint = Taasta need Karantiini ekraanilt.
 duplicates-toasts-failed = { $count } ei õnnestunud teisaldada.
 duplicates-toasts-failedDetail = Need võivad olla avatud või mõnel teisel draivil.
@@ -911,8 +923,7 @@ app-installedApplications = Rakendused
 app-applicationsSummary = Installitud rakendusi: { $count } · { $size }
 app-applicationsSummaryFiltered = Kuvatud { $shown } / { $total } · { $size }
 app-removeStoreApp = Eemalda { $name }
-# needs-review
-diskMapV3-large-tooLarge = Draivil on rohkem faile, kui Prune ühe skannimisega suudab käsitleda. Kasuta valikut „undefined“, et skannida seda kaust kausta kaupa, või jäta seadetes suured kaustad välja.
+diskMapV3-large-tooLarge = Draivil on rohkem faile, kui Prune ühe skannimisega suudab käsitleda. Kasuta valikut „{ $a }“, et skannida seda kaust kausta kaupa, või jäta seadetes suured kaustad välja.
 diskMapV3-large-foldedNote = Iga kaust loetleb oma { $a } suurimat faili; ülejäänud { $b } faili on kausta kohta liidetud üheks reaks. Need lähevad endiselt arvesse kõigis kogusummades ja failitüüpide arvudes.
 diskMapV3-large-foldedFloorNote = Sellel draivil on nii palju faile, et eraldi loetletakse vaid vähemalt { $b } suurused failid; ülejäänud { $a } faili on kausta kohta liidetud üheks reaks. Need lähevad endiselt arvesse kõigis kogusummades ja failitüüpide arvudes.
 diskMapV3-drives-label = Draivid

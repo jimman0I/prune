@@ -215,8 +215,11 @@ dashboard-recentActivity-empty = Ei vielä poistoja.
 dashboard-recentActivity-freed = vapautettu
 diskMap-title = Levykartta
 diskMap-unscannedLabel = Ei skannattu
-# needs-review
-diskMap-aggregateCell = { $count } pienempää kohdetta
+diskMap-aggregateCell =
+    { $count ->
+        [one] { $count } pienempi kohde
+       *[other] { $count } pienempää kohdetta
+    }
 diskMap-subtitle = Levyn käyttö: mikä vie tilaa tällä levyllä ja missä.
 diskMap-fastIndexSummary = { $count } tiedostoa ja kansiota luettu levyn omasta hakemistosta.
 diskMap-browsingInstant = Selaaminen on välitöntä täältä alkaen.
@@ -275,8 +278,11 @@ diskMap-folderTable-columns-files = Tiedostot
 diskMap-folderTable-columns-folders = Kansiot
 diskMap-folderTable-columns-modified = Muokattu
 diskMap-extensionPanel-header = Tiedostotyypin mukaan
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } tyyppiä
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] { $n } tyyppi
+       *[other] { $n } tyyppiä
+    }
 diskMap-extensionPanel-noType = ei tyyppiä
 diskMap-extensionPanel-footer = { $bytes } { $count } tiedostossa
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } kansioissa, joita skannaus ei avannut
@@ -517,8 +523,11 @@ duplicates-readingNote = Ensin koot, sitten 64 kt:n näyte kaikesta, mikä jakaa
 duplicates-empty-heading = Täällä ei ole kaksoiskappaleita.
 duplicates-empty-scanned = { $count } tiedostoa vertailtu.
 duplicates-empty-truncatedSuffix = {" "}Skannaus keskeytettiin kesken, joten tämä ei ole koko kansio.
-# needs-review
-duplicates-summarySets = { $count } joukkoa
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } joukko
+       *[other] { $count } joukkoa
+    }
 duplicates-recoverable = { $formatted } vapautettavissa
 duplicates-keepOldest = Säilytä vanhin
 duplicates-keepNewest = Säilytä uusin
@@ -530,17 +539,26 @@ duplicates-group-identicalCopies = { $count } identtistä kopiota · { $size } k
 duplicates-group-allTickedWarning = Kaikki tämän joukon kopiot on valittu — poista yhden valinta säilyttääksesi sen.
 duplicates-footer-selected = { $count } valittu · { $formatted }
 duplicates-footer-moving = Siirretään…
-# needs-review
-duplicates-footer-wouldLose = { $count } joukkoa menettäisi kaikki kopiot
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } joukko menettäisi kaikki kopiot
+       *[other] { $count } joukkoa menettäisi kaikki kopiot
+    }
 duplicates-footer-moveButton = Siirrä valitut karanteeniin
 duplicates-modal-label = Siirrä kaksoiskappaleet karanteeniin
-# needs-review
-duplicates-modal-heading = Siirretäänkö { $count } kopiota karanteeniin?
+duplicates-modal-heading =
+    { $count ->
+        [one] Siirretäänkö { $count } kopio karanteeniin?
+       *[other] Siirretäänkö { $count } kopiota karanteeniin?
+    }
 duplicates-modal-body = Siirto vapauttaa { $a }, kun tyhjennät karanteenin. Jokaisesta ryhmästä säilyy vähintään yksi kopio, eikä mitään poisteta — voit palauttaa minkä tahansa Karanteeni-näkymässä.
 duplicates-modal-cancel = Peruuta
 duplicates-modal-confirmButton = Siirrä karanteeniin
-# needs-review
-duplicates-toasts-moved = Siirrettiin { $count } kopiota karanteeniin.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Siirrettiin { $count } kopio karanteeniin.
+       *[other] Siirrettiin { $count } kopiota karanteeniin.
+    }
 duplicates-toasts-restoreHint = Palauta ne Karanteeni-näytöltä.
 duplicates-toasts-failed = Ei voitu siirtää: { $count }.
 duplicates-toasts-failedDetail = Ne voivat olla auki tai toisella asemalla.
@@ -892,8 +910,7 @@ app-installedApplications = Sovellukset
 app-applicationsSummary = Asennettuja sovelluksia: { $count } · { $size }
 app-applicationsSummaryFiltered = Näytetään { $shown }/{ $total } · { $size }
 app-removeStoreApp = Poista { $name }
-# needs-review
-diskMapV3-large-tooLarge = Asemassa on enemmän tiedostoja kuin Prune pystyy käsittelemään yhdellä skannauksella. Käytä toimintoa “undefined” skannataksesi sen kansio kerrallaan, tai sulje suuret kansiot pois Asetuksissa.
+diskMapV3-large-tooLarge = Asemassa on enemmän tiedostoja kuin Prune pystyy käsittelemään yhdellä skannauksella. Käytä toimintoa “{ $a }” skannataksesi sen kansio kerrallaan, tai sulje suuret kansiot pois Asetuksissa.
 diskMapV3-large-foldedNote = Jokainen kansio luettelee { $a } suurinta tiedostoaan; muut { $b } tiedostoa on laskettu yhteen yhdelle riville kansiota kohti. Ne lasketaan edelleen mukaan kaikkiin summiin ja tiedostotyyppilukuihin.
 diskMapV3-large-foldedFloorNote = Tässä asemassa on niin paljon tiedostoja, että vain { $b } tai suuremmat tiedostot luetellaan erikseen; muut { $a } tiedostoa on laskettu yhteen yhdelle riville kansiota kohti. Ne lasketaan edelleen mukaan kaikkiin summiin ja tiedostotyyppilukuihin.
 diskMapV3-drives-label = Asemat

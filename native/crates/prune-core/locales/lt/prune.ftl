@@ -217,8 +217,30 @@ dashboard-recentActivity-empty = Kol kas šalinimų nebuvo.
 dashboard-recentActivity-freed = atlaisvinta
 diskMap-title = Disko žemėlapis
 diskMap-unscannedLabel = Nenuskaityta
-# needs-review
-diskMap-aggregateCell = { $count } mažesni elementai
+diskMap-aggregateCell =
+    { MOD($count, 100) ->
+        [0] { $count } mažesnių elementų
+        [10] { $count } mažesnių elementų
+        [11] { $count } mažesnių elementų
+        [12] { $count } mažesnių elementų
+        [13] { $count } mažesnių elementų
+        [14] { $count } mažesnių elementų
+        [15] { $count } mažesnių elementų
+        [16] { $count } mažesnių elementų
+        [17] { $count } mažesnių elementų
+        [18] { $count } mažesnių elementų
+        [19] { $count } mažesnių elementų
+        [20] { $count } mažesnių elementų
+        [30] { $count } mažesnių elementų
+        [40] { $count } mažesnių elementų
+        [50] { $count } mažesnių elementų
+        [60] { $count } mažesnių elementų
+        [70] { $count } mažesnių elementų
+        [80] { $count } mažesnių elementų
+        [90] { $count } mažesnių elementų
+        [one] { $count } mažesnis elementas
+       *[other] { $count } mažesni elementai
+    }
 diskMap-subtitle = Kas užima vietą šiame diske ir kur.
 diskMap-fastIndexSummary = Nuskaityta failų ir aplankų iš paties disko indekso: { $count }.
 diskMap-browsingInstant = Nuo čia naršymas vyksta akimirksniu.
@@ -277,11 +299,55 @@ diskMap-folderTable-columns-files = Failai
 diskMap-folderTable-columns-folders = Aplankai
 diskMap-folderTable-columns-modified = Pakeista
 diskMap-extensionPanel-header = Pagal failo tipą
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } tipai
+diskMap-extensionPanel-typeCount =
+    { MOD($n, 100) ->
+        [0] { $n } tipų
+        [10] { $n } tipų
+        [11] { $n } tipų
+        [12] { $n } tipų
+        [13] { $n } tipų
+        [14] { $n } tipų
+        [15] { $n } tipų
+        [16] { $n } tipų
+        [17] { $n } tipų
+        [18] { $n } tipų
+        [19] { $n } tipų
+        [20] { $n } tipų
+        [30] { $n } tipų
+        [40] { $n } tipų
+        [50] { $n } tipų
+        [60] { $n } tipų
+        [70] { $n } tipų
+        [80] { $n } tipų
+        [90] { $n } tipų
+        [one] { $n } tipas
+       *[other] { $n } tipai
+    }
 diskMap-extensionPanel-noType = be tipo
-# needs-review
-diskMap-extensionPanel-footer = { $bytes } { $count } failuose
+diskMap-extensionPanel-footer =
+    { MOD($count, 100) ->
+        [0] { $bytes } { $count } failų
+        [10] { $bytes } { $count } failų
+        [11] { $bytes } { $count } failų
+        [12] { $bytes } { $count } failų
+        [13] { $bytes } { $count } failų
+        [14] { $bytes } { $count } failų
+        [15] { $bytes } { $count } failų
+        [16] { $bytes } { $count } failų
+        [17] { $bytes } { $count } failų
+        [18] { $bytes } { $count } failų
+        [19] { $bytes } { $count } failų
+        [20] { $bytes } { $count } failų
+        [30] { $bytes } { $count } failų
+        [40] { $bytes } { $count } failų
+        [50] { $bytes } { $count } failų
+        [60] { $bytes } { $count } failų
+        [70] { $bytes } { $count } failų
+        [80] { $bytes } { $count } failų
+        [90] { $bytes } { $count } failų
+        [one] { $bytes } { $count } faile
+       *[other] { $bytes } { $count } failuose
+    }
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } aplankuose, kuriuos nuskaitymas neatidarė
 diskMap-largestFiles-empty = Nuskaitymas nerado failų, kuriuos būtų galima išvardyti.
 diskMap-tooltip-notMeasured = { $bytes } neišmatuota
@@ -561,8 +627,30 @@ duplicates-readingNote = Pirmiausia dydžiai, tada 64 KB pavyzdys visko, kas tur
 duplicates-empty-heading = Čia nėra pasikartojančių failų.
 duplicates-empty-scanned = Palyginta failų: { $count }.
 duplicates-empty-truncatedSuffix = {" "}Nuskaitymas buvo nutrauktas anksčiau laiko, todėl tai nėra visas aplankas.
-# needs-review
-duplicates-summarySets = { $count } rinkiniai
+duplicates-summarySets =
+    { MOD($count, 100) ->
+        [0] { $count } rinkinių
+        [10] { $count } rinkinių
+        [11] { $count } rinkinių
+        [12] { $count } rinkinių
+        [13] { $count } rinkinių
+        [14] { $count } rinkinių
+        [15] { $count } rinkinių
+        [16] { $count } rinkinių
+        [17] { $count } rinkinių
+        [18] { $count } rinkinių
+        [19] { $count } rinkinių
+        [20] { $count } rinkinių
+        [30] { $count } rinkinių
+        [40] { $count } rinkinių
+        [50] { $count } rinkinių
+        [60] { $count } rinkinių
+        [70] { $count } rinkinių
+        [80] { $count } rinkinių
+        [90] { $count } rinkinių
+        [one] { $count } rinkinys
+       *[other] { $count } rinkiniai
+    }
 duplicates-recoverable = { $formatted } galima atlaisvinti
 duplicates-keepOldest = Palikti seniausią
 duplicates-keepNewest = Palikti naujausią
@@ -570,21 +658,87 @@ duplicates-clear = Išvalyti
 duplicates-truncatedWarning = Nuskaitymas buvo nutrauktas anksčiau laiko, todėl rinkinių gali būti daugiau nei šie.
 duplicates-tags-keep = Palikti
 duplicates-tags-toQuarantine = Į karantiną
-# needs-review
-duplicates-group-identicalCopies = { $count } identiškos kopijos · po { $size }
+duplicates-group-identicalCopies =
+    { MOD($count, 100) ->
+        [0] { $count } identiškų kopijų · po { $size }
+        [10] { $count } identiškų kopijų · po { $size }
+        [11] { $count } identiškų kopijų · po { $size }
+        [12] { $count } identiškų kopijų · po { $size }
+        [13] { $count } identiškų kopijų · po { $size }
+        [14] { $count } identiškų kopijų · po { $size }
+        [15] { $count } identiškų kopijų · po { $size }
+        [16] { $count } identiškų kopijų · po { $size }
+        [17] { $count } identiškų kopijų · po { $size }
+        [18] { $count } identiškų kopijų · po { $size }
+        [19] { $count } identiškų kopijų · po { $size }
+        [20] { $count } identiškų kopijų · po { $size }
+        [30] { $count } identiškų kopijų · po { $size }
+        [40] { $count } identiškų kopijų · po { $size }
+        [50] { $count } identiškų kopijų · po { $size }
+        [60] { $count } identiškų kopijų · po { $size }
+        [70] { $count } identiškų kopijų · po { $size }
+        [80] { $count } identiškų kopijų · po { $size }
+        [90] { $count } identiškų kopijų · po { $size }
+        [one] { $count } identiška kopija · po { $size }
+       *[other] { $count } identiškos kopijos · po { $size }
+    }
 duplicates-group-allTickedWarning = Kiekviena šio rinkinio kopija pažymėta — nuimkite žymėjimą nuo vienos, kad ją paliktumėte.
 duplicates-footer-selected = { $count } pasirinkta · { $formatted }
 duplicates-footer-moving = Perkeliama…
 duplicates-footer-wouldLose = Rinkinių, kurie prarastų visas kopijas: { $count }
 duplicates-footer-moveButton = Perkelti pasirinktus į karantiną
 duplicates-modal-label = Perkelti dublikatus į karantiną
-# needs-review
-duplicates-modal-heading = Perkelti { $count } kopijas į karantiną?
+duplicates-modal-heading =
+    { MOD($count, 100) ->
+        [0] Perkelti { $count } kopijų į karantiną?
+        [10] Perkelti { $count } kopijų į karantiną?
+        [11] Perkelti { $count } kopijų į karantiną?
+        [12] Perkelti { $count } kopijų į karantiną?
+        [13] Perkelti { $count } kopijų į karantiną?
+        [14] Perkelti { $count } kopijų į karantiną?
+        [15] Perkelti { $count } kopijų į karantiną?
+        [16] Perkelti { $count } kopijų į karantiną?
+        [17] Perkelti { $count } kopijų į karantiną?
+        [18] Perkelti { $count } kopijų į karantiną?
+        [19] Perkelti { $count } kopijų į karantiną?
+        [20] Perkelti { $count } kopijų į karantiną?
+        [30] Perkelti { $count } kopijų į karantiną?
+        [40] Perkelti { $count } kopijų į karantiną?
+        [50] Perkelti { $count } kopijų į karantiną?
+        [60] Perkelti { $count } kopijų į karantiną?
+        [70] Perkelti { $count } kopijų į karantiną?
+        [80] Perkelti { $count } kopijų į karantiną?
+        [90] Perkelti { $count } kopijų į karantiną?
+        [one] Perkelti { $count } kopiją į karantiną?
+       *[other] Perkelti { $count } kopijas į karantiną?
+    }
 duplicates-modal-body = Perkėlus atlaisvinama { $a }, kai ištuštinsite Karantiną. Kiekvienas rinkinys išsaugo bent vieną kopiją ir niekas neištrinama — bet ką galite atkurti iš Karantino ekrano.
 duplicates-modal-cancel = Atšaukti
 duplicates-modal-confirmButton = Perkelti į karantiną
-# needs-review
-duplicates-toasts-moved = Perkelta { $count } kopijos į karantiną.
+duplicates-toasts-moved =
+    { MOD($count, 100) ->
+        [0] Perkelta { $count } kopijų į karantiną.
+        [10] Perkelta { $count } kopijų į karantiną.
+        [11] Perkelta { $count } kopijų į karantiną.
+        [12] Perkelta { $count } kopijų į karantiną.
+        [13] Perkelta { $count } kopijų į karantiną.
+        [14] Perkelta { $count } kopijų į karantiną.
+        [15] Perkelta { $count } kopijų į karantiną.
+        [16] Perkelta { $count } kopijų į karantiną.
+        [17] Perkelta { $count } kopijų į karantiną.
+        [18] Perkelta { $count } kopijų į karantiną.
+        [19] Perkelta { $count } kopijų į karantiną.
+        [20] Perkelta { $count } kopijų į karantiną.
+        [30] Perkelta { $count } kopijų į karantiną.
+        [40] Perkelta { $count } kopijų į karantiną.
+        [50] Perkelta { $count } kopijų į karantiną.
+        [60] Perkelta { $count } kopijų į karantiną.
+        [70] Perkelta { $count } kopijų į karantiną.
+        [80] Perkelta { $count } kopijų į karantiną.
+        [90] Perkelta { $count } kopijų į karantiną.
+        [one] Perkelta { $count } kopija į karantiną.
+       *[other] Perkelta { $count } kopijos į karantiną.
+    }
 duplicates-toasts-restoreHint = Atkurkite jas iš Karantino ekrano.
 duplicates-toasts-failed = Nepavyko perkelti: { $count }.
 duplicates-toasts-failedDetail = Jos gali būti atidarytos arba kitame diske.
@@ -1150,8 +1304,7 @@ app-installedApplications = Programos
 app-applicationsSummary = Įdiegtų programų: { $count } · { $size }
 app-applicationsSummaryFiltered = Rodoma { $shown } iš { $total } · { $size }
 app-removeStoreApp = Pašalinti { $name }
-# needs-review
-diskMapV3-large-tooLarge = Diske yra daugiau failų, nei „Prune“ gali apdoroti per vieną nuskaitymą. Naudokite „undefined“, kad nuskaitytumėte aplankas po aplanko, arba nustatymuose neįtraukite didelių aplankų.
+diskMapV3-large-tooLarge = Diske yra daugiau failų, nei „Prune“ gali apdoroti per vieną nuskaitymą. Naudokite „{ $a }“, kad nuskaitytumėte aplankas po aplanko, arba nustatymuose neįtraukite didelių aplankų.
 diskMapV3-large-foldedNote = Kiekvienas aplankas rodo { $a } didžiausių savo failų; likę { $b } failų sudėti į vieną eilutę kiekvienam aplankui. Jie vis tiek įskaičiuojami į visas sumas ir failų tipų skaičius.
 diskMapV3-large-foldedFloorNote = Šiame diske tiek daug failų, kad pavieniui rodomi tik { $b } ar didesni failai; likę { $a } failų sudėti į vieną eilutę kiekvienam aplankui. Jie vis tiek įskaičiuojami į visas sumas ir failų tipų skaičius.
 diskMapV3-drives-label = Diskai

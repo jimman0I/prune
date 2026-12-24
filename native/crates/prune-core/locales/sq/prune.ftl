@@ -529,20 +529,32 @@ duplicates-group-identicalCopies = { $count } kopje identike · { $size } secila
 duplicates-group-allTickedWarning = Çdo kopje në këtë bashkësi është shënuar — hiq shenjën nga një për ta mbajtur.
 duplicates-footer-selected = { $count } të zgjedhura · { $formatted }
 duplicates-footer-moving = Duke lëvizur…
-# needs-review
-duplicates-footer-wouldLose = { $count } bashkësi do të humbisnin çdo kopje
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } bashkësi do të humbiste çdo kopje
+       *[other] { $count } bashkësi do të humbisnin çdo kopje
+    }
 duplicates-footer-moveButton = Lëviz të zgjedhurat në Karantinë
 duplicates-modal-label = Lëviz dublikatat në Karantinë
-# needs-review
-duplicates-modal-heading = Të lëvizen { $count } kopje në Karantinë?
+duplicates-modal-heading =
+    { $count ->
+        [one] Të lëvizet { $count } kopje në Karantinë?
+       *[other] Të lëvizen { $count } kopje në Karantinë?
+    }
 duplicates-modal-body = Kjo çliron { $a } sapo ta zbrazësh Karantinën. Çdo grup mban të paktën një kopje dhe asgjë nuk fshihet — mund ta rikthesh gjithçka nga ekrani Karantina.
 duplicates-modal-cancel = Anulo
 duplicates-modal-confirmButton = Lëviz në Karantinë
-# needs-review
-duplicates-toasts-moved = U lëvizën { $count } kopje në Karantinë.
+duplicates-toasts-moved =
+    { $count ->
+        [one] U lëviz { $count } kopje në Karantinë.
+       *[other] U lëvizën { $count } kopje në Karantinë.
+    }
 duplicates-toasts-restoreHint = Riktheji nga ekrani i Karantinës.
-# needs-review
-duplicates-toasts-failed = Nuk u lëvizën dot { $count }.
+duplicates-toasts-failed =
+    { $count ->
+        [one] Nuk u lëviz dot { $count }.
+       *[other] Nuk u lëvizën dot { $count }.
+    }
 duplicates-toasts-failedDetail = Mund të jenë të hapura ose në një disk tjetër.
 deepClean-title = Pastrim i thellë
 deepClean-subtitle = Çdo memorie e fshehtë, ditar, dump dhe mbetje që Prune di t'i gjejë, e matur në këtë kompjuter në vend të vlerësuar. Asgjë nuk fshihet menjëherë — çdo gjë që merr Pastrimi shkon fillimisht në Karantinë, ku mund ta rikthesh.
@@ -914,8 +926,7 @@ app-installedApplications = Aplikacionet
 app-applicationsSummary = Aplikacione të instaluara: { $count } · { $size }
 app-applicationsSummaryFiltered = { $shown } nga { $total } të shfaqura · { $size }
 app-removeStoreApp = Hiq { $name }
-# needs-review
-diskMapV3-large-tooLarge = Disku ka më shumë skedarë nga sa mund të mbajë Prune në një skanim të vetëm. Përdorni “undefined” për ta skanuar dosje pas dosjeje, ose përjashtoni dosjet e mëdha te Cilësimet.
+diskMapV3-large-tooLarge = Disku ka më shumë skedarë nga sa mund të mbajë Prune në një skanim të vetëm. Përdorni “{ $a }” për ta skanuar dosje pas dosjeje, ose përjashtoni dosjet e mëdha te Cilësimet.
 diskMapV3-large-foldedNote = Çdo dosje liston { $a } skedarët e saj më të mëdhenj; { $b } skedarët e tjerë mblidhen në një rresht të vetëm për dosje. Ata vazhdojnë të llogariten në të gjitha totalet dhe në shifrat sipas llojit të skedarit.
 diskMapV3-large-foldedFloorNote = Ky disk ka kaq shumë skedarë sa vetëm skedarët me madhësi { $b } ose më të mëdhenj listohen një nga një; { $a } skedarët e tjerë mblidhen në një rresht të vetëm për dosje. Ata vazhdojnë të llogariten në të gjitha totalet dhe në shifrat sipas llojit të skedarit.
 diskMapV3-drives-label = Disqet

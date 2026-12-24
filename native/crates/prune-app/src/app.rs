@@ -8,6 +8,7 @@
 //! Prune sit at 0% CPU.
 
 mod disk;
+mod duplicates;
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -195,6 +196,7 @@ pub enum Message {
     DeepClean(crate::deep_clean::Msg),
     /// The Disk Map's own messages.
     DiskMap(crate::disk_map::Msg),
+    Duplicates(crate::duplicates::Msg),
     /// Windows would not open a file's folder: why.
     RevealFailed(String),
     /// The schedule ran while Prune was open: what it saved about that.
@@ -225,6 +227,7 @@ enum Effects {
     Shred(Vec<crate::deep_clean::shred_dialog::Effect>),
     Wipe(Vec<crate::deep_clean::wipe_dialog::Effect>),
     Disk(Vec<crate::disk_map::dialogs::Effect>),
+    Duplicates(crate::duplicates::confirm::Msg),
 }
 
 pub struct App {
@@ -287,6 +290,8 @@ pub struct App {
     applications: Applications,
     deep_clean: crate::deep_clean::DeepClean,
     disk_map: crate::disk_map::DiskMap,
+    disk_memory_asked: bool,
+    duplicates: crate::duplicates::Duplicates,
     /// Stops the running scan / clean.
     scan_stop: crate::deep_clean::Stopper,
     clean_stop: crate::deep_clean::Stopper,
@@ -382,6 +387,8 @@ impl App {
             applications,
             deep_clean: Default::default(),
             disk_map: Default::default(),
+            disk_memory_asked: false,
+            duplicates: Default::default(),
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
@@ -573,6 +580,8 @@ impl App {
             crate::access::Snapshot { heading: t("deepClean.title"), summary, ..Default::default() }
         } else if self.screen == Screen::DiskMap {
             crate::access::Snapshot { heading: t("diskMap.title"), ..Default::default() }
+        } else if self.screen == Screen::Duplicates {
+            crate::access::Snapshot { heading: t("duplicates.title"), ..Default::default() }
         } else {
             crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
         };
@@ -601,6 +610,9 @@ impl App {
         }
         if self.screen == Screen::DiskMap {
             return Some(self.disk_map_access());
+        }
+        if self.screen == Screen::Duplicates {
+            return Some((None, self.duplicates_access()));
         }
         if self.screen != Screen::DeepClean {
             return None;
@@ -774,6 +786,10 @@ impl App {
                     use crate::disk_map::page::SEARCH_ID;
                     return iced::widget::operation::is_focused(SEARCH_ID).map(Message::SearchFocus);
                 }
+                if self.screen == Screen::Duplicates {
+                    use crate::duplicates::page::FOLDER_ID;
+                    return iced::widget::operation::is_focused(FOLDER_ID).map(Message::SearchFocus);
+                }
             }
             Message::WindowOpened(id) => {
                 self.trace("window-created");
@@ -834,6 +850,7 @@ impl App {
                 return self.deep_clean_update(m);
             }
             Message::DiskMap(m) => return self.disk_map_update(m),
+            Message::Duplicates(m) => return self.duplicates_update(m),
             Message::ScheduleRan(result) => {
                 // The runner wrote this to the file; the copy in memory follows.
                 if let Some(at) = result["at"].as_i64() {
@@ -948,6 +965,7 @@ impl App {
                 Task::batch(effects.into_iter().map(|e| self.deep_clean_effect(e)).collect::<Vec<_>>())
             }
             Screen::DiskMap => self.disk_map_opened(),
+            Screen::Duplicates => self.load_disk_memory(),
             _ => Task::none(),
         }
     }
@@ -1141,6 +1159,10 @@ impl App {
             Some(Shortcut::Search) if self.screen == Screen::DiskMap => {
                 self.typing = true;
                 iced::widget::operation::focus(crate::disk_map::page::SEARCH_ID)
+            }
+            Some(Shortcut::Search) if self.screen == Screen::Duplicates => {
+                self.typing = true;
+                iced::widget::operation::focus(crate::duplicates::page::FOLDER_ID)
             }
             // The shortcut list arrives with its dialog.
             Some(Shortcut::Search | Shortcut::Help) => Task::none(),
@@ -1798,6 +1820,7 @@ impl App {
             (Some(Modal::Shred(s)), ModalMsg::Shred(m)) => Effects::Shred(s.update(m)),
             (Some(Modal::Wipe(w)), ModalMsg::Wipe(m)) => Effects::Wipe(w.update(m)),
             (Some(Modal::Disk(d)), ModalMsg::Disk(m)) => Effects::Disk(d.update(m, &self.catalog)),
+            (Some(Modal::Duplicates(_)), ModalMsg::Duplicates(m)) => Effects::Duplicates(m),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -1814,6 +1837,7 @@ impl App {
             Effects::Shred(list) => list.into_iter().map(|e| self.shred_effect(e)).collect(),
             Effects::Wipe(list) => list.into_iter().map(|e| self.wipe_effect(e)).collect(),
             Effects::Disk(list) => list.into_iter().map(|e| self.disk_dialog_effect(e)).collect(),
+            Effects::Duplicates(m) => vec![self.duplicates_answer(m)],
         };
         Task::batch(tasks)
     }
@@ -2003,10 +2027,12 @@ impl App {
         let rows = self.deep_clean_update(crate::deep_clean::Msg::Restored(outcome.restored.clone()));
         // And the Disk Map counts what it had taken out.
         let map = self.disk_map_update(crate::disk_map::Msg::Restored(outcome.restored.clone()));
+        // And so do the sets of duplicates.
+        let copies = self.duplicates_update(crate::duplicates::Msg::Restored(outcome.restored.clone()));
         let restored = crate::deep_clean::junk_dialog::Msg::Restored(outcome.restored.clone());
         let junk = self.modal_update(crate::modal::ModalMsg::Junk(restored));
         // What came back is installed again: the list is read again.
-        Task::batch([said, rows, map, junk, self.applications.refresh().map(Message::Applications)])
+        Task::batch([said, rows, map, copies, junk, self.applications.refresh().map(Message::Applications)])
     }
 
     /// Tab / Shift+Tab move keyboard focus through the rail (the only
@@ -2120,6 +2146,9 @@ impl App {
                 .map(Message::DeepClean)
         } else if self.screen == Screen::DiskMap {
             crate::disk_map::page::view(&self.disk_map, self.disk_map_ctx()).map(Message::DiskMap)
+        } else if self.screen == Screen::Duplicates {
+            let ctx = self.disk_map_ctx();
+            crate::duplicates::page::view(&self.duplicates, self.recent_folders(), ctx).map(Message::Duplicates)
         } else {
             screen::view(self.screen, &self.catalog, p)
         };
@@ -2223,6 +2252,9 @@ fn written(field: &Message, text: &str) -> Option<Message> {
     Some(match field {
         Message::DeepClean(crate::deep_clean::Msg::Filter(_)) => {
             Message::DeepClean(crate::deep_clean::Msg::Filter(text))
+        }
+        Message::Duplicates(crate::duplicates::Msg::Folder(_)) => {
+            Message::Duplicates(crate::duplicates::Msg::Folder(text))
         }
         Message::DiskMap(crate::disk_map::Msg::Search(_)) => Message::DiskMap(crate::disk_map::Msg::Search(text)),
         Message::Modal(ModalMsg::Disk(dialogs::Msg::Name(_))) => {

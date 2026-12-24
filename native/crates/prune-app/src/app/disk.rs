@@ -111,7 +111,7 @@ impl App {
     fn disk_map_effect(&mut self, effect: Effect) -> Task<Message> {
         match effect {
             Effect::LoadDrives => effects::drives().map(Message::DiskMap),
-            Effect::LoadMemory => effects::memory().map(Message::DiskMap),
+            Effect::LoadMemory => self.load_disk_memory(),
             Effect::LoadLast(letter) => effects::last(letter).map(Message::DiskMap),
             Effect::LoadGrowth(letter) => effects::grown(letter).map(Message::DiskMap),
             Effect::StartWalk { number, path, cancel } => {
@@ -131,12 +131,8 @@ impl App {
             Effect::SaveAuto { letter, tree, source, capacity, label } => {
                 effects::save_auto(letter, tree, source, capacity, label).map(Message::DiskMap)
             }
-            Effect::Remember(memory) => {
-                let save = self.disk_saver.save(move || {
-                    let _ = memory.save(&disk_ui_file());
-                });
-                crate::modal::worker(move |_| save())
-            }
+            // The file is written from what the screen knows now.
+            Effect::Remember(_) => self.save_disk_memory(),
             Effect::Set(key, value) => {
                 self.settings.set_rest(key, value);
                 self.save_settings()
@@ -182,6 +178,22 @@ impl App {
                 iced::exit()
             }
         }
+    }
+
+    /// Read once: from then on what is in memory is the newer.
+    pub(super) fn load_disk_memory(&mut self) -> Task<Message> {
+        if std::mem::replace(&mut self.disk_memory_asked, true) {
+            return Task::none();
+        }
+        effects::memory().map(Message::DiskMap)
+    }
+
+    pub(super) fn save_disk_memory(&mut self) -> Task<Message> {
+        let memory = self.disk_map.memory.clone();
+        let save = self.disk_saver.save(move || {
+            let _ = memory.save(&disk_ui_file());
+        });
+        crate::modal::worker(move |_| save())
     }
 
     fn open_disk_dialog(&mut self, dialog: Dialog) -> Task<Message> {

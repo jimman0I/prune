@@ -521,8 +521,11 @@ duplicates-readingNote = Mides primer, després una mostra de 64 KB de qualsevol
 duplicates-empty-heading = No hi ha fitxers duplicats aquí.
 duplicates-empty-scanned = { $count } fitxers comparats.
 duplicates-empty-truncatedSuffix = {" "}L'escaneig es va tallar abans d'hora, així que això no és la carpeta sencera.
-# needs-review
-duplicates-summarySets = { $count } conjunts
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } conjunt
+       *[other] { $count } conjunts
+    }
 duplicates-recoverable = { $formatted } recuperables
 duplicates-keepOldest = Mantén el més antic
 duplicates-keepNewest = Mantén el més recent
@@ -534,20 +537,32 @@ duplicates-group-identicalCopies = { $count } còpies idèntiques · { $size } c
 duplicates-group-allTickedWarning = Totes les còpies d'aquest conjunt estan marcades — desmarca'n una per conservar-la.
 duplicates-footer-selected = { $count } seleccionats · { $formatted }
 duplicates-footer-moving = Movent…
-# needs-review
-duplicates-footer-wouldLose = { $count } conjunts perdrian totes les còpies
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } conjunt perdria totes les còpies
+       *[other] { $count } conjunts perdrian totes les còpies
+    }
 duplicates-footer-moveButton = Mou els seleccionats a la quarantena
 duplicates-modal-label = Mou els duplicats a la quarantena
-# needs-review
-duplicates-modal-heading = Vols moure { $count } còpies a la quarantena?
+duplicates-modal-heading =
+    { $count ->
+        [one] Vols moure { $count } còpia a la quarantena?
+       *[other] Vols moure { $count } còpies a la quarantena?
+    }
 duplicates-modal-body = Moure-les allibera { $a } quan buidis la quarantena. Cada grup conserva com a mínim una còpia, i no s'elimina res — pots restaurar-ho tot des de Quarantena.
 duplicates-modal-cancel = Cancel·la
 duplicates-modal-confirmButton = Mou a la quarantena
-# needs-review
-duplicates-toasts-moved = { $count } còpies mogudes a la quarantena.
+duplicates-toasts-moved =
+    { $count ->
+        [one] { $count } còpia moguda a la quarantena.
+       *[other] { $count } còpies mogudes a la quarantena.
+    }
 duplicates-toasts-restoreHint = Restaura-les des de la pantalla de Quarantena.
-# needs-review
-duplicates-toasts-failed = { $count } no s'han pogut moure.
+duplicates-toasts-failed =
+    { $count ->
+        [one] { $count } no s'ha pogut moure.
+       *[other] { $count } no s'han pogut moure.
+    }
 duplicates-toasts-failedDetail = Poden estar obertes o en un altre disc.
 deepClean-title = Neteja profunda
 deepClean-subtitle = Cada memòria cau, registre, bolcat i resta que Prune sap trobar, mesurat en aquesta màquina en lloc d'estimat. Res s'elimina directament — tot el que Neteja treu va primer a la Quarantena, on el pots tornar a posar.
@@ -928,8 +943,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } de { $total } mostrats · { $size }
 app-removeStoreApp = Elimina { $name }
-# needs-review
-diskMapV3-large-tooLarge = La unitat té més fitxers dels que Prune pot gestionar en una sola exploració. Feu servir “undefined” per explorar-la carpeta a carpeta, o exclogueu carpetes grans a Configuració.
+diskMapV3-large-tooLarge = La unitat té més fitxers dels que Prune pot gestionar en una sola exploració. Feu servir “{ $a }” per explorar-la carpeta a carpeta, o exclogueu carpetes grans a Configuració.
 diskMapV3-large-foldedNote = Cada carpeta mostra els seus { $a } fitxers més grans; els altres { $b } fitxers se sumen en una sola fila per carpeta. Continuen comptant en tots els totals i en les xifres per tipus de fitxer.
 diskMapV3-large-foldedFloorNote = Aquesta unitat té tants fitxers que només es llisten un a un els de { $b } o més; els altres { $a } fitxers se sumen en una sola fila per carpeta. Continuen comptant en tots els totals i en les xifres per tipus de fitxer.
 diskMapV3-drives-label = Unitats

@@ -515,8 +515,13 @@ duplicates-readingNote = Nejprve velikosti, pak 64KB vzorek všeho, co má stejn
 duplicates-empty-heading = Zde nejsou žádné duplicitní soubory.
 duplicates-empty-scanned = Porovnáno souborů: { $count }.
 duplicates-empty-truncatedSuffix = {" "}Skenování bylo předčasně ukončeno, takže to není celá složka.
-# needs-review
-duplicates-summarySets = { $count } sad
+duplicates-summarySets =
+    { $count ->
+        [0] { $count } sady
+        [one] { $count } sada
+        [few] { $count } sady
+       *[other] { $count } sad
+    }
 duplicates-recoverable = { $formatted } lze uvolnit
 duplicates-keepOldest = Ponechat nejstarší
 duplicates-keepNewest = Ponechat nejnovější
@@ -535,8 +540,12 @@ duplicates-modal-heading = Přesunout kopie do karantény ({ $count })?
 duplicates-modal-body = Přesunutím uvolníte { $a }, jakmile karanténu vyprázdníte. Každá sada si ponechá alespoň jednu kopii a nic se nemaže — cokoli můžete obnovit na obrazovce Karanténa.
 duplicates-modal-cancel = Zrušit
 duplicates-modal-confirmButton = Přesunout do karantény
-# needs-review
-duplicates-toasts-moved = Přesunuto { $count } kopií do karantény.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Přesunuto { $count } kopie do karantény.
+        [few] Přesunuto { $count } kopie do karantény.
+       *[other] Přesunuto { $count } kopií do karantény.
+    }
 duplicates-toasts-restoreHint = Obnovte je z obrazovky Karanténa.
 duplicates-toasts-failed = { $count } se nepodařilo přesunout.
 duplicates-toasts-failedDetail = Mohou být otevřené nebo na jiném disku.
@@ -915,8 +924,7 @@ app-installedApplications = Aplikace
 app-applicationsSummary = Nainstalované aplikace: { $count } · { $size }
 app-applicationsSummaryFiltered = Zobrazeno { $shown } z { $total } · { $size }
 app-removeStoreApp = Odebrat { $name }
-# needs-review
-diskMapV3-large-tooLarge = Jednotka obsahuje více souborů, než kolik Prune dokáže zpracovat v jednom skenování. Použijte „undefined“ a skenujte ji složku po složce, nebo v Nastavení vyloučte velké složky.
+diskMapV3-large-tooLarge = Jednotka obsahuje více souborů, než kolik Prune dokáže zpracovat v jednom skenování. Použijte „{ $a }“ a skenujte ji složku po složce, nebo v Nastavení vyloučte velké složky.
 diskMapV3-large-foldedNote = Každá složka uvádí svých { $a } největších souborů; ostatních { $b } souborů je sečteno do jednoho řádku na složku. Do všech součtů a přehledů podle typu souboru se stále počítají.
 diskMapV3-large-foldedFloorNote = Tato jednotka má tolik souborů, že se jednotlivě uvádějí jen soubory o velikosti { $b } a větší; ostatních { $a } souborů je sečteno do jednoho řádku na složku. Do všech součtů a přehledů podle typu souboru se stále počítají.
 diskMapV3-drives-label = Disky

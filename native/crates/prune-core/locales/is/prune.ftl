@@ -513,7 +513,6 @@ duplicates-readingNote = Stærðir fyrst, svo 64 KB sýnishorn af öllu sem deil
 duplicates-empty-heading = Engin tvítök hér.
 duplicates-empty-scanned = { $count } skrár bornar saman.
 duplicates-empty-truncatedSuffix = {" "}Skönnunin var stöðvuð fyrir tímann, svo þetta er ekki öll mappan.
-# needs-review
 duplicates-summarySets = { $count } sett
 duplicates-recoverable = { $formatted } sem hægt er að losa
 duplicates-keepOldest = Halda elsta
@@ -526,17 +525,26 @@ duplicates-group-identicalCopies = { $count } eins eintök · { $size } hvert
 duplicates-group-allTickedWarning = Hvert eintak í þessu setti er hakað — afhakaðu eitt til að halda því.
 duplicates-footer-selected = { $count } valin · { $formatted }
 duplicates-footer-moving = Flyt…
-# needs-review
-duplicates-footer-wouldLose = { $count } sett myndu tapa öllum eintökum
+duplicates-footer-wouldLose =
+    { $count ->
+        [1] { $count } sett myndi tapa öllum eintökum
+       *[other] { $count } sett myndu tapa öllum eintökum
+    }
 duplicates-footer-moveButton = Flytja valið í sóttkví
 duplicates-modal-label = Flytja tvítök í sóttkví
-# needs-review
-duplicates-modal-heading = Flytja { $count } eintök í sóttkví?
+duplicates-modal-heading =
+    { $count ->
+        [one] Flytja { $count } eintak í sóttkví?
+       *[other] Flytja { $count } eintök í sóttkví?
+    }
 duplicates-modal-body = Þetta losar { $a } þegar þú tæmir sóttkví. Hver hópur heldur að minnsta kosti einu eintaki og engu er eytt — endurheimtu hvað sem er í Sóttkví.
 duplicates-modal-cancel = Hætta við
 duplicates-modal-confirmButton = Flytja í sóttkví
-# needs-review
-duplicates-toasts-moved = Flutti { $count } eintök í sóttkví.
+duplicates-toasts-moved =
+    { $count ->
+        [1] Flutti { $count } eintak í sóttkví.
+       *[other] Flutti { $count } eintök í sóttkví.
+    }
 duplicates-toasts-restoreHint = Endurheimtu þau af sóttkvíarskjánum.
 duplicates-toasts-failed = Ekki var hægt að flytja { $count }.
 duplicates-toasts-failedDetail = Þau gætu verið opin eða á öðrum diski.
@@ -886,8 +894,7 @@ app-installedApplications = Forrit
 app-applicationsSummary = Uppsett forrit: { $count } · { $size }
 app-applicationsSummaryFiltered = Sýni { $shown } af { $total } · { $size }
 app-removeStoreApp = Fjarlægja { $name }
-# needs-review
-diskMapV3-large-tooLarge = Drifið inniheldur fleiri skrár en Prune getur haldið utan um í einni skönnun. Notaðu „undefined“ til að skanna það eina möppu í einu, eða útilokaðu stórar möppur í Stillingum.
+diskMapV3-large-tooLarge = Drifið inniheldur fleiri skrár en Prune getur haldið utan um í einni skönnun. Notaðu „{ $a }“ til að skanna það eina möppu í einu, eða útilokaðu stórar möppur í Stillingum.
 diskMapV3-large-foldedNote = Hver mappa sýnir { $a } stærstu skrárnar sínar; hinar { $b } skrárnar eru lagðar saman í eina línu fyrir hverja möppu. Þær teljast enn með í öllum heildartölum og tölum eftir skráartegund.
 diskMapV3-large-foldedFloorNote = Þetta drif inniheldur svo margar skrár að aðeins skrár sem eru { $b } eða stærri eru sýndar hver fyrir sig; hinar { $a } skrárnar eru lagðar saman í eina línu fyrir hverja möppu. Þær teljast enn með í öllum heildartölum og tölum eftir skráartegund.
 diskMapV3-drives-label = Drif

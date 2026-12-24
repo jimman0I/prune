@@ -37,7 +37,7 @@ use crate::render::write_png;
 use crate::theme::Palette;
 
 /// Work that must answer: a panic in it is an answer too.
-fn answered<T: Send + 'static>(
+pub(crate) fn answered<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
     panicked: impl FnOnce() -> T + Send + 'static,
 ) -> Task<T> {

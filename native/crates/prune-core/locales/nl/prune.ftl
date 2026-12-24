@@ -279,8 +279,11 @@ diskMap-folderTable-columns-files = Bestanden
 diskMap-folderTable-columns-folders = Mappen
 diskMap-folderTable-columns-modified = Gewijzigd
 diskMap-extensionPanel-header = Op bestandstype
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } typen
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] { $n } type
+       *[other] { $n } typen
+    }
 diskMap-extensionPanel-noType = geen type
 diskMap-extensionPanel-footer = { $bytes } verdeeld over { $count } bestanden
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } in mappen die de scan niet heeft geopend
@@ -527,8 +530,11 @@ duplicates-readingNote = Eerst groottes, dan een steekproef van 64 KB van alles 
 duplicates-empty-heading = Geen dubbele bestanden hier.
 duplicates-empty-scanned = { $count } bestanden vergeleken.
 duplicates-empty-truncatedSuffix = {" "}De scan werd afgebroken, dus dit is niet de hele map.
-# needs-review
-duplicates-summarySets = { $count } sets
+duplicates-summarySets =
+    { $count ->
+        [one] { $count } set
+       *[other] { $count } sets
+    }
 duplicates-recoverable = { $formatted } vrij te maken
 duplicates-keepOldest = Oudste behouden
 duplicates-keepNewest = Nieuwste behouden
@@ -540,20 +546,32 @@ duplicates-group-identicalCopies = { $count } identieke kopieën · elk { $size 
 duplicates-group-allTickedWarning = Elke kopie in deze set is aangevinkt — vink er één uit om te behouden.
 duplicates-footer-selected = { $count } geselecteerd · { $formatted }
 duplicates-footer-moving = Verplaatsen…
-# needs-review
-duplicates-footer-wouldLose = { $count } sets zouden elke kopie verliezen
+duplicates-footer-wouldLose =
+    { $count ->
+        [one] { $count } set zou elke kopie verliezen
+       *[other] { $count } sets zouden elke kopie verliezen
+    }
 duplicates-footer-moveButton = Selectie naar quarantaine verplaatsen
 duplicates-modal-label = Duplicaten naar quarantaine verplaatsen
-# needs-review
-duplicates-modal-heading = { $count } kopieën naar Quarantaine verplaatsen?
+duplicates-modal-heading =
+    { $count ->
+        [one] { $count } kopie naar Quarantaine verplaatsen?
+       *[other] { $count } kopieën naar Quarantaine verplaatsen?
+    }
 duplicates-modal-body = Door ze te verplaatsen komt { $a } vrij zodra je de Quarantaine leegt. Elke set behoudt minstens één kopie en er wordt niets verwijderd — herstel alles wat je wilt via het scherm Quarantaine.
 duplicates-modal-cancel = Annuleren
 duplicates-modal-confirmButton = Naar quarantaine verplaatsen
-# needs-review
-duplicates-toasts-moved = { $count } kopieën naar quarantaine verplaatst.
+duplicates-toasts-moved =
+    { $count ->
+        [one] { $count } kopie naar quarantaine verplaatst.
+       *[other] { $count } kopieën naar quarantaine verplaatst.
+    }
 duplicates-toasts-restoreHint = Herstel ze vanaf het Quarantaine-scherm.
-# needs-review
-duplicates-toasts-failed = { $count } konden niet worden verplaatst.
+duplicates-toasts-failed =
+    { $count ->
+        [one] { $count } kon niet worden verplaatst.
+       *[other] { $count } konden niet worden verplaatst.
+    }
 duplicates-toasts-failedDetail = Ze zijn mogelijk geopend of staan op een andere schijf.
 deepClean-title = Grondige opschoning
 deepClean-subtitle = Elke cache, log, dump en elk restant dat Prune weet te vinden, gemeten op deze machine in plaats van geschat. Niets wordt direct verwijderd — alles wat Opschonen meeneemt gaat eerst naar Quarantaine, waar je het kunt terugzetten.
@@ -933,8 +951,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } van { $total } getoond · { $size }
 app-removeStoreApp = { $name } verwijderen
-# needs-review
-diskMapV3-large-tooLarge = De schijf bevat meer bestanden dan Prune in één scan kan verwerken. Gebruik “undefined” om hem map voor map te scannen, of sluit grote mappen uit in Instellingen.
+diskMapV3-large-tooLarge = De schijf bevat meer bestanden dan Prune in één scan kan verwerken. Gebruik “{ $a }” om hem map voor map te scannen, of sluit grote mappen uit in Instellingen.
 diskMapV3-large-foldedNote = Elke map toont zijn { $a } grootste bestanden; de overige { $b } bestanden zijn samengevoegd in één rij per map. Ze tellen nog steeds mee in alle totalen en in de cijfers per bestandstype.
 diskMapV3-large-foldedFloorNote = Deze schijf bevat zoveel bestanden dat alleen bestanden van { $b } of groter afzonderlijk worden getoond; de overige { $a } bestanden zijn samengevoegd in één rij per map. Ze tellen nog steeds mee in alle totalen en in de cijfers per bestandstype.
 diskMapV3-drives-label = Schijven

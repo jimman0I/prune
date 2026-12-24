@@ -220,8 +220,11 @@ dashboard-recentActivity-empty = Ingen afinstallationer endnu.
 dashboard-recentActivity-freed = frigjort
 diskMap-title = Diskkort
 diskMap-unscannedLabel = Ikke scannet
-# needs-review
-diskMap-aggregateCell = { $count } mindre elementer
+diskMap-aggregateCell =
+    { $count ->
+        [one] { $count } mindre element
+       *[other] { $count } mindre elementer
+    }
 diskMap-subtitle = Diskforbrug: hvad der bruger pladsen på denne disk, og hvor.
 diskMap-fastIndexSummary = { $count } filer og mapper læst fra diskens eget indeks.
 diskMap-browsingInstant = Gennemsyn er øjeblikkeligt herfra.
@@ -280,8 +283,11 @@ diskMap-folderTable-columns-files = Filer
 diskMap-folderTable-columns-folders = Mapper
 diskMap-folderTable-columns-modified = Ændret
 diskMap-extensionPanel-header = Efter filtype
-# needs-review
-diskMap-extensionPanel-typeCount = { $n } typer
+diskMap-extensionPanel-typeCount =
+    { $n ->
+        [one] { $n } type
+       *[other] { $n } typer
+    }
 diskMap-extensionPanel-noType = ingen type
 diskMap-extensionPanel-footer = { $bytes } fordelt på { $count } filer
 diskMap-extensionPanel-unopenedFolders = {" "}· { $bytes } i mapper, scanningen ikke åbnede
@@ -546,13 +552,19 @@ duplicates-footer-moving = Flytter…
 duplicates-footer-wouldLose = { $count } sæt ville miste alle kopier
 duplicates-footer-moveButton = Flyt valgte til karantæne
 duplicates-modal-label = Flyt dubletter til karantæne
-# needs-review
-duplicates-modal-heading = Flyt { $count } kopier til karantæne?
+duplicates-modal-heading =
+    { $count ->
+        [one] Flyt { $count } kopi til karantæne?
+       *[other] Flyt { $count } kopier til karantæne?
+    }
 duplicates-modal-body = Det frigør { $a }, når du tømmer karantænen. Hvert sæt beholder mindst én kopi, og intet slettes — du kan gendanne det hele fra Karantæne.
 duplicates-modal-cancel = Annuller
 duplicates-modal-confirmButton = Flyt til karantæne
-# needs-review
-duplicates-toasts-moved = Flyttede { $count } kopier til karantæne.
+duplicates-toasts-moved =
+    { $count ->
+        [one] Flyttede { $count } kopi til karantæne.
+       *[other] Flyttede { $count } kopier til karantæne.
+    }
 duplicates-toasts-restoreHint = Gendan dem fra Karantæne-skærmen.
 duplicates-toasts-failed = { $count } kunne ikke flyttes.
 duplicates-toasts-failedDetail = De er muligvis åbne eller på et andet drev.
@@ -930,8 +942,7 @@ app-applicationsSummary =
     }
 app-applicationsSummaryFiltered = { $shown } af { $total } vist · { $size }
 app-removeStoreApp = Fjern { $name }
-# needs-review
-diskMapV3-large-tooLarge = Drevet har flere filer, end Prune kan rumme i én scanning. Brug “undefined” for at scanne det mappe for mappe, eller udeluk store mapper i Indstillinger.
+diskMapV3-large-tooLarge = Drevet har flere filer, end Prune kan rumme i én scanning. Brug “{ $a }” for at scanne det mappe for mappe, eller udeluk store mapper i Indstillinger.
 diskMapV3-large-foldedNote = Hver mappe viser sine { $a } største filer; de øvrige { $b } filer er lagt sammen i én række pr. mappe. De tæller stadig med i alle totaler og i filtypetallene.
 diskMapV3-large-foldedFloorNote = Dette drev har så mange filer, at kun filer på { $b } eller derover vises enkeltvis; de øvrige { $a } filer er lagt sammen i én række pr. mappe. De tæller stadig med i alle totaler og i filtypetallene.
 diskMapV3-drives-label = Drev
