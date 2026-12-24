@@ -6393,7 +6393,7 @@ export const CATALOG = {
       removeInvalid: {
         button: (n) => `Fjern ${n} ugyldige`,
         removing: "Fjerner…",
-        toast: (n) => `Fjernede ${n} ugyldige ${n === 1 ? 'post' : 'poster'}.`,
+        toast: (n) => `Fjernede ${n} ${n === 1 ? 'ugyldig post' : 'ugyldige poster'}.`,
         batchName: "Ugyldige startposter"
       },
       search: {
@@ -7363,7 +7363,7 @@ export const CATALOG = {
       removeInvalid: {
         button: (n) => `${n} ungültige entfernen`,
         removing: "Wird entfernt…",
-        toast: (n) => `${n} ungültige ${n === 1 ? 'Eintrag' : 'Einträge'} entfernt.`,
+        toast: (n) => `${n} ${n === 1 ? 'ungültiger Eintrag' : 'ungültige Einträge'} entfernt.`,
         batchName: "Ungültige Autostart-Einträge"
       },
       search: {
@@ -8333,7 +8333,7 @@ export const CATALOG = {
       removeInvalid: {
         button: (n) => `Κατάργηση ${n} μη έγκυρων`,
         removing: "Γίνεται κατάργηση…",
-        toast: (n) => `Καταργήθηκαν ${n} μη έγκυρες ${n === 1 ? 'καταχώριση' : 'καταχωρίσεις'}.`,
+        toast: (n) => `${n === 1 ? 'Καταργήθηκε' : 'Καταργήθηκαν'} ${n} ${n === 1 ? 'μη έγκυρη καταχώριση' : 'μη έγκυρες καταχωρίσεις'}.`,
         batchName: "Μη έγκυρες καταχωρίσεις εκκίνησης"
       },
       search: {
@@ -21911,7 +21911,7 @@ export const CATALOG = {
       removeInvalid: {
         button: (n) => `Fjern ${n} ugyldige`,
         removing: "Fjerner…",
-        toast: (n) => `Fjernet ${n} ugyldige ${n === 1 ? 'oppføring' : 'oppføringer'}.`,
+        toast: (n) => `Fjernet ${n} ${n === 1 ? 'ugyldig oppføring' : 'ugyldige oppføringer'}.`,
         batchName: "Ugyldige oppstartsoppføringer"
       },
       search: {
@@ -32567,7 +32567,7 @@ export const CATALOG = {
       removeInvalid: {
         button: (n) => `Ta bort ${n} ogiltiga`,
         removing: "Tar bort…",
-        toast: (n) => `Tog bort ${n} ogiltiga ${n === 1 ? 'post' : 'poster'}.`,
+        toast: (n) => `Tog bort ${n} ${n === 1 ? 'ogiltig post' : 'ogiltiga poster'}.`,
         batchName: "Ogiltiga autostartsposter"
       },
       search: {

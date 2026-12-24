@@ -69,7 +69,7 @@ export default {
       removeDisabled: {
         button: (n) => `Fjern ${n} deaktiverede`,
         removing: "Fjerner…",
-        toast: (n) => `Fjernede ${n} deaktiverede ${n === 1 ? 'post' : 'poster'}.`,
+        toast: (n) => `Fjernede ${n} ${n === 1 ? 'deaktiveret post' : 'deaktiverede poster'}.`,
         batchName: "Deaktiverede startposter"
       }
     }
@@ -79,7 +79,7 @@ export default {
       removeDisabled: {
         button: (n) => `${n} deaktivierte entfernen`,
         removing: "Wird entfernt…",
-        toast: (n) => `${n} deaktivierte ${n === 1 ? 'Eintrag' : 'Einträge'} entfernt.`,
+        toast: (n) => `${n} ${n === 1 ? 'deaktivierter Eintrag' : 'deaktivierte Einträge'} entfernt.`,
         batchName: "Deaktivierte Autostart-Einträge"
       }
     }
@@ -229,7 +229,7 @@ export default {
       removeDisabled: {
         button: (n) => `Fjern ${n} deaktiverte`,
         removing: "Fjerner…",
-        toast: (n) => `Fjernet ${n} deaktiverte ${n === 1 ? 'oppføring' : 'oppføringer'}.`,
+        toast: (n) => `Fjernet ${n} ${n === 1 ? 'deaktivert oppføring' : 'deaktiverte oppføringer'}.`,
         batchName: "Deaktiverte oppstartsoppføringer"
       }
     }
@@ -339,7 +339,7 @@ export default {
       removeDisabled: {
         button: (n) => `Ta bort ${n} inaktiverade`,
         removing: "Tar bort…",
-        toast: (n) => `Tog bort ${n} inaktiverade ${n === 1 ? 'post' : 'poster'}.`,
+        toast: (n) => `Tog bort ${n} ${n === 1 ? 'inaktiverad post' : 'inaktiverade poster'}.`,
         batchName: "Inaktiverade autostartsposter"
       }
     }
