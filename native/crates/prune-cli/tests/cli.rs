@@ -1,5 +1,5 @@
 //! The command line, end to end (3.x `cli.test.js`: `list`, `preview`, `clean`,
-//! `--report`, usage and `selectRules`).
+//! `--report`, `programs`, usage and `selectRules`).
 //!
 //! Each case runs the real program against a temp folder, a temp rule file, a
 //! temp settings file and a temp Quarantine. It is never pointed at the real
@@ -304,4 +304,44 @@ fn the_flags_name_the_files_to_use() {
     assert_eq!((ran.code, f.left("cache")), (0, 0), "{}", ran.err);
     assert!(quarantine.is_dir() && !f.path("quarantine").exists());
     assert!(f.path("scheduled-clean-report.json").is_file(), "beside the settings it was given");
+}
+
+/// Reads the programs this PC really has, so it asserts their shape and the
+/// pattern's rule, never which ones are here (a build machine can have none).
+#[test]
+fn programs_lists_what_is_installed() {
+    let f = Fixture::new("programs");
+    let list = |args: &[&str]| -> Vec<Value> {
+        let ran = f.run(&[&["programs", "--json"], args].concat());
+        assert_eq!(ran.code, 0, "{}", ran.err);
+        ran.json()["programs"].as_array().unwrap().clone()
+    };
+    let name = |row: &Value| row["name"].as_str().unwrap().to_owned();
+    let all = list(&[]);
+    for row in &all {
+        assert_eq!(row["source"], json!("registry"));
+        assert!(row.get("installLocation").is_none() && row.get("uninstallCommand").is_none());
+    }
+    if let Some(first) = all.first().map(name) {
+        let exact = list(&["--match", &first.to_uppercase()]);
+        assert!(!exact.is_empty() && exact.iter().all(|r| name(r).to_lowercase() == first.to_lowercase()));
+    }
+    for row in list(&["--install-location", "--uninstall-command"]) {
+        assert!(row.get("installLocation").is_some() && row.get("uninstallCommand").is_some());
+    }
+    assert!(list(&["--match", "zzz-no-such-program-*"]).is_empty());
+    let text = f.run(&["programs", "--match=zzz-no-such-program-*"]);
+    assert_eq!((text.code, text.out.trim_end()), (0, "0 programs."));
+    let with_store = list(&["--store-apps"]);
+    assert!(with_store.iter().all(|r| r["source"] == json!("registry") || r["source"] == json!("store")));
+}
+
+#[test]
+fn the_program_options_are_refused_elsewhere() {
+    let f = Fixture::new("program-options");
+    for flag in [&["--match", "x"][..], &["--install-location"], &["--uninstall-command"], &["--store-apps"]] {
+        let ran = f.run(&[&["list"], flag].concat());
+        assert_eq!(ran.code, 2);
+        assert!(ran.err.contains("is only for programs"), "{}", ran.err);
+    }
 }

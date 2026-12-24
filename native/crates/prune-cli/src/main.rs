@@ -1,4 +1,5 @@
-//! The Prune command line (3.x `backend/src/cli.js`): list, preview, clean.
+//! The Prune command line (3.x `backend/src/cli.js`): list, preview,
+//! clean, programs.
 //!
 //! A console program beside the app, because a windowed one cannot print to a
 //! console. It runs the same rules, settings, guards and Quarantine the app
@@ -10,6 +11,8 @@
 //! (history, cookies, ...), which run only when named with `--rules`.
 //!
 //! Exit codes: 0 ok, 1 a rule failed, 2 bad usage.
+mod programs;
+
 use std::collections::HashSet;
 use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -33,6 +36,7 @@ Commands
   list                 List the Deep Clean rules.
   preview              Measure rules without changing anything.
   clean                Clean rules (moves files to Quarantine, or deletes).
+  programs             List installed programs.
   help                 Show this text.
 
 Selecting rules
@@ -54,6 +58,14 @@ Options
   --quarantine-dir <d> Use this Quarantine folder.
   --cleaners <file>    Use this rule file instead of the built-in rules.
 
+Listing programs
+  --match <pattern>    Only programs whose whole name matches: * is any run of
+                       characters, ? is one. Case is ignored.
+                       Example: prune-cli programs --match \"Microso*\"
+  --install-location   Include each program's install folder.
+  --uninstall-command  Include each program's uninstall command.
+  --store-apps         Include Microsoft Store apps.
+
 Exit codes: 0 ok, 1 a rule failed, 2 bad usage.";
 
 #[derive(Default)]
@@ -70,6 +82,7 @@ struct Args {
     quarantine: bool,
     report: bool,
     help: bool,
+    programs: programs::Options,
 }
 
 fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
@@ -90,6 +103,9 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
             "quarantine" => Some(&mut out.quarantine),
             "report" => Some(&mut out.report),
             "help" => Some(&mut out.help),
+            "install-location" => Some(&mut out.programs.install_location),
+            "uninstall-command" => Some(&mut out.programs.uninstall_command),
+            "store-apps" => Some(&mut out.programs.store_apps),
             _ => None,
         };
         if let Some(flag) = flag {
@@ -106,6 +122,7 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
             "settings" => &mut out.settings,
             "quarantine-dir" => &mut out.quarantine_dir,
             "cleaners" => &mut out.cleaners,
+            "match" => &mut out.programs.pattern,
             _ => return Err(format!("Unknown option --{name}.")),
         };
         // A following option is never taken as this one's value.
@@ -388,7 +405,7 @@ fn run(args: Args) -> u8 {
         complain(USAGE);
         return 2;
     };
-    if !["list", "preview", "clean"].contains(&command) || args.command.len() > 1 {
+    if !["list", "preview", "clean", "programs"].contains(&command) || args.command.len() > 1 {
         complain(&format!("Unknown command \"{}\".\n\n{USAGE}", args.command.join(" ")));
         return 2;
     }
@@ -400,8 +417,15 @@ fn run(args: Args) -> u8 {
         complain("--report is only for clean.");
         return 2;
     }
-
     let out = Output { json: args.json };
+    if command == "programs" {
+        return programs::run(&args.programs, &out);
+    }
+    if let Some(flag) = args.programs.given() {
+        complain(&format!("--{flag} is only for programs."));
+        return 2;
+    }
+
     // The rules an override file names are the whole set; the person's are not added.
     let all = match load_all(load_user_rules()) {
         Ok(rules) => rules,
