@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use prune_app::access::RESIDENT_SUBSCRIPTIONS as RESIDENT;
 use prune_app::app::{App, KeyInput, Message, Startup};
 use prune_app::applications::fixture::{self, Fixture};
 use prune_app::applications::view::{FooterCount, footer_count};
@@ -426,11 +427,11 @@ fn nothing_is_read_before_the_screen_is_first_opened() {
 #[test]
 fn nothing_ticks_at_rest_with_the_screen_open_and_loaded() {
     let mut app = opened(Fixture::Loaded);
-    assert_eq!(app.subscription().units(), 0, "no timer, no frame clock at rest, loaded and open");
+    assert_eq!(app.subscription().units(), RESIDENT, "no timer, no frame clock at rest, loaded and open");
     // Nor while the poll is waiting: it is a one-shot task, not a subscription.
     send(&mut app, Msg::Running(Arc::new(HashMap::new())));
     assert!(app.applications().poll_scheduled());
-    assert_eq!(app.subscription().units(), 0);
+    assert_eq!(app.subscription().units(), RESIDENT);
 }
 
 #[test]
@@ -557,7 +558,7 @@ fn a_real_absence_refreshes_once_and_keeps_the_rows_on_screen() {
     let a = app.applications();
     assert!(!a.load_running() && a.table.error.is_none());
     // Nothing keeps running once it is done.
-    assert_eq!(app.subscription().units(), 0);
+    assert_eq!(app.subscription().units(), RESIDENT);
 }
 
 #[test]
@@ -566,7 +567,7 @@ fn an_absence_before_the_screen_was_ever_opened_reads_nothing() {
     assert_eq!(away_for(&mut app, 600), 0);
     assert!(!app.applications().load_running());
     assert_eq!(app.applications().load_number(), 0);
-    assert_eq!(app.subscription().units(), 0);
+    assert_eq!(app.subscription().units(), RESIDENT);
 }
 
 #[test]

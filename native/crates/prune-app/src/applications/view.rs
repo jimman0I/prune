@@ -83,6 +83,74 @@ pub fn summary(c: &Ctx, s: &Applications) -> String {
     }
 }
 
+/// The Applications screen as words, for screen readers (see [`crate::access`]):
+/// what the heading, search box, filter chips and table say, in the order they
+/// are read. The chips follow [`controls`]; keep the two in step.
+/// The filter chips a screen reader is offered, in order: the filter, and its
+/// catalog key and count (`None` for All).
+pub fn filter_entries(s: &Applications) -> Vec<(Filter, Option<(&'static str, usize)>)> {
+    let counts = chip_counts(&s.lists);
+    let mut entries = vec![(Filter::All, None)];
+    for (filter, n, key) in [
+        (Filter::Store, counts.store, "applications.filters.storeCount"),
+        (Filter::Chocolatey, counts.chocolatey, "applications.filters.chocolateyCount"),
+        (Filter::Extensions, counts.extensions, "applications.filters.extensionsCount"),
+        (Filter::Unregistered, counts.unregistered, "applications.filters.unregisteredCount"),
+        (Filter::Windows, counts.windows, "applications.filters.windowsCount"),
+        (Filter::OtherUsers, counts.other_users, "applications.filters.otherUsersCount"),
+        (Filter::Unsigned, counts.unsigned, "applications.filters.unsignedCount"),
+        (Filter::Broken, counts.broken, "applications.filters.brokenCount"),
+    ] {
+        if n > 0 {
+            entries.push((filter, Some((key, n))));
+        }
+    }
+    entries
+}
+
+pub fn access(s: &Applications, c: &Ctx) -> crate::access::Snapshot {
+    use crate::access::{Columns, RowSnap, Snapshot};
+    let filters = filter_entries(s)
+        .into_iter()
+        .map(|(filter, label)| {
+            let word = match label {
+                Some((key, n)) => ta(c, key, &[("n", count(n))]),
+                None => t(c, "applications.filters.all"),
+            };
+            (word, s.filter == filter)
+        })
+        .collect();
+    let loading = s.table.loading();
+    let rows = if loading {
+        Vec::new()
+    } else {
+        s.rows()
+            .map(|p| RowSnap {
+                name: p.name.clone(),
+                size: format_bytes(p.size_bytes, s.units),
+                publisher: p.publisher.clone(),
+                ticked: s.selected.contains(&p.id),
+            })
+            .collect()
+    };
+    Snapshot {
+        heading: t(c, "app.installedApplications"),
+        summary: if loading { String::new() } else { summary(c, s) },
+        search_label: t(c, "applications.search.placeholder"),
+        search_text: s.query.clone(),
+        filters,
+        columns: Columns {
+            name: t(c, "applications.columns.application"),
+            size: t(c, "applications.columns.size"),
+            publisher: t(c, "applications.columns.company"),
+        },
+        rows,
+        loading: loading.then(|| t(c, "applications.loading")),
+        applications_open: true,
+        ..Snapshot::default()
+    }
+}
+
 /// The screen.
 pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
     let body: Element<'a, Msg> = if s.table.error.is_some() && !s.list_arrived() {

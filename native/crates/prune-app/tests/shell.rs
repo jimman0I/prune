@@ -7,6 +7,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use prune_app::access::RESIDENT_SUBSCRIPTIONS as RESIDENT;
 use prune_app::app::{App, Message, Startup, Wheel};
 use prune_app::screen::Screen;
 use prune_app::shortcut::{KeyPress, Shortcut, match_shortcut};
@@ -267,29 +268,29 @@ fn settle(app: &mut App) {
 #[test]
 fn idle_has_no_subscription() {
     let mut app = app();
-    assert_eq!(app.subscription().units(), 0, "nothing runs at start");
+    assert_eq!(app.subscription().units(), RESIDENT, "nothing runs at start");
 
     let _ = app.update(Message::RailHover(true));
-    assert!(app.subscription().units() > 0, "the rail is animating");
+    assert!(app.subscription().units() > RESIDENT, "the rail is animating");
     settle(&mut app);
-    assert_eq!(app.subscription().units(), 0, "idle after the rail opens");
+    assert_eq!(app.subscription().units(), RESIDENT, "idle after the rail opens");
 
     let _ = app.update(Message::Navigate(Screen::Startup));
-    assert!(app.subscription().units() > 0, "the mark is sliding");
+    assert!(app.subscription().units() > RESIDENT, "the mark is sliding");
     settle(&mut app);
     let _ = app.update(Message::RailHover(false));
     settle(&mut app);
-    assert_eq!(app.subscription().units(), 0, "idle after everything settles");
+    assert_eq!(app.subscription().units(), RESIDENT, "idle after everything settles");
 }
 
 #[test]
 fn reduced_motion_jumps_to_the_end() {
     let mut app = App::new(Startup { reduced_motion: true, ..Startup::default() });
     let _ = app.update(Message::RailHover(true));
-    assert_eq!(app.subscription().units(), 0);
+    assert_eq!(app.subscription().units(), RESIDENT);
     assert_eq!(app.rail_width(), 200.0);
     let _ = app.update(Message::Navigate(Screen::Settings));
-    assert_eq!(app.subscription().units(), 0);
+    assert_eq!(app.subscription().units(), RESIDENT);
 }
 
 #[test]

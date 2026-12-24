@@ -19,8 +19,11 @@ png.workspace = true
 # The renderer behind iced's tiny-skia feature, for `render`: it draws a
 # view into a pixel buffer with no window.
 iced_tiny_skia = { version = "=0.14.1", default-features = false }
+# Screen-reader support: the tree Windows' UI Automation reads (see `access`).
+accesskit = "0.25"
 
 [target.'cfg(windows)'.dependencies]
+accesskit_windows = "0.35"
 # Tray icon; its Win32 window is pumped by winit's event loop on the UI thread.
 tray-icon.workspace = true
 windows = { workspace = true, features = [

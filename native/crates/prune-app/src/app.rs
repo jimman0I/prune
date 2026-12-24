@@ -186,6 +186,8 @@ pub enum Message {
     Undone(crate::uninstall::flow::Restored, usize),
     /// The open dialog's own messages.
     Modal(crate::modal::ModalMsg),
+    /// A screen reader pressed something (see [`crate::access`]).
+    Access(crate::access::Command),
 }
 
 /// What a dialog's update answered, before the app runs it.
@@ -477,12 +479,60 @@ impl App {
 
     /// The frame clock while something moves; nothing otherwise.
     pub fn subscription(&self) -> Subscription<Message> {
-        if self.is_animating() { window::frames().map(Message::Tick) } else { Subscription::none() }
+        let frames = if self.is_animating() { window::frames().map(Message::Tick) } else { Subscription::none() };
+        Subscription::batch([frames, crate::access::commands().map(Message::Access)])
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
+        let task = self.update_inner(message);
+        self.publish_access();
+        task
+    }
+
+    /// What the window says to a screen reader, as plain words (see [`crate::access`]).
+    pub fn access_snapshot(&self) -> crate::access::Snapshot {
+        use crate::applications::view::{Ctx, access};
+        let t = |key: &str| self.catalog.t(key, &[]);
+        let mut snap = if self.screen == Screen::Applications {
+            let ctx = Ctx { catalog: &self.catalog, palette: self.palette(), handles: &self.applications.handles };
+            access(&self.applications, &ctx)
+        } else {
+            crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
+        };
+        snap.title = "Prune".into();
+        snap.nav = Screen::ORDER.iter().map(|s| (t(s.nav_key()), *s == self.screen)).collect();
+        snap
+    }
+
+    /// Keeps the screen-reader tree in step with the state. Cheap when no
+    /// screen reader is running: the tree is built and kept, and only sent on
+    /// when one has asked for it.
+    fn publish_access(&self) {
+        #[cfg(windows)]
+        crate::access::publish(crate::access::tree(&self.access_snapshot()));
+    }
+
+    fn update_inner(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Navigate(screen) => return self.go(screen),
+            Message::Access(command) => {
+                use crate::access::Command;
+                return match command {
+                    Command::Nav(i) => match Screen::ORDER.get(i) {
+                        Some(&screen) => self.go(screen),
+                        None => Task::none(),
+                    },
+                    Command::Filter(i) if self.screen == Screen::Applications => {
+                        match applications::view::filter_entries(&self.applications).get(i) {
+                            Some(&(filter, _)) => {
+                                self.update_inner(Message::Applications(applications::Msg::Filter(filter)))
+                            }
+                            None => Task::none(),
+                        }
+                    }
+                    Command::Filter(_) => Task::none(),
+                };
+            }
             Message::RailHover(hover) => {
                 self.rail_hover = hover;
                 self.sync_rail();
@@ -1719,6 +1769,8 @@ mod platform {
         let RawWindowHandle::Win32(h) = handle.as_raw() else { return (None, false) };
         let raw = h.hwnd.get();
         let hwnd = super::hwnd(raw);
+        // Screen readers: before the window is first shown, as the adapter requires.
+        crate::access::attach(hwnd);
         // Before placing: the frame changes the client area, not the
         // window's outer bounds, which are what is placed.
         crate::titlebar::win32::install(hwnd);
