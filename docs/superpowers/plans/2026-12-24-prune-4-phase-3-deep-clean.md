@@ -124,7 +124,7 @@ pub struct Schedule { pub enabled: bool, pub frequency: Frequency, pub weekday: 
 ### Task 1: Dependencies, data locations, the rule model and the data
 
 **Files:**
-- Modify: `native/crates/prune-core/Cargo.toml` (`rusqlite = { version = "0.37", features = ["bundled"] }`, `regex = { version = "1", default-features = false, features = ["std", "unicode-case"] }`, and the windows features the later tasks name, added where first used), `native/crates/prune-core/src/lib.rs`, `native/crates/prune-core/src/data_dirs.rs` (`deep_clean_ui_file()`, `imported_cleaners_dir()`, `wipe_dir()`, `scheduled_clean_report_dir()`, each 3.x's name and place: beside `settings.json`, or under `%LOCALAPPDATA%\Prune` where 3.x's `scheduledCleanReport.js` writes)
+- Modify: `native/crates/prune-core/Cargo.toml` (`rusqlite = { version = "0.44", features = ["bundled"] }`, `regex = { version = "1", default-features = false, features = ["std", "unicode-case"] }`, and the windows features the later tasks name, added where first used), `native/crates/prune-core/src/lib.rs`, `native/crates/prune-core/src/data_dirs.rs` (`deep_clean_ui_file()`, `imported_cleaners_dir()`, `wipe_dir()`, `scheduled_clean_report_dir()`, each 3.x's name and place: beside `settings.json`, or under `%LOCALAPPDATA%\Prune` where 3.x's `scheduledCleanReport.js` writes)
 - Create: `native/crates/prune-core/src/clean/mod.rs`, `native/crates/prune-core/src/clean/rules.rs`
 - Test: `native/crates/prune-core/tests/clean_rules.rs`
 

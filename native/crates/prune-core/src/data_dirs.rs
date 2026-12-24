@@ -63,3 +63,42 @@ pub fn stats_file() -> PathBuf {
     let settings = settings_path();
     settings.parent().unwrap_or(Path::new("")).join("stats.json")
 }
+
+fn beside_settings(name: &str) -> PathBuf {
+    let settings = settings_path();
+    settings.parent().unwrap_or(Path::new("")).join(name)
+}
+
+/// The cleaner files the person imported, one JSON file each, beside
+/// `settings.json` so an upgrade never touches them (`userRules.importedDir`).
+pub fn imported_cleaners_dir() -> PathBuf {
+    beside_settings("imported-cleaners")
+}
+
+/// Where the free-space wipe's filler lives on the profile's own drive, beside
+/// `settings.json` (`wipeFreeSpace.wipeDir`), so nothing is created at the root
+/// of C:.
+pub fn wipe_dir() -> PathBuf {
+    beside_settings("wipe")
+}
+
+/// `UNREVO_REPORT_PATH`, else `scheduled-clean-report.json` beside
+/// `settings.json`: what an unattended clean leaves for the app to read
+/// (`scheduledCleanReport.reportPath`).
+pub fn scheduled_clean_report_file() -> PathBuf {
+    var("UNREVO_REPORT_PATH").unwrap_or_else(|| beside_settings("scheduled-clean-report.json"))
+}
+
+/// The marker the app writes once it has counted a report's freed bytes, beside
+/// the report (`scheduledCleanReport.countedPath`).
+pub fn scheduled_clean_counted_file() -> PathBuf {
+    let report = scheduled_clean_report_file();
+    report.parent().unwrap_or(Path::new("")).join("scheduled-clean-counted.json")
+}
+
+/// Deep Clean's remembered scan and which categories were open:
+/// `%LOCALAPPDATA%\Prune\deep-clean-ui.json`. 3.x kept both in the window's
+/// browser storage, which 4.0 has none of, so this is 4.0's own file.
+pub fn deep_clean_ui_file() -> PathBuf {
+    known("LOCALAPPDATA").join("Prune").join("deep-clean-ui.json")
+}
