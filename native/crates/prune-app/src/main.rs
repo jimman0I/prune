@@ -73,7 +73,12 @@ fn main() -> iced::Result {
 
     prune_core::notify::name_process();
     let state_path = window_state::path();
-    let saved = settings::load_or_begin(&settings::settings_path());
+    let settings_file = settings::settings_path();
+    let mut saved = settings::load_or_begin(&settings_file);
+    prune_core::installer_choices::apply(&settings_file, &mut saved);
+    if prune_core::update_install::this_copy_is_installed() {
+        std::thread::spawn(prune_core::update_install::tidy);
+    }
     motion::set_low_power(prune_app::settings::state::is_true(&saved, "lowPowerMode"));
     let startup = Startup {
         start: open_request::start_mode(&args, saved.minimize_to_tray),
@@ -85,11 +90,14 @@ fn main() -> iced::Result {
         elevated: prune_core::uninstall::elevate::is_elevated(),
         reduced_motion: motion::reduced_motion(),
         trace_startup: traced,
-        settings_path: Some(settings::settings_path()),
+        settings_path: Some(settings_file.clone()),
     };
     // iced asks for a boot function it may call more than once in
     // principle; it runs once, and takes the startup state when it does.
     let tray_commands = prune_app::tray::install_event_forwarding();
+    if let Some(dir) = settings_file.parent() {
+        prune_core::installer_quit::watch(dir.to_owned(), prune_app::tray::ask_to_make_way);
+    }
     let once = Mutex::new(Some((startup, later_launches, tray_commands)));
     let boot = move || {
         let (startup, rx, tray_rx) = once.lock().ok().and_then(|mut g| g.take()).unwrap_or_else(|| {
@@ -116,5 +124,7 @@ fn main() -> iced::Result {
     for bytes in prune_app::theme::font_bytes() {
         program = program.font(bytes);
     }
-    program.run()
+    let ended = program.run();
+    prune_app::update_button::closed();
+    ended
 }

@@ -165,22 +165,9 @@ fn digests(files: Vec<Copy>, limit: Option<u64>, cancel: &Cancel, progress: &mut
 
 /// Of the first `limit` bytes, or of all of it.
 fn sha256(path: &str, limit: Option<u64>, cancel: &Cancel) -> Option<String> {
-    use windows::Win32::Security::Cryptography::{
-        BCRYPT_HASH_HANDLE, BCRYPT_SHA256_ALG_HANDLE, BCryptCreateHash, BCryptDestroyHash, BCryptFinishHash,
-        BCryptHashData,
-    };
-    struct Hash(BCRYPT_HASH_HANDLE);
-    impl Drop for Hash {
-        fn drop(&mut self) {
-            // SAFETY: made below, dropped once.
-            let _ = unsafe { BCryptDestroyHash(self.0) };
-        }
-    }
     let file = std::fs::File::open(crate::programs::walk::extended(Path::new(path))).ok()?;
     let mut file = file.take(limit.unwrap_or(u64::MAX));
-    let mut hash = Hash(BCRYPT_HASH_HANDLE::default());
-    // SAFETY: the pseudo-handle needs no closing; Windows allocates the object.
-    unsafe { BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &raw mut hash.0, None, None, 0) }.ok().ok()?;
+    let mut hash = crate::digest::Hasher::sha256()?;
     let mut buffer = vec![0u8; limit.map_or(1 << 20, |l| l as usize)];
     loop {
         if cancel.is_cancelled() {
@@ -190,12 +177,9 @@ fn sha256(path: &str, limit: Option<u64>, cancel: &Cancel) -> Option<String> {
         if n == 0 {
             break;
         }
-        // SAFETY: a live hash and a slice of what was read.
-        unsafe { BCryptHashData(hash.0, &buffer[..n], 0) }.ok().ok()?;
+        hash.add(&buffer[..n])?;
     }
-    let mut out = [0u8; 32];
-    // SAFETY: SHA-256 is 32 bytes.
-    unsafe { BCryptFinishHash(hash.0, &mut out, 0) }.ok().ok()?;
+    let out = hash.finish()?;
     Some(out.iter().map(|b| format!("{b:02x}")).collect())
 }
 

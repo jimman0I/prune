@@ -1,0 +1,79 @@
+//! The update button in the app: what the check found, the download, and closing
+//! for the installer.
+use iced::Task;
+use prune_core::update_install;
+
+use super::{App, Message};
+use crate::rail::Stop;
+use crate::settings::state::is_true;
+use crate::update_button::{self, Effect, Msg, Phase, UpdateButton};
+
+impl App {
+    /// The rows of the side bar now.
+    pub fn stops(&self) -> &'static [Stop] {
+        Stop::order(self.offered_update().is_some())
+    }
+
+    pub fn offered_update(&self) -> Option<&UpdateButton> {
+        self.update_button.found.is_some().then_some(&self.update_button)
+    }
+
+    /// For the pictures and the tests: a copy an installer put there, or not.
+    pub fn set_installed(&mut self, installed: bool) {
+        self.update_button.installed = installed;
+    }
+
+    /// For the pictures: a phase that takes a real download to reach.
+    pub fn set_update_phase(&mut self, phase: Phase) {
+        self.update_button.phase = phase;
+    }
+
+    fn updates_by_itself(&self) -> bool {
+        is_true(&self.settings, "updateCheck") && is_true(&self.settings, "autoInstallUpdates")
+    }
+
+    /// After a check, or a change to either switch about updates.
+    pub(super) fn follow_update(&mut self) -> Task<Message> {
+        // A check that is under way or failed takes nothing back.
+        let found = self.settings_page.found().or(self.update_button.found.as_ref()).cloned();
+        let found = found.filter(|_| is_true(&self.settings, "updateCheck"));
+        let effects = self.update_button.offer(found, self.updates_by_itself());
+        self.update_effects(effects)
+    }
+
+    pub(super) fn update_pressed(&mut self, msg: Msg) -> Task<Message> {
+        let effects = self.update_button.update(msg);
+        self.update_effects(effects)
+    }
+
+    fn update_effects(&mut self, effects: Vec<Effect>) -> Task<Message> {
+        let mut work = Vec::new();
+        for effect in effects {
+            work.push(match effect {
+                Effect::Download(run, version, install) => update_button::download(run, version, install),
+                Effect::OpenPage(found) => update_button::open_page(found),
+                Effect::Install => self.hand_over(),
+            });
+        }
+        let waits = self.updates_by_itself() && self.update_button.phase == Phase::Ready;
+        update_button::install_on_quit(self.update_button.ready.clone().filter(|_| waits));
+        Task::batch(work)
+    }
+
+    /// Starts the installer, which waits for this process to end, and ends it.
+    fn hand_over(&mut self) -> Task<Message> {
+        let Some(ready) = self.update_button.ready.clone().filter(|_| self.settings_path.is_some()) else {
+            return Task::none();
+        };
+        match update_install::launch(&ready, true) {
+            Ok(()) => {
+                self.save_window_state();
+                iced::exit()
+            }
+            Err(why) => {
+                self.update_button.stuck(why);
+                Task::none()
+            }
+        }
+    }
+}

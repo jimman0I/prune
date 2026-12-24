@@ -15,6 +15,7 @@ mod notices;
 mod preferences;
 mod quarantine;
 mod startup;
+mod update;
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -201,6 +202,8 @@ pub enum Message {
     IconReady(window::Icon),
     /// A later launch's command line.
     SecondInstance(Vec<String>),
+    /// The update button's own messages.
+    Update(crate::update_button::Msg),
     /// The tray icon's click or menu.
     Tray(TrayCommand),
     /// The title bar's buttons and the window's maximized state, from the
@@ -350,6 +353,8 @@ pub struct App {
     start: StartMode,
     /// What File Explorer asked for and could not be shown yet, oldest first.
     requests: VecDeque<OpenRequest>,
+    /// A newer Prune, while the check is on.
+    update_button: crate::update_button::UpdateButton,
     /// What a launch owes has been started.
     chores_done: bool,
     /// For the low-disk watcher, which is on a thread of its own.
@@ -394,6 +399,7 @@ impl App {
             start,
             requests: request.into_iter().collect(),
             chores_done: false,
+            update_button: Default::default(),
             in_front: InFront::default(),
             next_generation: 0,
             rail_hover: false,
@@ -648,7 +654,12 @@ impl App {
             crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
         };
         snap.title = "Prune".into();
-        snap.nav = Stop::ORDER.iter().map(|s| (t(s.key()), *s == Stop::Screen(self.screen))).collect();
+        let update = self.offered_update();
+        let word = |s: &Stop| match update {
+            Some(update) if *s == Stop::Update => update.said(&self.catalog),
+            _ => t(s.key()),
+        };
+        snap.nav = self.stops().iter().map(|s| (word(s), *s == Stop::Screen(self.screen))).collect();
         if let Some((dialog, page)) = self.access_page() {
             (snap.page, snap.page_top, snap.dialog) = (page.nodes, page.top, dialog);
         }
@@ -757,7 +768,7 @@ impl App {
                             None => Task::none(),
                         }
                     }
-                    Command::Nav(i) => match Stop::ORDER.get(i) {
+                    Command::Nav(i) => match self.stops().get(i) {
                         Some(&stop) => self.press_stop(stop),
                         None => Task::none(),
                     },
@@ -968,6 +979,12 @@ impl App {
                 self.save_window_state();
                 return iced::exit();
             }
+            Message::Tray(TrayCommand::Replaced) => {
+                self.save_window_state();
+                crate::update_button::install_on_quit(None);
+                return iced::exit();
+            }
+            Message::Update(m) => return self.update_pressed(m),
             Message::Tray(TrayCommand::QuickClean) => return self.quick_clean(),
             Message::Tray(TrayCommand::Pointed) => {
                 if let Some(tray) = &self.tray {
@@ -1033,7 +1050,8 @@ impl App {
         let away = self.away_since.take().map_or(Duration::ZERO, |left| now.saturating_duration_since(left));
         // Who is running may have changed while the window was away, and
         // after a real absence what is installed may have too.
-        self.applications.returned(away).map(Message::Applications)
+        let listed = self.applications.returned(away).map(Message::Applications);
+        Task::batch([listed, self.check_for_update()])
     }
 
     /// 3.x's revealSteps: restore, show, focus. Also brings a window back
@@ -1053,6 +1071,7 @@ impl App {
         match stop {
             Stop::Screen(screen) => self.go(screen),
             Stop::Report => self.open_bug_report(),
+            Stop::Update => self.update_pressed(crate::update_button::Msg::Press),
         }
     }
 
@@ -1821,6 +1840,7 @@ impl App {
             Effect::RestartAdmin => crate::modal::restart_admin(),
             Effect::Quit => {
                 // The elevated copy is starting and waits for this process to end.
+                crate::update_button::install_on_quit(None);
                 self.save_window_state();
                 iced::exit()
             }
@@ -2187,14 +2207,16 @@ impl App {
     fn focus_key(&mut self, k: &KeyInput) -> Task<Message> {
         match k.key.as_str() {
             "Tab" => {
-                let n = Stop::ORDER.len();
-                let next = match (self.focus, k.shift) {
+                let stops = self.stops();
+                let n = stops.len();
+                let at = self.focus.and_then(|s| stops.iter().position(|o| *o == s));
+                let next = match (at, k.shift) {
                     (None, false) => 0,
                     (None, true) => n - 1,
-                    (Some(s), false) => (s.index() + 1) % n,
-                    (Some(s), true) => (s.index() + n - 1) % n,
+                    (Some(i), false) => (i + 1) % n,
+                    (Some(i), true) => (i + n - 1) % n,
                 };
-                self.focus = Some(Stop::ORDER[next]);
+                self.focus = Some(stops[next]);
                 self.sync_rail();
             }
             // A space or Enter typed into the search box is text, not a press.
@@ -2341,11 +2363,13 @@ impl App {
                 mark: (self.mark_top.value(), self.mark_share.value()),
                 palette: p,
                 catalog: &self.catalog,
+                update: self.offered_update(),
             },
             rail::Events {
                 press: |stop| match stop {
                     Stop::Screen(screen) => Message::Navigate(screen),
                     Stop::Report => Message::ReportBug,
+                    Stop::Update => Message::Update(crate::update_button::Msg::Press),
                 },
                 rail_hover: Message::RailHover,
                 item_hover: Message::ItemHover,
@@ -2353,7 +2377,15 @@ impl App {
             self.dark,
         );
         // 3.x: the bar spans the window above everything, the rail too.
-        let body = stack![page, rail].width(Length::Fill).height(Length::Fill);
+        let trouble = self.offered_update().and_then(|u| crate::update_button::trouble(u, &self.catalog, p));
+        let trouble = trouble.map(|panel| {
+            container(panel)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .padding(iced::Padding { left: self.rail_width.value() + 8.0, bottom: 24.0, ..iced::Padding::ZERO })
+                .align_y(iced::alignment::Vertical::Bottom)
+        });
+        let body = stack![page, rail].push(trouble).width(Length::Fill).height(Length::Fill);
         // 3.x's washes are fixed to the whole window, under the bar as well
         // (which is opaque, so they show below it only).
         let washes = aurora::aurora(p.bg_base, [p.aurora_1, p.aurora_2, p.aurora_3]);

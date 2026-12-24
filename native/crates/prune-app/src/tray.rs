@@ -25,6 +25,8 @@ pub enum TrayCommand {
     /// Cleans the temporary files, without a window.
     QuickClean,
     Quit,
+    /// An installer is waiting for Prune to close.
+    Replaced,
     /// The pointer came to the icon: its tooltip is due.
     Pointed,
 }
@@ -145,7 +147,13 @@ pub fn install_event_forwarding() -> UnboundedReceiver<TrayCommand> {
 /// Asks for the window, from any thread: what a click on a notification does.
 pub fn ask_to_open() {
     #[cfg(windows)]
-    imp::ask_to_open();
+    imp::ask(TrayCommand::Open);
+}
+
+/// Closes Prune for its installer, from any thread.
+pub fn ask_to_make_way() {
+    #[cfg(windows)]
+    imp::ask(TrayCommand::Replaced);
 }
 
 /// The live icon. Dropping it removes the icon from the notification area.
@@ -214,9 +222,9 @@ mod imp {
         rx
     }
 
-    pub fn ask_to_open() {
+    pub fn ask(command: TrayCommand) {
         if let Some(tx) = SENDER.get() {
-            let _ = tx.unbounded_send(TrayCommand::Open);
+            let _ = tx.unbounded_send(command);
         }
     }
 

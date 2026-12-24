@@ -23,6 +23,7 @@ use crate::admin_restart::AdminRestart;
 
 /// 3.x asks GitHub once a day.
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
+const HOUR: Duration = Duration::from_secs(60 * 60);
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Tab {
@@ -377,6 +378,18 @@ impl SettingsPage {
             }
             Tab::Uninstall | Tab::About => Vec::new(),
         }
+    }
+
+    /// Not more than once an hour when the last answer was that there is none to
+    /// be had.
+    pub fn look_again(&mut self, settings: &Settings) -> Option<Effect> {
+        let just_now = self.checked_at.is_some_and(|at| at.elapsed() < HOUR);
+        if just_now { None } else { self.look_for_update(settings) }
+    }
+
+    /// What the last check found, if it could be made.
+    pub fn found(&self) -> Option<&Found> {
+        self.update.as_ref()?.as_ref().ok()
     }
 
     fn look_for_update(&mut self, settings: &Settings) -> Option<Effect> {

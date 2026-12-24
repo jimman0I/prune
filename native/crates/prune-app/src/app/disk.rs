@@ -174,6 +174,7 @@ impl App {
             }
             Effect::Quit => {
                 // The elevated copy is starting and waits for this process to end.
+                crate::update_button::install_on_quit(None);
                 self.save_window_state();
                 iced::exit()
             }

@@ -43,8 +43,10 @@ impl App {
         if matches!(msg, Msg::Type(..)) {
             self.typing = true;
         }
+        let checked = matches!(msg, Msg::Checked(_));
         let effects = self.settings_page.update(msg, &self.settings);
-        self.settings_effects(effects)
+        let work = self.settings_effects(effects);
+        if checked { Task::batch([work, self.follow_update()]) } else { work }
     }
 
     fn settings_effects(&mut self, effects: Vec<Effect>) -> Task<Message> {
@@ -60,7 +62,11 @@ impl App {
                 if key == "lowPowerMode" {
                     self.follow_low_power();
                 }
-                return self.save_settings();
+                let saved = self.save_settings();
+                if matches!(key, "updateCheck" | "autoInstallUpdates") {
+                    return Task::batch([saved, self.follow_update()]);
+                }
+                return saved;
             }
             Effect::Theme(theme) => {
                 self.settings.theme = theme;
@@ -104,6 +110,7 @@ impl App {
             }
             Effect::Quit => {
                 // The elevated copy is starting and waits for this process to end.
+                crate::update_button::install_on_quit(None);
                 self.save_window_state();
                 return iced::exit();
             }
@@ -132,6 +139,15 @@ impl App {
             Effect::RunTest => effects::run_test(),
         };
         work.map(Message::Settings)
+    }
+
+    /// The daily check, for the button: at the start and when Prune is come back to.
+    pub(super) fn check_for_update(&mut self) -> Task<Message> {
+        if self.settings_path.is_none() {
+            return Task::none();
+        }
+        let effects = self.settings_page.look_again(&self.settings);
+        self.settings_effects(effects.into_iter().collect())
     }
 
     /// Low power mode stills what moves, as Windows' own setting does.

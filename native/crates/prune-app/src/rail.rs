@@ -26,6 +26,7 @@ use prune_core::i18n::Catalog;
 use crate::overflow::overflow;
 use crate::screen::{Screen, geist, mono};
 use crate::theme::Palette;
+use crate::update_button::{self, UpdateButton};
 
 pub const RAIL_PAD: f32 = 24.0;
 pub const ROW_HEIGHT: f32 = 44.0;
@@ -57,26 +58,28 @@ pub fn mark_anchor(screen: Screen) -> (f32, f32) {
 
 /// 3.x's `markOffset`: the mark's offset from the panel's top for `screen`,
 /// given the panel's content-box height (`100cqh`: the panel's height less
-/// `RAIL_PAD` above and below).
-pub fn mark_offset(screen: Screen, content_height: f32) -> f32 {
-    placed(mark_anchor(screen), content_height)
+/// `RAIL_PAD` above and below), with `rows` rows in the rail.
+pub fn mark_offset(screen: Screen, content_height: f32, rows: usize) -> f32 {
+    placed(mark_anchor(screen), content_height, row_fit(content_height, rows))
 }
 
-/// Between two rows: less than 3.x's in a window too low for all nine, where
-/// 3.x's rows run out of the panel.
-pub fn row_gap(content_height: f32) -> f32 {
-    let rows = Stop::ORDER.len() as f32;
-    ((content_height - rows * ROW_HEIGHT) / (rows - 1.0)).clamp(2.0, ROW_GAP)
+/// How tall a row is and how far apart they are: less than 3.x's in a window too
+/// low for all of them, where 3.x's rows run out of the panel.
+pub fn row_fit(content_height: f32, rows: usize) -> (f32, f32) {
+    const LEAST_GAP: f32 = 2.0;
+    let (rows, gaps) = (rows as f32, rows as f32 - 1.0);
+    let height = ((content_height - gaps * LEAST_GAP) / rows).clamp(28.0, ROW_HEIGHT);
+    (height, ((content_height - rows * height) / gaps).clamp(LEAST_GAP, ROW_GAP))
 }
 
 /// Where a mark at `(top, share)`, at rest or between two rows, is drawn.
-fn placed((top, share): (f32, f32), content_height: f32) -> f32 {
+fn placed((top, share): (f32, f32), content_height: f32, (height, gap): (f32, f32)) -> f32 {
     let from_top = top - RAIL_PAD + share * ROW_HEIGHT;
     let rows = from_top / (ROW_HEIGHT + ROW_GAP);
-    top + share * content_height - rows * (ROW_GAP - row_gap(content_height))
+    top + share * (content_height + ROW_HEIGHT - height) - rows * (ROW_HEIGHT + ROW_GAP - height - gap)
 }
 
-fn icon_svg(body: &str) -> String {
+pub(crate) fn icon_svg(body: &str) -> String {
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{body}</svg>"#
     )
@@ -105,11 +108,12 @@ const ICON_BODIES: [&str; 8] = [
 /// Report a bug: a beetle.
 const REPORT_BODY: &str = r#"<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>"#;
 
-/// A row of the rail: a screen, or the one that opens a dialog.
+/// A row of the rail: a screen, the one that opens a dialog, or a newer Prune.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stop {
     Screen(Screen),
     Report,
+    Update,
 }
 
 impl Stop {
@@ -129,16 +133,23 @@ impl Stop {
         ]
     };
 
-    /// The catalog key of its name.
+    /// The same while there is a newer Prune to offer: above the two at the end.
+    pub const WITH_UPDATE: [Stop; 10] = {
+        let o = Stop::ORDER;
+        [o[0], o[1], o[2], o[3], o[4], o[5], o[6], Stop::Update, o[7], o[8]]
+    };
+
+    pub fn order(update: bool) -> &'static [Stop] {
+        if update { &Stop::WITH_UPDATE } else { &Stop::ORDER }
+    }
+
+    /// The catalog key of its name, for a row that has only one.
     pub fn key(self) -> &'static str {
         match self {
             Stop::Screen(screen) => screen.nav_key(),
             Stop::Report => "nav.reportBug",
+            Stop::Update => "updateButton.updateToShort",
         }
-    }
-
-    pub fn index(self) -> usize {
-        Stop::ORDER.iter().position(|s| *s == self).unwrap_or(0)
     }
 }
 
@@ -176,6 +187,8 @@ pub struct Rail<'a> {
     pub mark: (f32, f32),
     pub palette: &'static Palette,
     pub catalog: &'a Catalog,
+    /// The newer Prune, when there is one.
+    pub update: Option<&'a UpdateButton>,
 }
 
 /// What the rail's interactions send.
@@ -232,18 +245,19 @@ pub fn view<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool) ->
 fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, height: f32) -> Element<'a, M> {
     let p = rail.palette;
     let content_height = (height - 2.0 * RAIL_PAD).max(0.0);
+    let order = Stop::order(rail.update.is_some());
+    let fit @ (row_height, gap) = row_fit(content_height, order.len());
 
-    let rows = Screen::ORDER[..7].iter().map(|s| item(rail, events, Stop::Screen(*s)));
-    let list = column(rows)
+    let mut rows = order.iter().map(|s| item(rail, events, *s, row_height));
+    let list = column(rows.by_ref().take(7))
         .push(space().height(Length::Fill))
-        .push(item(rail, events, Stop::Report))
-        .push(item(rail, events, Stop::Screen(Screen::Settings)))
-        .spacing(row_gap(content_height))
+        .extend(rows)
+        .spacing(gap)
         .padding([RAIL_PAD, GUTTER])
         .width(Length::Fill)
         .height(Length::Fill);
 
-    let mark_y = placed(rail.mark, content_height);
+    let mark_y = placed(rail.mark, content_height, fit);
     let tint = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| container::Style {
         background: Some(Background::Color(p.accent_primary_soft)),
         border: Border { radius: RADIUS.into(), ..Border::default() },
@@ -254,11 +268,14 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
         border: Border { radius: 1.5.into(), ..Border::default() },
         ..container::Style::default()
     });
-    let mark =
-        pin(stack![container(tint).padding([0.0, GUTTER]).height(ROW_HEIGHT), pin(pill).x(4).y(12)].height(ROW_HEIGHT))
-            .y(mark_y)
-            .width(Length::Fill)
-            .height(Length::Fill);
+    let mark = pin(stack![
+        container(tint).padding([0.0, GUTTER]).height(row_height),
+        pin(pill).x(4).y((row_height - 20.0) / 2.0)
+    ]
+    .height(row_height))
+    .y(mark_y)
+    .width(Length::Fill)
+    .height(Length::Fill);
 
     let panel = container(stack![
         container(space().width(Length::Fill).height(Length::Fill)).style(move |_| glass(p, dark)),
@@ -283,13 +300,14 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
     }
     let mut layer = stack![panel].width(Length::Fill).height(Length::Fill);
     for s in chips {
-        let y = mark_offset(s, content_height);
-        layer = layer.push(pin(chip(s, p)).x(rail.width - 4.0).y(y).width(Length::Fill).height(Length::Fill));
+        let y = placed(mark_anchor(s), content_height, fit);
+        layer =
+            layer.push(pin(chip(s, row_height, p)).x(rail.width - 4.0).y(y).width(Length::Fill).height(Length::Fill));
     }
     layer.into()
 }
 
-fn chip<'a, M: 'a>(screen: Screen, p: &'static Palette) -> Element<'a, M> {
+fn chip<'a, M: 'a>(screen: Screen, height: f32, p: &'static Palette) -> Element<'a, M> {
     let label =
         text(format!("Ctrl+{}", screen.index() + 1)).size(11).font(mono(font::Weight::Normal)).color(p.text_muted);
     let boxed = container(label).padding([4, 8]).style(move |_| container::Style {
@@ -298,14 +316,15 @@ fn chip<'a, M: 'a>(screen: Screen, p: &'static Palette) -> Element<'a, M> {
         shadow: Shadow::default(),
         ..container::Style::default()
     });
-    container(boxed).height(ROW_HEIGHT).align_y(alignment::Vertical::Center).into()
+    container(boxed).height(height).align_y(alignment::Vertical::Center).into()
 }
 
-fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop) -> Element<'a, M> {
+fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop, height: f32) -> Element<'a, M> {
     let p = rail.palette;
     let active = Stop::Screen(rail.active) == stop;
     let hovered = rail.hover == Some(stop);
-    let color = if active {
+    let update = rail.update.filter(|_| stop == Stop::Update);
+    let color = if active || update.is_some() {
         p.accent_primary
     } else if hovered {
         p.text_primary
@@ -313,11 +332,18 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop) -> Ele
         p.text_secondary
     };
 
+    // The ring of a download is wider than an icon, around the same centre.
+    let icon_size = update.map_or(ICON_SIZE, |u| update_button::mark_size(&u.phase, ICON_SIZE));
     let icon: Element<'a, M> = match stop {
         Stop::Screen(screen) => screen_icon(screen, ICON_SIZE, color),
-        Stop::Report => drawn(REPORT_ICON.clone(), ICON_SIZE, color),
+        Stop::Report | Stop::Update => match update {
+            Some(update) => update_button::mark(&update.phase, ICON_SIZE, p),
+            None => drawn(REPORT_ICON.clone(), ICON_SIZE, color),
+        },
     };
-    let label = text(rail.catalog.t(stop.key(), &[]))
+    let wider = (icon_size - ICON_SIZE) / 2.0;
+    let word = update.map_or_else(|| rail.catalog.t(stop.key(), &[]), |u| u.word(rail.catalog));
+    let label = text(word)
         .size(13)
         .line_height(1.15)
         .font(geist(font::Weight::Medium))
@@ -330,17 +356,22 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop) -> Ele
     // the rail clips it): laid out at ROW_CONTENT_WIDTH even while the rail
     // is 72 px, so the icon stays 20 px and the label never re-wraps, and
     // centred in the 44 px row (3.x's h-11 items-center).
-    let body = row![icon, label].spacing(ICON_GAP).height(Length::Fill).align_y(alignment::Vertical::Center);
+    let body = row![icon, label].spacing(ICON_GAP - wider).height(Length::Fill).align_y(alignment::Vertical::Center);
     let body = overflow(body, ROW_CONTENT_WIDTH).height(Length::Fill);
     let row_button = button(body)
-        .padding(Padding { top: 0.0, right: 12.0, bottom: 0.0, left: ICON_INSET })
+        .padding(Padding { top: 0.0, right: 12.0, bottom: 0.0, left: ICON_INSET - wider })
         .width(Length::Fill)
-        .height(ROW_HEIGHT)
+        .height(height)
         .on_press((events.press)(stop))
         .style(move |_, status| {
             let hot = !active && matches!(status, button::Status::Hovered | button::Status::Pressed);
             button::Style {
-                background: hot.then_some(Background::Color(p.surface_hover)),
+                background: match (hot, update.is_some()) {
+                    (_, true) if status == button::Status::Hovered => Some(with_alpha(p.accent_primary, 0.2)),
+                    (_, true) => Some(p.accent_primary_soft),
+                    (hot, false) => hot.then_some(p.surface_hover),
+                }
+                .map(Background::Color),
                 text_color: color,
                 border: Border { radius: RADIUS.into(), ..Border::default() },
                 ..button::Style::default()
@@ -356,7 +387,7 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop) -> Ele
         },
         ..container::Style::default()
     });
-    let cell = stack![row_button, ring].width(Length::Fill).height(ROW_HEIGHT);
+    let cell = stack![row_button, ring].width(Length::Fill).height(height);
     mouse_area(cell).on_enter((events.item_hover)(stop, true)).on_exit((events.item_hover)(stop, false)).into()
 }
 
@@ -367,12 +398,12 @@ mod tests {
     #[test]
     fn mark_offset_values() {
         let h = 700.0;
-        assert_eq!(mark_offset(Screen::Dashboard, h), 24.0);
-        assert_eq!(mark_offset(Screen::DiskMap, h), 76.0);
-        assert_eq!(mark_offset(Screen::Applications, h), 128.0);
-        assert_eq!(mark_offset(Screen::DeepClean, h), 24.0 + 6.0 * 52.0);
-        assert_eq!(mark_offset(Screen::Settings, h), h - 20.0);
-        assert_eq!(mark_offset(Screen::Settings, 500.0), 480.0);
+        assert_eq!(mark_offset(Screen::Dashboard, h, 9), 24.0);
+        assert_eq!(mark_offset(Screen::DiskMap, h, 9), 76.0);
+        assert_eq!(mark_offset(Screen::Applications, h, 9), 128.0);
+        assert_eq!(mark_offset(Screen::DeepClean, h, 9), 24.0 + 6.0 * 52.0);
+        assert_eq!(mark_offset(Screen::Settings, h, 10), h - 20.0);
+        assert_eq!(mark_offset(Screen::Settings, 500.0, 9), 480.0);
     }
 
     #[test]
@@ -381,21 +412,22 @@ mod tests {
         // bottom edge; the content box is the panel less RAIL_PAD each side.
         let panel = 800.0;
         let content = panel - 2.0 * RAIL_PAD;
-        assert_eq!(mark_offset(Screen::Settings, content), panel - RAIL_PAD - ROW_HEIGHT);
+        assert_eq!(mark_offset(Screen::Settings, content, 9), panel - RAIL_PAD - ROW_HEIGHT);
     }
 
     #[test]
     fn every_row_fits_the_lowest_window_with_the_mark_on_its_row() {
-        for content in [420.0, 440.0, 460.0, 700.0_f32] {
-            let gap = row_gap(content);
-            assert!(9.0 * ROW_HEIGHT + 8.0 * gap <= content.max(412.0) + 0.01, "{content}: {gap}");
+        for (content, rows) in [420.0, 440.0, 460.0, 700.0_f32].into_iter().flat_map(|c| [(c, 9), (c, 10)]) {
+            let (height, gap) = row_fit(content, rows);
+            assert!(height >= 40.0 && gap >= 2.0, "{content}: {height} {gap}");
+            assert!(rows as f32 * (height + gap) - gap <= content + 0.01, "{content}: {height} {gap}");
             for s in &Screen::ORDER[..7] {
-                let row = RAIL_PAD + s.index() as f32 * (ROW_HEIGHT + gap);
-                assert!((mark_offset(*s, content) - row).abs() < 0.01, "{content}: {s:?}");
+                let row = RAIL_PAD + s.index() as f32 * (height + gap);
+                assert!((mark_offset(*s, content, rows) - row).abs() < 0.01, "{content}: {s:?}");
             }
-            assert!((mark_offset(Screen::Settings, content) - (content + RAIL_PAD - ROW_HEIGHT)).abs() < 0.01);
+            assert!((mark_offset(Screen::Settings, content, rows) - (content + RAIL_PAD - height)).abs() < 0.01);
         }
-        assert_eq!(row_gap(700.0), ROW_GAP, "3.x's own, wherever there is room");
+        assert_eq!(row_fit(700.0, 10), (ROW_HEIGHT, ROW_GAP), "3.x's own, wherever there is room");
     }
 
     #[test]
@@ -442,9 +474,10 @@ mod tests {
                 mark: mark_anchor(Screen::Dashboard),
                 palette: crate::theme::palette(true),
                 catalog: &catalog,
+                update: None,
             };
             let events = Events { press: |_| M, rail_hover: |_| M, item_hover: |_, _| M };
-            let mut element: Element<'_, M> = item(rail, events, Stop::Screen(Screen::Applications));
+            let mut element: Element<'_, M> = item(rail, events, Stop::Screen(Screen::Applications), ROW_HEIGHT);
             let mut tree = Tree::new(element.as_widget());
             // The row's own box: the panel less its 12 px gutters.
             let limits = Limits::new(Size::ZERO, Size::new(width - 2.0 * GUTTER, 1000.0));

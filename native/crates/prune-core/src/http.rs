@@ -1,6 +1,7 @@
 //! The one way Prune speaks to another machine: a GET over HTTPS through
 //! Windows' own WinHTTP, with the proxy and the certificates Windows is set up
-//! with. Only the update check calls it, and only once the person turned it on.
+//! with. Only the update check and an update's download call it, and only once the
+//! person turned the check on.
 use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,14 +19,39 @@ fn split(url: &str) -> Option<(&str, &str)> {
 }
 
 /// Reads the whole answer into memory; more than `most` bytes is refused.
-#[cfg(windows)]
 pub fn get(url: &str, agent: &str, accept: &str, timeout: Duration, most: usize) -> Result<Answer, String> {
+    let mut body = Vec::new();
+    let status = stream(url, agent, accept, timeout, most as u64, &mut |part, _| {
+        body.extend_from_slice(part);
+        Ok(())
+    })?;
+    Ok(Answer { status, body })
+}
+
+/// What takes the parts of an answer: some bytes, and the whole length when the
+/// server gives one.
+pub type Part<'a> = dyn FnMut(&[u8], Option<u64>) -> Result<(), String> + 'a;
+
+/// Hands each part of the answer to `part` as it arrives, with the whole length
+/// when the server gives one, and returns the status. More than `most` bytes, an
+/// answer that ends early, or an error from `part` stops it. `timeout` is for
+/// each step, not for all of it.
+#[cfg(windows)]
+pub fn stream(
+    url: &str,
+    agent: &str,
+    accept: &str,
+    timeout: Duration,
+    most: u64,
+    part: &mut Part,
+) -> Result<u16, String> {
     use std::ffi::c_void;
 
     use windows::Win32::Networking::WinHttp::{
-        WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
-        WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
-        WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
+        WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_CONTENT_LENGTH,
+        WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_FLAG_NUMBER64, WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle,
+        WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse,
+        WinHttpSendRequest, WinHttpSetTimeouts,
     };
     use windows::core::{HSTRING, PCWSTR, w};
 
@@ -81,24 +107,37 @@ pub fn get(url: &str, agent: &str, accept: &str, timeout: Duration, most: usize)
             std::ptr::null_mut(),
         )
         .map_err(said)?;
-        let mut body = Vec::new();
-        let mut part = vec![0u8; 64 * 1024];
+        let status = u16::try_from(status).unwrap_or(0);
+        let (mut whole, mut size) = (0u64, 8u32);
+        let whole = WinHttpQueryHeaders(
+            request.0,
+            WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER64,
+            PCWSTR::null(),
+            Some((&raw mut whole).cast()),
+            &mut size,
+            std::ptr::null_mut(),
+        )
+        .is_ok()
+        .then_some(whole);
+        let mut got = 0u64;
+        let mut buffer = vec![0u8; 64 * 1024];
         loop {
             let mut read = 0u32;
-            WinHttpReadData(request.0, part.as_mut_ptr().cast(), part.len() as u32, &mut read).map_err(said)?;
+            WinHttpReadData(request.0, buffer.as_mut_ptr().cast(), buffer.len() as u32, &mut read).map_err(said)?;
             if read == 0 {
-                return Ok(Answer { status: u16::try_from(status).unwrap_or(0), body });
+                return if whole.is_some_and(|w| got < w) { Err("the answer ended early".into()) } else { Ok(status) };
             }
-            body.extend_from_slice(&part[..read as usize]);
-            if body.len() > most {
+            got += u64::from(read);
+            if got > most {
                 return Err("the answer is too long".into());
             }
+            part(&buffer[..read as usize], whole)?;
         }
     }
 }
 
 #[cfg(not(windows))]
-pub fn get(url: &str, _: &str, _: &str, _: Duration, _: usize) -> Result<Answer, String> {
+pub fn stream(url: &str, _: &str, _: &str, _: Duration, _: u64, _: &mut Part) -> Result<u16, String> {
     split(url).ok_or("not an https address")?;
     Err("Windows only".into())
 }

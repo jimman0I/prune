@@ -41,6 +41,7 @@ pub mod titlebar;
 pub mod toast;
 pub mod tray;
 pub mod uninstall;
+pub mod update_button;
 pub mod whats_new;
 pub mod window_state;
 pub mod zoom;
