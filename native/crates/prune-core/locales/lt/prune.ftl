@@ -533,8 +533,30 @@ startup-loading = Skaitomi paleisties įrašai…
 startup-loadError = Nepavyko nuskaityti paleisties įrašų: { $error }
 startup-empty-heading = Prisijungus niekas nepaleidžiama.
 startup-empty-body = „Prune“ patikrino Run ir RunOnce raktus abiejuose registro skyriuose ir abiejuose Paleisties aplankuose. Vėliau save pridedanti programa pasirodys čia.
-# needs-review
-startup-counts-total = { $n } įrašai
+startup-counts-total =
+    { MOD($n, 100) ->
+        [0] { $n } įrašų
+        [10] { $n } įrašų
+        [11] { $n } įrašų
+        [12] { $n } įrašų
+        [13] { $n } įrašų
+        [14] { $n } įrašų
+        [15] { $n } įrašų
+        [16] { $n } įrašų
+        [17] { $n } įrašų
+        [18] { $n } įrašų
+        [19] { $n } įrašų
+        [20] { $n } įrašų
+        [30] { $n } įrašų
+        [40] { $n } įrašų
+        [50] { $n } įrašų
+        [60] { $n } įrašų
+        [70] { $n } įrašų
+        [80] { $n } įrašų
+        [90] { $n } įrašų
+        [one] { $n } įrašas
+       *[other] { $n } įrašai
+    }
 startup-counts-enabled = { $n } įjungta
 startup-counts-runningNow = { $n } veikia dabar
 startup-counts-broken = { $n } rodo į failą, kurio nebėra

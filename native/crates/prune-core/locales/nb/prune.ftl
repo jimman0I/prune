@@ -439,8 +439,11 @@ startup-loading = Leser oppstartsoppføringer…
 startup-loadError = Kunne ikke lese oppstartsoppføringene: { $error }
 startup-empty-heading = Ingenting kjører ved pålogging.
 startup-empty-body = Prune sjekket Run- og RunOnce-nøklene i begge registerhivene og begge Oppstart-mappene. Et program som legger seg selv til senere, vil dukke opp her.
-# needs-review
-startup-counts-total = { $n } oppføringer
+startup-counts-total =
+    { $n ->
+        [one] { $n } oppføring
+       *[other] { $n } oppføringer
+    }
 startup-counts-enabled = { $n } aktivert
 startup-counts-runningNow = { $n } kjører nå
 startup-counts-broken = { $n } peker til en fil som er borte
@@ -477,8 +480,11 @@ startup-remove-toast = { $name } fjernet.
 startup-footerNoteSystem = En planlagt oppgave slås av på selve oppgaven, og en tjeneste settes til manuell oppstart, slik at alt som trenger den fortsatt kan starte den. Begge slås på igjen på samme måte.
 startup-removeInvalid-button = Fjern { $n } ugyldige
 startup-removeInvalid-removing = Fjerner…
-# needs-review
-startup-removeInvalid-toast = Fjernet { $n } ugyldige oppføringer.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Fjernet { $n } ugyldig oppføring.
+       *[other] Fjernet { $n } ugyldige oppføringer.
+    }
 startup-removeInvalid-batchName = Ugyldige oppstartsoppføringer
 startup-search-placeholder = Filtrer etter navn, bane eller utgiver
 startup-search-noMatches = Ingen oppføringer samsvarer med «{ $query }».
@@ -518,8 +524,11 @@ startup-export-title = Oppstartsoppføringer
 startup-export-location = Plassering
 startup-removeDisabled-button = Fjern { $n } deaktiverte
 startup-removeDisabled-removing = Fjerner…
-# needs-review
-startup-removeDisabled-toast = Fjernet { $n } deaktiverte oppføringer.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] Fjernet { $n } deaktivert oppføring.
+       *[other] Fjernet { $n } deaktiverte oppføringer.
+    }
 startup-removeDisabled-batchName = Deaktiverte oppstartsoppføringer
 duplicates-title = Duplikatfiler
 duplicates-subtitle = Filer som er byte-for-byte identiske, ikke bare samme størrelse. Pek det mot en mappe der du faktisk oppbevarer ting — å lese en hel stasjon for å sammenligne den med seg selv tar mye lengre tid enn det er verdt, og finner stort sett maskinens egne kopier av sine egne filer.

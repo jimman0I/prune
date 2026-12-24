@@ -434,14 +434,26 @@ startup-loading = Ανάγνωση καταχωρίσεων εκκίνησης�
 startup-loadError = Αδυναμία ανάγνωσης των καταχωρίσεων εκκίνησης: { $error }
 startup-empty-heading = Τίποτα δεν εκτελείται κατά τη σύνδεση.
 startup-empty-body = Το Prune έλεγξε τα κλειδιά Run και RunOnce και στις δύο κυψέλες μητρώου και στους δύο φακέλους Εκκίνησης. Ένα πρόγραμμα που προστίθεται αργότερα θα εμφανιστεί εδώ.
-# needs-review
-startup-counts-total = { $n } καταχωρίσεις
-# needs-review
-startup-counts-enabled = { $n } ενεργοποιημένες
-# needs-review
-startup-counts-runningNow = { $n } εκτελούνται τώρα
-# needs-review
-startup-counts-broken = { $n } δείχνουν σε αρχείο που δεν υπάρχει
+startup-counts-total =
+    { $n ->
+        [one] { $n } καταχώριση
+       *[other] { $n } καταχωρίσεις
+    }
+startup-counts-enabled =
+    { $n ->
+        [one] { $n } ενεργοποιημένη
+       *[other] { $n } ενεργοποιημένες
+    }
+startup-counts-runningNow =
+    { $n ->
+        [one] { $n } εκτελείται τώρα
+       *[other] { $n } εκτελούνται τώρα
+    }
+startup-counts-broken =
+    { $n ->
+        [one] { $n } δείχνει σε αρχείο που δεν υπάρχει
+       *[other] { $n } δείχνουν σε αρχείο που δεν υπάρχει
+    }
 startup-columns-name = Όνομα εκκίνησης
 startup-columns-command = Διαδρομή εκκίνησης
 startup-columns-description = Περιγραφή
@@ -475,8 +487,11 @@ startup-remove-toast = Το { $name } καταργήθηκε.
 startup-footerNoteSystem = Μια προγραμματισμένη εργασία απενεργοποιείται στην ίδια την εργασία, και μια υπηρεσία ορίζεται να ξεκινά χειροκίνητα, ώστε ό,τι τη χρειάζεται να μπορεί ακόμα να την ξεκινήσει. Και οι δύο ενεργοποιούνται ξανά με τον ίδιο τρόπο.
 startup-removeInvalid-button = Κατάργηση { $n } μη έγκυρων
 startup-removeInvalid-removing = Γίνεται κατάργηση…
-# needs-review
-startup-removeInvalid-toast = Καταργήθηκαν { $n } μη έγκυρες καταχωρίσεις.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Καταργήθηκε { $n } μη έγκυρη καταχώριση.
+       *[other] Καταργήθηκαν { $n } μη έγκυρες καταχωρίσεις.
+    }
 startup-removeInvalid-batchName = Μη έγκυρες καταχωρίσεις εκκίνησης
 startup-search-placeholder = Φιλτράρισμα κατά όνομα, διαδρομή ή εκδότη
 startup-search-noMatches = Καμία καταχώριση δεν ταιριάζει με «{ $query }».

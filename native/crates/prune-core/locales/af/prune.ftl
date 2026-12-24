@@ -424,8 +424,11 @@ startup-loading = Lees opstart-inskrywings…
 startup-loadError = Kon nie die opstart-inskrywings lees nie: { $error }
 startup-empty-heading = Niks loop by aanmelding nie.
 startup-empty-body = Prune het die Run- en RunOnce-sleutels in albei registerkorwe en albei Opstart-vouers nagegaan. 'n Program wat homself later byvoeg, sal hier verskyn.
-# needs-review
-startup-counts-total = { $n } inskrywings
+startup-counts-total =
+    { $n ->
+        [one] { $n } inskrywing
+       *[other] { $n } inskrywings
+    }
 startup-counts-enabled = { $n } geaktiveer
 startup-counts-runningNow = { $n } loop nou
 startup-counts-broken = { $n } wys na 'n lêer wat weg is
@@ -462,8 +465,11 @@ startup-remove-toast = { $name } is verwyder.
 startup-footerNoteSystem = 'n Geskeduleerde taak word op die taak self afgeskakel, en 'n diens word ingestel om handmatig te begin, sodat enigiets wat dit nodig het dit steeds kan begin. Albei word op dieselfde manier weer aangeskakel.
 startup-removeInvalid-button = Verwyder { $n } ongeldige
 startup-removeInvalid-removing = Verwyder tans…
-# needs-review
-startup-removeInvalid-toast = { $n } ongeldige inskrywings verwyder.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] { $n } ongeldige inskrywing verwyder.
+       *[other] { $n } ongeldige inskrywings verwyder.
+    }
 startup-removeInvalid-batchName = Ongeldige opstartinskrywings
 startup-search-placeholder = Filtreer volgens naam, pad of uitgewer
 startup-search-noMatches = Geen inskrywings pas by “{ $query }” nie.
@@ -503,8 +509,11 @@ startup-export-title = Opstartinskrywings
 startup-export-location = Ligging
 startup-removeDisabled-button = Verwyder { $n } gedeaktiveerde
 startup-removeDisabled-removing = Verwyder tans…
-# needs-review
-startup-removeDisabled-toast = { $n } gedeaktiveerde inskrywings verwyder.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] { $n } gedeaktiveerde inskrywing verwyder.
+       *[other] { $n } gedeaktiveerde inskrywings verwyder.
+    }
 startup-removeDisabled-batchName = Gedeaktiveerde opstartinskrywings
 duplicates-title = Duplikaatlêers
 duplicates-subtitle = Lêers wat greep-vir-greep identies is, nie net dieselfde grootte nie. Wys dit na 'n vouer waar jy werklik dinge in hou — om 'n hele skyf te lees om dit teen homself te vergelyk, neem baie langer as wat dit werd is, en vind meestal die masjien se eie kopieë van sy eie lêers.

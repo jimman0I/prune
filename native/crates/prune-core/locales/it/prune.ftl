@@ -436,13 +436,22 @@ startup-loading = Lettura delle voci di avvio…
 startup-loadError = Impossibile leggere le voci di avvio: { $error }
 startup-empty-heading = Niente si avvia all'accesso.
 startup-empty-body = Prune ha controllato le chiavi Run e RunOnce in entrambi gli hive del registro e in entrambe le cartelle Esecuzione automatica. Un programma che si aggiunge in seguito comparirà qui.
-# needs-review
-startup-counts-total = { $n } voci
-# needs-review
-startup-counts-enabled = { $n } abilitate
+startup-counts-total =
+    { $n ->
+        [one] { $n } voce
+       *[other] { $n } voci
+    }
+startup-counts-enabled =
+    { $n ->
+        [one] { $n } abilitata
+       *[other] { $n } abilitate
+    }
 startup-counts-runningNow = { $n } in esecuzione ora
-# needs-review
-startup-counts-broken = { $n } puntano a un file scomparso
+startup-counts-broken =
+    { $n ->
+        [one] { $n } punta a un file scomparso
+       *[other] { $n } puntano a un file scomparso
+    }
 startup-columns-name = Nome di avvio
 startup-columns-command = Percorso di avvio
 startup-columns-description = Descrizione
@@ -476,8 +485,11 @@ startup-remove-toast = { $name } rimosso.
 startup-footerNoteSystem = Un'attività pianificata viene disattivata sull'attività stessa, e un servizio viene impostato per l'avvio manuale, così tutto ciò che ne ha bisogno può ancora avviarlo. Entrambi si riattivano allo stesso modo.
 startup-removeInvalid-button = Rimuovi { $n } non valide
 startup-removeInvalid-removing = Rimozione…
-# needs-review
-startup-removeInvalid-toast = Rimosse { $n } voci non valide.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Rimossa { $n } voce non valida.
+       *[other] Rimosse { $n } voci non valide.
+    }
 startup-removeInvalid-batchName = Voci di avvio non valide
 startup-search-placeholder = Filtra per nome, percorso o editore
 startup-search-noMatches = Nessuna voce corrisponde a “{ $query }”.
@@ -517,8 +529,11 @@ startup-export-title = Voci di avvio
 startup-export-location = Percorso
 startup-removeDisabled-button = Rimuovi { $n } disattivate
 startup-removeDisabled-removing = Rimozione…
-# needs-review
-startup-removeDisabled-toast = Rimosse { $n } voci disattivate.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] Rimossa { $n } voce disattivata.
+       *[other] Rimosse { $n } voci disattivate.
+    }
 startup-removeDisabled-batchName = Voci di avvio disattivate
 duplicates-title = File duplicati
 duplicates-subtitle = File identici byte per byte, non semplicemente della stessa dimensione. Punta a una cartella dove conservi davvero le cose — leggere un intero disco per confrontarlo con se stesso richiede molto più tempo di quanto valga, e trova per lo più le copie che il computer stesso tiene dei propri file.

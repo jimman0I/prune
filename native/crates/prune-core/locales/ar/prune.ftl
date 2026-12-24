@@ -441,8 +441,15 @@ startup-loading = جارٍ قراءة إدخالات بدء التشغيل…
 startup-loadError = تعذر قراءة إدخالات بدء التشغيل: { $error }
 startup-empty-heading = لا شيء يعمل عند تسجيل الدخول.
 startup-empty-body = تحقق Prune من مفاتيح Run وRunOnce في كلا خليتي السجل وفي مجلدي بدء التشغيل. أي برنامج يضيف نفسه لاحقًا سيظهر هنا.
-# needs-review
-startup-counts-total = { $n } إدخالًا
+startup-counts-total =
+    { $n ->
+        [1] إدخال واحد
+        [2] إدخالان
+       *[other] { MOD($n, 100) ->
+            [few] { $n } إدخالات
+           *[other] { $n } إدخالًا
+        }
+    }
 startup-counts-enabled = مفعّل: { $n }
 startup-counts-runningNow = قيد التشغيل الآن: { $n }
 startup-counts-broken = يشير إلى ملف غير موجود: { $n }

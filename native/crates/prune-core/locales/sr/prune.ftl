@@ -447,8 +447,12 @@ startup-loading = Читање ставки при покретању…
 startup-loadError = Ставке при покретању нису могле да се учитају: { $error }
 startup-empty-heading = Ништа се не покреће при пријави.
 startup-empty-body = Prune је проверио Run и RunOnce кључеве у оба регистарска чвора и обе фасцикле за покретање. Програм који се сам додаје касније ће се појавити овде.
-# needs-review
-startup-counts-total = { $n } ставки
+startup-counts-total =
+    { $n ->
+        [one] { $n } ставка
+        [few] { $n } ставке
+       *[other] { $n } ставки
+    }
 startup-counts-enabled = { $n } омогућено
 startup-counts-runningNow = { $n } тренутно покренуто
 startup-counts-broken = { $n } упућује на датотеку која не постоји

@@ -417,8 +417,11 @@ startup-loading = Les ræsifærslur…
 startup-loadError = Ekki tókst að lesa ræsifærslurnar: { $error }
 startup-empty-heading = Ekkert keyrir við innskráningu.
 startup-empty-body = Prune athugaði Run- og RunOnce-lyklana í báðum skráningarhlutum og báðum Ræsimöppum. Forrit sem bætir sér við síðar mun birtast hér.
-# needs-review
-startup-counts-total = { $n } færslur
+startup-counts-total =
+    { $n ->
+        [1] { $n } færsla
+       *[other] { $n } færslur
+    }
 startup-counts-enabled = { $n } virkjaðar
 startup-counts-runningNow = { $n } í gangi núna
 startup-counts-broken = { $n } benda á skrá sem er horfin
@@ -455,8 +458,11 @@ startup-remove-toast = { $name } fjarlægt.
 startup-footerNoteSystem = Áætluð verk eru gerð óvirk á verkinu sjálfu og þjónusta er stillt á handvirka ræsingu, svo að allt sem þarf á henni að halda getur samt ræst hana. Hvort tveggja er gert virkt aftur á sama hátt.
 startup-removeInvalid-button = Fjarlægja { $n } ógild
 startup-removeInvalid-removing = Fjarlægi…
-# needs-review
-startup-removeInvalid-toast = { $n } ógildar færslur fjarlægðar.
+startup-removeInvalid-toast =
+    { $n ->
+        [1] { $n } ógild færsla fjarlægð.
+       *[other] { $n } ógildar færslur fjarlægðar.
+    }
 startup-removeInvalid-batchName = Ógildar ræsifærslur
 startup-search-placeholder = Sía eftir heiti, slóð eða útgefanda
 startup-search-noMatches = Engar færslur passa við „{ $query }“.
@@ -496,8 +502,11 @@ startup-export-title = Ræsifærslur
 startup-export-location = Staðsetning
 startup-removeDisabled-button = Fjarlægja { $n } óvirk
 startup-removeDisabled-removing = Fjarlægi…
-# needs-review
-startup-removeDisabled-toast = { $n } óvirkar færslur fjarlægðar.
+startup-removeDisabled-toast =
+    { $n ->
+        [1] { $n } óvirk færsla fjarlægð.
+       *[other] { $n } óvirkar færslur fjarlægðar.
+    }
 startup-removeDisabled-batchName = Óvirkar ræsifærslur
 duplicates-title = Tvítök
 duplicates-subtitle = Skrár sem eru bæti fyrir bæti eins, ekki bara sömu stærðar. Beindu því á möppu þar sem þú geymir raunverulega hluti — að lesa allan disk til að bera hann saman við sjálfan sig tekur mun lengri tíma en það er þess virði, og finnur að mestu eintök vélarinnar sjálfrar af eigin skrám.

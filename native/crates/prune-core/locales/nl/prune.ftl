@@ -433,12 +433,18 @@ startup-loading = Opstartitems worden gelezen…
 startup-loadError = De opstartitems konden niet worden gelezen: { $error }
 startup-empty-heading = Er wordt niets uitgevoerd bij aanmelden.
 startup-empty-body = Prune heeft de Run- en RunOnce-sleutels in beide registerhives en beide Opstartmappen gecontroleerd. Een programma dat zichzelf later toevoegt, verschijnt hier.
-# needs-review
-startup-counts-total = { $n } items
+startup-counts-total =
+    { $n ->
+        [one] { $n } item
+       *[other] { $n } items
+    }
 startup-counts-enabled = { $n } ingeschakeld
 startup-counts-runningNow = { $n } actief nu
-# needs-review
-startup-counts-broken = { $n } verwijzen naar een ontbrekend bestand
+startup-counts-broken =
+    { $n ->
+        [one] { $n } verwijst naar een ontbrekend bestand
+       *[other] { $n } verwijzen naar een ontbrekend bestand
+    }
 startup-columns-name = Opstartnaam
 startup-columns-command = Opstartpad
 startup-columns-description = Beschrijving
@@ -472,8 +478,11 @@ startup-remove-toast = { $name } verwijderd.
 startup-footerNoteSystem = Een geplande taak wordt op de taak zelf uitgeschakeld, en een service wordt op handmatig starten gezet, zodat alles wat hem nodig heeft hem nog kan starten. Beide worden op dezelfde manier weer ingeschakeld.
 startup-removeInvalid-button = { $n } ongeldige verwijderen
 startup-removeInvalid-removing = Verwijderen…
-# needs-review
-startup-removeInvalid-toast = { $n } ongeldige vermeldingen verwijderd.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] { $n } ongeldige vermelding verwijderd.
+       *[other] { $n } ongeldige vermeldingen verwijderd.
+    }
 startup-removeInvalid-batchName = Ongeldige opstartvermeldingen
 startup-search-placeholder = Filteren op naam, pad of uitgever
 startup-search-noMatches = Geen vermeldingen komen overeen met ‘{ $query }’.
@@ -513,8 +522,11 @@ startup-export-title = Opstartvermeldingen
 startup-export-location = Locatie
 startup-removeDisabled-button = { $n } uitgeschakelde verwijderen
 startup-removeDisabled-removing = Verwijderen…
-# needs-review
-startup-removeDisabled-toast = { $n } uitgeschakelde vermeldingen verwijderd.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] { $n } uitgeschakelde vermelding verwijderd.
+       *[other] { $n } uitgeschakelde vermeldingen verwijderd.
+    }
 startup-removeDisabled-batchName = Uitgeschakelde opstartvermeldingen
 duplicates-title = Dubbele bestanden
 duplicates-subtitle = Bestanden die byte-voor-byte identiek zijn, niet alleen even groot. Richt het op een map waar je daadwerkelijk dingen bewaart — een heel station lezen om het met zichzelf te vergelijken duurt veel langer dan het waard is, en vindt vooral de eigen kopieën van de machine van zijn eigen bestanden.

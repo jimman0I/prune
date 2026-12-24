@@ -448,10 +448,18 @@ startup-loading = Lendo entradas de inicialização…
 startup-loadError = Não foi possível ler as entradas de inicialização: { $error }
 startup-empty-heading = Nada é executado ao entrar.
 startup-empty-body = O Prune verificou as chaves Run e RunOnce em ambas as hives do registro e em ambas as pastas de Inicialização. Um programa que se adicionar depois vai aparecer aqui.
-# needs-review
-startup-counts-total = { $n } entradas
-# needs-review
-startup-counts-enabled = { $n } habilitadas
+startup-counts-total =
+    { $n ->
+        [0] { $n } entradas
+        [one] { $n } entrada
+       *[other] { $n } entradas
+    }
+startup-counts-enabled =
+    { $n ->
+        [0] { $n } habilitadas
+        [one] { $n } habilitada
+       *[other] { $n } habilitadas
+    }
 startup-counts-runningNow = { $n } em execução agora
 startup-counts-broken = { $n } apontando para um arquivo que sumiu
 startup-columns-name = Nome de inicialização
@@ -487,8 +495,12 @@ startup-remove-toast = { $name } removido.
 startup-footerNoteSystem = Uma tarefa agendada é desativada na própria tarefa, e um serviço é configurado para iniciar manualmente, para que qualquer coisa que precise dele ainda possa iniciá-lo. Ambos são reativados da mesma forma.
 startup-removeInvalid-button = Remover { $n } inválidas
 startup-removeInvalid-removing = Removendo…
-# needs-review
-startup-removeInvalid-toast = { $n } entradas inválidas removidas.
+startup-removeInvalid-toast =
+    { $n ->
+        [0] { $n } entradas inválidas removidas.
+        [one] { $n } entrada inválida removida.
+       *[other] { $n } entradas inválidas removidas.
+    }
 startup-removeInvalid-batchName = Entradas de inicialização inválidas
 startup-search-placeholder = Filtrar por nome, caminho ou editor
 startup-search-noMatches = Nenhuma entrada corresponde a “{ $query }”.
@@ -528,8 +540,12 @@ startup-export-title = Entradas de inicialização
 startup-export-location = Local
 startup-removeDisabled-button = Remover { $n } desativadas
 startup-removeDisabled-removing = Removendo…
-# needs-review
-startup-removeDisabled-toast = { $n } entradas desativadas removidas.
+startup-removeDisabled-toast =
+    { $n ->
+        [0] { $n } entradas desativadas removidas.
+        [one] { $n } entrada desativada removida.
+       *[other] { $n } entradas desativadas removidas.
+    }
 startup-removeDisabled-batchName = Entradas de inicialização desativadas
 duplicates-title = Arquivos duplicados
 duplicates-subtitle = Arquivos idênticos byte a byte, não apenas do mesmo tamanho. Aponte para uma pasta onde você realmente guarda coisas — ler um disco inteiro para compará-lo consigo mesmo leva muito mais tempo do que vale a pena, e encontra principalmente as próprias cópias da máquina de seus próprios arquivos.

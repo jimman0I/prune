@@ -424,13 +424,22 @@ startup-loading = Autostart-Einträge werden gelesen…
 startup-loadError = Die Autostart-Einträge konnten nicht gelesen werden: { $error }
 startup-empty-heading = Nichts läuft bei der Anmeldung.
 startup-empty-body = Prune hat die Run- und RunOnce-Schlüssel in beiden Registrierungs-Hives und beiden Autostart-Ordnern geprüft. Ein Programm, das sich später selbst hinzufügt, erscheint hier.
-# needs-review
-startup-counts-total = { $n } Einträge
+startup-counts-total =
+    { $n ->
+        [one] { $n } Eintrag
+       *[other] { $n } Einträge
+    }
 startup-counts-enabled = { $n } aktiviert
-# needs-review
-startup-counts-runningNow = { $n } laufen gerade
-# needs-review
-startup-counts-broken = { $n } zeigen auf eine fehlende Datei
+startup-counts-runningNow =
+    { $n ->
+        [one] { $n } läuft gerade
+       *[other] { $n } laufen gerade
+    }
+startup-counts-broken =
+    { $n ->
+        [one] { $n } zeigt auf eine fehlende Datei
+       *[other] { $n } zeigen auf eine fehlende Datei
+    }
 startup-columns-name = Autostart-Name
 startup-columns-command = Startpfad
 startup-columns-description = Beschreibung
@@ -464,8 +473,11 @@ startup-remove-toast = { $name } entfernt.
 startup-footerNoteSystem = Eine geplante Aufgabe wird an der Aufgabe selbst ausgeschaltet, und ein Dienst wird auf manuellen Start gestellt, sodass alles, was ihn braucht, ihn weiterhin starten kann. Beide werden auf dieselbe Weise wieder eingeschaltet.
 startup-removeInvalid-button = { $n } ungültige entfernen
 startup-removeInvalid-removing = Wird entfernt…
-# needs-review
-startup-removeInvalid-toast = { $n } ungültige Einträge entfernt.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] { $n } ungültiger Eintrag entfernt.
+       *[other] { $n } ungültige Einträge entfernt.
+    }
 startup-removeInvalid-batchName = Ungültige Autostart-Einträge
 startup-search-placeholder = Nach Name, Pfad oder Herausgeber filtern
 startup-search-noMatches = Keine Einträge passen zu „{ $query }“.
@@ -505,8 +517,11 @@ startup-export-title = Autostart-Einträge
 startup-export-location = Speicherort
 startup-removeDisabled-button = { $n } deaktivierte entfernen
 startup-removeDisabled-removing = Wird entfernt…
-# needs-review
-startup-removeDisabled-toast = { $n } deaktivierte Einträge entfernt.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] { $n } deaktivierter Eintrag entfernt.
+       *[other] { $n } deaktivierte Einträge entfernt.
+    }
 startup-removeDisabled-batchName = Deaktivierte Autostart-Einträge
 duplicates-title = Doppelte Dateien
 duplicates-subtitle = Dateien, die Byte für Byte identisch sind, nicht nur gleich groß. Richte es auf einen Ordner, in dem du tatsächlich Dinge aufbewahrst — ein ganzes Laufwerk zu lesen, um es mit sich selbst zu vergleichen, dauert weit länger, als es wert ist, und findet meist nur Kopien, die der Rechner selbst von seinen eigenen Dateien anlegt.

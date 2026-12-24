@@ -424,10 +424,16 @@ startup-loading = Läser startposter…
 startup-loadError = Startposterna kunde inte läsas: { $error }
 startup-empty-heading = Inget körs vid inloggning.
 startup-empty-body = Prune kontrollerade Run- och RunOnce-nycklarna i båda registerdelarna och båda Startmapparna. Ett program som lägger till sig själv senare kommer att visas här.
-# needs-review
-startup-counts-total = { $n } poster
-# needs-review
-startup-counts-enabled = { $n } aktiverade
+startup-counts-total =
+    { $n ->
+        [one] { $n } post
+       *[other] { $n } poster
+    }
+startup-counts-enabled =
+    { $n ->
+        [one] { $n } aktiverad
+       *[other] { $n } aktiverade
+    }
 startup-counts-runningNow = { $n } körs nu
 startup-counts-broken = { $n } pekar på en fil som saknas
 startup-columns-name = Startnamn
@@ -463,8 +469,11 @@ startup-remove-toast = { $name } togs bort.
 startup-footerNoteSystem = En schemalagd aktivitet stängs av på själva aktiviteten, och en tjänst ställs in på manuell start, så att allt som behöver den fortfarande kan starta den. Båda slås på igen på samma sätt.
 startup-removeInvalid-button = Ta bort { $n } ogiltiga
 startup-removeInvalid-removing = Tar bort…
-# needs-review
-startup-removeInvalid-toast = Tog bort { $n } ogiltiga poster.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Tog bort { $n } ogiltig post.
+       *[other] Tog bort { $n } ogiltiga poster.
+    }
 startup-removeInvalid-batchName = Ogiltiga autostartsposter
 startup-search-placeholder = Filtrera efter namn, sökväg eller utgivare
 startup-search-noMatches = Inga poster matchar ”{ $query }”.
@@ -504,8 +513,11 @@ startup-export-title = Autostartsposter
 startup-export-location = Plats
 startup-removeDisabled-button = Ta bort { $n } inaktiverade
 startup-removeDisabled-removing = Tar bort…
-# needs-review
-startup-removeDisabled-toast = Tog bort { $n } inaktiverade poster.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] Tog bort { $n } inaktiverad post.
+       *[other] Tog bort { $n } inaktiverade poster.
+    }
 startup-removeDisabled-batchName = Inaktiverade autostartsposter
 duplicates-title = Dubbletter
 duplicates-subtitle = Filer som är byte-för-byte identiska, inte bara samma storlek. Rikta det mot en mapp där du faktiskt förvarar saker — att läsa en hel enhet för att jämföra den med sig själv tar mycket längre tid än det är värt, och hittar mest maskinens egna kopior av sina egna filer.

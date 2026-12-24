@@ -421,8 +421,13 @@ startup-loading = Čtení položek Po spuštění…
 startup-loadError = Položky Po spuštění se nepodařilo přečíst: { $error }
 startup-empty-heading = Při přihlášení se nic nespouští.
 startup-empty-body = Prune zkontroloval klíče Run a RunOnce v obou větvích registru a v obou složkách Po spuštění. Program, který se přidá později, se zde zobrazí.
-# needs-review
-startup-counts-total = { $n } položek
+startup-counts-total =
+    { $n ->
+        [0] { $n } položky
+        [one] { $n } položka
+        [few] { $n } položky
+       *[other] { $n } položek
+    }
 startup-counts-enabled = Povoleno: { $n }
 startup-counts-runningNow = Nyní spuštěno: { $n }
 startup-counts-broken = Ukazuje na chybějící soubor: { $n }

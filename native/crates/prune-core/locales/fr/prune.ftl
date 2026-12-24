@@ -441,10 +441,18 @@ startup-loading = Lecture des entrées de démarrage…
 startup-loadError = Impossible de lire les entrées de démarrage : { $error }
 startup-empty-heading = Rien ne s'exécute à la connexion.
 startup-empty-body = Prune a vérifié les clés Run et RunOnce dans les deux ruches du registre et les deux dossiers de démarrage. Un programme qui s'ajoute plus tard apparaîtra ici.
-# needs-review
-startup-counts-total = { $n } entrées
-# needs-review
-startup-counts-enabled = { $n } activées
+startup-counts-total =
+    { $n ->
+        [0] { $n } entrées
+        [one] { $n } entrée
+       *[other] { $n } entrées
+    }
+startup-counts-enabled =
+    { $n ->
+        [0] { $n } activées
+        [one] { $n } activée
+       *[other] { $n } activées
+    }
 startup-counts-runningNow = { $n } en cours d'exécution
 startup-counts-broken = { $n } pointant vers un fichier disparu
 startup-columns-name = Nom de démarrage
@@ -480,8 +488,12 @@ startup-remove-toast = { $name } supprimé.
 startup-footerNoteSystem = Une tâche planifiée est désactivée sur la tâche elle-même, et un service est réglé pour démarrer manuellement, afin que tout ce qui en a besoin puisse encore le démarrer. Les deux se réactivent de la même façon.
 startup-removeInvalid-button = Supprimer { $n } non valides
 startup-removeInvalid-removing = Suppression…
-# needs-review
-startup-removeInvalid-toast = { $n } entrées non valides supprimées.
+startup-removeInvalid-toast =
+    { $n ->
+        [0] { $n } entrées non valides supprimées.
+        [one] { $n } entrée non valide supprimée.
+       *[other] { $n } entrées non valides supprimées.
+    }
 startup-removeInvalid-batchName = Entrées de démarrage non valides
 startup-search-placeholder = Filtrer par nom, chemin ou éditeur
 startup-search-noMatches = Aucune entrée ne correspond à « { $query } ».
@@ -521,8 +533,12 @@ startup-export-title = Entrées de démarrage
 startup-export-location = Emplacement
 startup-removeDisabled-button = Supprimer { $n } désactivées
 startup-removeDisabled-removing = Suppression…
-# needs-review
-startup-removeDisabled-toast = { $n } entrées désactivées supprimées.
+startup-removeDisabled-toast =
+    { $n ->
+        [0] { $n } entrées désactivées supprimées.
+        [one] { $n } entrée désactivée supprimée.
+       *[other] { $n } entrées désactivées supprimées.
+    }
 startup-removeDisabled-batchName = Entrées de démarrage désactivées
 duplicates-title = Fichiers en double
 duplicates-subtitle = Fichiers identiques octet par octet, pas seulement de même taille. Pointez-le vers un dossier où vous gardez réellement des choses — lire un disque entier pour le comparer à lui-même prend bien plus de temps que ça n'en vaut la peine, et trouve surtout les copies que la machine garde elle-même de ses propres fichiers.

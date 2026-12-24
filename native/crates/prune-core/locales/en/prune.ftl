@@ -424,8 +424,11 @@ startup-loading = Reading startup entries…
 startup-loadError = Couldn't read the startup entries: { $error }
 startup-empty-heading = Nothing runs at sign-in.
 startup-empty-body = Prune checked the Run and RunOnce keys in both registry hives and both Startup folders. A program that adds itself later will appear here.
-# needs-review
-startup-counts-total = { $n } entries
+startup-counts-total =
+    { $n ->
+        [one] { $n } entry
+       *[other] { $n } entries
+    }
 startup-counts-enabled = { $n } enabled
 startup-counts-runningNow = { $n } running now
 startup-counts-broken = { $n } pointing at a file that is gone
@@ -462,8 +465,11 @@ startup-remove-toast = Removed { $name }.
 startup-footerNoteSystem = A scheduled task is switched off on the task itself, and a service is set to start manually, so anything that needs it can still start it. Both switch back on the same way.
 startup-removeInvalid-button = Remove { $n } invalid
 startup-removeInvalid-removing = Removing…
-# needs-review
-startup-removeInvalid-toast = Removed { $n } invalid entries.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Removed { $n } invalid entry.
+       *[other] Removed { $n } invalid entries.
+    }
 startup-removeInvalid-batchName = Invalid startup entries
 startup-search-placeholder = Filter by name, path or publisher
 startup-search-noMatches = No entries match “{ $query }”.
@@ -503,8 +509,11 @@ startup-export-title = Startup entries
 startup-export-location = Location
 startup-removeDisabled-button = Remove { $n } disabled
 startup-removeDisabled-removing = Removing…
-# needs-review
-startup-removeDisabled-toast = Removed { $n } disabled entries.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] Removed { $n } disabled entry.
+       *[other] Removed { $n } disabled entries.
+    }
 startup-removeDisabled-batchName = Disabled startup entries
 duplicates-title = Duplicate files
 duplicates-subtitle = Files that are byte-identical, not merely the same size. Point it at a folder you actually keep things in — reading a whole drive to compare it against itself takes far longer than it is worth, and finds mostly the machine's own copies of its own files.

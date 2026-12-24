@@ -9,9 +9,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -25,9 +22,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -42,7 +36,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -57,9 +50,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallModal.summary.recycle",
     "uninstallerV3.history.restoreNotCreated"
@@ -69,7 +59,6 @@
     "dashboard.scheduleBadge.missed",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -78,8 +67,6 @@
     "dashboard.scheduleBadge.missed",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "da": [
@@ -93,9 +80,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -109,11 +93,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.counts.runningNow",
-    "startup.counts.broken",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallerV3.history.restoreNotCreated"
   ],
   "el": [
@@ -128,11 +107,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.counts.enabled",
-    "startup.counts.runningNow",
-    "startup.counts.broken",
-    "startup.removeInvalid.toast",
     "uninstallModal.summary.registryKey",
     "uninstallModal.summary.recycle",
     "uninstallerV3.history.restoreNotCreated"
@@ -148,10 +122,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.counts.enabled",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -163,9 +133,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -175,8 +142,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -191,10 +156,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.counts.enabled",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallModal.summary.recycle",
     "uninstallerV3.history.restoreNotCreated"
@@ -211,7 +172,6 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.showAllFiles",
-    "startup.counts.total",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -232,9 +192,6 @@
     "dashboard.scheduleBadge.missed",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -248,11 +205,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.counts.enabled",
-    "startup.counts.broken",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -274,7 +226,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -296,9 +247,6 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
-    "startup.counts.total",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -313,10 +261,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.counts.broken",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -326,7 +270,6 @@
     "dashboard.scheduleBadge.missed",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -339,8 +282,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
-    "startup.counts.enabled",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -357,10 +298,6 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
-    "startup.counts.total",
-    "startup.counts.enabled",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -377,10 +314,6 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
-    "startup.counts.total",
-    "startup.counts.enabled",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -397,8 +330,6 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
-    "startup.counts.total",
-    "startup.counts.enabled",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -414,7 +345,6 @@
     "dashboard.scheduleBadge.missed",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -440,7 +370,6 @@
     "dashboard.quiet.leftCount",
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
-    "startup.counts.total",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],
@@ -454,10 +383,6 @@
     "quarantine.summary.phrase",
     "quarantine.summary.withLimit",
     "quarantine.summary.unmeasuredSuffix",
-    "startup.counts.total",
-    "startup.counts.enabled",
-    "startup.removeInvalid.toast",
-    "startup.removeDisabled.toast",
     "uninstallModal.summary.registryKey",
     "uninstallerV3.history.restoreNotCreated"
   ],

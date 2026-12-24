@@ -421,8 +421,12 @@ startup-loading = Odczytywanie wpisów autostartu…
 startup-loadError = Nie udało się odczytać wpisów autostartu: { $error }
 startup-empty-heading = Nic nie uruchamia się przy logowaniu.
 startup-empty-body = Prune sprawdził klucze Run i RunOnce w obu gałęziach rejestru i obu folderach Autostart. Program, który doda się później, pojawi się tutaj.
-# needs-review
-startup-counts-total = { $n } wpisów
+startup-counts-total =
+    { $n ->
+        [one] { $n } wpis
+        [few] { $n } wpisy
+       *[other] { $n } wpisów
+    }
 startup-counts-enabled = Włączone: { $n }
 startup-counts-runningNow = Uruchomione teraz: { $n }
 startup-counts-broken = Wskazują na brakujący plik: { $n }

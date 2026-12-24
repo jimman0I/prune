@@ -437,10 +437,16 @@ startup-loading = Leyendo entradas de inicio…
 startup-loadError = No se pudieron leer las entradas de inicio: { $error }
 startup-empty-heading = Nada se ejecuta al iniciar sesión.
 startup-empty-body = Prune comprobó las claves Run y RunOnce en ambos árboles del registro y ambas carpetas de Inicio. Un programa que se añada más tarde aparecerá aquí.
-# needs-review
-startup-counts-total = { $n } entradas
-# needs-review
-startup-counts-enabled = { $n } habilitadas
+startup-counts-total =
+    { $n ->
+        [one] { $n } entrada
+       *[other] { $n } entradas
+    }
+startup-counts-enabled =
+    { $n ->
+        [one] { $n } habilitada
+       *[other] { $n } habilitadas
+    }
 startup-counts-runningNow = { $n } ejecutándose ahora
 startup-counts-broken = { $n } apuntando a un archivo que no existe
 startup-columns-name = Nombre de inicio
@@ -476,8 +482,11 @@ startup-remove-toast = Se quitó { $name }.
 startup-footerNoteSystem = Una tarea programada se desactiva en la propia tarea, y un servicio se configura para iniciarse manualmente, de modo que cualquier cosa que lo necesite pueda seguir iniciándolo. Ambos se vuelven a activar de la misma manera.
 startup-removeInvalid-button = Quitar { $n } no válidas
 startup-removeInvalid-removing = Quitando…
-# needs-review
-startup-removeInvalid-toast = Se quitaron { $n } entradas no válidas.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Se quitó { $n } entrada no válida.
+       *[other] Se quitaron { $n } entradas no válidas.
+    }
 startup-removeInvalid-batchName = Entradas de inicio no válidas
 startup-search-placeholder = Filtrar por nombre, ruta o editor
 startup-search-noMatches = Ninguna entrada coincide con “{ $query }”.
@@ -517,8 +526,11 @@ startup-export-title = Entradas de inicio
 startup-export-location = Ubicación
 startup-removeDisabled-button = Quitar { $n } desactivadas
 startup-removeDisabled-removing = Quitando…
-# needs-review
-startup-removeDisabled-toast = Se quitaron { $n } entradas desactivadas.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] Se quitó { $n } entrada desactivada.
+       *[other] Se quitaron { $n } entradas desactivadas.
+    }
 startup-removeDisabled-batchName = Entradas de inicio desactivadas
 duplicates-title = Archivos duplicados
 duplicates-subtitle = Archivos que son idénticos byte a byte, no solo del mismo tamaño. Apúntalo a una carpeta donde realmente guardes cosas — leer todo un disco para compararlo consigo mismo lleva mucho más tiempo del que vale la pena, y encuentra sobre todo copias que la propia máquina guarda de sus archivos.

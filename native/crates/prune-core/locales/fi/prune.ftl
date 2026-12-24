@@ -428,8 +428,11 @@ startup-loading = Luetaan käynnistysmerkintöjä…
 startup-loadError = Käynnistysmerkintöjä ei voitu lukea: { $error }
 startup-empty-heading = Mikään ei käynnisty kirjautuessa.
 startup-empty-body = Prune tarkisti Run- ja RunOnce-avaimet molemmista rekisteripesistä ja molemmista käynnistyskansioista. Myöhemmin itsensä lisäävä ohjelma ilmestyy tänne.
-# needs-review
-startup-counts-total = { $n } merkintää
+startup-counts-total =
+    { $n ->
+        [one] { $n } merkintä
+       *[other] { $n } merkintää
+    }
 startup-counts-enabled = { $n } käytössä
 startup-counts-runningNow = { $n } käynnissä nyt
 startup-counts-broken = { $n } osoittaa puuttuvaan tiedostoon
@@ -466,8 +469,11 @@ startup-remove-toast = { $name } poistettu.
 startup-footerNoteSystem = Ajoitettu tehtävä poistetaan käytöstä itse tehtävässä, ja palvelu asetetaan käynnistymään manuaalisesti, joten kaikki sitä tarvitsevat voivat yhä käynnistää sen. Molemmat otetaan takaisin käyttöön samalla tavalla.
 startup-removeInvalid-button = Poista { $n } virheellistä
 startup-removeInvalid-removing = Poistetaan…
-# needs-review
-startup-removeInvalid-toast = Poistettiin { $n } virheellistä merkintää.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Poistettiin { $n } virheellinen merkintä.
+       *[other] Poistettiin { $n } virheellistä merkintää.
+    }
 startup-removeInvalid-batchName = Virheelliset käynnistysmerkinnät
 startup-search-placeholder = Suodata nimen, polun tai julkaisijan mukaan
 startup-search-noMatches = Mikään merkintä ei vastaa hakua ”{ $query }”.

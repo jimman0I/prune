@@ -447,10 +447,16 @@ startup-loading = د پیل ننوتنې لوستل کیږي…
 startup-loadError = د پیل ننوتنې ونشوای لوستل شي: { $error }
 startup-empty-heading = د ننوتلو پر مهال هیڅ شی نه چلیږي.
 startup-empty-body = Prune په دواړو د راجستري هایوونو او دواړو د پیل فولډرونو کې د Run او RunOnce کلیدونه وڅارل. هغه پروګرام چې وروسته ځان اضافه کړي دلته به ښکاره شي.
-# needs-review
-startup-counts-total = { $n } ننوتنې
-# needs-review
-startup-counts-enabled = { $n } فعالې
+startup-counts-total =
+    { $n ->
+        [one] { $n } ننوتنه
+       *[other] { $n } ننوتنې
+    }
+startup-counts-enabled =
+    { $n ->
+        [one] { $n } فعاله
+       *[other] { $n } فعالې
+    }
 startup-counts-runningNow = { $n } اوس چلیږي
 startup-counts-broken = { $n } یو ورک فایل ته اشاره کوي
 startup-columns-name = د پیل نوم

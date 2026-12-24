@@ -501,10 +501,21 @@ startup-loading = Se citesc intrările de pornire…
 startup-loadError = Intrările de pornire nu au putut fi citite: { $error }
 startup-empty-heading = Nimic nu rulează la conectare.
 startup-empty-body = Prune a verificat cheile Run și RunOnce în ambii arbori de registru și ambele foldere de Pornire. Un program care se adaugă ulterior va apărea aici.
-# needs-review
-startup-counts-total = { $n } de intrări
-# needs-review
-startup-counts-enabled = { $n } activate
+startup-counts-total =
+    { $n ->
+        [1] { $n } intrare
+       *[other] { MOD($n, 100) ->
+            [0] { $n } de intrări
+            [one] { $n } intrări
+            [few] { $n } intrări
+           *[other] { $n } de intrări
+        }
+    }
+startup-counts-enabled =
+    { $n ->
+        [one] { $n } activată
+       *[other] { $n } activate
+    }
 startup-counts-runningNow = { $n } rulează acum
 startup-counts-broken = { $n } indică un fișier care a dispărut
 startup-columns-name = Nume la pornire

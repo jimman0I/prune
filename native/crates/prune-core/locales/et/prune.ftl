@@ -418,8 +418,11 @@ startup-loading = Käivituskirjete lugemine…
 startup-loadError = Käivituskirjeid ei õnnestunud lugeda: { $error }
 startup-empty-heading = Sisselogimisel ei käivitu midagi.
 startup-empty-body = Prune kontrollis Run- ja RunOnce-võtmeid mõlemas registri harus ja mõlemas käivituskaustas. Hiljem end lisav programm ilmub siia.
-# needs-review
-startup-counts-total = { $n } kirjet
+startup-counts-total =
+    { $n ->
+        [one] { $n } kirje
+       *[other] { $n } kirjet
+    }
 startup-counts-enabled = { $n } lubatud
 startup-counts-runningNow = { $n } töötab praegu
 startup-counts-broken = { $n } osutab puuduvale failile
@@ -456,8 +459,11 @@ startup-remove-toast = { $name } eemaldatud.
 startup-footerNoteSystem = Ajastatud ülesanne lülitatakse välja ülesandes endas ja teenus seatakse käsitsi käivituma, nii et kõik, mis seda vajab, saab selle ikka käivitada. Mõlemad lülitatakse tagasi sisse samamoodi.
 startup-removeInvalid-button = Eemalda { $n } kehtetut
 startup-removeInvalid-removing = Eemaldamine…
-# needs-review
-startup-removeInvalid-toast = Eemaldati { $n } kehtetut kirjet.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Eemaldati { $n } kehtetu kirje.
+       *[other] Eemaldati { $n } kehtetut kirjet.
+    }
 startup-removeInvalid-batchName = Kehtetud käivituskirjed
 startup-search-placeholder = Filtreeri nime, tee või väljaandja järgi
 startup-search-noMatches = Ükski kirje ei vasta päringule „{ $query }“.
@@ -497,8 +503,11 @@ startup-export-title = Käivituskirjed
 startup-export-location = Asukoht
 startup-removeDisabled-button = Eemalda { $n } keelatut
 startup-removeDisabled-removing = Eemaldamine…
-# needs-review
-startup-removeDisabled-toast = Eemaldati { $n } keelatud kirjet.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] Eemaldati { $n } keelatud kirje.
+       *[other] Eemaldati { $n } keelatud kirjet.
+    }
 startup-removeDisabled-batchName = Keelatud käivituskirjed
 duplicates-title = Duplikaatfailid
 duplicates-subtitle = Failid, mis on baidi täpsusega identsed, mitte lihtsalt sama suurusega. Suuna see kausta, kuhu sa tegelikult asju hoiad — terve draivi lugemine, et võrrelda seda iseendaga, võtab palju kauem aega, kui väärt on, ja leiab enamasti masina enda koopiaid omaenda failidest.

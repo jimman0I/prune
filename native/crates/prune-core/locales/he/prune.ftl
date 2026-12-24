@@ -466,8 +466,11 @@ startup-loading = קורא רשומות הפעלה…
 startup-loadError = לא ניתן היה לקרוא את רשומות ההפעלה: { $error }
 startup-empty-heading = שום דבר לא פועל בכניסה למערכת.
 startup-empty-body = Prune בדק את מפתחות Run ו-RunOnce בשני ענפי הרישום ובשתי תיקיות ההפעלה. תוכנית שמוסיפה את עצמה מאוחר יותר תופיע כאן.
-# needs-review
-startup-counts-total = { $n } רשומות
+startup-counts-total =
+    { $n ->
+        [one] { $n } רשומה
+       *[other] { $n } רשומות
+    }
 startup-counts-enabled = מופעלות: { $n }
 startup-counts-runningNow = פועלות כעת: { $n }
 startup-counts-broken = מצביעות על קובץ חסר: { $n }

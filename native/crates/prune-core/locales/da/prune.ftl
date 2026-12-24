@@ -441,8 +441,11 @@ startup-loading = Læser opstartsposter…
 startup-loadError = Kunne ikke læse opstartsposterne: { $error }
 startup-empty-heading = Intet kører ved login.
 startup-empty-body = Prune tjekkede Run- og RunOnce-nøglerne i begge registreringsdatabase-hives og begge opstartsmapper. Et program, der tilføjer sig selv senere, vil dukke op her.
-# needs-review
-startup-counts-total = { $n } poster
+startup-counts-total =
+    { $n ->
+        [one] { $n } post
+       *[other] { $n } poster
+    }
 startup-counts-enabled = { $n } aktiveret
 startup-counts-runningNow = { $n } kører nu
 startup-counts-broken = { $n } peger på en fil, der er væk
@@ -479,8 +482,11 @@ startup-remove-toast = Fjernede { $name }.
 startup-footerNoteSystem = En planlagt opgave slås fra på selve opgaven, og en tjeneste sættes til manuel start, så alt, der har brug for den, stadig kan starte den. Begge slås til igen på samme måde.
 startup-removeInvalid-button = Fjern { $n } ugyldige
 startup-removeInvalid-removing = Fjerner…
-# needs-review
-startup-removeInvalid-toast = Fjernede { $n } ugyldige poster.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] Fjernede { $n } ugyldig post.
+       *[other] Fjernede { $n } ugyldige poster.
+    }
 startup-removeInvalid-batchName = Ugyldige startposter
 startup-search-placeholder = Filtrer efter navn, sti eller udgiver
 startup-search-noMatches = Ingen poster matcher “{ $query }”.
@@ -520,8 +526,11 @@ startup-export-title = Startposter
 startup-export-location = Placering
 startup-removeDisabled-button = Fjern { $n } deaktiverede
 startup-removeDisabled-removing = Fjerner…
-# needs-review
-startup-removeDisabled-toast = Fjernede { $n } deaktiverede poster.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] Fjernede { $n } deaktiveret post.
+       *[other] Fjernede { $n } deaktiverede poster.
+    }
 startup-removeDisabled-batchName = Deaktiverede startposter
 duplicates-title = Dubletfiler
 duplicates-subtitle = Filer der er byte-for-byte identiske, ikke bare samme størrelse. Peg det mod en mappe, du faktisk opbevarer ting i — at læse et helt drev for at sammenligne det med sig selv tager langt længere tid, end det er værd, og finder for det meste maskinens egne kopier af sine egne filer.

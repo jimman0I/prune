@@ -23,7 +23,7 @@ registry outside a throwaway key, a real service, a real task, or raises a Windo
 | 9 Command line | `backend/cli` | `prune-cli` |
 
 - [x] 1. Startup engine
-- [ ] 2. Startup screen
+- [x] 2. Startup screen
 - [ ] 3. Drives, Windows tools, low disk
 - [ ] 4. Dashboard
 - [ ] 5. Quarantine, backups, history

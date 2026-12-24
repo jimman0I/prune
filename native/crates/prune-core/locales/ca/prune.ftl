@@ -425,8 +425,11 @@ startup-loading = Llegint les entrades d'inici…
 startup-loadError = No s'han pogut llegir les entrades d'inici: { $error }
 startup-empty-heading = Res s'executa en iniciar sessió.
 startup-empty-body = El Prune ha comprovat les claus Run i RunOnce en ambdós arxius del registre i ambdues carpetes d'Inici. Un programa que s'afegeixi més tard hi apareixerà.
-# needs-review
-startup-counts-total = { $n } entrades
+startup-counts-total =
+    { $n ->
+        [one] { $n } entrada
+       *[other] { $n } entrades
+    }
 startup-counts-enabled = { $n } activades
 startup-counts-runningNow = { $n } en execució ara
 startup-counts-broken = { $n } apuntant a un fitxer desaparegut
@@ -463,8 +466,11 @@ startup-remove-toast = S'ha eliminat { $name }.
 startup-footerNoteSystem = Una tasca programada es desactiva a la mateixa tasca, i un servei es configura per iniciar-se manualment, de manera que qualsevol cosa que el necessiti encara el pot iniciar. Tots dos es tornen a activar de la mateixa manera.
 startup-removeInvalid-button = Elimina { $n } no vàlides
 startup-removeInvalid-removing = S’està eliminant…
-# needs-review
-startup-removeInvalid-toast = S’han eliminat { $n } entrades no vàlides.
+startup-removeInvalid-toast =
+    { $n ->
+        [one] S’han eliminat { $n } entrada no vàlida.
+       *[other] S’han eliminat { $n } entrades no vàlides.
+    }
 startup-removeInvalid-batchName = Entrades d'inici no vàlides
 startup-search-placeholder = Filtra per nom, camí o editor
 startup-search-noMatches = Cap entrada coincideix amb “{ $query }”.
@@ -504,8 +510,11 @@ startup-export-title = Entrades d'inici
 startup-export-location = Ubicació
 startup-removeDisabled-button = Elimina { $n } desactivades
 startup-removeDisabled-removing = S’està eliminant…
-# needs-review
-startup-removeDisabled-toast = S’han eliminat { $n } entrades desactivades.
+startup-removeDisabled-toast =
+    { $n ->
+        [one] S’han eliminat { $n } entrada desactivada.
+       *[other] S’han eliminat { $n } entrades desactivades.
+    }
 startup-removeDisabled-batchName = Entrades d'inici desactivades
 duplicates-title = Fitxers duplicats
 duplicates-subtitle = Fitxers idèntics byte a byte, no només de la mateixa mida. Apunta-ho a una carpeta on realment guardis coses — llegir tot un disc per comparar-lo amb ell mateix triga molt més del que val la pena, i troba sobretot còpies pròpies de la màquina dels seus propis fitxers.
