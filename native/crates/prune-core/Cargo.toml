@@ -11,7 +11,7 @@ serde_json.workspace = true
 fluent-bundle.workspace = true
 unic-langid.workspace = true
 rusqlite = { version = "0.44.0", features = ["bundled"] }
-regex = { version = "1.13.2", default-features = false, features = ["std", "unicode-case"] }
+regex = { version = "1.13.2", default-features = false, features = ["std", "perf"] }
 
 [dev-dependencies]
 fluent-syntax.workspace = true

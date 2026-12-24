@@ -13,6 +13,7 @@ pub mod browser;
 pub mod cookie;
 pub mod cookie_domains;
 pub mod cookie_sql;
+pub mod deepscan;
 pub mod delete;
 pub mod json;
 pub mod json_address;
