@@ -6,6 +6,7 @@ pub mod category_icons;
 pub mod cleaner_import;
 pub mod custom_locations;
 pub mod engine;
+pub mod exclusions;
 pub mod expand;
 pub mod glob;
 pub mod guards;
