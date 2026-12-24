@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = Mengalih keluar…
 quarantine-title = Kuarantin
 quarantine-loading = Memuatkan Kuarantin…
 quarantine-loadError = Tidak dapat memuatkan Kuarantin: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } kelompok · sekurang-kurangnya { $total } ditahan
-# needs-review
-quarantine-summary-withLimit = { $count } kelompok · sekurang-kurangnya { $total } ditahan daripada { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } kelompok · sekurang-kurangnya { $total } ditahan
+       *[false] { $count } kelompok · { $total } ditahan
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } kelompok · sekurang-kurangnya { $total } ditahan daripada { $max }
+       *[false] { $count } kelompok · { $total } ditahan daripada { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } tidak diukur
 quarantine-overCapWarning = Melebihi had { $max }. Sandaran terbaharu tidak pernah dialih keluar untuk melapangkan ruang, jadi ini kekal sehingga anda memulihkan atau memadamkannya.
 quarantine-emptyButton = Kosongkan Kuarantin
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = Imbas baki
 uninstallModal-removalFailed = Penyingkiran gagal: { $error }
 uninstallModal-done = Selesai
 uninstallModal-summary-item = { $n } item
-uninstallModal-summary-registryKey = { $n } kekunci registri
-uninstallModal-summary-recycle = { $files } dihantar ke Tong Kitar Semula dan { $keys } dikeluarkan, disandarkan dahulu dalam Kuarantin. { $freed } dibebaskan.
-uninstallModal-summary-permanent = { $files } dipadam secara kekal dan { $keys } dikeluarkan, disandarkan dahulu dalam Kuarantin. { $freed } dibebaskan.
-uninstallModal-summary-quarantine = { $files } dan { $keys } dialihkan ke Kuarantin, { $freed } dibebaskan. Pulihkan pada bila-bila masa daripada skrin Kuarantin.
 uninstallModal-failedFilesHeading = { $n } item tidak dapat dikeluarkan:
 uninstallModal-failedRegistryKeysHeading = { $n } kekunci registri tidak dapat dikeluarkan
 uninstallModal-failedRegistryKeysNote = ini biasanya memerlukan Prune berjalan sebagai pentadbir:
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = Titik pemulihan
 uninstallerV3-history-field-registryBackup = Sandaran pendaftaran
 uninstallerV3-history-field-quarantineBatch = Kelompok kuarantin
 uninstallerV3-history-restoreCreated = Dicipta
-# needs-review
-uninstallerV3-history-restoreNotCreated = Tidak dicipta ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Tidak dicipta
+       *[other] Tidak dicipta ({ $r })
+    }
 uninstallerV3-extensions-manage = Salin alamat halaman
 uninstallerV3-extensions-manageAria = Salin alamat halaman { $n }
 uninstallerV3-extensions-copied = Alamat halaman sambungan disalin. Tampalkannya ke bar alamat { $b }. Prune tidak boleh mengalih keluar sambungan sendiri; alihkan di sana.

@@ -82,8 +82,11 @@ settings-cookiesToPreserve-description = Kaikki muu selaimen evästetiedostossa 
 settings-cookiesToPreserve-scanButton = Skannaa evästeet
 settings-cookiesToPreserve-scanning = Skannataan…
 settings-cookiesToPreserve-filterPlaceholder = Suodata verkkotunnuksia…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } evästettä
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } eväste
+       *[other] { $count } evästettä
+    }
 settings-cookiesToPreserve-none = Evästeitä ei löytynyt.
 settings-cookiesToPreserve-staleBadge = Ei näkynyt tässä skannauksessa
 settings-cookiesToPreserve-scanErrorPrefix = Evästeiden skannaus epäonnistui: { $message }
@@ -97,8 +100,11 @@ settings-sandboxTest-allPassed = Kaikki tarkistukset läpäisty
 settings-sandboxTest-failed = Hiekkalaatikkotesti epäonnistui
 settings-warningConfirmations-title = Varoitusten vahvistukset
 settings-warningConfirmations-allAsk = Jokainen tietoja hävittävä puhdistin kysyy ennen suorittamista.
-# needs-review
-settings-warningConfirmations-someSet = { $count } puhdistinvaroitusta asetettu olemaan kysymättä uudelleen.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } puhdistinvaroitus asetettu olemaan kysymättä uudelleen.
+       *[other] { $count } puhdistinvaroitusta asetettu olemaan kysymättä uudelleen.
+    }
 settings-warningConfirmations-reset = Nollaa varoitusten vahvistukset
 settings-uninstallTab-beforeHeading = Ennen poistoa
 settings-uninstallTab-restorePointUninstall-title = Palautuspiste ennen poisto-ohjelman suorittamista
@@ -206,8 +212,11 @@ dashboard-quiet-junkBasis = { $count } suositellun puhdistimen osalta
 dashboard-quiet-junkError = Roskatiedostoja ei voitu mitata: { $message }
 dashboard-quiet-openDeepClean = Avaa Syväpuhdistus
 dashboard-quiet-leftTitle = Jäänteet
-# needs-review
-dashboard-quiet-leftCount = { $count } ohjelmaa
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } ohjelma
+       *[other] { $count } ohjelmaa
+    }
 dashboard-quiet-leftNone = Jäänteitä ei ole.
 dashboard-quiet-leftReview = Tarkista
 dashboard-recentActivity-title = Viimeaikainen toiminta
@@ -396,10 +405,28 @@ applications-storeRemoveDialog-removing = Poistetaan…
 quarantine-title = Karanteeni
 quarantine-loading = Ladataan karanteenia…
 quarantine-loadError = Karanteenia ei voitu ladata: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } erää · vähintään { $total } pidossa
-# needs-review
-quarantine-summary-withLimit = { $count } erää · vähintään { $total } pidossa / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } erä · vähintään { $total } pidossa
+           *[other] { $count } erää · vähintään { $total } pidossa
+        }
+       *[false] { $count ->
+            [one] { $count } erä · { $total } pidossa
+           *[other] { $count } erää · { $total } pidossa
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } erä · vähintään { $total } pidossa / { $max }
+           *[other] { $count } erää · vähintään { $total } pidossa / { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } erä · { $total } pidossa / { $max }
+           *[other] { $count } erää · { $total } pidossa / { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } mittaamatta
 quarantine-overCapWarning = Ylittää rajan { $max }. Uusinta varmuuskopiota ei koskaan poisteta tilan tekemiseksi, joten tämä pysyy, kunnes palautat tai poistat sen.
 quarantine-emptyButton = Tyhjennä karanteeni
@@ -782,11 +809,6 @@ uninstallModal-summary-item =
         [one] { $n } kohde
        *[other] { $n } kohdetta
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } rekisteriavainta
-uninstallModal-summary-recycle = Lähetettiin { $files } roskakoriin ja poistettiin { $keys }, varmuuskopioitu ensin karanteeniin. Vapautettiin { $freed }.
-uninstallModal-summary-permanent = Poistettiin pysyvästi { $files } ja poistettiin { $keys }, varmuuskopioitu ensin karanteeniin. Vapautettiin { $freed }.
-uninstallModal-summary-quarantine = Siirrettiin { $files } ja { $keys } karanteeniin, vapauttaen { $freed }. Palauta ne milloin tahansa karanteeninäytöltä.
 uninstallModal-failedFilesHeading = { $n } kohdetta ei voitu poistaa:
 uninstallModal-failedRegistryKeysHeading = { $n } rekisteriavainta ei voitu poistaa
 uninstallModal-failedRegistryKeysNote = nämä vaativat yleensä, että Prune toimii järjestelmänvalvojana:
@@ -1227,8 +1249,11 @@ uninstallerV3-history-field-restorePoint = Palautuspiste
 uninstallerV3-history-field-registryBackup = Rekisterin varmuuskopio
 uninstallerV3-history-field-quarantineBatch = Karanteee-erä
 uninstallerV3-history-restoreCreated = Luotu
-# needs-review
-uninstallerV3-history-restoreNotCreated = Ei luotu ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Ei luotu
+       *[other] Ei luotu ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopioi sivun osoite
 uninstallerV3-extensions-manageAria = Kopioi sivun osoite: { $n }
 uninstallerV3-extensions-copied = Laajennuksen sivun osoite kopioitiin. Liitä se selaimen { $b } osoiteriville. Prune ei voi poistaa laajennusta itse; poista se siellä.

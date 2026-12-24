@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Alt annet i en nettlesers informasjonsk
 settings-cookiesToPreserve-scanButton = Skann etter informasjonskapsler
 settings-cookiesToPreserve-scanning = Skanner…
 settings-cookiesToPreserve-filterPlaceholder = Filtrer domener…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } informasjonskapseler
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } informasjonskapsel
+       *[other] { $count } informasjonskapseler
+    }
 settings-cookiesToPreserve-none = Ingen informasjonskapsler funnet.
 settings-cookiesToPreserve-staleBadge = Ikke sett i denne skanningen
 settings-cookiesToPreserve-scanErrorPrefix = Kunne ikke skanne etter informasjonskapsler: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } filer kunne ikke leses og ble hoppet over.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } fil kunne ikke leses og ble hoppet over.
+       *[other] { $count } filer kunne ikke leses og ble hoppet over.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Behold informasjonskapsler fra { $domain }
 settings-sandboxTest-title = Sandkassetest
 settings-sandboxTest-description = Kjører den ekte opprydningsmotoren kun mot en engangs midlertidig mappe — aldri din faktiske Temp, Windows Temp, eller miniatyrbildebufferen — for å bevise at skanning og sletting faktisk fungerer før du stoler på dem med ekte filer.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Alle kontroller bestått
 settings-sandboxTest-failed = Sandkassetesten mislyktes
 settings-warningConfirmations-title = Advarselsbekreftelser
 settings-warningConfirmations-allAsk = Hver renser som mister data spør før den kjører.
-# needs-review
-settings-warningConfirmations-someSet = { $count } opprydningsadvarsler er satt til å ikke spørre igjen.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } opprydningsadvarsel er satt til å ikke spørre igjen.
+       *[other] { $count } opprydningsadvarsler er satt til å ikke spørre igjen.
+    }
 settings-warningConfirmations-reset = Tilbakestill advarselsbekreftelser
 settings-uninstallTab-beforeHeading = Før avinstallering
 settings-uninstallTab-restorePointUninstall-title = Gjenopprettingspunkt før et avinstallasjonsprogram kjøres
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Onsdag
 settings-automation-weekdays-thursday = Torsdag
 settings-automation-weekdays-friday = Fredag
 settings-automation-weekdays-saturday = Lørdag
-# needs-review
-dashboard-scheduleBadge-missed = { $count } planlagte kjøringer ble ikke utført mens denne PC-en var av
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } planlagt kjøring ble ikke utført mens denne PC-en var av
+       *[other] { $count } planlagte kjøringer ble ikke utført mens denne PC-en var av
+    }
 dashboard-scheduleBadge-due = En planlagt kjøring venter
 dashboard-systemHealth-driveDetailHeading = Diskdetaljer
 dashboard-driveHealth-title = Diskhelse
@@ -167,8 +179,17 @@ dashboard-driveHealth-readWear = Les diskslitasje (admin)
 dashboard-driveHealth-waitingApproval = Venter på godkjenning…
 dashboard-driveHealth-notApproved = Ikke godkjent — viser fortsatt det Windows rapporterer.
 dashboard-driveHealth-noWearData = Denne disken rapporterer ingen slitasjedata, selv som administrator.
-# needs-review
-dashboard-driveHealth-uncorrectedErrors = { $read } ukorrigerte lesefeil · { $write } ukorrigerte skrivefeil
+dashboard-driveHealth-uncorrectedErrors =
+    { $read ->
+        [one] { $write ->
+            [one] 1 ukorrigert lesefeil · 1 ukorrigert skrivefeil
+           *[other] { $read } ukorrigert lesefeil · { $write } ukorrigerte skrivefeil
+        }
+       *[other] { $write ->
+            [one] { $read } ukorrigerte lesefeil · { $write } ukorrigert skrivefeil
+           *[other] { $read } ukorrigerte lesefeil · { $write } ukorrigerte skrivefeil
+        }
+    }
 dashboard-smart-header = Ifølge disken selv
 dashboard-smart-powerOnHours = Driftstimer
 dashboard-smart-powerCycles = Strømsykluser
@@ -189,13 +210,19 @@ dashboard-space-legendPrograms = Installerte programmer
 dashboard-space-legendOther = Alt annet
 dashboard-space-legendUsed = Brukt
 dashboard-space-legendFree = Ledig
-# needs-review
-dashboard-space-unsized = { $count } programmer uten størrelse
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } program uten størrelse
+       *[other] { $count } programmer uten størrelse
+    }
 dashboard-space-exceedsUsed = Programstørrelsene summerer seg til mer enn det som er i bruk på denne disken.
 dashboard-largest-heading = Største programmer
 dashboard-largest-openApplications = Åpne Programmer
-# needs-review
-dashboard-largest-installedCount = { $count } installerte
+dashboard-largest-installedCount =
+    { $count ->
+        [one] { $count } installert
+       *[other] { $count } installerte
+    }
 dashboard-largest-measuring = Måler programstørrelser…
 dashboard-largest-none = Ingen programmer har en målt størrelse ennå.
 dashboard-largest-notInList = De resterende { $size } står ikke i programlisten.
@@ -207,13 +234,19 @@ dashboard-quiet-junkNotMeasured = Ikke målt
 dashboard-quiet-junkMeasure = Mål
 dashboard-quiet-junkProgress = Måler… { $scanned } av { $total }
 dashboard-quiet-junkMeasuring = Måler…
-# needs-review
-dashboard-quiet-junkBasis = På tvers av { $count } anbefalte rensere
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] På tvers av { $count } anbefalt renser
+       *[other] På tvers av { $count } anbefalte rensere
+    }
 dashboard-quiet-junkError = Kunne ikke måle søppelfiler: { $message }
 dashboard-quiet-openDeepClean = Åpne Grundig opprydding
 dashboard-quiet-leftTitle = Rester
-# needs-review
-dashboard-quiet-leftCount = { $count } programmer
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } program
+       *[other] { $count } programmer
+    }
 dashboard-quiet-leftNone = Ingen rester.
 dashboard-quiet-leftReview = Gjennomgå
 dashboard-recentActivity-title = Nylig aktivitet
@@ -406,12 +439,33 @@ applications-storeRemoveDialog-removing = Fjerner…
 quarantine-title = Karantene
 quarantine-loading = Laster karantene…
 quarantine-loadError = Kunne ikke laste karantene: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } batcher · minst { $total } holdt tilbake
-# needs-review
-quarantine-summary-withLimit = { $count } batcher · minst { $total } holdt tilbake av { $max }
-# needs-review
-quarantine-summary-unmeasuredSuffix = {" "}· { $count } umålte
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · minst { $total } holdt tilbake
+           *[other] { $count } batcher · minst { $total } holdt tilbake
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } holdt tilbake
+           *[other] { $count } batcher · { $total } holdt tilbake
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · minst { $total } holdt tilbake av { $max }
+           *[other] { $count } batcher · minst { $total } holdt tilbake av { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } holdt tilbake av { $max }
+           *[other] { $count } batcher · { $total } holdt tilbake av { $max }
+        }
+    }
+quarantine-summary-unmeasuredSuffix =
+    { $count ->
+        [one] {" "}· { $count } umålt
+       *[other] {" "}· { $count } umålte
+    }
 quarantine-overCapWarning = Over grensen på { $max }. Den nyeste sikkerhetskopien fjernes aldri for å frigjøre plass, så denne blir liggende til du gjenoppretter eller sletter den.
 quarantine-emptyButton = Tøm karantene
 quarantine-confirmEmptyPrompt = Slette hver batch permanent?
@@ -799,11 +853,6 @@ uninstallModal-summary-item =
         [one] { $n } element
        *[other] { $n } elementer
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } registernøkler
-uninstallModal-summary-recycle = Sendte { $files } til papirkurven og fjernet { $keys }, sikkerhetskopiert i karantene først. Frigjorde { $freed }.
-uninstallModal-summary-permanent = Slettet { $files } permanent og fjernet { $keys }, sikkerhetskopiert i karantene først. Frigjorde { $freed }.
-uninstallModal-summary-quarantine = Flyttet { $files } og { $keys } til karantene, og frigjorde { $freed }. Gjenopprett dem når som helst fra Karantene-skjermen.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] { $n } element kunne ikke fjernes:
@@ -1260,8 +1309,11 @@ uninstallerV3-history-field-restorePoint = Gjenopprettingspunkt
 uninstallerV3-history-field-registryBackup = Registersikkerhetskopi
 uninstallerV3-history-field-quarantineBatch = Karantenebatch
 uninstallerV3-history-restoreCreated = Opprettet
-# needs-review
-uninstallerV3-history-restoreNotCreated = Ikke opprettet ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Ikke opprettet
+       *[other] Ikke opprettet ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopier sideadresse
 uninstallerV3-extensions-manageAria = Kopier sideadressen til { $n }
 uninstallerV3-extensions-copied = Utvidelsens sideadresse er kopiert. Lim den inn i adressefeltet i { $b }. Prune kan ikke fjerne en utvidelse selv; fjern den der.

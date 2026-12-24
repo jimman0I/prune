@@ -82,13 +82,20 @@ settings-cookiesToPreserve-description = Све остало у датотеци
 settings-cookiesToPreserve-scanButton = Скенирај колачиће
 settings-cookiesToPreserve-scanning = Скенирање…
 settings-cookiesToPreserve-filterPlaceholder = Филтрирај домене…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } колачића
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } колачић
+       *[other] { $count } колачића
+    }
 settings-cookiesToPreserve-none = Нису пронађени колачићи.
 settings-cookiesToPreserve-staleBadge = Није виђено током овог скенирања
 settings-cookiesToPreserve-scanErrorPrefix = Скенирање колачића није успело: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = Није било могуће прочитати { $count } датотека, па су прескочене.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] Није било могуће прочитати { $count } датотеку, па је прескочена.
+        [few] Није било могуће прочитати { $count } датотеке, па су прескочене.
+       *[other] Није било могуће прочитати { $count } датотека, па су прескочене.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Сачувај колачиће са { $domain }
 settings-sandboxTest-title = Sandbox тест
 settings-sandboxTest-description = Покреће стварни механизам чишћења само против једнократног привременог директоријума — никада против вашег стварног Temp-а, Windows Temp-а или кеша сличица — да докаже да скенирање и брисање заиста раде пре него што им поверите стварне датотеке.
@@ -149,8 +156,12 @@ settings-automation-weekdays-wednesday = Среда
 settings-automation-weekdays-thursday = Четвртак
 settings-automation-weekdays-friday = Петак
 settings-automation-weekdays-saturday = Субота
-# needs-review
-dashboard-scheduleBadge-missed = { $count } заказаних покретања је пропуштено док је овај рачунар био искључен
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } заказано покретање је пропуштено док је овај рачунар био искључен
+        [few] { $count } заказана покретања су пропуштена док је овај рачунар био искључен
+       *[other] { $count } заказаних покретања је пропуштено док је овај рачунар био искључен
+    }
 dashboard-scheduleBadge-due = Заказано покретање је доспело
 dashboard-systemHealth-driveDetailHeading = Детаљи диска
 dashboard-driveHealth-title = Стање диска
@@ -166,8 +177,24 @@ dashboard-driveHealth-readWear = Читај хабање диска (админ�
 dashboard-driveHealth-waitingApproval = Чека се одобрење…
 dashboard-driveHealth-notApproved = Није одобрено — и даље приказује оно што Windows пријављује.
 dashboard-driveHealth-noWearData = Овај диск не пријављује податке о хабању, чак ни као администратор.
-# needs-review
-dashboard-driveHealth-uncorrectedErrors = { $read } неисправљених грешака читања · { $write } неисправљених грешака писања
+dashboard-driveHealth-uncorrectedErrors =
+    { $read ->
+        [one] { $write ->
+            [one] { $read } неисправљена грешка читања · { $write } неисправљена грешка писања
+            [few] { $read } неисправљена грешка читања · { $write } неисправљене грешке писања
+           *[other] { $read } неисправљена грешка читања · { $write } неисправљених грешака писања
+        }
+        [few] { $write ->
+            [one] { $read } неисправљене грешке читања · { $write } неисправљена грешка писања
+            [few] { $read } неисправљене грешке читања · { $write } неисправљене грешке писања
+           *[other] { $read } неисправљене грешке читања · { $write } неисправљених грешака писања
+        }
+       *[other] { $write ->
+            [one] { $read } неисправљених грешака читања · { $write } неисправљена грешка писања
+            [few] { $read } неисправљених грешака читања · { $write } неисправљене грешке писања
+           *[other] { $read } неисправљених грешака читања · { $write } неисправљених грешака писања
+        }
+    }
 dashboard-smart-header = Према извештају самог диска
 dashboard-smart-powerOnHours = Радни сати
 dashboard-smart-powerCycles = Циклуси укључивања
@@ -188,8 +215,11 @@ dashboard-space-legendPrograms = Инсталирани програми
 dashboard-space-legendOther = Све остало
 dashboard-space-legendUsed = Искоришћено
 dashboard-space-legendFree = Слободно
-# needs-review
-dashboard-space-unsized = { $count } програма без познате величине
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } програм без познате величине
+       *[other] { $count } програма без познате величине
+    }
 dashboard-space-exceedsUsed = Збир величина програма већи је од простора који је искоришћен на овом диску.
 dashboard-largest-heading = Највећи програми
 dashboard-largest-openApplications = Отвори Апликације
@@ -209,8 +239,11 @@ dashboard-quiet-junkBasis = На основу препоручених чист�
 dashboard-quiet-junkError = Непотребне датотеке није могуће измерити: { $message }
 dashboard-quiet-openDeepClean = Отвори Дубоко чишћење
 dashboard-quiet-leftTitle = Остаци
-# needs-review
-dashboard-quiet-leftCount = { $count } програма
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } програм
+       *[other] { $count } програма
+    }
 dashboard-quiet-leftNone = Нема остатака.
 dashboard-quiet-leftReview = Провери
 dashboard-recentActivity-title = Недавна активност
@@ -415,10 +448,28 @@ applications-storeRemoveDialog-removing = Уклањање…
 quarantine-title = Карантин
 quarantine-loading = Учитавање карантина…
 quarantine-loadError = Карантин није могао да се учита: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } серија · најмање { $total } задржано
-# needs-review
-quarantine-summary-withLimit = { $count } серија · најмање { $total } задржано од { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [few] { $count } серије · најмање { $total } задржано
+           *[other] { $count } серија · најмање { $total } задржано
+        }
+       *[false] { $count ->
+            [few] { $count } серије · { $total } задржано
+           *[other] { $count } серија · { $total } задржано
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [few] { $count } серије · најмање { $total } задржано од { $max }
+           *[other] { $count } серија · најмање { $total } задржано од { $max }
+        }
+       *[false] { $count ->
+            [few] { $count } серије · { $total } задржано од { $max }
+           *[other] { $count } серија · { $total } задржано од { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } немерено
 quarantine-overCapWarning = Прекорачује ограничење од { $max }. Најновија резервна копија се никада не уклања ради ослобађања простора, тако да ово остаје док је не вратите или обришете.
 quarantine-emptyButton = Испразни карантин
@@ -805,11 +856,6 @@ uninstallModal-summary-item =
         [few] { $n } ставке
        *[other] { $n } ставки
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } кључева регистра
-uninstallModal-summary-recycle = Послато { $files } у корпу за отпатке и уклоњено { $keys }, претходно архивирано у карантину. Ослобођено { $freed }.
-uninstallModal-summary-permanent = Трајно обрисано { $files } и уклоњено { $keys }, претходно архивирано у карантину. Ослобођено { $freed }.
-uninstallModal-summary-quarantine = Премештено { $files } и { $keys } у карантин, ослобађајући { $freed }. Вратите их било када са екрана Карантин.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] Није могуће уклонити { $n } ставку:
@@ -1267,8 +1313,11 @@ uninstallerV3-history-field-restorePoint = Тачка враћања
 uninstallerV3-history-field-registryBackup = Резервна копија регистра
 uninstallerV3-history-field-quarantineBatch = Карантински пакет
 uninstallerV3-history-restoreCreated = Креирана
-# needs-review
-uninstallerV3-history-restoreNotCreated = Није креирана ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Није креирана
+       *[other] Није креирана ({ $r })
+    }
 uninstallerV3-extensions-manage = Копирај адресу странице
 uninstallerV3-extensions-manageAria = Копирај адресу странице за { $n }
 uninstallerV3-extensions-copied = Адреса странице проширења је копирана. Налепите је у траку за адресу прегледача { $b }. Prune не може сам да уклони проширење; уклоните га тамо.

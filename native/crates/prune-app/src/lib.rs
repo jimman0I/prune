@@ -7,6 +7,7 @@ pub mod app;
 pub mod applications;
 pub mod aurora;
 pub mod breath;
+pub mod dashboard;
 pub mod deep_clean;
 pub mod dialog;
 pub mod disk_map;

@@ -82,13 +82,21 @@ settings-cookiesToPreserve-description = כל השאר בקובץ העוגיות
 settings-cookiesToPreserve-scanButton = סרוק לאיתור עוגיות
 settings-cookiesToPreserve-scanning = סורק…
 settings-cookiesToPreserve-filterPlaceholder = סנן דומיינים…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } עוגיות
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] עוגייה אחת
+        [two] שתי עוגיות
+       *[other] { $count } עוגיות
+    }
 settings-cookiesToPreserve-none = לא נמצאו עוגיות.
 settings-cookiesToPreserve-staleBadge = לא נראה בסריקה זו
 settings-cookiesToPreserve-scanErrorPrefix = לא ניתן היה לסרוק לאיתור עוגיות: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = לא ניתן היה לקרוא { $count } קבצים והם דולגו.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] לא ניתן היה לקרוא קובץ אחד והוא דולג.
+        [two] לא ניתן היה לקרוא שני קבצים והם דולגו.
+       *[other] לא ניתן היה לקרוא { $count } קבצים והם דולגו.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = שמור עוגיות מ-{ $domain }
 settings-sandboxTest-title = בדיקת ארגז חול
 settings-sandboxTest-description = מריץ את מנוע הניקוי האמיתי רק מול ספריית זמני חד-פעמית — לעולם לא את ה-Temp האמיתי שלך, את Temp של Windows, או את מטמון התמונות הממוזערות — כדי להוכיח שהסריקה והמחיקה באמת עובדות לפני שאתה סומך עליהן עם קבצים אמיתיים.
@@ -98,8 +106,12 @@ settings-sandboxTest-allPassed = כל הבדיקות עברו
 settings-sandboxTest-failed = בדיקת ארגז החול נכשלה
 settings-warningConfirmations-title = אישורי אזהרה
 settings-warningConfirmations-allAsk = כל כלי ניקוי שמאבד נתונים שואל לפני שהוא רץ.
-# needs-review
-settings-warningConfirmations-someSet = { $count } אזהרות של כלי ניקוי הוגדרו לא לשאול שוב.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] אזהרה אחת של כלי ניקוי הוגדרה לא לשאול שוב.
+        [two] שתי אזהרות של כלי ניקוי הוגדרו לא לשאול שוב.
+       *[other] { $count } אזהרות של כלי ניקוי הוגדרו לא לשאול שוב.
+    }
 settings-warningConfirmations-reset = אפס אישורי אזהרה
 settings-uninstallTab-beforeHeading = לפני ההסרה
 settings-uninstallTab-restorePointUninstall-title = נקודת שחזור לפני הפעלת תוכנית הסרה
@@ -150,8 +162,11 @@ settings-automation-weekdays-wednesday = יום רביעי
 settings-automation-weekdays-thursday = יום חמישי
 settings-automation-weekdays-friday = יום שישי
 settings-automation-weekdays-saturday = שבת
-# needs-review
-dashboard-scheduleBadge-missed = { $count } הרצות מתוזמנות פוספסו בזמן שהמחשב היה כבוי
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } הרצה מתוזמנת פוספסה בזמן שהמחשב היה כבוי
+       *[other] { $count } הרצות מתוזמנות פוספסו בזמן שהמחשב היה כבוי
+    }
 dashboard-scheduleBadge-due = הגיע הזמן להרצה מתוזמנת
 dashboard-systemHealth-driveDetailHeading = פרטי הדיסק
 dashboard-driveHealth-title = תקינות הדיסק
@@ -159,8 +174,12 @@ dashboard-driveHealth-error = לא ניתן היה לקרוא את תקינות 
 dashboard-driveHealth-loading = קורא את תקינות הדיסק…
 dashboard-driveHealth-unknownStatus = לא ידוע
 dashboard-driveHealth-lifeRemaining = נותרו { $percent }% מאורך החיים
-# needs-review
-dashboard-driveHealth-poweredOn = { $hours } שעות פעולה
+dashboard-driveHealth-poweredOn =
+    { $hours ->
+        [one] שעת פעולה אחת
+        [two] שעתיים של פעולה
+       *[other] { $hours } שעות פעולה
+    }
 dashboard-driveHealth-reportsStatus = Windows מדווח שדיסק זה במצב { $status }.
 dashboard-driveHealth-statusUnknown = מצב לא ידוע
 dashboard-driveHealth-needsAdmin = בלאי, טמפרטורה ושעות פעולה דורשים גישת מנהל — Prune לא יציג מספר בדוי במקום זאת.
@@ -189,8 +208,12 @@ dashboard-space-legendPrograms = תוכניות מותקנות
 dashboard-space-legendOther = כל השאר
 dashboard-space-legendUsed = בשימוש
 dashboard-space-legendFree = פנוי
-# needs-review
-dashboard-space-unsized = { $count } תוכניות ללא גודל
+dashboard-space-unsized =
+    { $count ->
+        [one] תוכנית אחת ללא גודל
+        [two] שתי תוכניות ללא גודל
+       *[other] { $count } תוכניות ללא גודל
+    }
 dashboard-space-exceedsUsed = סכום גדלי התוכניות גדול מהשטח שבשימוש בדיסק זה.
 dashboard-largest-heading = התוכניות הגדולות ביותר
 dashboard-largest-openApplications = פתח אפליקציות
@@ -206,13 +229,21 @@ dashboard-quiet-junkNotMeasured = לא נמדד
 dashboard-quiet-junkMeasure = מדוד
 dashboard-quiet-junkProgress = מודד… { $scanned } מתוך { $total }
 dashboard-quiet-junkMeasuring = מודד…
-# needs-review
-dashboard-quiet-junkBasis = על פני { $count } כלי ניקוי מומלצים
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] על פני כלי ניקוי מומלץ אחד
+        [two] על פני שני כלי ניקוי מומלצים
+       *[other] על פני { $count } כלי ניקוי מומלצים
+    }
 dashboard-quiet-junkError = לא ניתן היה למדוד קבצים מיותרים: { $message }
 dashboard-quiet-openDeepClean = פתח ניקוי מעמיק
 dashboard-quiet-leftTitle = שאריות
-# needs-review
-dashboard-quiet-leftCount = { $count } תוכניות
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] תוכנית אחת
+        [two] שתי תוכניות
+       *[other] { $count } תוכניות
+    }
 dashboard-quiet-leftNone = אין שאריות.
 dashboard-quiet-leftReview = סקור
 dashboard-recentActivity-title = פעילות אחרונה
@@ -433,10 +464,32 @@ applications-storeRemoveDialog-removing = מסיר…
 quarantine-title = הסגר
 quarantine-loading = טוען הסגר…
 quarantine-loadError = לא ניתן היה לטעון את ההסגר: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } אצוות · לפחות { $total } בהסגר
-# needs-review
-quarantine-summary-withLimit = { $count } אצוות · לפחות { $total } בהסגר מתוך { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] אצווה אחת · לפחות { $total } בהסגר
+            [two] שתי אצוות · לפחות { $total } בהסגר
+           *[other] { $count } אצוות · לפחות { $total } בהסגר
+        }
+       *[false] { $count ->
+            [one] אצווה אחת · { $total } בהסגר
+            [two] שתי אצוות · { $total } בהסגר
+           *[other] { $count } אצוות · { $total } בהסגר
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] אצווה אחת · לפחות { $total } בהסגר מתוך { $max }
+            [two] שתי אצוות · לפחות { $total } בהסגר מתוך { $max }
+           *[other] { $count } אצוות · לפחות { $total } בהסגר מתוך { $max }
+        }
+       *[false] { $count ->
+            [one] אצווה אחת · { $total } בהסגר מתוך { $max }
+            [two] שתי אצוות · { $total } בהסגר מתוך { $max }
+           *[other] { $count } אצוות · { $total } בהסגר מתוך { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } לא נמדד
 quarantine-overCapWarning = חורג מהמגבלה של { $max }. הגיבוי העדכני ביותר לעולם לא מוסר כדי לפנות מקום, כך שהוא נשאר עד שתשחזר או תמחק אותו.
 quarantine-emptyButton = רוקן הסגר
@@ -456,8 +509,12 @@ quarantine-deletePermanently = מחק לצמיתות
 quarantine-deleteBatch = מחק אצווה
 quarantine-deleteAll = מחק הכול ({ $n })
 quarantine-restored = שוחזר { $name }.
-# needs-review
-quarantine-showAllFiles = הצג את כל { $n } הקבצים
+quarantine-showAllFiles =
+    { $n ->
+        [one] הצג את הקובץ היחיד
+        [two] הצג את שני הקבצים
+       *[other] הצג את כל { $n } הקבצים
+    }
 quarantine-showFewerFiles = הצג פחות קבצים
 quarantine-deleting = מוחק…
 startup-title = הפעלה
@@ -857,11 +914,6 @@ uninstallModal-summary-item =
         [two] שני פריטים
        *[other] { $n } פריטים
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } מפתחות רישום
-uninstallModal-summary-recycle = נשלחו { $files } לסל המיחזור והוסרו { $keys }, גובו תחילה בהסגר. שוחררו { $freed }.
-uninstallModal-summary-permanent = נמחקו { $files } לצמיתות והוסרו { $keys }, גובו תחילה בהסגר. שוחררו { $freed }.
-uninstallModal-summary-quarantine = הועברו { $files } ו-{ $keys } להסגר, ושוחררו { $freed }. שחזר אותם בכל עת ממסך ההסגר.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] לא ניתן היה להסיר פריט אחד:
@@ -1326,8 +1378,11 @@ uninstallerV3-history-field-restorePoint = נקודת שחזור
 uninstallerV3-history-field-registryBackup = גיבוי רישום
 uninstallerV3-history-field-quarantineBatch = אצוות הסגר
 uninstallerV3-history-restoreCreated = נוצרה
-# needs-review
-uninstallerV3-history-restoreNotCreated = לא נוצרה ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] לא נוצרה
+       *[other] לא נוצרה ({ $r })
+    }
 uninstallerV3-extensions-manage = העתקת כתובת הדף
 uninstallerV3-extensions-manageAria = העתקת כתובת הדף של { $n }
 uninstallerV3-extensions-copied = כתובת דף התוסף הועתקה. הדביקו אותה בשורת הכתובת של { $b }. Prune אינו יכול להסיר תוסף בעצמו; הסירו אותו שם.

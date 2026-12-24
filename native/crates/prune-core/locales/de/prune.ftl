@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Alles andere in der Cookie-Datei eines 
 settings-cookiesToPreserve-scanButton = Cookies scannen
 settings-cookiesToPreserve-scanning = Wird gescannt…
 settings-cookiesToPreserve-filterPlaceholder = Domains filtern…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } Cookies
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } Cookie
+       *[other] { $count } Cookies
+    }
 settings-cookiesToPreserve-none = Keine Cookies gefunden.
 settings-cookiesToPreserve-staleBadge = Bei diesem Scan nicht gesehen
 settings-cookiesToPreserve-scanErrorPrefix = Cookies konnten nicht gescannt werden: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } Dateien konnten nicht gelesen werden und wurden übersprungen.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } Datei konnte nicht gelesen werden und wurde übersprungen.
+       *[other] { $count } Dateien konnten nicht gelesen werden und wurden übersprungen.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Cookies von { $domain } behalten
 settings-sandboxTest-title = Sandbox-Test
 settings-sandboxTest-description = Führt die echte Bereinigungs-Engine nur gegen ein Wegwerf-Temp-Verzeichnis aus — niemals gegen dein tatsächliches Temp, Windows Temp oder den Thumbnail-Cache — um zu beweisen, dass Scannen und Löschen tatsächlich funktionieren, bevor du ihnen mit echten Dateien vertraust.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Alle Prüfungen bestanden
 settings-sandboxTest-failed = Sandbox-Test fehlgeschlagen
 settings-warningConfirmations-title = Warnbestätigungen
 settings-warningConfirmations-allAsk = Jeder Reiniger, der Daten verliert, fragt vor der Ausführung nach.
-# needs-review
-settings-warningConfirmations-someSet = { $count } Reinigungswarnungen sind so eingestellt, dass nicht erneut gefragt wird.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } Reinigungswarnung ist so eingestellt, dass nicht erneut gefragt wird.
+       *[other] { $count } Reinigungswarnungen sind so eingestellt, dass nicht erneut gefragt wird.
+    }
 settings-warningConfirmations-reset = Warnbestätigungen zurücksetzen
 settings-uninstallTab-beforeHeading = Vor der Deinstallation
 settings-uninstallTab-restorePointUninstall-title = Wiederherstellungspunkt vor dem Ausführen eines Deinstallationsprogramms
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Mittwoch
 settings-automation-weekdays-thursday = Donnerstag
 settings-automation-weekdays-friday = Freitag
 settings-automation-weekdays-saturday = Samstag
-# needs-review
-dashboard-scheduleBadge-missed = { $count } geplante Läufe wurden verpasst, während dieser PC aus war
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } geplanter Lauf wurde verpasst, während dieser PC aus war
+       *[other] { $count } geplante Läufe wurden verpasst, während dieser PC aus war
+    }
 dashboard-scheduleBadge-due = Ein geplanter Lauf steht an
 dashboard-systemHealth-driveDetailHeading = Laufwerksdetails
 dashboard-driveHealth-title = Laufwerkszustand
@@ -188,8 +200,11 @@ dashboard-space-legendPrograms = Installierte Programme
 dashboard-space-legendOther = Alles andere
 dashboard-space-legendUsed = Belegt
 dashboard-space-legendFree = Frei
-# needs-review
-dashboard-space-unsized = { $count } Programme ohne Größe
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } Programm ohne Größe
+       *[other] { $count } Programme ohne Größe
+    }
 dashboard-space-exceedsUsed = Die Programmgrößen ergeben zusammen mehr, als auf diesem Laufwerk belegt ist.
 dashboard-largest-heading = Größte Programme
 dashboard-largest-openApplications = Anwendungen öffnen
@@ -205,13 +220,19 @@ dashboard-quiet-junkNotMeasured = Nicht gemessen
 dashboard-quiet-junkMeasure = Messen
 dashboard-quiet-junkProgress = Wird gemessen… { $scanned } von { $total }
 dashboard-quiet-junkMeasuring = Wird gemessen…
-# needs-review
-dashboard-quiet-junkBasis = Über { $count } empfohlene Reiniger
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] Über { $count } empfohlenen Reiniger
+       *[other] Über { $count } empfohlene Reiniger
+    }
 dashboard-quiet-junkError = Unnötige Dateien konnten nicht gemessen werden: { $message }
 dashboard-quiet-openDeepClean = Gründliche Bereinigung öffnen
 dashboard-quiet-leftTitle = Rückstände
-# needs-review
-dashboard-quiet-leftCount = { $count } Programme
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } Programm
+       *[other] { $count } Programme
+    }
 dashboard-quiet-leftNone = Keine Rückstände.
 dashboard-quiet-leftReview = Prüfen
 dashboard-recentActivity-title = Letzte Aktivität
@@ -392,10 +413,16 @@ applications-storeRemoveDialog-removing = Wird entfernt…
 quarantine-title = Quarantäne
 quarantine-loading = Quarantäne wird geladen…
 quarantine-loadError = Quarantäne konnte nicht geladen werden: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } Stapel · mindestens { $total } in Quarantäne
-# needs-review
-quarantine-summary-withLimit = { $count } Stapel · mindestens { $total } von { $max } in Quarantäne
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } Stapel · mindestens { $total } in Quarantäne
+       *[false] { $count } Stapel · { $total } in Quarantäne
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } Stapel · mindestens { $total } von { $max } in Quarantäne
+       *[false] { $count } Stapel · { $total } von { $max } in Quarantäne
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } ungemessen
 quarantine-overCapWarning = Über dem Limit von { $max }. Die neueste Sicherung wird nie entfernt, um Platz zu schaffen, daher bleibt diese, bis du sie wiederherstellst oder löschst.
 quarantine-emptyButton = Quarantäne leeren
@@ -804,10 +831,6 @@ uninstallModal-summary-item =
         [one] { $n } Element
        *[other] { $n } Elemente
     }
-uninstallModal-summary-registryKey = { $n } Registrierungsschlüssel
-uninstallModal-summary-recycle = { $files } in den Papierkorb verschoben und { $keys } entfernt, zuvor in der Quarantäne gesichert. { $freed } freigegeben.
-uninstallModal-summary-permanent = { $files } endgültig gelöscht und { $keys } entfernt, zuvor in der Quarantäne gesichert. { $freed } freigegeben.
-uninstallModal-summary-quarantine = { $files } und { $keys } in die Quarantäne verschoben und dabei { $freed } freigegeben. Jederzeit über den Bildschirm Quarantäne wiederherstellbar.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] { $n } Element konnte nicht entfernt werden:
@@ -1268,8 +1291,11 @@ uninstallerV3-history-field-restorePoint = Wiederherstellungspunkt
 uninstallerV3-history-field-registryBackup = Registrierungssicherung
 uninstallerV3-history-field-quarantineBatch = Quarantäne-Charge
 uninstallerV3-history-restoreCreated = Erstellt
-# needs-review
-uninstallerV3-history-restoreNotCreated = Nicht erstellt ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Nicht erstellt
+       *[other] Nicht erstellt ({ $r })
+    }
 uninstallerV3-extensions-manage = Seitenadresse kopieren
 uninstallerV3-extensions-manageAria = Seitenadresse von { $n } kopieren
 uninstallerV3-extensions-copied = Die Adresse der Erweiterungsseite wurde kopiert. Fügen Sie sie in die Adressleiste von { $b } ein. Prune kann eine Erweiterung nicht selbst entfernen; entfernen Sie sie dort.

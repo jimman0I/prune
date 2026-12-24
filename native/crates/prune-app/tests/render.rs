@@ -211,15 +211,16 @@ fn draws_the_3x_title_bar() {
         near(pixel(&img, 600, 38), p.bg_base, &format!("{t}: bar ground, last row above the line"));
         near(pixel(&img, 600, 39), border, &format!("{t}: the bottom border"));
         near(pixel(&img, 200, 39), border, &format!("{t}: the border runs across"));
-        // Below the bar the page shows 3.x's teal washes over the ground.
+        // Below the bar and beside what the page holds, 3.x's teal washes show
+        // over the ground.
         let size = iced::Size::new(img.width as f32, img.height as f32);
         let washes = [p.aurora_1, p.aurora_2, p.aurora_3];
-        for (x, y) in [(600, 40), (140, 120), (w - 60, img.height - 60), (w / 2, img.height / 2)] {
+        for (x, y) in [(600, 40), (100, 120), (w - 30, img.height - 60), (100, img.height / 2)] {
             let want = prune_app::aurora::colour_at(p.bg_base, size, (x as f32 + 0.5, y as f32 + 0.5), washes);
             near(pixel(&img, x, y), want, &format!("{t}: the page at ({x}, {y})"));
         }
         if theme == ThemeChoice::Dark {
-            let tl = pixel(&img, 140, 120);
+            let tl = pixel(&img, 100, 120);
             assert!(tl[2] > tl[0] + 10, "{t}: the top-left wash is teal: {tl:?}");
         }
         near(pixel(&img, w - 20, 39), p.bg_base, &format!("{t}: the buttons cover the line"));

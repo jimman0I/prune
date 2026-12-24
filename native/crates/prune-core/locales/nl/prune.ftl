@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Al het andere in het cookiebestand van 
 settings-cookiesToPreserve-scanButton = Scannen naar cookies
 settings-cookiesToPreserve-scanning = Bezig met scannen…
 settings-cookiesToPreserve-filterPlaceholder = Domeinen filteren…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } cookies
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } cookie
+       *[other] { $count } cookies
+    }
 settings-cookiesToPreserve-none = Geen cookies gevonden.
 settings-cookiesToPreserve-staleBadge = Niet gezien in deze scan
 settings-cookiesToPreserve-scanErrorPrefix = Kon niet scannen naar cookies: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } bestanden konden niet worden gelezen en zijn overgeslagen.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } bestand kon niet worden gelezen en is overgeslagen.
+       *[other] { $count } bestanden konden niet worden gelezen en zijn overgeslagen.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Cookies van { $domain } bewaren
 settings-sandboxTest-title = Sandboxtest
 settings-sandboxTest-description = Voert de echte opschoonmotor alleen uit tegen een wegwerpbare tijdelijke map — nooit je eigenlijke Temp, Windows Temp, of de miniatuurcache — om te bewijzen dat scannen en verwijderen echt werken voordat je ze op echte bestanden vertrouwt.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Alle controles geslaagd
 settings-sandboxTest-failed = Sandboxtest mislukt
 settings-warningConfirmations-title = Waarschuwingsbevestigingen
 settings-warningConfirmations-allAsk = Elke opschoner die gegevens verliest vraagt om bevestiging voordat hij wordt uitgevoerd.
-# needs-review
-settings-warningConfirmations-someSet = { $count } opschoonwaarschuwingen ingesteld om niet opnieuw te vragen.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } opschoonwaarschuwing ingesteld om niet opnieuw te vragen.
+       *[other] { $count } opschoonwaarschuwingen ingesteld om niet opnieuw te vragen.
+    }
 settings-warningConfirmations-reset = Waarschuwingsbevestigingen resetten
 settings-uninstallTab-beforeHeading = Voor het verwijderen
 settings-uninstallTab-restorePointUninstall-title = Herstelpunt vóór het uitvoeren van een verwijderprogramma
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Woensdag
 settings-automation-weekdays-thursday = Donderdag
 settings-automation-weekdays-friday = Vrijdag
 settings-automation-weekdays-saturday = Zaterdag
-# needs-review
-dashboard-scheduleBadge-missed = { $count } geplande uitvoeringen gemist terwijl deze pc uit stond
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } geplande uitvoering gemist terwijl deze pc uit stond
+       *[other] { $count } geplande uitvoeringen gemist terwijl deze pc uit stond
+    }
 dashboard-scheduleBadge-due = Een geplande uitvoering staat klaar
 dashboard-systemHealth-driveDetailHeading = Schijfdetails
 dashboard-driveHealth-title = Schijfstatus
@@ -167,8 +179,17 @@ dashboard-driveHealth-readWear = Schijfslijtage lezen (beheerder)
 dashboard-driveHealth-waitingApproval = Wachten op goedkeuring…
 dashboard-driveHealth-notApproved = Niet goedgekeurd — toont nog steeds wat Windows meldt.
 dashboard-driveHealth-noWearData = Deze schijf meldt geen slijtagegegevens, zelfs niet als beheerder.
-# needs-review
-dashboard-driveHealth-uncorrectedErrors = { $read } ongecorrigeerde leesfouten · { $write } ongecorrigeerde schrijffouten
+dashboard-driveHealth-uncorrectedErrors =
+    { $read ->
+        [one] { $write ->
+            [one] 1 ongecorrigeerde leesfout · 1 ongecorrigeerde schrijffout
+           *[other] { $read } ongecorrigeerde leesfout · { $write } ongecorrigeerde schrijffouten
+        }
+       *[other] { $write ->
+            [one] { $read } ongecorrigeerde leesfouten · { $write } ongecorrigeerde schrijffout
+           *[other] { $read } ongecorrigeerde leesfouten · { $write } ongecorrigeerde schrijffouten
+        }
+    }
 dashboard-smart-header = Volgens de schijf zelf
 dashboard-smart-powerOnHours = Ingeschakelde uren
 dashboard-smart-powerCycles = Inschakelcycli
@@ -189,8 +210,11 @@ dashboard-space-legendPrograms = Geïnstalleerde toepassingen
 dashboard-space-legendOther = Al het andere
 dashboard-space-legendUsed = Gebruikt
 dashboard-space-legendFree = Vrij
-# needs-review
-dashboard-space-unsized = { $count } toepassingen zonder grootte
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } toepassing zonder grootte
+       *[other] { $count } toepassingen zonder grootte
+    }
 dashboard-space-exceedsUsed = De groottes van de toepassingen samen zijn meer dan er op deze schijf in gebruik is.
 dashboard-largest-heading = Grootste toepassingen
 dashboard-largest-openApplications = Toepassingen openen
@@ -206,13 +230,19 @@ dashboard-quiet-junkNotMeasured = Niet gemeten
 dashboard-quiet-junkMeasure = Meten
 dashboard-quiet-junkProgress = Meten… { $scanned } van { $total }
 dashboard-quiet-junkMeasuring = Meten…
-# needs-review
-dashboard-quiet-junkBasis = Over { $count } aanbevolen opschoners
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] Over { $count } aanbevolen opschoner
+       *[other] Over { $count } aanbevolen opschoners
+    }
 dashboard-quiet-junkError = Overbodige bestanden konden niet worden gemeten: { $message }
 dashboard-quiet-openDeepClean = Grondige opschoning openen
 dashboard-quiet-leftTitle = Restanten
-# needs-review
-dashboard-quiet-leftCount = { $count } toepassingen
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } toepassing
+       *[other] { $count } toepassingen
+    }
 dashboard-quiet-leftNone = Geen restanten.
 dashboard-quiet-leftReview = Bekijken
 dashboard-recentActivity-title = Recente activiteit
@@ -401,10 +431,28 @@ applications-storeRemoveDialog-removing = Verwijderen…
 quarantine-title = Quarantaine
 quarantine-loading = Quarantaine wordt geladen…
 quarantine-loadError = Kon quarantaine niet laden: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } batches · minstens { $total } vastgehouden
-# needs-review
-quarantine-summary-withLimit = { $count } batches · minstens { $total } vastgehouden van { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · minstens { $total } vastgehouden
+           *[other] { $count } batches · minstens { $total } vastgehouden
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } vastgehouden
+           *[other] { $count } batches · { $total } vastgehouden
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · minstens { $total } vastgehouden van { $max }
+           *[other] { $count } batches · minstens { $total } vastgehouden van { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } vastgehouden van { $max }
+           *[other] { $count } batches · { $total } vastgehouden van { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } ongemeten
 quarantine-overCapWarning = Boven de limiet van { $max }. De meest recente back-up wordt nooit verwijderd om ruimte te maken, dus deze blijft totdat je hem herstelt of verwijdert.
 quarantine-emptyButton = Quarantaine leegmaken
@@ -809,11 +857,6 @@ uninstallModal-summary-item =
         [one] { $n } item
        *[other] { $n } items
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } registersleutels
-uninstallModal-summary-recycle = { $files } naar de Prullenbak gestuurd en { $keys } verwijderd, eerst geback-upt in Quarantaine. { $freed } vrijgemaakt.
-uninstallModal-summary-permanent = { $files } definitief verwijderd en { $keys } verwijderd, eerst geback-upt in Quarantaine. { $freed } vrijgemaakt.
-uninstallModal-summary-quarantine = { $files } en { $keys } verplaatst naar Quarantaine, waarbij { $freed } is vrijgemaakt. Herstel ze op elk moment vanaf het Quarantainescherm.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] { $n } item kon niet worden verwijderd:
@@ -1274,8 +1317,11 @@ uninstallerV3-history-field-restorePoint = Herstelpunt
 uninstallerV3-history-field-registryBackup = Registerback-up
 uninstallerV3-history-field-quarantineBatch = Quarantainebatch
 uninstallerV3-history-restoreCreated = Aangemaakt
-# needs-review
-uninstallerV3-history-restoreNotCreated = Niet aangemaakt ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Niet aangemaakt
+       *[other] Niet aangemaakt ({ $r })
+    }
 uninstallerV3-extensions-manage = Paginaadres kopiëren
 uninstallerV3-extensions-manageAria = Paginaadres van { $n } kopiëren
 uninstallerV3-extensions-copied = Het paginaadres van de extensie is gekopieerd. Plak het in de adresbalk van { $b }. Prune kan een extensie niet zelf verwijderen; verwijder hem daar.

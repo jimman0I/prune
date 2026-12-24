@@ -58,6 +58,7 @@ impl Screen {
             height: 560.0,
         };
         let rules = parse_rules(RULES).unwrap();
+        s.s.opened();
         s.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules), memory: Memory::default() })));
         s
     }

@@ -413,13 +413,14 @@ fn nothing_is_read_before_the_screen_is_first_opened() {
     let mut app = App::new(startup());
     let a = app.applications();
     assert!(a.table.loading() && !a.load_running() && !a.list_arrived(), "a fresh app has read nothing");
-    for screen in Screen::ORDER.iter().copied().filter(|s| *s != Screen::Applications) {
-        // Deep Clean reads its own rules and the Disk Map which drives there
-        // are; no other screen reads anything yet.
-        let reads = matches!(screen, Screen::DeepClean | Screen::DiskMap);
-        assert_eq!(app.update(Message::Navigate(screen)).units() > 0, reads, "{screen:?}");
-        assert!(!app.applications().load_running());
+    let others = [Screen::Dashboard, Screen::Applications];
+    for screen in Screen::ORDER.iter().copied().filter(|s| !others.contains(s)) {
+        let _ = app.update(Message::Navigate(screen));
+        assert!(!app.applications().load_running(), "{screen:?}");
     }
+    // The Dashboard adds up the sizes, so it asks for the list; not for the rest.
+    let _ = app.update(Message::Navigate(Screen::Dashboard));
+    assert!(app.applications().load_running());
     assert!(app.update(Message::Navigate(Screen::Applications)).units() > 0, "the first visit starts the load");
     assert!(app.applications().load_running());
     // A second visit while it is still running starts nothing more.

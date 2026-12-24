@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = 제거 중…
 quarantine-title = 격리
 quarantine-loading = 격리 항목 불러오는 중…
 quarantine-loadError = 격리 항목을 불러오지 못했습니다: { $error }
-# needs-review
-quarantine-summary-phrase = { $count }개 배치 · 최소 { $total } 보관 중
-# needs-review
-quarantine-summary-withLimit = { $count }개 배치 · 최소 { $total } 보관 중 / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count }개 배치 · 최소 { $total } 보관 중
+       *[false] { $count }개 배치 · { $total } 보관 중
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count }개 배치 · 최소 { $total } 보관 중 / { $max }
+       *[false] { $count }개 배치 · { $total } 보관 중 / { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· 측정되지 않음 { $count }개
 quarantine-overCapWarning = { $max } 한도를 초과했습니다. 가장 최근 백업은 공간 확보를 위해 제거되지 않으므로, 복원하거나 삭제할 때까지 유지됩니다.
 quarantine-emptyButton = 격리 비우기
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = 남은 항목 검사
 uninstallModal-removalFailed = 제거 실패: { $error }
 uninstallModal-done = 완료
 uninstallModal-summary-item = { $n }개 항목
-uninstallModal-summary-registryKey = { $n }개 레지스트리 키
-uninstallModal-summary-recycle = { $files }을(를) 휴지통으로 보내고 { $keys }을(를) 제거했으며, 먼저 격리에 백업되었습니다. { $freed } 확보되었습니다.
-uninstallModal-summary-permanent = { $files }을(를) 완전히 삭제하고 { $keys }을(를) 제거했으며, 먼저 격리에 백업되었습니다. { $freed } 확보되었습니다.
-uninstallModal-summary-quarantine = { $files }와(과) { $keys }을(를) 격리로 이동하여 { $freed }을(를) 확보했습니다. 격리 화면에서 언제든지 복원할 수 있습니다.
 uninstallModal-failedFilesHeading = { $n }개 항목을 제거할 수 없습니다:
 uninstallModal-failedRegistryKeysHeading = { $n }개 레지스트리 키를 제거할 수 없습니다
 uninstallModal-failedRegistryKeysNote = 이 항목들은 보통 Prune이 관리자로 실행되어야 합니다:
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = 복원 지점
 uninstallerV3-history-field-registryBackup = 레지스트리 백업
 uninstallerV3-history-field-quarantineBatch = 격리 배치
 uninstallerV3-history-restoreCreated = 생성됨
-# needs-review
-uninstallerV3-history-restoreNotCreated = 생성되지 않음 ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] 생성되지 않음
+       *[other] 생성되지 않음 ({ $r })
+    }
 uninstallerV3-extensions-manage = 페이지 주소 복사
 uninstallerV3-extensions-manageAria = { $n }의 페이지 주소 복사
 uninstallerV3-extensions-copied = 확장 프로그램 페이지 주소를 복사했습니다. { $b }의 주소 표시줄에 붙여넣으세요. Prune은 확장 프로그램을 직접 제거할 수 없으니 그곳에서 제거하세요.

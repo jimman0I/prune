@@ -121,12 +121,20 @@ pub struct Table {
     pub traces: Vec<TraceSummary>,
     /// Why the list could not be read.
     pub error: Option<String>,
+    sized: bool,
+    stored: bool,
 }
 
 impl Table {
     /// True until the registry read has answered.
     pub fn loading(&self) -> bool {
         self.registry.is_none() && self.error.is_none()
+    }
+
+    /// Every size there will be has arrived, so that what they add up to means
+    /// something (3.x `sizesSettled`).
+    pub fn sizes_settled(&self) -> bool {
+        self.registry.is_some() && self.sized && self.stored
     }
 
     /// Keeps an answer. A later answer of the same kind replaces the earlier
@@ -138,10 +146,10 @@ impl Table {
                 self.registry = Some(l);
                 self.error = None;
             }
-            Stage::Sizes(s) => self.sizes = s,
+            Stage::Sizes(s) => (self.sizes, self.sized) = (s, true),
             Stage::Versions(v) => self.versions = v,
             Stage::InstallDates(d) => self.dates = d,
-            Stage::Store(s) => self.store = s,
+            Stage::Store(s) => (self.store, self.stored) = (s, true),
             Stage::NonRemovable(n) => self.non_removable = n,
             Stage::Chocolatey { rows, managed } => {
                 self.chocolatey_rows = rows;
@@ -156,8 +164,12 @@ impl Table {
             Stage::PackageIcons(i) => self.package_icons = i,
             Stage::Traces(t) => self.traces = t,
             Stage::Failed(what, message) => {
-                if what == "list" {
-                    self.error = Some(message);
+                match what {
+                    "list" => self.error = Some(message),
+                    // One that failed has no more to say.
+                    "sizes" => self.sized = true,
+                    "store" => self.stored = true,
+                    _ => {}
                 }
             }
         }
@@ -368,6 +380,36 @@ pub fn load_all(
                 send(Stage::PackageIcons(package_icons::resolve_package_icons(&rows)));
             })
         });
+    });
+}
+
+/// What the Dashboard needs before Applications has ever been opened: the list,
+/// the sizes and the Store apps (3.x's `loadDecorations: false`).
+pub fn load_basics(sizes_store_path: Option<std::path::PathBuf>, send: &(dyn Fn(Stage) + Sync)) {
+    use super::{folder_sizes, registry, sizes, store};
+
+    #[cfg(windows)]
+    let _mta = KeepMta::hold();
+
+    let list = match std::panic::catch_unwind(registry::list_installed_programs) {
+        Ok(list) => list,
+        Err(payload) => {
+            send(Stage::Failed("list", panic_message(payload.as_ref())));
+            return;
+        }
+    };
+    send(Stage::List(list.clone()));
+    let list = &list;
+    std::thread::scope(|scope| {
+        scope.spawn(move || {
+            guarded("sizes", send, || {
+                let mut kept = folder_sizes::FolderSizeStore::load(sizes_store_path);
+                let outcome = sizes::resolve_sizes(list, &mut kept);
+                send(Stage::Sizes(outcome.sizes));
+                sizes::refresh_stale(&outcome.stale, &mut kept);
+            })
+        });
+        scope.spawn(move || guarded("store", send, || send(Stage::Store(store::list_store_apps()))));
     });
 }
 

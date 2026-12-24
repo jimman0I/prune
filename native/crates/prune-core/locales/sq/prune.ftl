@@ -86,8 +86,11 @@ settings-cookiesToPreserve-countSuffix = { $count } cookie
 settings-cookiesToPreserve-none = Nuk u gjet asnjë cookie.
 settings-cookiesToPreserve-staleBadge = Nuk u pa në këtë skanim
 settings-cookiesToPreserve-scanErrorPrefix = Nuk u skanua dot për cookie: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } skedarë nuk u lexuan dot dhe u anashkaluan.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } skedar nuk u lexua dot dhe u anashkalua.
+       *[other] { $count } skedarë nuk u lexuan dot dhe u anashkaluan.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Ruaj cookie nga { $domain }
 settings-sandboxTest-title = Testi i sandbox-it
 settings-sandboxTest-description = Ekzekuton motorin e vërtetë të pastrimit vetëm kundrejt një drejtorie të përkohshme një përdorimeshe — kurrë kundrejt Temp-it tënd real, Temp-it të Windows, apo memorjes cache të miniaturave — për të vërtetuar se skanimi dhe fshirja funksionojnë vërtet përpara se t'u besosh skedarë realë.
@@ -97,8 +100,11 @@ settings-sandboxTest-allPassed = Të gjitha kontrollet kaluan
 settings-sandboxTest-failed = Testi i sandbox-it dështoi
 settings-warningConfirmations-title = Konfirmimet e paralajmërimeve
 settings-warningConfirmations-allAsk = Çdo pastrues që humbet të dhëna pyet përpara se të ekzekutohet.
-# needs-review
-settings-warningConfirmations-someSet = { $count } paralajmërime të pastruesve janë caktuar të mos pyesin më.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } paralajmërim të pastruesve është caktuar të mos pyesin më.
+       *[other] { $count } paralajmërime të pastruesve janë caktuar të mos pyesin më.
+    }
 settings-warningConfirmations-reset = Rivendos konfirmimet e paralajmërimeve
 settings-uninstallTab-beforeHeading = Para çinstalimit
 settings-uninstallTab-restorePointUninstall-title = Pikë rikthimi para ekzekutimit të një çinstaluesi
@@ -149,8 +155,11 @@ settings-automation-weekdays-wednesday = E mërkurë
 settings-automation-weekdays-thursday = E enjte
 settings-automation-weekdays-friday = E premte
 settings-automation-weekdays-saturday = E shtunë
-# needs-review
-dashboard-scheduleBadge-missed = { $count } ekzekutime të planifikuara u humbën ndërsa ky kompjuter ishte i fikur
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } ekzekutim i planifikuar u humb ndërsa ky kompjuter ishte i fikur
+       *[other] { $count } ekzekutime të planifikuara u humbën ndërsa ky kompjuter ishte i fikur
+    }
 dashboard-scheduleBadge-due = Është koha për një ekzekutim të planifikuar
 dashboard-systemHealth-driveDetailHeading = Detajet e diskut
 dashboard-driveHealth-title = Shëndeti i diskut
@@ -187,13 +196,19 @@ dashboard-space-legendPrograms = Programe të instaluara
 dashboard-space-legendOther = Gjithçka tjetër
 dashboard-space-legendUsed = E përdorur
 dashboard-space-legendFree = E lirë
-# needs-review
-dashboard-space-unsized = { $count } programe pa madhësi
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } program pa madhësi
+       *[other] { $count } programe pa madhësi
+    }
 dashboard-space-exceedsUsed = Madhësitë e programeve mblidhen në më shumë se sa përdoret në këtë disk.
 dashboard-largest-heading = Programet më të mëdha
 dashboard-largest-openApplications = Hap Aplikacionet
-# needs-review
-dashboard-largest-installedCount = { $count } të instaluar
+dashboard-largest-installedCount =
+    { $count ->
+        [one] { $count } i instaluar
+       *[other] { $count } të instaluar
+    }
 dashboard-largest-measuring = Duke matur madhësitë e programeve…
 dashboard-largest-none = Asnjë program nuk ka ende madhësi të matur.
 dashboard-largest-notInList = Pjesa tjetër prej { $size } nuk është në listën e programeve.
@@ -205,13 +220,15 @@ dashboard-quiet-junkNotMeasured = Pa u matur
 dashboard-quiet-junkMeasure = Mat
 dashboard-quiet-junkProgress = Duke matur… { $scanned } nga { $total }
 dashboard-quiet-junkMeasuring = Duke matur…
-# needs-review
 dashboard-quiet-junkBasis = Në { $count } pastrues të rekomanduar
 dashboard-quiet-junkError = Skedarët e panevojshëm nuk u matën dot: { $message }
 dashboard-quiet-openDeepClean = Hap Pastrimin e thellë
 dashboard-quiet-leftTitle = Mbetje
-# needs-review
-dashboard-quiet-leftCount = { $count } programe
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } program
+       *[other] { $count } programe
+    }
 dashboard-quiet-leftNone = Nuk ka mbetje.
 dashboard-quiet-leftReview = Rishiko
 dashboard-recentActivity-title = Aktiviteti i fundit
@@ -392,10 +409,28 @@ applications-storeRemoveDialog-removing = Duke hequr…
 quarantine-title = Karantina
 quarantine-loading = Duke ngarkuar Karantinën…
 quarantine-loadError = Karantina nuk mundi të ngarkohej: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } grumbuj · të paktën { $total } të mbajtura
-# needs-review
-quarantine-summary-withLimit = { $count } grumbuj · të paktën { $total } të mbajtura nga { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } grumbull · të paktën { $total } të mbajtura
+           *[other] { $count } grumbuj · të paktën { $total } të mbajtura
+        }
+       *[false] { $count ->
+            [one] { $count } grumbull · { $total } të mbajtura
+           *[other] { $count } grumbuj · { $total } të mbajtura
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } grumbull · të paktën { $total } të mbajtura nga { $max }
+           *[other] { $count } grumbuj · të paktën { $total } të mbajtura nga { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } grumbull · { $total } të mbajtura nga { $max }
+           *[other] { $count } grumbuj · { $total } të mbajtura nga { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } të pamatura
 quarantine-overCapWarning = Tejkalon kufirin prej { $max }. Kopja rezervë më e fundit nuk hiqet kurrë për të bërë vend, kështu që kjo mbetet derisa ta rikthesh ose ta fshish.
 quarantine-emptyButton = Zbraz Karantinën
@@ -780,11 +815,6 @@ uninstallModal-summary-item =
         [one] { $n } artikull
        *[other] { $n } artikuj
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } çelësa regjistri
-uninstallModal-summary-recycle = Dërguar në Koshin e Riciklimit: { $files }. Hequr, me kopje rezervë të ruajtur më parë në Karantinë: { $keys }. Hapësira e liruar: { $freed }.
-uninstallModal-summary-permanent = Fshirë përgjithmonë: { $files }. Hequr, me kopje rezervë të ruajtur më parë në Karantinë: { $keys }. Hapësira e liruar: { $freed }.
-uninstallModal-summary-quarantine = Zhvendosur në Karantinë: { $files } dhe { $keys }. Hapësira e liruar: { $freed }. Riktheji kurdo nga ekrani i Karantinës.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] Nuk u hoq dot { $n } artikull:
@@ -1237,8 +1267,11 @@ uninstallerV3-history-field-restorePoint = Pika e rikthimit
 uninstallerV3-history-field-registryBackup = Kopja rezervë e regjistrit
 uninstallerV3-history-field-quarantineBatch = Grupi i karantinës
 uninstallerV3-history-restoreCreated = U krijua
-# needs-review
-uninstallerV3-history-restoreNotCreated = Nuk u krijua ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Nuk u krijua
+       *[other] Nuk u krijua ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopjo adresën e faqes
 uninstallerV3-extensions-manageAria = Kopjo adresën e faqes së { $n }
 uninstallerV3-extensions-copied = Adresa e faqes së zgjerimit u kopjua. Ngjiteni te shiriti i adresës i { $b }. Prune nuk mund ta heqë vetë një zgjerim; hiqeni atje.

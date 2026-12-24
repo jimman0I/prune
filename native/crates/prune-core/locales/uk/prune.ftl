@@ -147,8 +147,12 @@ settings-automation-weekdays-wednesday = Середа
 settings-automation-weekdays-thursday = Четвер
 settings-automation-weekdays-friday = П'ятниця
 settings-automation-weekdays-saturday = Субота
-# needs-review
-dashboard-scheduleBadge-missed = { $count } запланованих запусків було пропущено, поки цей ПК був вимкнений
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } запланований запуск було пропущено, поки цей ПК був вимкнений
+        [few] { $count } заплановані запуски було пропущено, поки цей ПК був вимкнений
+       *[other] { $count } запланованих запусків було пропущено, поки цей ПК був вимкнений
+    }
 dashboard-scheduleBadge-due = Настав час запланованого запуску
 dashboard-systemHealth-driveDetailHeading = Відомості про диск
 dashboard-driveHealth-title = Стан диска
@@ -382,10 +386,16 @@ applications-storeRemoveDialog-removing = Видалення…
 quarantine-title = Карантин
 quarantine-loading = Завантаження карантину…
 quarantine-loadError = Не вдалося завантажити карантин: { $error }
-# needs-review
-quarantine-summary-phrase = Партій: { $count } · зберігається принаймні { $total }
-# needs-review
-quarantine-summary-withLimit = Партій: { $count } · зберігається принаймні { $total } з { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] Партій: { $count } · зберігається принаймні { $total }
+       *[false] Партій: { $count } · зберігається { $total }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] Партій: { $count } · зберігається принаймні { $total } з { $max }
+       *[false] Партій: { $count } · зберігається { $total } з { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· не виміряно: { $count }
 quarantine-overCapWarning = Перевищено ліміт { $max }. Найновіша резервна копія ніколи не видаляється для звільнення місця, тож вона залишається, доки ви її не відновите або не видалите.
 quarantine-emptyButton = Очистити карантин
@@ -713,11 +723,6 @@ uninstallModal-summary-item =
         [few] { $n } елементи
        *[other] { $n } елементів
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } ключів реєстру
-uninstallModal-summary-recycle = Надіслано { $files } у кошик і видалено { $keys }, попередньо збережено в карантині. Звільнено { $freed }.
-uninstallModal-summary-permanent = Остаточно видалено { $files } і видалено { $keys }, попередньо збережено в карантині. Звільнено { $freed }.
-uninstallModal-summary-quarantine = Переміщено { $files } і { $keys } у карантин, звільнивши { $freed }. Відновіть їх будь-коли з екрана карантину.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] Не вдалося видалити { $n } елемент:
@@ -1168,8 +1173,11 @@ uninstallerV3-history-field-restorePoint = Точка відновлення
 uninstallerV3-history-field-registryBackup = Резервна копія реєстру
 uninstallerV3-history-field-quarantineBatch = Пакет карантину
 uninstallerV3-history-restoreCreated = Створено
-# needs-review
-uninstallerV3-history-restoreNotCreated = Не створено ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Не створено
+       *[other] Не створено ({ $r })
+    }
 uninstallerV3-extensions-manage = Копіювати адресу сторінки
 uninstallerV3-extensions-manageAria = Копіювати адресу сторінки для { $n }
 uninstallerV3-extensions-copied = Адресу сторінки розширення скопійовано. Вставте її в адресний рядок браузера { $b }. Prune не може сам видалити розширення — видаліть його там.

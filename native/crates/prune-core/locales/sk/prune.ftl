@@ -86,8 +86,12 @@ settings-cookiesToPreserve-countSuffix = { $count } cookie
 settings-cookiesToPreserve-none = Nenašli sa žiadne súbory cookie.
 settings-cookiesToPreserve-staleBadge = Nezistené pri tomto skenovaní
 settings-cookiesToPreserve-scanErrorPrefix = Nepodarilo sa naskenovať súbory cookie: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } súborov sa nepodarilo prečítať a bolo preskočených.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } súbor sa nepodarilo prečítať a bol preskočený.
+        [few] { $count } súbory sa nepodarilo prečítať a boli preskočené.
+       *[other] { $count } súborov sa nepodarilo prečítať a bolo preskočených.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Zachovať súbory cookie z { $domain }
 settings-sandboxTest-title = Test sandboxu
 settings-sandboxTest-description = Spustí skutočný čistiaci nástroj iba proti jednorazovému dočasnému adresáru — nikdy proti vášmu skutočnému Temp, Temp Windows alebo vyrovnávacej pamäti miniatúr — aby dokázal, že skenovanie a mazanie skutočne fungujú, kým im zveríte skutočné súbory.
@@ -148,8 +152,12 @@ settings-automation-weekdays-wednesday = Streda
 settings-automation-weekdays-thursday = Štvrtok
 settings-automation-weekdays-friday = Piatok
 settings-automation-weekdays-saturday = Sobota
-# needs-review
-dashboard-scheduleBadge-missed = { $count } naplánovaných spustení bolo vynechaných, kým bol tento počítač vypnutý
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } naplánované spustenie bolo vynechané, kým bol tento počítač vypnutý
+        [few] { $count } naplánované spustenia boli vynechané, kým bol tento počítač vypnutý
+       *[other] { $count } naplánovaných spustení bolo vynechaných, kým bol tento počítač vypnutý
+    }
 dashboard-scheduleBadge-due = Nastal čas naplánovaného spustenia
 dashboard-systemHealth-driveDetailHeading = Podrobnosti o disku
 dashboard-driveHealth-title = Stav disku
@@ -388,10 +396,32 @@ applications-storeRemoveDialog-removing = Odstraňovanie…
 quarantine-title = Karanténa
 quarantine-loading = Načítava sa karanténa…
 quarantine-loadError = Karanténu sa nepodarilo načítať: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } dávok · uchovávané aspoň { $total }
-# needs-review
-quarantine-summary-withLimit = { $count } dávok · uchovávané aspoň { $total } z { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } dávka · uchovávané aspoň { $total }
+            [few] { $count } dávky · uchovávané aspoň { $total }
+           *[other] { $count } dávok · uchovávané aspoň { $total }
+        }
+       *[false] { $count ->
+            [one] { $count } dávka · uchovávané { $total }
+            [few] { $count } dávky · uchovávané { $total }
+           *[other] { $count } dávok · uchovávané { $total }
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } dávka · uchovávané aspoň { $total } z { $max }
+            [few] { $count } dávky · uchovávané aspoň { $total } z { $max }
+           *[other] { $count } dávok · uchovávané aspoň { $total } z { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } dávka · uchovávané { $total } z { $max }
+            [few] { $count } dávky · uchovávané { $total } z { $max }
+           *[other] { $count } dávok · uchovávané { $total } z { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· nezmerané: { $count }
 quarantine-overCapWarning = Limit { $max } je prekročený. Najnovšia záloha sa nikdy neodstraňuje kvôli uvoľneniu miesta, takže táto zostáva, kým ju neobnovíte alebo neodstránite.
 quarantine-emptyButton = Vyprázdniť karanténu
@@ -756,11 +786,6 @@ uninstallModal-summary-item =
         [few] { $n } položky
        *[other] { $n } položiek
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } kľúčov registra
-uninstallModal-summary-recycle = Odoslané { $files } do koša a odstránené { $keys }, najprv zálohované v karanténe. Uvoľnené { $freed }.
-uninstallModal-summary-permanent = Natrvalo odstránené { $files } a odstránené { $keys }, najprv zálohované v karanténe. Uvoľnené { $freed }.
-uninstallModal-summary-quarantine = Presunuté { $files } a { $keys } do karantény, uvoľnené { $freed }. Obnovte ich kedykoľvek z obrazovky karantény.
 uninstallModal-failedFilesHeading =
     { $n ->
         [0] Nepodarilo sa odstrániť { $n } položky:
@@ -1217,8 +1242,11 @@ uninstallerV3-history-field-restorePoint = Bod obnovenia
 uninstallerV3-history-field-registryBackup = Záloha registra
 uninstallerV3-history-field-quarantineBatch = Dávka v karanténe
 uninstallerV3-history-restoreCreated = Vytvorený
-# needs-review
-uninstallerV3-history-restoreNotCreated = Nevytvorený ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Nevytvorený
+       *[other] Nevytvorený ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopírovať adresu stránky
 uninstallerV3-extensions-manageAria = Kopírovať adresu stránky pre { $n }
 uninstallerV3-extensions-copied = Adresa stránky rozšírenia bola skopírovaná. Vložte ju do adresného riadka prehliadača { $b }. Prune rozšírenie sám odstrániť nemôže; odstráňte ho tam.

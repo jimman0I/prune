@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Tota la resta del fitxer de galetes d'u
 settings-cookiesToPreserve-scanButton = Escaneja galetes
 settings-cookiesToPreserve-scanning = Escanejant…
 settings-cookiesToPreserve-filterPlaceholder = Filtra dominis…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } galetes
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } galeta
+       *[other] { $count } galetes
+    }
 settings-cookiesToPreserve-none = No s'ha trobat cap galeta.
 settings-cookiesToPreserve-staleBadge = No vista en aquest escaneig
 settings-cookiesToPreserve-scanErrorPrefix = No s'han pogut escanejar galetes: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } fitxers no s'han pogut llegir i s'han omesos.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } fitxer no s'ha pogut llegir i s'ha omès.
+       *[other] { $count } fitxers no s'han pogut llegir i s'han omesos.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Conserva les galetes de { $domain }
 settings-sandboxTest-title = Prova de sandbox
 settings-sandboxTest-description = Executa el motor de neteja real contra un directori temporal d'un sol ús — mai el teu Temp real, el Temp de Windows, o la memòria cau de miniatures — per demostrar que l'escaneig i l'eliminació realment funcionen abans de confiar-hi amb fitxers reals.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Totes les comprovacions superades
 settings-sandboxTest-failed = La prova de sandbox ha fallat
 settings-warningConfirmations-title = Confirmacions d'avís
 settings-warningConfirmations-allAsk = Cada netejador que perd dades pregunta abans d'executar-se.
-# needs-review
-settings-warningConfirmations-someSet = { $count } avisos de neteja estan configurats per no tornar a preguntar.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } avís de neteja està configurat per no tornar a preguntar.
+       *[other] { $count } avisos de neteja estan configurats per no tornar a preguntar.
+    }
 settings-warningConfirmations-reset = Restableix les confirmacions d'avís
 settings-uninstallTab-beforeHeading = Abans de desinstal·lar
 settings-uninstallTab-restorePointUninstall-title = Punt de restauració abans d'executar un desinstal·lador
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Dimecres
 settings-automation-weekdays-thursday = Dijous
 settings-automation-weekdays-friday = Divendres
 settings-automation-weekdays-saturday = Dissabte
-# needs-review
-dashboard-scheduleBadge-missed = { $count } execucions programades s'han perdut mentre aquest PC estava apagat
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } execució programada s'ha perdut mentre aquest PC estava apagat
+       *[other] { $count } execucions programades s'han perdut mentre aquest PC estava apagat
+    }
 dashboard-scheduleBadge-due = Cal fer una execució programada
 dashboard-systemHealth-driveDetailHeading = Detall del disc
 dashboard-driveHealth-title = Salut del disc
@@ -188,13 +200,19 @@ dashboard-space-legendPrograms = Programes instal·lats
 dashboard-space-legendOther = Tota la resta
 dashboard-space-legendUsed = Utilitzat
 dashboard-space-legendFree = Lliure
-# needs-review
-dashboard-space-unsized = { $count } programes sense mida
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } programa sense mida
+       *[other] { $count } programes sense mida
+    }
 dashboard-space-exceedsUsed = Les mides dels programes sumen més del que s'utilitza en aquest disc.
 dashboard-largest-heading = Programes més grans
 dashboard-largest-openApplications = Obre Aplicacions
-# needs-review
-dashboard-largest-installedCount = { $count } instal·lats
+dashboard-largest-installedCount =
+    { $count ->
+        [one] { $count } instal·lat
+       *[other] { $count } instal·lats
+    }
 dashboard-largest-measuring = Mesurant les mides dels programes…
 dashboard-largest-none = Cap programa té encara una mida mesurada.
 dashboard-largest-notInList = Els altres { $size } no són a la llista de programes.
@@ -206,13 +224,19 @@ dashboard-quiet-junkNotMeasured = No mesurat
 dashboard-quiet-junkMeasure = Mesura
 dashboard-quiet-junkProgress = Mesurant… { $scanned } de { $total }
 dashboard-quiet-junkMeasuring = Mesurant…
-# needs-review
-dashboard-quiet-junkBasis = En { $count } netejadors recomanats
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] En { $count } netejador recomanat
+       *[other] En { $count } netejadors recomanats
+    }
 dashboard-quiet-junkError = No s'han pogut mesurar els fitxers brossa: { $message }
 dashboard-quiet-openDeepClean = Obre Neteja profunda
 dashboard-quiet-leftTitle = Restes
-# needs-review
-dashboard-quiet-leftCount = { $count } programes
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } programa
+       *[other] { $count } programes
+    }
 dashboard-quiet-leftNone = No hi ha restes.
 dashboard-quiet-leftReview = Revisa
 dashboard-recentActivity-title = Activitat recent
@@ -393,10 +417,28 @@ applications-storeRemoveDialog-removing = Eliminant…
 quarantine-title = Quarantena
 quarantine-loading = Carregant la quarantena…
 quarantine-loadError = No s'ha pogut carregar la quarantena: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } lots · com a mínim { $total } retinguts
-# needs-review
-quarantine-summary-withLimit = { $count } lots · com a mínim { $total } retinguts de { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } lot · com a mínim { $total } retinguts
+           *[other] { $count } lots · com a mínim { $total } retinguts
+        }
+       *[false] { $count ->
+            [one] { $count } lot · { $total } retinguts
+           *[other] { $count } lots · { $total } retinguts
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } lot · com a mínim { $total } retinguts de { $max }
+           *[other] { $count } lots · com a mínim { $total } retinguts de { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } lot · { $total } retinguts de { $max }
+           *[other] { $count } lots · { $total } retinguts de { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } sense mesurar
 quarantine-overCapWarning = Supera el límit de { $max }. La còpia de seguretat més recent mai s'elimina per fer lloc, així que això es queda fins que el restauris o l'elimines.
 quarantine-emptyButton = Buida la Quarantena
@@ -797,12 +839,6 @@ uninstallModal-summary-item =
         [one] { $n } element
        *[other] { $n } elements
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } claus del registre
-# needs-review
-uninstallModal-summary-recycle = S'han enviat { $files } a la Paperera de reciclatge i s'han eliminat { $keys }, guardats abans a la Quarantena. S'ha alliberat { $freed }.
-uninstallModal-summary-permanent = Suprimit definitivament: { $files }. Eliminat, amb còpia de seguretat prèvia a la Quarantena: { $keys }. S'ha alliberat { $freed }.
-uninstallModal-summary-quarantine = Mogut a la Quarantena: { $files } i { $keys }, alliberant { $freed }. Restaura'ls en qualsevol moment des de la pantalla de Quarantena.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] No s'ha pogut eliminar { $n } element:
@@ -1263,8 +1299,11 @@ uninstallerV3-history-field-restorePoint = Punt de restauració
 uninstallerV3-history-field-registryBackup = Còpia del registre
 uninstallerV3-history-field-quarantineBatch = Lot de quarantena
 uninstallerV3-history-restoreCreated = Creat
-# needs-review
-uninstallerV3-history-restoreNotCreated = No creat ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] No creat
+       *[other] No creat ({ $r })
+    }
 uninstallerV3-extensions-manage = Copia l'adreça de la pàgina
 uninstallerV3-extensions-manageAria = Copia l'adreça de la pàgina de { $n }
 uninstallerV3-extensions-copied = S'ha copiat l'adreça de la pàgina de l'extensió. Enganxa-la a la barra d'adreces de { $b }. Prune no pot eliminar una extensió per si mateix; elimina-la allà.

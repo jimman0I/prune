@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Οτιδήποτε άλλο στο αρ
 settings-cookiesToPreserve-scanButton = Σάρωση για cookies
 settings-cookiesToPreserve-scanning = Σάρωση…
 settings-cookiesToPreserve-filterPlaceholder = Φιλτράρισμα τομέων…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } cookies
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } cookie
+       *[other] { $count } cookies
+    }
 settings-cookiesToPreserve-none = Δεν βρέθηκαν cookies.
 settings-cookiesToPreserve-staleBadge = Δεν εμφανίστηκε σε αυτή τη σάρωση
 settings-cookiesToPreserve-scanErrorPrefix = Αδυναμία σάρωσης για cookies: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } αρχεία δεν ήταν δυνατό να διαβαστούν και παραλείφθηκαν.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } αρχείο δεν ήταν δυνατό να διαβαστεί και παραλείφθηκε.
+       *[other] { $count } αρχεία δεν ήταν δυνατό να διαβαστούν και παραλείφθηκαν.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Διατήρηση cookies από { $domain }
 settings-sandboxTest-title = Δοκιμή sandbox
 settings-sandboxTest-description = Εκτελεί την πραγματική μηχανή καθαρισμού μόνο έναντι ενός αναλώσιμου προσωρινού καταλόγου — ποτέ του πραγματικού σας Temp, του Temp των Windows, ή της κρυφής μνήμης μικρογραφιών — για να αποδείξει ότι η σάρωση και η διαγραφή λειτουργούν πραγματικά πριν τα εμπιστευτείτε με πραγματικά αρχεία.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Όλοι οι έλεγχοι πέρασαν
 settings-sandboxTest-failed = Η δοκιμή sandbox απέτυχε
 settings-warningConfirmations-title = Επιβεβαιώσεις προειδοποίησης
 settings-warningConfirmations-allAsk = Κάθε καθαριστής που χάνει δεδομένα ρωτά πριν εκτελεστεί.
-# needs-review
-settings-warningConfirmations-someSet = { $count } προειδοποιήσεις καθαρισμού είναι ρυθμισμένες να μη ρωτήσουν ξανά.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } προειδοποίηση καθαρισμού είναι ρυθμισμένη να μη ρωτήσει ξανά.
+       *[other] { $count } προειδοποιήσεις καθαρισμού είναι ρυθμισμένες να μη ρωτήσουν ξανά.
+    }
 settings-warningConfirmations-reset = Επαναφορά επιβεβαιώσεων προειδοποίησης
 settings-uninstallTab-beforeHeading = Πριν την απεγκατάσταση
 settings-uninstallTab-restorePointUninstall-title = Σημείο επαναφοράς πριν από την εκτέλεση προγράμματος απεγκατάστασης
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Τετάρτη
 settings-automation-weekdays-thursday = Πέμπτη
 settings-automation-weekdays-friday = Παρασκευή
 settings-automation-weekdays-saturday = Σάββατο
-# needs-review
-dashboard-scheduleBadge-missed = { $count } προγραμματισμένες εκτελέσεις χάθηκαν όσο αυτός ο υπολογιστής ήταν κλειστός
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } προγραμματισμένη εκτέλεση χάθηκε όσο αυτός ο υπολογιστής ήταν κλειστός
+       *[other] { $count } προγραμματισμένες εκτελέσεις χάθηκαν όσο αυτός ο υπολογιστής ήταν κλειστός
+    }
 dashboard-scheduleBadge-due = Μια προγραμματισμένη εκτέλεση εκκρεμεί
 dashboard-systemHealth-driveDetailHeading = Λεπτομέρειες δίσκου
 dashboard-driveHealth-title = Υγεία δίσκου
@@ -159,8 +171,11 @@ dashboard-driveHealth-error = Αδυναμία ανάγνωσης της υγε�
 dashboard-driveHealth-loading = Ανάγνωση υγείας δίσκου…
 dashboard-driveHealth-unknownStatus = Άγνωστο
 dashboard-driveHealth-lifeRemaining = Απομένει { $percent }% της διάρκειας ζωής
-# needs-review
-dashboard-driveHealth-poweredOn = { $hours } ώρες σε λειτουργία
+dashboard-driveHealth-poweredOn =
+    { $hours ->
+        [one] { $hours } ώρα σε λειτουργία
+       *[other] { $hours } ώρες σε λειτουργία
+    }
 dashboard-driveHealth-reportsStatus = Τα Windows αναφέρουν αυτόν τον δίσκο ως { $status }.
 dashboard-driveHealth-statusUnknown = άγνωστη κατάσταση
 dashboard-driveHealth-needsAdmin = Η φθορά, η θερμοκρασία και οι ώρες λειτουργίας απαιτούν πρόσβαση διαχειριστή — το Prune δεν θα εμφανίσει έναν κατασκευασμένο αριθμό αντ' αυτού.
@@ -189,13 +204,19 @@ dashboard-space-legendPrograms = Εγκατεστημένα προγράμματ
 dashboard-space-legendOther = Όλα τα υπόλοιπα
 dashboard-space-legendUsed = Σε χρήση
 dashboard-space-legendFree = Ελεύθερος
-# needs-review
-dashboard-space-unsized = { $count } προγράμματα χωρίς μέγεθος
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } πρόγραμμα χωρίς μέγεθος
+       *[other] { $count } προγράμματα χωρίς μέγεθος
+    }
 dashboard-space-exceedsUsed = Τα μεγέθη των προγραμμάτων αθροίζουν περισσότερα από όσα χρησιμοποιούνται σε αυτόν τον δίσκο.
 dashboard-largest-heading = Μεγαλύτερα προγράμματα
 dashboard-largest-openApplications = Άνοιγμα των Εφαρμογών
-# needs-review
-dashboard-largest-installedCount = { $count } εγκατεστημένα
+dashboard-largest-installedCount =
+    { $count ->
+        [one] { $count } εγκατεστημένο
+       *[other] { $count } εγκατεστημένα
+    }
 dashboard-largest-measuring = Μέτρηση μεγεθών προγραμμάτων…
 dashboard-largest-none = Κανένα πρόγραμμα δεν έχει ακόμα μετρημένο μέγεθος.
 dashboard-largest-notInList = Τα υπόλοιπα { $size } δεν περιλαμβάνονται στη λίστα προγραμμάτων.
@@ -207,13 +228,19 @@ dashboard-quiet-junkNotMeasured = Δεν έχει μετρηθεί
 dashboard-quiet-junkMeasure = Μέτρηση
 dashboard-quiet-junkProgress = Μέτρηση… { $scanned } από { $total }
 dashboard-quiet-junkMeasuring = Μέτρηση…
-# needs-review
-dashboard-quiet-junkBasis = Σε { $count } προτεινόμενους καθαριστές
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] Σε { $count } προτεινόμενο καθαριστή
+       *[other] Σε { $count } προτεινόμενους καθαριστές
+    }
 dashboard-quiet-junkError = Αδυναμία μέτρησης των άχρηστων αρχείων: { $message }
 dashboard-quiet-openDeepClean = Άνοιγμα του Βαθύ καθαρισμού
 dashboard-quiet-leftTitle = Κατάλοιπα
-# needs-review
-dashboard-quiet-leftCount = { $count } προγράμματα
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } πρόγραμμα
+       *[other] { $count } προγράμματα
+    }
 dashboard-quiet-leftNone = Κανένα κατάλοιπο.
 dashboard-quiet-leftReview = Έλεγχος
 dashboard-recentActivity-title = Πρόσφατη δραστηριότητα
@@ -402,10 +429,28 @@ applications-storeRemoveDialog-removing = Αφαίρεση…
 quarantine-title = Καραντίνα
 quarantine-loading = Φόρτωση καραντίνας…
 quarantine-loadError = Αδυναμία φόρτωσης καραντίνας: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } παρτίδες · τουλάχιστον { $total } σε καραντίνα
-# needs-review
-quarantine-summary-withLimit = { $count } παρτίδες · τουλάχιστον { $total } σε καραντίνα από { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } παρτίδα · τουλάχιστον { $total } σε καραντίνα
+           *[other] { $count } παρτίδες · τουλάχιστον { $total } σε καραντίνα
+        }
+       *[false] { $count ->
+            [one] { $count } παρτίδα · { $total } σε καραντίνα
+           *[other] { $count } παρτίδες · { $total } σε καραντίνα
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } παρτίδα · τουλάχιστον { $total } σε καραντίνα από { $max }
+           *[other] { $count } παρτίδες · τουλάχιστον { $total } σε καραντίνα από { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } παρτίδα · { $total } σε καραντίνα από { $max }
+           *[other] { $count } παρτίδες · { $total } σε καραντίνα από { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } χωρίς μέτρηση
 quarantine-overCapWarning = Υπερβαίνει το όριο των { $max }. Το πιο πρόσφατο αντίγραφο ασφαλείας δεν αφαιρείται ποτέ για να γίνει χώρος, οπότε αυτό παραμένει μέχρι να το επαναφέρετε ή να το διαγράψετε.
 quarantine-emptyButton = Άδειασμα Καραντίνας
@@ -818,12 +863,6 @@ uninstallModal-summary-item =
         [one] { $n } στοιχείο
        *[other] { $n } στοιχεία
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } κλειδιά μητρώου
-# needs-review
-uninstallModal-summary-recycle = Στάλθηκαν { $files } στον Κάδο Ανακύκλωσης και αφαιρέθηκαν { $keys }, αφού πρώτα αντιγράφηκαν στην Καραντίνα. Ελευθερώθηκαν { $freed }.
-uninstallModal-summary-permanent = Διαγράφηκαν { $files } οριστικά και αφαιρέθηκαν { $keys }, αφού πρώτα αντιγράφηκαν στην Καραντίνα. Ελευθερώθηκαν { $freed }.
-uninstallModal-summary-quarantine = Μεταφέρθηκαν { $files } και { $keys } στην Καραντίνα, ελευθερώνοντας { $freed }. Επαναφέρετέ τα οποτεδήποτε από την οθόνη Καραντίνας.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] Αποτυχία αφαίρεσης { $n } στοιχείου:
@@ -1284,8 +1323,11 @@ uninstallerV3-history-field-restorePoint = Σημείο επαναφοράς
 uninstallerV3-history-field-registryBackup = Αντίγραφο ασφαλείας μητρώου
 uninstallerV3-history-field-quarantineBatch = Δέσμη καραντίνας
 uninstallerV3-history-restoreCreated = Δημιουργήθηκε
-# needs-review
-uninstallerV3-history-restoreNotCreated = Δεν δημιουργήθηκε ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Δεν δημιουργήθηκε
+       *[other] Δεν δημιουργήθηκε ({ $r })
+    }
 uninstallerV3-extensions-manage = Αντιγραφή διεύθυνσης σελίδας
 uninstallerV3-extensions-manageAria = Αντιγραφή διεύθυνσης σελίδας για το { $n }
 uninstallerV3-extensions-copied = Η διεύθυνση της σελίδας της επέκτασης αντιγράφηκε. Επικολλήστε την στη γραμμή διευθύνσεων του { $b }. Το Prune δεν μπορεί να αφαιρέσει μόνο του μια επέκταση· αφαιρέστε την εκεί.

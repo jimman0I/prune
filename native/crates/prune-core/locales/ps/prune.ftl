@@ -86,8 +86,11 @@ settings-cookiesToPreserve-countSuffix = { $count } کوکیز
 settings-cookiesToPreserve-none = هیڅ کوکي ونه موندل شول.
 settings-cookiesToPreserve-staleBadge = په دې سکین کې نه دی لیدل شوی
 settings-cookiesToPreserve-scanErrorPrefix = د کوکیزو سکین ونشو: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } فایلونه ونه لوستل شول او پریښودل شول.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } فایل ونه لوستل شو او پریښودل شو.
+       *[other] { $count } فایلونه ونه لوستل شول او پریښودل شول.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = د { $domain } کوکیز وساتئ
 settings-sandboxTest-title = د سینڈباکس ازموینه
 settings-sandboxTest-description = واقعي پاکولو انجن یوازې د یو ځل کارونې لنډمهاله ډایرکټوري په وړاندې چلوي — هیڅکله ستاسو اصلي Temp، Windows Temp، یا د کوچني انځورونو کیش نه — ترڅو ثابته کړي چې سکین کول او ړنګول واقعیا کار کوي مخکې لدې چې تاسو دوی ته واقعي فایلونه وسپارئ.
@@ -148,8 +151,11 @@ settings-automation-weekdays-wednesday = چارشنبه
 settings-automation-weekdays-thursday = پنجشنبه
 settings-automation-weekdays-friday = جمعه
 settings-automation-weekdays-saturday = شنبه
-# needs-review
-dashboard-scheduleBadge-missed = { $count } مهالویش شوي چلونه له لاسه ولاړل ځکه چې دا کمپیوټر بند و
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } مهالویش شوی چلون له لاسه ولاړل ځکه چې دا کمپیوټر بند و
+       *[other] { $count } مهالویش شوي چلونه له لاسه ولاړل ځکه چې دا کمپیوټر بند و
+    }
 dashboard-scheduleBadge-due = د مهالویش شوي چلولو وخت رارسېدلی دی
 dashboard-systemHealth-driveDetailHeading = د ډرایو توضیحات
 dashboard-driveHealth-title = د ډرایو روغتیا
@@ -157,8 +163,11 @@ dashboard-driveHealth-error = د ډرایو روغتیا ونه لوستل شو�
 dashboard-driveHealth-loading = د ډرایو روغتیا لوستل کیږي…
 dashboard-driveHealth-unknownStatus = نامعلومه
 dashboard-driveHealth-lifeRemaining = { $percent }٪ پاتې عمر
-# needs-review
-dashboard-driveHealth-poweredOn = { $hours } ساعتونه چالان
+dashboard-driveHealth-poweredOn =
+    { $hours ->
+        [one] { $hours } ساعت چالان
+       *[other] { $hours } ساعتونه چالان
+    }
 dashboard-driveHealth-reportsStatus = Windows دا ډرایو { $status } ګڼي.
 dashboard-driveHealth-statusUnknown = حالت نامعلوم
 dashboard-driveHealth-needsAdmin = د کارونې زیانمنتیا، تودوخه، او د چالان ساعتونه د اډمین لاسرسي ته اړتیا لري — Prune به یې پر ځای جوړ شمیره ونه ښيي.
@@ -187,8 +196,11 @@ dashboard-space-legendPrograms = نصب شوي پروګرامونه
 dashboard-space-legendOther = نور هر څه
 dashboard-space-legendUsed = کارول شوی
 dashboard-space-legendFree = خالي
-# needs-review
-dashboard-space-unsized = { $count } پروګرامونه پرته له اندازې
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } پروګرام پرته له اندازې
+       *[other] { $count } پروګرامونه پرته له اندازې
+    }
 dashboard-space-exceedsUsed = د پروګرامونو د اندازو مجموعه په دې ډرایو کې له کارول شوي ځای څخه زیاته ده.
 dashboard-largest-heading = تر ټولو لوی پروګرامونه
 dashboard-largest-openApplications = غوښتنلیکونه پرانیزئ
@@ -204,13 +216,19 @@ dashboard-quiet-junkNotMeasured = اندازه شوي نه دي
 dashboard-quiet-junkMeasure = اندازه کړئ
 dashboard-quiet-junkProgress = اندازه کیږي… { $total } څخه { $scanned }
 dashboard-quiet-junkMeasuring = اندازه کیږي…
-# needs-review
-dashboard-quiet-junkBasis = په { $count } وړاندیز شویو پاکوونکو کې
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] په { $count } وړاندیز شوي پاکوونکي کې
+       *[other] په { $count } وړاندیز شویو پاکوونکو کې
+    }
 dashboard-quiet-junkError = بې ګټې فایلونه اندازه نشول کیدی: { $message }
 dashboard-quiet-openDeepClean = ژور پاکول پرانیزئ
 dashboard-quiet-leftTitle = پاتې شونې
-# needs-review
-dashboard-quiet-leftCount = { $count } پروګرامونه
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } پروګرام
+       *[other] { $count } پروګرامونه
+    }
 dashboard-quiet-leftNone = هیڅ پاتې شونې نشته.
 dashboard-quiet-leftReview = وڅېړئ
 dashboard-recentActivity-title = وروستي فعالیتونه
@@ -415,10 +433,28 @@ applications-storeRemoveDialog-removing = لرې کیږي…
 quarantine-title = قرنطین
 quarantine-loading = د قرنطین بارول کیږي…
 quarantine-loadError = قرنطین بارول ونشول: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } ټولګې · لږ تر لږه { $total } نیول شوي
-# needs-review
-quarantine-summary-withLimit = { $count } ټولګې · لږ تر لږه { $total } نیول شوي د { $max } څخه
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } ټولګه · لږ تر لږه { $total } نیول شوي
+           *[other] { $count } ټولګې · لږ تر لږه { $total } نیول شوي
+        }
+       *[false] { $count ->
+            [one] { $count } ټولګه · { $total } نیول شوي
+           *[other] { $count } ټولګې · { $total } نیول شوي
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } ټولګه · لږ تر لږه { $total } نیول شوي د { $max } څخه
+           *[other] { $count } ټولګې · لږ تر لږه { $total } نیول شوي د { $max } څخه
+        }
+       *[false] { $count ->
+            [one] { $count } ټولګه · { $total } نیول شوي د { $max } څخه
+           *[other] { $count } ټولګې · { $total } نیول شوي د { $max } څخه
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } نامعلومه اندازه
 quarantine-overCapWarning = د { $max } حد څخه ډېر. تازه ترین بیک اپ هیڅکله د ځای جوړولو لپاره نه لرې کیږي، نو دا پاتې کیږي تر څو یې بیرته راولئ یا یې ړنګ کړئ.
 quarantine-emptyButton = قرنطین تشول
@@ -807,11 +843,6 @@ uninstallModal-summary-item =
         [one] { $n } توکی
        *[other] { $n } توکي
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } د راجستر کیلي
-uninstallModal-summary-recycle = { $files } ردي بکس ته ولیږل شول او { $keys } لرې شول، لومړی په قرنطین کې بیک اپ شوي. { $freed } خلاص شول.
-uninstallModal-summary-permanent = { $files } د تل لپاره ړنګ شول او { $keys } لرې شول، لومړی په قرنطین کې بیک اپ شوي. { $freed } خلاص شول.
-uninstallModal-summary-quarantine = { $files } او { $keys } قرنطین ته ولیږدول شول، { $freed } خلاص شول. دوی په هر وخت کې د قرنطین سکرین څخه بیرته راوړئ.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] { $n } توکی لرې نشو کیدی:
@@ -1269,8 +1300,11 @@ uninstallerV3-history-field-restorePoint = د بیرته راګرځولو ټکی
 uninstallerV3-history-field-registryBackup = د راجستر بیک‌اپ
 uninstallerV3-history-field-quarantineBatch = د قرنطین ډله
 uninstallerV3-history-restoreCreated = جوړ شو
-# needs-review
-uninstallerV3-history-restoreNotCreated = نه دی جوړ شوی ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] نه دی جوړ شوی
+       *[other] نه دی جوړ شوی ({ $r })
+    }
 uninstallerV3-extensions-manage = د پاڼې پته کاپي کړئ
 uninstallerV3-extensions-manageAria = د { $n } د پاڼې پته کاپي کړئ
 uninstallerV3-extensions-copied = د توسیع د پاڼې پته کاپي شوه. په { $b } کې یې د پتې په بار کې پیسټ کړئ. Prune پخپله توسیع نه شي لرې کولای؛ هلته یې لرې کړئ.

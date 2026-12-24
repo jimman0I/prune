@@ -216,6 +216,10 @@ pub enum Msg {
     /// The confirm bar's choice, for this one run.
     DeleteNow(bool),
     Clean,
+    /// The Dashboard's clean: these rules, as the setting says, whatever is ticked.
+    CleanThese(Vec<String>),
+    /// What it came to has been read.
+    SeenQuick,
     StopClean,
     /// The warning's "Enable anyway", and whether to stop asking about it.
     WarningYes(bool),
@@ -263,6 +267,17 @@ pub enum Effect {
     OpenQuarantine,
     OpenJunk,
     OpenShred,
+}
+
+/// What "Clean recommended" would clean (`recommendedPlan`): only what is
+/// recommended, loses nothing, is never asked about, and was measured and is not
+/// empty.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Plan {
+    pub ids: Vec<String>,
+    pub bytes: u64,
+    /// One of the sizes is from an earlier scan.
+    pub from_cache: bool,
 }
 
 /// What `update` needs to know about the rest of the app.
@@ -331,6 +346,10 @@ pub struct DeepClean {
     /// carried over would silence a warning nobody read.
     pub remember: bool,
     pub result: Option<CleanResult>,
+    /// The clean that runs is the Dashboard's.
+    quick: bool,
+    /// What the Dashboard's clean came to, until it was read there.
+    pub quick_result: Option<Result<CleanResult, String>>,
     pub elevating: bool,
     pub elevated_error: Option<String>,
 
@@ -338,6 +357,10 @@ pub struct DeepClean {
     pub icons: HashMap<String, IconHandle>,
     icons_asked: bool,
     seeded: bool,
+    /// The screen was opened, not only its rules read for the Dashboard.
+    opened: bool,
+    /// The scan that the first opening starts by itself is still owed.
+    owes_scan: bool,
     /// Numbers each scan and clean, so a late answer is dropped.
     number: u64,
     /// What the sizes on screen depend on, to remember them under.
@@ -350,7 +373,37 @@ impl DeepClean {
     /// The screen was opened: the rules are read again each time, because
     /// Settings may have added or removed some.
     pub fn opened(&mut self) -> Vec<Effect> {
+        self.owes_scan |= !self.opened;
+        self.opened = true;
         if self.busy() { Vec::new() } else { vec![Effect::Load] }
+    }
+
+    /// Reads the rules and the remembered scan for the Dashboard. No scan starts
+    /// by itself: that is this screen's.
+    pub fn preload(&self) -> Vec<Effect> {
+        if self.groups.is_some() || self.busy() { Vec::new() } else { vec![Effect::Load] }
+    }
+
+    /// The recommended rules that were measured, and what they add up to (3.x
+    /// `useJunkMeasure`): bytes and rules.
+    pub fn junk(&self) -> (u64, usize) {
+        let sizes = self.rows().filter(|r| r.rule.recommended && r.cleanable()).filter_map(Row::size);
+        sizes.fold((0, 0), |(bytes, n), size| (bytes + size, n + 1))
+    }
+
+    pub fn plan(&self) -> Plan {
+        let mut plan = Plan::default();
+        if !self.has_scanned {
+            return plan;
+        }
+        let safe = |r: &&Row| r.rule.recommended && !r.rule.risky && !r.rule.confirm_every_time && r.cleanable();
+        for row in self.rows().filter(safe) {
+            let Some(bytes) = row.size().filter(|b| *b > 0) else { continue };
+            plan.ids.push(row.rule.id.clone());
+            plan.bytes += bytes;
+            plan.from_cache |= row.from_cache;
+        }
+        plan
     }
 
     pub fn busy(&self) -> bool {
@@ -581,6 +634,16 @@ impl DeepClean {
                 }
             }
             Msg::Clean => self.start_clean(env, out),
+            Msg::CleanThese(ids) => {
+                let ids: BTreeSet<String> = ids.into_iter().filter(|id| self.row(id).is_some()).collect();
+                if !ids.is_empty() && !self.busy() {
+                    self.confirming = false;
+                    self.quick = true;
+                    self.quick_result = None;
+                    self.run_clean(ids, None, out);
+                }
+            }
+            Msg::SeenQuick => self.quick_result = None,
             Msg::StopClean => {
                 if self.cleaning && !self.stopping {
                     self.stopping = true;
@@ -652,7 +715,11 @@ impl DeepClean {
             }
         }
         self.groups = Some(groups);
+        let owed = std::mem::take(&mut self.owes_scan);
         if same {
+            if owed && !self.has_scanned {
+                self.start_scan(env, out);
+            }
             return;
         }
         // A rule was added or removed since the scan: it would hide the new one
@@ -662,6 +729,9 @@ impl DeepClean {
         self.restored = false;
         self.fingerprint = fingerprint(rules, env.settings, VERSION);
         if !first {
+            if owed {
+                self.start_scan(env, out);
+            }
             return;
         }
 
@@ -675,7 +745,8 @@ impl DeepClean {
                 self.scanned_at = Some(scan.saved_at);
                 self.prune_selection();
             }
-            _ => self.start_scan(env, out),
+            _ if owed => self.start_scan(env, out),
+            _ => {}
         }
     }
 
@@ -721,7 +792,8 @@ impl DeepClean {
     }
 
     fn save_selection(&self, env: &Env, out: &mut Vec<Effect>) {
-        if self.groups.is_none() {
+        // Read for the Dashboard, nobody has seen what is ticked.
+        if self.groups.is_none() || !self.opened {
             return;
         }
         let ids = self.without_every_time(self.selected.clone());
@@ -859,14 +931,19 @@ impl DeepClean {
             (_, Mode::Delete) => Some("quarantine"),
             _ => None,
         };
+        self.quick = false;
+        self.run_clean(self.selected.clone(), removal, out);
+    }
+
+    fn run_clean(&mut self, chosen: BTreeSet<String>, removal: Option<&'static str>, out: &mut Vec<Effect>) {
         // In the tree's order, so the log reads down the list.
-        let ids = self.rows().map(|r| r.rule.id.clone()).filter(|id| self.selected.contains(id)).collect();
+        let ids = self.rows().map(|r| r.rule.id.clone()).filter(|id| chosen.contains(id)).collect();
         self.number += 1;
-        self.clean = Run { total: self.selected.len(), ..Run::default() };
+        self.clean = Run { total: chosen.len(), ..Run::default() };
         self.cleaning = true;
         self.stopping = false;
         self.clean_error = None;
-        self.receipt = Some(self.selected.clone());
+        self.receipt = Some(chosen);
         out.push(Effect::StartClean { number: self.number, ids, removal });
     }
 
@@ -883,6 +960,10 @@ impl DeepClean {
                 let deletes = self.mode(env.settings) == Mode::Delete;
                 self.end_clean();
                 self.settle(&result, deletes, out);
+                if std::mem::take(&mut self.quick) {
+                    self.quick_result = Some(Ok(result));
+                    return;
+                }
                 if !result.stopped {
                     self.selected.clear();
                 }
@@ -893,7 +974,11 @@ impl DeepClean {
                 // offer it.
                 let result = CleanResult::of(std::mem::take(&mut self.clean.log), true);
                 self.end_clean();
-                self.clean_error = Some(why);
+                if std::mem::take(&mut self.quick) {
+                    self.quick_result = Some(Err(why));
+                } else {
+                    self.clean_error = Some(why);
+                }
                 self.settle_rows(&result, out);
             }
             Event::Scanned(_) | Event::ScanDone(_) => {}

@@ -73,6 +73,7 @@ impl Screen {
             icons: HashMap::new(),
             elevated: false,
         };
+        s.s.opened();
         s.send(Msg::Listed(Arc::new(Listed { rules: Ok(parse_rules(RULES).unwrap()), memory: Memory::default() })));
         s
     }

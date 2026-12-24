@@ -130,6 +130,9 @@ fn open_app(screen: Screen, o: &Options) -> App {
     if screen == Screen::Applications {
         app.load_applications_fixture(o.applications);
     }
+    if screen == Screen::Dashboard {
+        app = dashboard_app(crate::dashboard::fixture::Shot::Found, o);
+    }
     if screen == Screen::DeepClean {
         app = deep_clean_app(crate::deep_clean::fixture::Shot::Scanned, o);
     }
@@ -173,6 +176,13 @@ pub fn duplicates_app(shot: crate::duplicates::fixture::Shot, o: &Options) -> Ap
 pub fn startup_app(shot: crate::startup::fixture::Shot, o: &Options) -> App {
     let mut app = open_plain(Screen::Startup, o);
     crate::startup::fixture::show(&mut app, shot);
+    app
+}
+
+/// The app on the Dashboard, in the state `shot`.
+pub fn dashboard_app(shot: crate::dashboard::fixture::Shot, o: &Options) -> App {
+    let mut app = open_plain(Screen::Dashboard, o);
+    crate::dashboard::fixture::show(&mut app, shot);
     app
 }
 
@@ -228,6 +238,32 @@ pub fn render_duplicates(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
         for (width, size) in [("default", default_client_px(o.scale)), ("narrow", narrow_client_px(o.scale))] {
             let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
             let name = format!("duplicates-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
+            let path = dir.join(name);
+            write_png(&path, &img)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
+/// Every Dashboard state into `dir`, at the default window, at the narrowest one
+/// and at one long enough for the whole page.
+pub fn render_dashboard(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir)?;
+    let mut files = Vec::new();
+    for shot in crate::dashboard::fixture::SHOTS {
+        if !wanted(o, &format!("dashboard-{}-", shot.name())) {
+            continue;
+        }
+        let app = dashboard_app(shot, o);
+        let long = |size: Size<u32>| Size::new(size.width, (2_000.0 * o.scale) as u32);
+        for (width, size) in [
+            ("default", default_client_px(o.scale)),
+            ("narrow", long(narrow_client_px(o.scale))),
+            ("long", long(default_client_px(o.scale))),
+        ] {
+            let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
+            let name = format!("dashboard-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
             let path = dir.join(name);
             write_png(&path, &img)?;
             files.push(path);
@@ -403,6 +439,7 @@ pub fn run(dir: &Path, o: &Options) -> i32 {
         files.extend(render_disk_map(dir, o)?);
         files.extend(render_duplicates(dir, o)?);
         files.extend(render_startup(dir, o)?);
+        files.extend(render_dashboard(dir, o)?);
         Ok(files)
     }) {
         Ok(files) => {

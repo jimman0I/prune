@@ -39,11 +39,12 @@ const KEYS = [
 ];
 const NUMERIC = new Set(['count', 'days', 'hours', 'minutes', 'n', 'removed', 'total']);
 /** Counts whose parameter has only a letter for a name. */
-const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'], 'junkFiles.progress': ['entries'] };
-const isNumeric = (key, name) => NUMERIC.has(name) || (NUMERIC_IN[key] ?? []).includes(name);
+const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'], 'junkFiles.progress': ['entries'], 'dashboard.driveHealth.uncorrectedErrors': ['read', 'write'] };
+const TEXT_IN = { 'quarantine.summary.phrase': ['total'], 'quarantine.summary.withLimit': ['total'] };
+const isNumeric = (key, name) => (NUMERIC.has(name) && !(TEXT_IN[key] ?? []).includes(name)) || (NUMERIC_IN[key] ?? []).includes(name);
 /** True/false parameters (fix-flags.mjs): 3.x is called with a boolean, 4.0
  * with the string "true" or "false"; both values are checked. */
-const FLAGS = new Set(['more', 'hasStore', 'sizeKnown']);
+const FLAGS = new Set(['more', 'hasStore', 'sizeKnown', 'atLeast']);
 const COUNTS = [...Array.from({ length: 121 }, (_, n) => n), 1000, 1001, 1234, 100000];
 const DAYS_AT = [0, 1, 2, 5, 101];
 const SIZE = '1.5 GB';

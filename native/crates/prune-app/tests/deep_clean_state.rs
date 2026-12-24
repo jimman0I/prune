@@ -766,6 +766,7 @@ fn an_older_save_never_lands_on_a_newer_one() {
 #[test]
 fn a_finished_clean_says_so_with_an_undo_that_brings_its_rows_back() {
     let mut app = App::new(Startup::default());
+    drop(app.update(Message::Navigate(prune_app::screen::Screen::DeepClean)));
     let send = |app: &mut App, msg: Msg| drop(app.update(Message::DeepClean(msg)));
     send(&mut app, Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory: Memory::default() })));
     // The app numbers its runs from 1: this is the automatic scan.
@@ -793,4 +794,78 @@ fn a_finished_clean_says_so_with_an_undo_that_brings_its_rows_back() {
     drop(app.update(Message::Undone(back, 2)));
     let sizes: Vec<Option<u64>> = app.deep_clean().rows().take(4).map(Row::size).collect();
     assert_eq!(sizes, [Some(100), Some(20), Some(30), Some(50)]);
+}
+
+// ----------------------------------------------------- shared with the Dashboard
+
+/// The rules are read for the Dashboard; the screen was never opened.
+fn preloaded(memory: Memory) -> Screen {
+    let mut screen =
+        Screen { s: DeepClean::default(), settings: Settings::default(), now: NOW, scan: 0, clean: 0, said: vec![] };
+    assert_eq!(screen.s.preload(), [Effect::Load]);
+    screen.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory })));
+    screen
+}
+
+#[test]
+fn rules_read_for_the_dashboard_start_no_scan_and_save_nothing() {
+    let mut screen = preloaded(Memory::default());
+    assert!(!screen.s.scanning && !screen.said.iter().any(|e| matches!(e, Effect::StartScan(_) | Effect::Set(..))));
+    assert_eq!(screen.s.preload(), [], "they are there");
+    // The first real visit still owes its scan, once.
+    assert_eq!(screen.s.opened(), [Effect::Load]);
+    screen.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory: Memory::default() })));
+    assert!(screen.s.scanning);
+    screen.finish_scan(&found());
+    assert_eq!(screen.s.opened(), [Effect::Load]);
+    let again = screen.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory: Memory::default() })));
+    assert!(!screen.s.scanning && !again.iter().any(|e| matches!(e, Effect::StartScan(_))));
+}
+
+#[test]
+fn a_scan_from_the_dashboard_is_the_one_the_screen_shows() {
+    let mut screen = preloaded(Memory::default());
+    screen.send(Msg::Preview);
+    screen.finish_scan(&found());
+    assert_eq!(screen.s.opened(), [Effect::Load]);
+    screen.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory: Memory::default() })));
+    assert!(!screen.s.scanning && screen.s.has_scanned);
+}
+
+#[test]
+fn the_plan_is_what_is_recommended_and_loses_nothing() {
+    let mut screen = preloaded(Memory::default());
+    assert_eq!(screen.s.plan(), Default::default(), "nothing is measured yet");
+    screen.send(Msg::Preview);
+    screen.finish_scan(&found());
+    let plan = screen.s.plan();
+    for id in &plan.ids {
+        let row = screen.s.rows().find(|r| r.rule.id == *id).unwrap();
+        assert!(row.rule.recommended && !row.rule.risky && !row.rule.confirm_every_time);
+    }
+    assert!(!plan.ids.is_empty() && plan.bytes > 0 && !plan.from_cache);
+    assert!(screen.s.junk().0 >= plan.bytes && screen.s.junk().1 >= plan.ids.len());
+}
+
+#[test]
+fn the_dashboards_clean_leaves_the_ticks_and_the_screens_own_result_alone() {
+    let mut screen = Screen::scanned();
+    screen.only(&["logs"]);
+    let started = screen.send(Msg::CleanThese(vec!["cache".into(), "not a rule".into()]));
+    let ids = started.iter().find_map(|e| match e {
+        Effect::StartClean { ids, removal: None, .. } => Some(ids.clone()),
+        _ => None,
+    });
+    assert_eq!(ids, Some(vec!["cache".to_owned()]));
+    assert!(screen.send(Msg::CleanThese(vec!["temp".into()])).is_empty(), "one at a time");
+    screen.finish_clean(&[RuleResult { id: "cache".into(), moved_bytes: 5, ..RuleResult::default() }], false);
+    assert_eq!(screen.s.selected, set(&["logs"]));
+    assert!(screen.s.result.is_none());
+    assert_eq!(screen.s.quick_result.as_ref().unwrap().as_ref().unwrap().moved_bytes, 5);
+    screen.send(Msg::SeenQuick);
+    assert!(screen.s.quick_result.is_none());
+    // The next one is the screen's own again.
+    screen.start_clean();
+    screen.finish_clean(&[RuleResult { id: "logs".into(), freed_bytes: 1, ..RuleResult::default() }], false);
+    assert!(screen.s.result.is_some() && screen.s.quick_result.is_none());
 }

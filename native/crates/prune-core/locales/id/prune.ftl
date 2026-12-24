@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = Menghapus…
 quarantine-title = Karantina
 quarantine-loading = Memuat Karantina…
 quarantine-loadError = Tidak dapat memuat Karantina: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } batch · setidaknya { $total } disimpan
-# needs-review
-quarantine-summary-withLimit = { $count } batch · setidaknya { $total } disimpan dari { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } batch · setidaknya { $total } disimpan
+       *[false] { $count } batch · { $total } disimpan
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } batch · setidaknya { $total } disimpan dari { $max }
+       *[false] { $count } batch · { $total } disimpan dari { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } tidak terukur
 quarantine-overCapWarning = Melebihi batas { $max }. Cadangan terbaru tidak pernah dihapus untuk membuat ruang, jadi ini tetap ada sampai Anda memulihkan atau menghapusnya.
 quarantine-emptyButton = Kosongkan Karantina
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = Pindai sisa
 uninstallModal-removalFailed = Penghapusan gagal: { $error }
 uninstallModal-done = Selesai
 uninstallModal-summary-item = { $n } item
-uninstallModal-summary-registryKey = { $n } kunci registri
-uninstallModal-summary-recycle = Mengirim { $files } ke Recycle Bin dan menghapus { $keys }, dicadangkan dulu di Karantina. Membebaskan { $freed }.
-uninstallModal-summary-permanent = Menghapus permanen { $files } dan menghapus { $keys }, dicadangkan dulu di Karantina. Membebaskan { $freed }.
-uninstallModal-summary-quarantine = Memindahkan { $files } dan { $keys } ke Karantina, membebaskan { $freed }. Pulihkan kapan saja dari layar Karantina.
 uninstallModal-failedFilesHeading = { $n } item tidak dapat dihapus:
 uninstallModal-failedRegistryKeysHeading = { $n } kunci registri tidak dapat dihapus
 uninstallModal-failedRegistryKeysNote = ini biasanya memerlukan Prune berjalan sebagai administrator:
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = Titik pemulihan
 uninstallerV3-history-field-registryBackup = Cadangan registri
 uninstallerV3-history-field-quarantineBatch = Kelompok karantina
 uninstallerV3-history-restoreCreated = Dibuat
-# needs-review
-uninstallerV3-history-restoreNotCreated = Tidak dibuat ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Tidak dibuat
+       *[other] Tidak dibuat ({ $r })
+    }
 uninstallerV3-extensions-manage = Salin alamat halaman
 uninstallerV3-extensions-manageAria = Salin alamat halaman { $n }
 uninstallerV3-extensions-copied = Alamat halaman ekstensi disalin. Tempel ke bilah alamat { $b }. Prune tidak dapat menghapus ekstensi sendiri; hapus di sana.

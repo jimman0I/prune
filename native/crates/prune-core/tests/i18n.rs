@@ -250,3 +250,13 @@ fn phase4_namespaces_have_no_needs_review() {
         assert!(left.is_empty(), "{lang}: still need review: {left:?}");
     }
 }
+
+/// Phase 5 has the last screens: nothing at all is left to look over.
+#[test]
+fn nothing_needs_review_any_more() {
+    let json = fs::read_to_string(locales().join("needs-review.json")).unwrap();
+    let review: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&json).unwrap();
+    for (lang, keys) in &review {
+        assert!(keys.as_array().unwrap().is_empty(), "{lang}: still need review: {keys}");
+    }
+}

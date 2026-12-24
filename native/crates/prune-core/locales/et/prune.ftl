@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Kõik muu brauseri küpsisefailis kaob 
 settings-cookiesToPreserve-scanButton = Skanni küpsiseid
 settings-cookiesToPreserve-scanning = Skannimine…
 settings-cookiesToPreserve-filterPlaceholder = Filtreeri domeene…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } küpsist
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } küpsis
+       *[other] { $count } küpsist
+    }
 settings-cookiesToPreserve-none = Küpsiseid ei leitud.
 settings-cookiesToPreserve-staleBadge = Ei nähtud selles skannimises
 settings-cookiesToPreserve-scanErrorPrefix = Küpsiste skannimine ebaõnnestus: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } faili ei õnnestunud lugeda ja jäeti vahele.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } fail ei õnnestunud lugeda ja jäeti vahele.
+       *[other] { $count } faili ei õnnestunud lugeda ja jäeti vahele.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Säilita küpsised domeenilt { $domain }
 settings-sandboxTest-title = Liivakasti test
 settings-sandboxTest-description = Käivitab tegeliku puhastusmootori ainult ühekordse ajutise kataloogi vastu — mitte kunagi sinu tegeliku Temp-i, Windowsi Temp-i ega pisipiltide vahemälu vastu — et tõestada, et skannimine ja kustutamine tõesti töötavad, enne kui usaldad neid päris failidega.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Kõik kontrollid läbiti
 settings-sandboxTest-failed = Liivakasti test ebaõnnestus
 settings-warningConfirmations-title = Hoiatuste kinnitused
 settings-warningConfirmations-allAsk = Iga andmeid kaotav puhastaja küsib enne käivitamist.
-# needs-review
-settings-warningConfirmations-someSet = { $count } puhastushoiatust on seadistatud enam mitte küsima.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } puhastushoiatus on seadistatud enam mitte küsima.
+       *[other] { $count } puhastushoiatust on seadistatud enam mitte küsima.
+    }
 settings-warningConfirmations-reset = Lähtesta hoiatuste kinnitused
 settings-uninstallTab-beforeHeading = Enne desinstallimist
 settings-uninstallTab-restorePointUninstall-title = Taastepunkt enne desinstallija käivitamist
@@ -187,8 +196,11 @@ dashboard-space-legendPrograms = Installitud programmid
 dashboard-space-legendOther = Kõik muu
 dashboard-space-legendUsed = Kasutusel
 dashboard-space-legendFree = Vaba
-# needs-review
-dashboard-space-unsized = { $count } programmi ilma suuruseta
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } programm ilma suuruseta
+       *[other] { $count } programmi ilma suuruseta
+    }
 dashboard-space-exceedsUsed = Programmide suurused kokku on suuremad kui sellel kettal kasutatav maht.
 dashboard-largest-heading = Suurimad programmid
 dashboard-largest-openApplications = Ava Rakendused
@@ -208,8 +220,11 @@ dashboard-quiet-junkBasis = Soovitatud puhastajaid: { $count }
 dashboard-quiet-junkError = Rämpsfaile ei saanud mõõta: { $message }
 dashboard-quiet-openDeepClean = Ava Süvapuhastus
 dashboard-quiet-leftTitle = Jäägid
-# needs-review
-dashboard-quiet-leftCount = { $count } programmi
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } programm
+       *[other] { $count } programmi
+    }
 dashboard-quiet-leftNone = Jääke ei ole.
 dashboard-quiet-leftReview = Vaata üle
 dashboard-recentActivity-title = Hiljutine tegevus
@@ -386,10 +401,28 @@ applications-storeRemoveDialog-removing = Eemaldamine…
 quarantine-title = Karantiin
 quarantine-loading = Karantiini laadimine…
 quarantine-loadError = Karantiini ei õnnestunud laadida: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } partiid · vähemalt { $total } hoitud
-# needs-review
-quarantine-summary-withLimit = { $count } partiid · vähemalt { $total } hoitud { $max }-st
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } partii · vähemalt { $total } hoitud
+           *[other] { $count } partiid · vähemalt { $total } hoitud
+        }
+       *[false] { $count ->
+            [one] { $count } partii · { $total } hoitud
+           *[other] { $count } partiid · { $total } hoitud
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } partii · vähemalt { $total } hoitud { $max }-st
+           *[other] { $count } partiid · vähemalt { $total } hoitud { $max }-st
+        }
+       *[false] { $count ->
+            [one] { $count } partii · { $total } hoitud { $max }-st
+           *[other] { $count } partiid · { $total } hoitud { $max }-st
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } mõõtmata
 quarantine-overCapWarning = Ületab { $max } piiri. Kõige uuemat varukoopiat ei eemaldata kunagi ruumi tegemiseks, seega jääb see alles, kuni taastad või kustutad selle.
 quarantine-emptyButton = Tühjenda karantiin
@@ -786,11 +819,6 @@ uninstallModal-summary-item =
         [one] { $n } üksus
        *[other] { $n } üksust
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } registrivõtit
-uninstallModal-summary-recycle = Saadeti { $files } prügikasti ja eemaldati { $keys }, eelnevalt karantiini varundatud. Vabanes { $freed }.
-uninstallModal-summary-permanent = Kustutati jäädavalt { $files } ja eemaldati { $keys }, eelnevalt karantiini varundatud. Vabanes { $freed }.
-uninstallModal-summary-quarantine = Liigutati { $files } ja { $keys } karantiini, vabastades { $freed }. Taasta need igal ajal karantiini ekraanilt.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] { $n } üksus ei õnnestunud eemaldada:
@@ -1243,8 +1271,11 @@ uninstallerV3-history-field-restorePoint = Taastepunkt
 uninstallerV3-history-field-registryBackup = Registri varukoopia
 uninstallerV3-history-field-quarantineBatch = Karantiinipartii
 uninstallerV3-history-restoreCreated = Loodud
-# needs-review
-uninstallerV3-history-restoreNotCreated = Loomata ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Loomata
+       *[other] Loomata ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopeeri lehe aadress
 uninstallerV3-extensions-manageAria = Kopeeri lehe aadress: { $n }
 uninstallerV3-extensions-copied = Laienduse lehe aadress kopeeriti. Kleebi see brauseri { $b } aadressiribale. Prune ei saa laiendust ise eemaldada; eemalda see seal.

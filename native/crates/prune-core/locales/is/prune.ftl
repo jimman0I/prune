@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Allt annað í vefkökuskrá vafra hver
 settings-cookiesToPreserve-scanButton = Skanna eftir vefkökum
 settings-cookiesToPreserve-scanning = Skanna…
 settings-cookiesToPreserve-filterPlaceholder = Sía lén…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } vefkökur
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [1] { $count } vefkaka
+       *[other] { $count } vefkökur
+    }
 settings-cookiesToPreserve-none = Engar vefkökur fundust.
 settings-cookiesToPreserve-staleBadge = Sást ekki í þessari skönnun
 settings-cookiesToPreserve-scanErrorPrefix = Ekki tókst að skanna eftir vefkökum: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = Ekki var hægt að lesa { $count } skrár og þeim var sleppt.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [1] Ekki var hægt að lesa { $count } skrá og henni var sleppt.
+       *[other] Ekki var hægt að lesa { $count } skrár og þeim var sleppt.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Halda vefkökum frá { $domain }
 settings-sandboxTest-title = Sandkassapróf
 settings-sandboxTest-description = Keyrir raunverulegu hreinsivélina eingöngu á einnota tímabundna möppu — aldrei raunverulegu Temp-möppuna þína, Temp Windows, eða skyndiminni smámynda — til að sanna að skönnun og eyðing virki raunverulega áður en þú treystir þeim fyrir raunverulegum skrám.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Allar athuganir stóðust
 settings-sandboxTest-failed = Sandkassaprófið mistókst
 settings-warningConfirmations-title = Staðfestingar viðvarana
 settings-warningConfirmations-allAsk = Sérhver hreinsari sem tapar gögnum spyr áður en hann keyrir.
-# needs-review
-settings-warningConfirmations-someSet = { $count } viðvaranir hreinsara stilltar til að spyrja ekki aftur.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } viðvörun hreinsara stillt til að spyrja ekki aftur.
+       *[other] { $count } viðvaranir hreinsara stilltar til að spyrja ekki aftur.
+    }
 settings-warningConfirmations-reset = Endurstilla staðfestingar viðvarana
 settings-uninstallTab-beforeHeading = Áður en fjarlægt er
 settings-uninstallTab-restorePointUninstall-title = Endurheimtunarpunktur áður en fjarlægingarforrit er keyrt
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Miðvikudagur
 settings-automation-weekdays-thursday = Fimmtudagur
 settings-automation-weekdays-friday = Föstudagur
 settings-automation-weekdays-saturday = Laugardagur
-# needs-review
-dashboard-scheduleBadge-missed = { $count } áætlaðar keyrslur fórust fyrir meðan þessi tölva var slökkt
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [1] { $count } áætluð keyrsla fórst fyrir meðan þessi tölva var slökkt
+       *[other] { $count } áætlaðar keyrslur fórust fyrir meðan þessi tölva var slökkt
+    }
 dashboard-scheduleBadge-due = Kominn er tími á áætlaða keyrslu
 dashboard-systemHealth-driveDetailHeading = Nánar um diskinn
 dashboard-driveHealth-title = Heilsa disks
@@ -385,10 +397,28 @@ applications-storeRemoveDialog-removing = Fjarlægi…
 quarantine-title = Sóttkví
 quarantine-loading = Hleð sóttkví…
 quarantine-loadError = Ekki tókst að hlaða sóttkví: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } lotur · að minnsta kosti { $total } í haldi
-# needs-review
-quarantine-summary-withLimit = { $count } lotur · að minnsta kosti { $total } í haldi af { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [1] { $count } lota · að minnsta kosti { $total } í haldi
+           *[other] { $count } lotur · að minnsta kosti { $total } í haldi
+        }
+       *[false] { $count ->
+            [1] { $count } lota · { $total } í haldi
+           *[other] { $count } lotur · { $total } í haldi
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [1] { $count } lota · að minnsta kosti { $total } í haldi af { $max }
+           *[other] { $count } lotur · að minnsta kosti { $total } í haldi af { $max }
+        }
+       *[false] { $count ->
+            [1] { $count } lota · { $total } í haldi af { $max }
+           *[other] { $count } lotur · { $total } í haldi af { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } ómælt
 quarantine-overCapWarning = Yfir mörkunum upp á { $max }. Nýjasta afritið er aldrei fjarlægt til að rýma pláss, svo þetta helst þar til þú endurheimtir eða eyðir því.
 quarantine-emptyButton = Tæma sóttkví
@@ -765,11 +795,6 @@ uninstallModal-summary-item =
         [1] { $n } hlut
        *[other] { $n } hluti
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } skráningarlykla
-uninstallModal-summary-recycle = Sendi { $files } í ruslafötuna og fjarlægði { $keys }, áður afritað í sóttkví. Losaði { $freed }.
-uninstallModal-summary-permanent = Eyddi { $files } varanlega og fjarlægði { $keys }, áður afritað í sóttkví. Losaði { $freed }.
-uninstallModal-summary-quarantine = Færði { $files } og { $keys } í sóttkví, sem losaði { $freed }. Endurheimtu þau hvenær sem er af sóttkvíarskjánum.
 uninstallModal-failedFilesHeading =
     { $n ->
         [1] Ekki tókst að fjarlægja { $n } hlut:
@@ -1214,8 +1239,11 @@ uninstallerV3-history-field-restorePoint = Endurheimtarpunktur
 uninstallerV3-history-field-registryBackup = Afrit af skrá
 uninstallerV3-history-field-quarantineBatch = Sóttkvíarlota
 uninstallerV3-history-restoreCreated = Búið til
-# needs-review
-uninstallerV3-history-restoreNotCreated = Ekki búið til ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Ekki búið til
+       *[other] Ekki búið til ({ $r })
+    }
 uninstallerV3-extensions-manage = Afrita slóð síðunnar
 uninstallerV3-extensions-manageAria = Afrita slóð síðu { $n }
 uninstallerV3-extensions-copied = Slóð viðbótasíðunnar var afrituð. Límdu hana í veffangastiku vafrans { $b }. Prune getur ekki fjarlægt viðbót sjálft; fjarlægðu hana þar.

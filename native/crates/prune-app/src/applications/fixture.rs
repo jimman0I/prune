@@ -165,6 +165,8 @@ pub fn stages(fixture: Fixture, today: i64) -> Vec<Stage> {
         Fixture::NoPrograms => vec![Stage::List(Vec::new())],
         _ => vec![
             Stage::List(of(Source::Registry)),
+            // Theirs came with the list; there is nothing more to measure.
+            Stage::Sizes(HashMap::new()),
             Stage::Store(of(Source::Store)),
             Stage::NonRemovable(HashMap::from([("Paint_11".to_owned(), false), ("SecHealth".to_owned(), true)])),
             Stage::Chocolatey { rows: of(Source::Chocolatey), managed: HashMap::new() },

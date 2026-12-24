@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = กำลังลบ…
 quarantine-title = กักกัน
 quarantine-loading = กำลังโหลดข้อมูลกักกัน…
 quarantine-loadError = โหลดข้อมูลกักกันไม่สำเร็จ: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } ชุด · อย่างน้อย { $total } ถูกกักไว้
-# needs-review
-quarantine-summary-withLimit = { $count } ชุด · อย่างน้อย { $total } ถูกกักไว้ จาก { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } ชุด · อย่างน้อย { $total } ถูกกักไว้
+       *[false] { $count } ชุด · { $total } ถูกกักไว้
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } ชุด · อย่างน้อย { $total } ถูกกักไว้ จาก { $max }
+       *[false] { $count } ชุด · { $total } ถูกกักไว้ จาก { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· ไม่ได้วัดขนาด { $count } รายการ
 quarantine-overCapWarning = เกินขีดจำกัด { $max } ข้อมูลสำรองล่าสุดจะไม่ถูกลบเพื่อเพิ่มพื้นที่เลย ดังนั้นรายการนี้จะยังอยู่จนกว่าคุณจะกู้คืนหรือลบมัน
 quarantine-emptyButton = ล้างการกักกัน
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = สแกนหาสิ่งตกค�
 uninstallModal-removalFailed = การลบล้มเหลว: { $error }
 uninstallModal-done = เสร็จสิ้น
 uninstallModal-summary-item = { $n } รายการ
-uninstallModal-summary-registryKey = { $n } คีย์รีจิสทรี
-uninstallModal-summary-recycle = ส่ง { $files } ไปยังถังรีไซเคิลและลบ { $keys } โดยสำรองข้อมูลไว้ในกักกันก่อน เพิ่มพื้นที่ว่าง { $freed }
-uninstallModal-summary-permanent = ลบ { $files } ถาวรและลบ { $keys } โดยสำรองข้อมูลไว้ในกักกันก่อน เพิ่มพื้นที่ว่าง { $freed }
-uninstallModal-summary-quarantine = ย้าย { $files } และ { $keys } ไปยังกักกัน เพิ่มพื้นที่ว่าง { $freed } กู้คืนได้ทุกเมื่อจากหน้าจอกักกัน
 uninstallModal-failedFilesHeading = ไม่สามารถลบ { $n } รายการได้:
 uninstallModal-failedRegistryKeysHeading = ไม่สามารถลบ { $n } คีย์รีจิสทรีได้
 uninstallModal-failedRegistryKeysNote = โดยปกติสิ่งเหล่านี้ต้องการให้ Prune ทำงานในฐานะผู้ดูแลระบบ:
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = จุดคืนค่า
 uninstallerV3-history-field-registryBackup = ข้อมูลสำรองรีจิสทรี
 uninstallerV3-history-field-quarantineBatch = ชุดกักกัน
 uninstallerV3-history-restoreCreated = สร้างแล้ว
-# needs-review
-uninstallerV3-history-restoreNotCreated = ไม่ได้สร้าง ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] ไม่ได้สร้าง
+       *[other] ไม่ได้สร้าง ({ $r })
+    }
 uninstallerV3-extensions-manage = คัดลอกที่อยู่หน้า
 uninstallerV3-extensions-manageAria = คัดลอกที่อยู่หน้าของ { $n }
 uninstallerV3-extensions-copied = คัดลอกที่อยู่หน้าส่วนขยายแล้ว วางลงในแถบที่อยู่ของ { $b } Prune ลบส่วนขยายด้วยตัวเองไม่ได้ ให้ลบที่นั่น

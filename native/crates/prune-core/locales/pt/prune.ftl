@@ -82,13 +82,21 @@ settings-cookiesToPreserve-description = Tudo o resto no ficheiro de cookies de 
 settings-cookiesToPreserve-scanButton = Analisar cookies
 settings-cookiesToPreserve-scanning = A analisar…
 settings-cookiesToPreserve-filterPlaceholder = Filtrar domínios…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } cookies
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [0] { $count } cookies
+        [one] { $count } cookie
+       *[other] { $count } cookies
+    }
 settings-cookiesToPreserve-none = Nenhum cookie encontrado.
 settings-cookiesToPreserve-staleBadge = Não visto nesta análise
 settings-cookiesToPreserve-scanErrorPrefix = Não foi possível analisar cookies: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } ficheiros não puderam ser lidos e foram ignorados.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [0] { $count } ficheiros não puderam ser lidos e foram ignorados.
+        [one] { $count } ficheiro não pôde ser lido e foi ignorado.
+       *[other] { $count } ficheiros não puderam ser lidos e foram ignorados.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Manter cookies de { $domain }
 settings-sandboxTest-title = Teste de sandbox
 settings-sandboxTest-description = Executa o motor de limpeza real apenas contra um diretório temporário descartável — nunca o seu Temp real, o Temp do Windows, ou a cache de miniaturas — para provar que a análise e a eliminação funcionam mesmo antes de confiar nelas com ficheiros reais.
@@ -98,8 +106,12 @@ settings-sandboxTest-allPassed = Todas as verificações aprovadas
 settings-sandboxTest-failed = O teste de sandbox falhou
 settings-warningConfirmations-title = Confirmações de aviso
 settings-warningConfirmations-allAsk = Todo o limpador que perde dados pergunta antes de executar.
-# needs-review
-settings-warningConfirmations-someSet = { $count } avisos de limpeza estão definidos para não perguntar novamente.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [0] { $count } avisos de limpeza estão definidos para não perguntar novamente.
+        [one] { $count } aviso de limpeza está definido para não perguntar novamente.
+       *[other] { $count } avisos de limpeza estão definidos para não perguntar novamente.
+    }
 settings-warningConfirmations-reset = Repor confirmações de aviso
 settings-uninstallTab-beforeHeading = Antes de desinstalar
 settings-uninstallTab-restorePointUninstall-title = Ponto de restauro antes de executar um desinstalador
@@ -150,8 +162,12 @@ settings-automation-weekdays-wednesday = Quarta-feira
 settings-automation-weekdays-thursday = Quinta-feira
 settings-automation-weekdays-friday = Sexta-feira
 settings-automation-weekdays-saturday = Sábado
-# needs-review
-dashboard-scheduleBadge-missed = { $count } execuções agendadas foram perdidas enquanto este PC esteve desligado
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [0] { $count } execuções agendadas foram perdidas enquanto este PC esteve desligado
+        [one] { $count } execução agendada foi perdida enquanto este PC esteve desligado
+       *[other] { $count } execuções agendadas foram perdidas enquanto este PC esteve desligado
+    }
 dashboard-scheduleBadge-due = Uma execução agendada está pendente
 dashboard-systemHealth-driveDetailHeading = Detalhes do disco
 dashboard-driveHealth-title = Saúde do disco
@@ -167,8 +183,24 @@ dashboard-driveHealth-readWear = Ler o desgaste do disco (admin)
 dashboard-driveHealth-waitingApproval = A aguardar aprovação…
 dashboard-driveHealth-notApproved = Não aprovado — continua a mostrar o que o Windows indica.
 dashboard-driveHealth-noWearData = Este disco não indica dados de desgaste, mesmo como administrador.
-# needs-review
-dashboard-driveHealth-uncorrectedErrors = { $read } erros de leitura não corrigidos · { $write } erros de escrita não corrigidos
+dashboard-driveHealth-uncorrectedErrors =
+    { $read ->
+        [0] { $write ->
+            [0] 0 erros de leitura não corrigidos · 0 erros de escrita não corrigidos
+            [one] { $read } erros de leitura não corrigidos · { $write } erro de escrita não corrigido
+           *[other] { $read } erros de leitura não corrigidos · { $write } erros de escrita não corrigidos
+        }
+        [one] { $write ->
+            [0] { $read } erro de leitura não corrigido · { $write } erros de escrita não corrigidos
+            [one] 1 erro de leitura não corrigido · 1 erro de escrita não corrigido
+           *[other] { $read } erro de leitura não corrigido · { $write } erros de escrita não corrigidos
+        }
+       *[other] { $write ->
+            [0] { $read } erros de leitura não corrigidos · { $write } erros de escrita não corrigidos
+            [one] { $read } erros de leitura não corrigidos · { $write } erro de escrita não corrigido
+           *[other] { $read } erros de leitura não corrigidos · { $write } erros de escrita não corrigidos
+        }
+    }
 dashboard-smart-header = Segundo o próprio disco
 dashboard-smart-powerOnHours = Horas ligado
 dashboard-smart-powerCycles = Ciclos de energia
@@ -189,13 +221,21 @@ dashboard-space-legendPrograms = Aplicações instaladas
 dashboard-space-legendOther = Tudo o resto
 dashboard-space-legendUsed = Usado
 dashboard-space-legendFree = Livre
-# needs-review
-dashboard-space-unsized = { $count } aplicações sem tamanho
+dashboard-space-unsized =
+    { $count ->
+        [0] { $count } aplicações sem tamanho
+        [one] { $count } aplicação sem tamanho
+       *[other] { $count } aplicações sem tamanho
+    }
 dashboard-space-exceedsUsed = Os tamanhos das aplicações somam mais do que o espaço usado neste disco.
 dashboard-largest-heading = Maiores aplicações
 dashboard-largest-openApplications = Abrir Aplicações
-# needs-review
-dashboard-largest-installedCount = { $count } instaladas
+dashboard-largest-installedCount =
+    { $count ->
+        [0] { $count } instaladas
+        [one] { $count } instalada
+       *[other] { $count } instaladas
+    }
 dashboard-largest-measuring = A medir o tamanho das aplicações…
 dashboard-largest-none = Nenhuma aplicação tem ainda um tamanho medido.
 dashboard-largest-notInList = Os outros { $size } não estão na lista de aplicações.
@@ -207,13 +247,21 @@ dashboard-quiet-junkNotMeasured = Não medido
 dashboard-quiet-junkMeasure = Medir
 dashboard-quiet-junkProgress = A medir… { $scanned } de { $total }
 dashboard-quiet-junkMeasuring = A medir…
-# needs-review
-dashboard-quiet-junkBasis = Em { $count } limpadores recomendados
+dashboard-quiet-junkBasis =
+    { $count ->
+        [0] Em { $count } limpadores recomendados
+        [one] Em { $count } limpador recomendado
+       *[other] Em { $count } limpadores recomendados
+    }
 dashboard-quiet-junkError = Não foi possível medir os ficheiros inúteis: { $message }
 dashboard-quiet-openDeepClean = Abrir Limpeza profunda
 dashboard-quiet-leftTitle = Resíduos
-# needs-review
-dashboard-quiet-leftCount = { $count } aplicações
+dashboard-quiet-leftCount =
+    { $count ->
+        [0] { $count } aplicações
+        [one] { $count } aplicação
+       *[other] { $count } aplicações
+    }
 dashboard-quiet-leftNone = Sem resíduos.
 dashboard-quiet-leftReview = Rever
 dashboard-recentActivity-title = Atividade recente
@@ -415,12 +463,38 @@ applications-storeRemoveDialog-removing = A remover…
 quarantine-title = Quarentena
 quarantine-loading = A carregar a quarentena…
 quarantine-loadError = Não foi possível carregar a quarentena: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } lotes · pelo menos { $total } retidos
-# needs-review
-quarantine-summary-withLimit = { $count } lotes · pelo menos { $total } retidos de { $max }
-# needs-review
-quarantine-summary-unmeasuredSuffix = {" "}· { $count } não medidos
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [0] { $count } lotes · pelo menos { $total } retidos
+            [one] { $count } lote · pelo menos { $total } retidos
+           *[other] { $count } lotes · pelo menos { $total } retidos
+        }
+       *[false] { $count ->
+            [0] { $count } lotes · { $total } retidos
+            [one] { $count } lote · { $total } retidos
+           *[other] { $count } lotes · { $total } retidos
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [0] { $count } lotes · pelo menos { $total } retidos de { $max }
+            [one] { $count } lote · pelo menos { $total } retidos de { $max }
+           *[other] { $count } lotes · pelo menos { $total } retidos de { $max }
+        }
+       *[false] { $count ->
+            [0] { $count } lotes · { $total } retidos de { $max }
+            [one] { $count } lote · { $total } retidos de { $max }
+           *[other] { $count } lotes · { $total } retidos de { $max }
+        }
+    }
+quarantine-summary-unmeasuredSuffix =
+    { $count ->
+        [0] {" "}· { $count } não medidos
+        [one] {" "}· { $count } não medido
+       *[other] {" "}· { $count } não medidos
+    }
 quarantine-overCapWarning = Acima do limite de { $max }. A cópia de segurança mais recente nunca é removida para abrir espaço, pelo que esta permanece até a restaurar ou eliminar.
 quarantine-emptyButton = Esvaziar Quarentena
 quarantine-confirmEmptyPrompt = Eliminar permanentemente cada lote?
@@ -861,11 +935,6 @@ uninstallModal-summary-item =
         [one] { $n } elemento
        *[other] { $n } elementos
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } chaves de registo
-uninstallModal-summary-recycle = Enviado para a Reciclagem: { $files }. Removido: { $keys }, com cópia de segurança feita antes na Quarentena. Libertado: { $freed }.
-uninstallModal-summary-permanent = Eliminado definitivamente: { $files }. Removido: { $keys }, com cópia de segurança feita antes na Quarentena. Libertado: { $freed }.
-uninstallModal-summary-quarantine = Movido para a Quarentena: { $files } e { $keys }, libertando { $freed }. Restaure tudo a qualquer momento no ecrã Quarentena.
 uninstallModal-failedFilesHeading =
     { $n ->
         [0] { $n } elementos não puderam ser removidos:
@@ -1337,8 +1406,11 @@ uninstallerV3-history-field-restorePoint = Ponto de restauro
 uninstallerV3-history-field-registryBackup = Cópia do registo
 uninstallerV3-history-field-quarantineBatch = Lote da quarentena
 uninstallerV3-history-restoreCreated = Criado
-# needs-review
-uninstallerV3-history-restoreNotCreated = Não criado ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Não criado
+       *[other] Não criado ({ $r })
+    }
 uninstallerV3-extensions-manage = Copiar endereço da página
 uninstallerV3-extensions-manageAria = Copiar endereço da página de { $n }
 uninstallerV3-extensions-copied = O endereço da página da extensão foi copiado. Cole-o na barra de endereços do { $b }. O Prune não pode remover uma extensão sozinho; remova-a aí.

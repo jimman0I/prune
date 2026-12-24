@@ -104,30 +104,67 @@ fn rules() -> Vec<Rule> {
     load_builtin().expect("Prune's own rules")
 }
 
-/// Takes the open screen to `shot`. The screen's first scan is number 1, a clean
-/// after it number 2.
-pub fn show(app: &mut App, shot: Shot) {
+/// The rules arrive, with nothing remembered of an earlier scan.
+pub fn list(app: &mut App) {
+    send(app, Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory: Memory::default() })));
+}
+
+/// The first scan (number 1) runs: part of it, or all of it.
+pub fn scan(app: &mut App, half: bool, refused: bool) {
     let rules = rules();
-    send(app, Msg::Listed(Arc::new(Listed { rules: Ok(rules.clone()), memory: Memory::default() })));
-    if shot == Shot::Rules {
-        send(app, Msg::StopScan);
-        return;
-    }
     let total = rules.len();
-    let refused = shot == Shot::NeedsAdmin;
     let scans = rules.iter().enumerate().map(|(i, rule)| measured(i, rule, refused));
-    let some = if shot == Shot::Scanning { 34 } else { total };
+    let some = if half { 34 } else { total };
     send(app, Msg::Scanning(1, Event::Start { total }));
     for scan in scans.take(some) {
         send(app, Msg::Scanning(1, Event::Scanned(Box::new(scan))));
     }
-    if shot == Shot::Scanning {
+    if half {
         let walk = deepscan::Progress { entries: 48_210, ..Default::default() };
         let progress = Event::Progress { id: rules[some].id.clone(), progress: RuleProgress::Walk(walk) };
         send(app, Msg::Scanning(1, progress));
         return;
     }
     send(app, Msg::Scanning(1, Event::ScanDone(ScanSummary { aborted: false, total, scanned: total })));
+}
+
+/// The clean after it (number 2) of `ticked` runs: part of it, or all of it.
+pub fn clean(app: &mut App, ticked: &[(String, u64)], half: bool, delete: bool) {
+    send(app, Msg::Cleaning(2, Event::Start { total: ticked.len() }));
+    let results: Vec<RuleResult> = ticked
+        .iter()
+        .enumerate()
+        .map(|(i, (id, bytes))| RuleResult {
+            id: id.clone(),
+            freed_bytes: if delete { *bytes } else { 0 },
+            moved_bytes: if delete { 0 } else { *bytes },
+            quarantine_batch: (!delete && *bytes > 0).then(|| format!(r"C:\made-up\quarantine\{i}")),
+            skipped: (i == 1)
+                .then(|| Held { path: r"C:\Users\Alex\AppData\Local\Example\LOCK".into(), reason: "in use".into() })
+                .into_iter()
+                .collect(),
+            ..RuleResult::default()
+        })
+        .collect();
+    let some = if half { results.len() / 2 } else { results.len() };
+    for one in results.iter().take(some) {
+        let event = Event::Cleaned { name: None, category: None, result: Box::new(one.clone()) };
+        send(app, Msg::Cleaning(2, event));
+    }
+    if !half {
+        let done = ExecSummary { results, ..ExecSummary::default() };
+        send(app, Msg::Cleaning(2, Event::CleanDone(done)));
+    }
+}
+
+/// Takes the open screen to `shot`.
+pub fn show(app: &mut App, shot: Shot) {
+    list(app);
+    if shot == Shot::Rules {
+        send(app, Msg::StopScan);
+        return;
+    }
+    scan(app, shot == Shot::Scanning, shot == Shot::NeedsAdmin);
     match shot {
         Shot::Rules | Shot::Scanning | Shot::Scanned | Shot::NeedsAdmin => return,
         Shot::Warning => {
@@ -160,29 +197,5 @@ pub fn show(app: &mut App, shot: Shot) {
             .collect()
     };
     send(app, Msg::Clean);
-    send(app, Msg::Cleaning(2, Event::Start { total: ticked.len() }));
-    let results: Vec<RuleResult> = ticked
-        .iter()
-        .enumerate()
-        .map(|(i, (id, bytes))| RuleResult {
-            id: id.clone(),
-            freed_bytes: if delete { *bytes } else { 0 },
-            moved_bytes: if delete { 0 } else { *bytes },
-            quarantine_batch: (!delete && *bytes > 0).then(|| format!(r"C:\made-up\quarantine\{i}")),
-            skipped: (i == 1)
-                .then(|| Held { path: r"C:\Users\Alex\AppData\Local\Example\LOCK".into(), reason: "in use".into() })
-                .into_iter()
-                .collect(),
-            ..RuleResult::default()
-        })
-        .collect();
-    let some = if shot == Shot::Cleaning { results.len() / 2 } else { results.len() };
-    for one in results.iter().take(some) {
-        let event = Event::Cleaned { name: None, category: None, result: Box::new(one.clone()) };
-        send(app, Msg::Cleaning(2, event));
-    }
-    if shot != Shot::Cleaning {
-        let done = ExecSummary { results, ..ExecSummary::default() };
-        send(app, Msg::Cleaning(2, Event::CleanDone(done)));
-    }
+    clean(app, &ticked, shot == Shot::Cleaning, delete);
 }

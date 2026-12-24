@@ -86,8 +86,11 @@ settings-cookiesToPreserve-countSuffix = { $count } cwci
 settings-cookiesToPreserve-none = Ni ddarganfuwyd unrhyw gwcis.
 settings-cookiesToPreserve-staleBadge = Heb ei weld yn y sgan hwn
 settings-cookiesToPreserve-scanErrorPrefix = Methu sganio am gwcis: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = Methwyd darllen { $count } ffeil a chawsant eu hepgor.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] Methwyd darllen { $count } ffeil a chafodd ei hepgor.
+       *[other] Methwyd darllen { $count } ffeil a chawsant eu hepgor.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Cadw cwcis o { $domain }
 settings-sandboxTest-title = Prawf blwch tywod
 settings-sandboxTest-description = Yn rhedeg yr injan lanhau go iawn yn erbyn cyfeiriadur dros dro tafladwy yn unig — byth eich Temp go iawn, Temp Windows, na chelc lluniau bach — i brofi bod sganio a dileu wir yn gweithio cyn i chi ymddiried ynddynt gyda ffeiliau go iawn.
@@ -148,8 +151,11 @@ settings-automation-weekdays-wednesday = Dydd Mercher
 settings-automation-weekdays-thursday = Dydd Iau
 settings-automation-weekdays-friday = Dydd Gwener
 settings-automation-weekdays-saturday = Dydd Sadwrn
-# needs-review
-dashboard-scheduleBadge-missed = Collwyd { $count } rhediad wedi'u trefnu tra roedd y cyfrifiadur hwn i ffwrdd
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] Collwyd { $count } rhediad a drefnwyd tra roedd y cyfrifiadur hwn i ffwrdd
+       *[other] Collwyd { $count } rhediad wedi'u trefnu tra roedd y cyfrifiadur hwn i ffwrdd
+    }
 dashboard-scheduleBadge-due = Mae rhediad a drefnwyd yn ddyledus
 dashboard-systemHealth-driveDetailHeading = Manylion y Ddisg
 dashboard-driveHealth-title = Iechyd y ddisg
@@ -383,10 +389,16 @@ applications-storeRemoveDialog-removing = Wrthi'n tynnu…
 quarantine-title = Cwarantin
 quarantine-loading = Wrthi'n llwytho'r Cwarantin…
 quarantine-loadError = Methu llwytho'r Cwarantin: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } swp · o leiaf { $total } wedi'i ddal
-# needs-review
-quarantine-summary-withLimit = { $count } swp · o leiaf { $total } wedi'i ddal o { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } swp · o leiaf { $total } wedi'i ddal
+       *[false] { $count } swp · { $total } wedi'i ddal
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } swp · o leiaf { $total } wedi'i ddal o { $max }
+       *[false] { $count } swp · { $total } wedi'i ddal o { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } heb eu mesur
 quarantine-overCapWarning = Dros y terfyn o { $max }. Ni chaiff y copi wrth gefn diweddaraf ei dynnu byth i wneud lle, felly mae hwn yn aros nes i chi ei adfer neu ei ddileu.
 quarantine-emptyButton = Gwacáu'r Cwarantin
@@ -725,10 +737,6 @@ uninstallModal-readyToScan-scanButton = Sganio am olion
 uninstallModal-removalFailed = Methodd y tynnu: { $error }
 uninstallModal-done = Wedi gorffen
 uninstallModal-summary-item = { $n } eitem
-uninstallModal-summary-registryKey = { $n } allwedd gofrestrfa
-uninstallModal-summary-recycle = Anfonwyd { $files } i'r Bin Ailgylchu a thynnwyd { $keys }, gyda chopi wrth gefn yn y Cwarantin yn gyntaf. Rhyddhawyd { $freed }.
-uninstallModal-summary-permanent = Dilewyd { $files } yn barhaol a thynnwyd { $keys }, gyda chopi wrth gefn yn y Cwarantin yn gyntaf. Rhyddhawyd { $freed }.
-uninstallModal-summary-quarantine = Symudwyd { $files } a { $keys } i'r Cwarantin, gan ryddhau { $freed }. Adferwch nhw unrhyw bryd o'r sgrin Cwarantin.
 uninstallModal-failedFilesHeading = Methwyd tynnu { $n } eitem:
 uninstallModal-failedRegistryKeysHeading = Methwyd tynnu { $n } allwedd gofrestrfa
 uninstallModal-failedRegistryKeysNote = mae'r rhain fel arfer angen i Prune redeg fel gweinyddwr:
@@ -1157,8 +1165,11 @@ uninstallerV3-history-field-restorePoint = Pwynt adfer
 uninstallerV3-history-field-registryBackup = Copi wrth gefn y gofrestrfa
 uninstallerV3-history-field-quarantineBatch = Swp cwarantin
 uninstallerV3-history-restoreCreated = Crëwyd
-# needs-review
-uninstallerV3-history-restoreNotCreated = Heb ei greu ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Heb ei greu
+       *[other] Heb ei greu ({ $r })
+    }
 uninstallerV3-extensions-manage = Copïo cyfeiriad y dudalen
 uninstallerV3-extensions-manageAria = Copïo cyfeiriad y dudalen ar gyfer { $n }
 uninstallerV3-extensions-copied = Copïwyd cyfeiriad tudalen yr estyniad. Gludwch ef ym mar cyfeiriad { $b }. Ni all Prune dynnu estyniad ei hun; tynnwch ef yno.

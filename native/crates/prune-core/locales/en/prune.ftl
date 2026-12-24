@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Everything else in a browser's cookie f
 settings-cookiesToPreserve-scanButton = Scan for cookies
 settings-cookiesToPreserve-scanning = Scanning…
 settings-cookiesToPreserve-filterPlaceholder = Filter domains…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } cookies
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } cookie
+       *[other] { $count } cookies
+    }
 settings-cookiesToPreserve-none = No cookies found.
 settings-cookiesToPreserve-staleBadge = Not seen this scan
 settings-cookiesToPreserve-scanErrorPrefix = Couldn't scan for cookies: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } files couldn't be read and were skipped.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } file couldn't be read and was skipped.
+       *[other] { $count } files couldn't be read and were skipped.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Keep cookies from { $domain }
 settings-sandboxTest-title = Sandbox test
 settings-sandboxTest-description = Runs the real cleanup engine against a throwaway temp directory only — never your actual Temp, Windows Temp, or thumbnail cache — to prove scanning and deletion genuinely work before you trust them on real files.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = All checks passed
 settings-sandboxTest-failed = Sandbox test failed
 settings-warningConfirmations-title = Warning confirmations
 settings-warningConfirmations-allAsk = Every cleaner that loses data asks before it runs.
-# needs-review
-settings-warningConfirmations-someSet = { $count } cleaner warnings are set not to ask again.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } cleaner warning is set not to ask again.
+       *[other] { $count } cleaner warnings are set not to ask again.
+    }
 settings-warningConfirmations-reset = Reset warning confirmations
 settings-uninstallTab-beforeHeading = Before uninstalling
 settings-uninstallTab-restorePointUninstall-title = Restore point before running an uninstaller
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Wednesday
 settings-automation-weekdays-thursday = Thursday
 settings-automation-weekdays-friday = Friday
 settings-automation-weekdays-saturday = Saturday
-# needs-review
-dashboard-scheduleBadge-missed = { $count } scheduled runs were missed while this PC was off
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } scheduled run was missed while this PC was off
+       *[other] { $count } scheduled runs were missed while this PC was off
+    }
 dashboard-scheduleBadge-due = A scheduled run is due
 dashboard-systemHealth-driveDetailHeading = Drive detail
 dashboard-driveHealth-title = Drive health
@@ -188,8 +200,11 @@ dashboard-space-legendPrograms = Installed programs
 dashboard-space-legendOther = Everything else
 dashboard-space-legendUsed = Used
 dashboard-space-legendFree = Free
-# needs-review
-dashboard-space-unsized = { $count } programs without a size
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } program without a size
+       *[other] { $count } programs without a size
+    }
 dashboard-space-exceedsUsed = Program sizes add up to more than is used on this drive.
 dashboard-largest-heading = Largest programs
 dashboard-largest-openApplications = Open Applications
@@ -205,13 +220,19 @@ dashboard-quiet-junkNotMeasured = Not measured
 dashboard-quiet-junkMeasure = Measure
 dashboard-quiet-junkProgress = Measuring… { $scanned } of { $total }
 dashboard-quiet-junkMeasuring = Measuring…
-# needs-review
-dashboard-quiet-junkBasis = Across { $count } recommended cleaners
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] Across { $count } recommended cleaner
+       *[other] Across { $count } recommended cleaners
+    }
 dashboard-quiet-junkError = Couldn't measure junk files: { $message }
 dashboard-quiet-openDeepClean = Open Deep Clean
 dashboard-quiet-leftTitle = Left behind
-# needs-review
-dashboard-quiet-leftCount = { $count } programs
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } program
+       *[other] { $count } programs
+    }
 dashboard-quiet-leftNone = Nothing left behind.
 dashboard-quiet-leftReview = Review
 dashboard-recentActivity-title = Recent activity
@@ -392,10 +413,28 @@ applications-storeRemoveDialog-removing = Removing…
 quarantine-title = Quarantine
 quarantine-loading = Loading quarantine…
 quarantine-loadError = Couldn't load quarantine: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } batches · at least { $total } held
-# needs-review
-quarantine-summary-withLimit = { $count } batches · at least { $total } held of { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · at least { $total } held
+           *[other] { $count } batches · at least { $total } held
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } held
+           *[other] { $count } batches · { $total } held
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · at least { $total } held of { $max }
+           *[other] { $count } batches · at least { $total } held of { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } held of { $max }
+           *[other] { $count } batches · { $total } held of { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } unmeasured
 quarantine-overCapWarning = Over the { $max } limit. The most recent backup is never removed to make room, so this stays until you restore or delete it.
 quarantine-emptyButton = Empty Quarantine
@@ -796,11 +835,6 @@ uninstallModal-summary-item =
         [one] { $n } item
        *[other] { $n } items
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } registry keys
-uninstallModal-summary-recycle = Sent { $files } to the Recycle Bin and removed { $keys }, backed up in Quarantine first. Freed { $freed }.
-uninstallModal-summary-permanent = Deleted { $files } permanently and removed { $keys }, backed up in Quarantine first. Freed { $freed }.
-uninstallModal-summary-quarantine = Moved { $files } and { $keys } to Quarantine, freeing { $freed }. Restore them any time from the Quarantine screen.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] { $n } item couldn't be removed:
@@ -1261,8 +1295,11 @@ uninstallerV3-history-field-restorePoint = Restore point
 uninstallerV3-history-field-registryBackup = Registry backup
 uninstallerV3-history-field-quarantineBatch = Quarantine batch
 uninstallerV3-history-restoreCreated = Created
-# needs-review
-uninstallerV3-history-restoreNotCreated = Not created ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Not created
+       *[other] Not created ({ $r })
+    }
 uninstallerV3-extensions-manage = Copy page address
 uninstallerV3-extensions-manageAria = Copy page address for { $n }
 uninstallerV3-extensions-copied = Copied the extension's page address. Paste it into { $b }'s address bar. Prune can't remove an extension itself; remove it there.

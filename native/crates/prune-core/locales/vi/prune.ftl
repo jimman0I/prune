@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = Đang xóa…
 quarantine-title = Khu cách ly
 quarantine-loading = Đang tải khu cách ly…
 quarantine-loadError = Không thể tải khu cách ly: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } lô · ít nhất { $total } đang giữ
-# needs-review
-quarantine-summary-withLimit = { $count } lô · ít nhất { $total } đang giữ / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } lô · ít nhất { $total } đang giữ
+       *[false] { $count } lô · { $total } đang giữ
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } lô · ít nhất { $total } đang giữ / { $max }
+       *[false] { $count } lô · { $total } đang giữ / { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } chưa đo
 quarantine-overCapWarning = Vượt quá giới hạn { $max }. Bản sao lưu mới nhất không bao giờ bị xóa để nhường chỗ, vì vậy mục này vẫn còn cho đến khi bạn khôi phục hoặc xóa nó.
 quarantine-emptyButton = Dọn sạch khu cách ly
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = Quét tệp sót lại
 uninstallModal-removalFailed = Xóa thất bại: { $error }
 uninstallModal-done = Xong
 uninstallModal-summary-item = { $n } mục
-uninstallModal-summary-registryKey = { $n } khóa registry
-uninstallModal-summary-recycle = Đã gửi { $files } đến Thùng rác và xóa { $keys }, được sao lưu trước vào khu cách ly. Đã giải phóng { $freed }.
-uninstallModal-summary-permanent = Đã xóa vĩnh viễn { $files } và xóa { $keys }, được sao lưu trước vào khu cách ly. Đã giải phóng { $freed }.
-uninstallModal-summary-quarantine = Đã di chuyển { $files } và { $keys } vào khu cách ly, giải phóng { $freed }. Khôi phục chúng bất cứ lúc nào từ màn hình khu cách ly.
 uninstallModal-failedFilesHeading = Không thể xóa { $n } mục:
 uninstallModal-failedRegistryKeysHeading = Không thể xóa { $n } khóa registry
 uninstallModal-failedRegistryKeysNote = những mục này thường yêu cầu Prune chạy với quyền quản trị viên:
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = Điểm khôi phục
 uninstallerV3-history-field-registryBackup = Bản sao lưu registry
 uninstallerV3-history-field-quarantineBatch = Lô cách ly
 uninstallerV3-history-restoreCreated = Đã tạo
-# needs-review
-uninstallerV3-history-restoreNotCreated = Không tạo được ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Không tạo được
+       *[other] Không tạo được ({ $r })
+    }
 uninstallerV3-extensions-manage = Sao chép địa chỉ trang
 uninstallerV3-extensions-manageAria = Sao chép địa chỉ trang của { $n }
 uninstallerV3-extensions-copied = Đã sao chép địa chỉ trang tiện ích mở rộng. Hãy dán vào thanh địa chỉ của { $b }. Prune không thể tự gỡ tiện ích; hãy gỡ tại đó.

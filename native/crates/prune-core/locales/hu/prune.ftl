@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = Eltávolítás…
 quarantine-title = Karantén
 quarantine-loading = Karantén betöltése…
 quarantine-loadError = Nem sikerült betölteni a karantént: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } köteg · legalább { $total } tárolva
-# needs-review
-quarantine-summary-withLimit = { $count } köteg · legalább { $total } tárolva / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } köteg · legalább { $total } tárolva
+       *[false] { $count } köteg · { $total } tárolva
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } köteg · legalább { $total } tárolva / { $max }
+       *[false] { $count } köteg · { $total } tárolva / { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } nem mért
 quarantine-overCapWarning = Meghaladja a(z) { $max } korlátot. A legújabb biztonsági mentés soha nem kerül eltávolításra helykiürítés céljából, így ez marad, amíg vissza nem állítod vagy nem törlöd.
 quarantine-emptyButton = Karantén ürítése
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = Maradványok vizsgálata
 uninstallModal-removalFailed = Az eltávolítás sikertelen: { $error }
 uninstallModal-done = Kész
 uninstallModal-summary-item = { $n } elem
-uninstallModal-summary-registryKey = { $n } rendszerleíró kulcs
-uninstallModal-summary-recycle = { $files } elküldve a Lomtárba, és { $keys } eltávolítva, előbb a karanténba mentve. { $freed } felszabadítva.
-uninstallModal-summary-permanent = { $files } véglegesen törölve, és { $keys } eltávolítva, előbb a karanténba mentve. { $freed } felszabadítva.
-uninstallModal-summary-quarantine = { $files } és { $keys } karanténba helyezve, { $freed } felszabadítva. Bármikor visszaállítható a Karantén képernyőről.
 uninstallModal-failedFilesHeading = { $n } elemet nem sikerült eltávolítani:
 uninstallModal-failedRegistryKeysHeading = { $n } rendszerleíró kulcsot nem sikerült eltávolítani
 uninstallModal-failedRegistryKeysNote = ezekhez általában rendszergazdaként futó Prune szükséges:
@@ -1135,8 +1137,11 @@ uninstallerV3-history-field-restorePoint = Visszaállítási pont
 uninstallerV3-history-field-registryBackup = Beállításjegyzék-mentés
 uninstallerV3-history-field-quarantineBatch = Karanténköteg
 uninstallerV3-history-restoreCreated = Létrehozva
-# needs-review
-uninstallerV3-history-restoreNotCreated = Nem jött létre ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Nem jött létre
+       *[other] Nem jött létre ({ $r })
+    }
 uninstallerV3-extensions-manage = Oldalcím másolása
 uninstallerV3-extensions-manageAria = { $n } oldalcímének másolása
 uninstallerV3-extensions-copied = A bővítmény oldalának címe a vágólapra másolva. Illessze be a(z) { $b } címsorába. A Prune nem tudja maga eltávolítani a bővítményt; távolítsa el ott.

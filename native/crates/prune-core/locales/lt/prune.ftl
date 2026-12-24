@@ -82,13 +82,38 @@ settings-cookiesToPreserve-description = Viskas kita naršyklės slapukų faile 
 settings-cookiesToPreserve-scanButton = Nuskaityti slapukus
 settings-cookiesToPreserve-scanning = Nuskaitoma…
 settings-cookiesToPreserve-filterPlaceholder = Filtruoti domenus…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } slapukai
+settings-cookiesToPreserve-countSuffix =
+    { MOD($count, 100) ->
+        [0] { $count } slapukų
+        [10] { $count } slapukų
+        [11] { $count } slapukų
+        [12] { $count } slapukų
+        [13] { $count } slapukų
+        [14] { $count } slapukų
+        [15] { $count } slapukų
+        [16] { $count } slapukų
+        [17] { $count } slapukų
+        [18] { $count } slapukų
+        [19] { $count } slapukų
+        [20] { $count } slapukų
+        [30] { $count } slapukų
+        [40] { $count } slapukų
+        [50] { $count } slapukų
+        [60] { $count } slapukų
+        [70] { $count } slapukų
+        [80] { $count } slapukų
+        [90] { $count } slapukų
+        [one] { $count } slapukas
+       *[other] { $count } slapukai
+    }
 settings-cookiesToPreserve-none = Slapukų nerasta.
 settings-cookiesToPreserve-staleBadge = Nematytas šiame nuskaitymo cikle
 settings-cookiesToPreserve-scanErrorPrefix = Nepavyko nuskaityti slapukų: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = Nepavyko perskaityti { $count } failų, todėl jie buvo praleisti.
+settings-cookiesToPreserve-fileErrorsNote =
+    { MOD($count, 100) ->
+        [one] Nepavyko perskaityti { $count } failo, todėl jis buvo praleistas.
+       *[other] Nepavyko perskaityti { $count } failų, todėl jie buvo praleisti.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Išsaugoti slapukus iš { $domain }
 settings-sandboxTest-title = Smėlio dėžės testas
 settings-sandboxTest-description = Paleidžia tikrą valymo variklį tik prieš vienkartinį laikiną katalogą — niekada prieš jūsų tikrąjį Temp, Windows Temp ar miniatiūrų talpyklą — kad įrodytų, jog nuskaitymas ir trynimas tikrai veikia, prieš pasitikint jais su tikrais failais.
@@ -165,8 +190,492 @@ dashboard-driveHealth-readWear = Skaityti disko dėvėjimąsi (administratorius)
 dashboard-driveHealth-waitingApproval = Laukiama patvirtinimo…
 dashboard-driveHealth-notApproved = Nepatvirtinta — vis dar rodoma tai, ką nurodo „Windows“.
 dashboard-driveHealth-noWearData = Šis diskas neteikia dėvėjimosi duomenų net administratoriaus teisėmis.
-# needs-review
-dashboard-driveHealth-uncorrectedErrors = { $read } neištaisytos skaitymo klaidos · { $write } neištaisytos rašymo klaidos
+dashboard-driveHealth-uncorrectedErrors =
+    { MOD($read, 100) ->
+        [0] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [10] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [11] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [12] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [13] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [14] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [15] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [16] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [17] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [18] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [19] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [20] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [30] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [40] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [50] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [60] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [70] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [80] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [90] { MOD($write, 100) ->
+            [0] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytų skaitymo klaidų · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytų skaitymo klaidų · { $write } neištaisytos rašymo klaidos
+        }
+        [one] { MOD($write, 100) ->
+            [0] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisyta skaitymo klaida · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisyta skaitymo klaida · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisyta skaitymo klaida · { $write } neištaisytos rašymo klaidos
+        }
+       *[other] { MOD($write, 100) ->
+            [0] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [10] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [11] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [12] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [13] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [14] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [15] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [16] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [17] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [18] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [19] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [20] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [30] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [40] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [50] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [60] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [70] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [80] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [90] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytų rašymo klaidų
+            [one] { $read } neištaisytos skaitymo klaidos · { $write } neištaisyta rašymo klaida
+           *[other] { $read } neištaisytos skaitymo klaidos · { $write } neištaisytos rašymo klaidos
+        }
+    }
 dashboard-smart-header = Paties disko duomenimis
 dashboard-smart-powerOnHours = Veikimo valandos
 dashboard-smart-powerCycles = Įjungimo ciklai
@@ -187,8 +696,30 @@ dashboard-space-legendPrograms = Įdiegtos programos
 dashboard-space-legendOther = Visa kita
 dashboard-space-legendUsed = Naudojama
 dashboard-space-legendFree = Laisva
-# needs-review
-dashboard-space-unsized = { $count } programos be žinomo dydžio
+dashboard-space-unsized =
+    { MOD($count, 100) ->
+        [0] { $count } programų be žinomo dydžio
+        [10] { $count } programų be žinomo dydžio
+        [11] { $count } programų be žinomo dydžio
+        [12] { $count } programų be žinomo dydžio
+        [13] { $count } programų be žinomo dydžio
+        [14] { $count } programų be žinomo dydžio
+        [15] { $count } programų be žinomo dydžio
+        [16] { $count } programų be žinomo dydžio
+        [17] { $count } programų be žinomo dydžio
+        [18] { $count } programų be žinomo dydžio
+        [19] { $count } programų be žinomo dydžio
+        [20] { $count } programų be žinomo dydžio
+        [30] { $count } programų be žinomo dydžio
+        [40] { $count } programų be žinomo dydžio
+        [50] { $count } programų be žinomo dydžio
+        [60] { $count } programų be žinomo dydžio
+        [70] { $count } programų be žinomo dydžio
+        [80] { $count } programų be žinomo dydžio
+        [90] { $count } programų be žinomo dydžio
+        [one] { $count } programa be žinomo dydžio
+       *[other] { $count } programos be žinomo dydžio
+    }
 dashboard-space-exceedsUsed = Programų dydžių suma didesnė už šiame diske naudojamą vietą.
 dashboard-largest-heading = Didžiausios programos
 dashboard-largest-openApplications = Atverti Programas
@@ -208,8 +739,30 @@ dashboard-quiet-junkBasis = Rekomenduojamų valiklių: { $count }
 dashboard-quiet-junkError = Nepavyko išmatuoti nereikalingų failų: { $message }
 dashboard-quiet-openDeepClean = Atverti Gilų valymą
 dashboard-quiet-leftTitle = Liekanos
-# needs-review
-dashboard-quiet-leftCount = { $count } programos
+dashboard-quiet-leftCount =
+    { MOD($count, 100) ->
+        [0] { $count } programų
+        [10] { $count } programų
+        [11] { $count } programų
+        [12] { $count } programų
+        [13] { $count } programų
+        [14] { $count } programų
+        [15] { $count } programų
+        [16] { $count } programų
+        [17] { $count } programų
+        [18] { $count } programų
+        [19] { $count } programų
+        [20] { $count } programų
+        [30] { $count } programų
+        [40] { $count } programų
+        [50] { $count } programų
+        [60] { $count } programų
+        [70] { $count } programų
+        [80] { $count } programų
+        [90] { $count } programų
+        [one] { $count } programa
+       *[other] { $count } programos
+    }
 dashboard-quiet-leftNone = Liekanų nėra.
 dashboard-quiet-leftReview = Patikrinti
 dashboard-recentActivity-title = Naujausia veikla
@@ -501,10 +1054,104 @@ applications-storeRemoveDialog-removing = Šalinama…
 quarantine-title = Karantinas
 quarantine-loading = Įkeliamas karantinas…
 quarantine-loadError = Nepavyko įkelti karantino: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } paketai · bent { $total } laikoma
-# needs-review
-quarantine-summary-withLimit = { $count } paketai · bent { $total } laikoma iš { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { MOD($count, 100) ->
+            [0] { $count } paketų · bent { $total } laikoma
+            [10] { $count } paketų · bent { $total } laikoma
+            [11] { $count } paketų · bent { $total } laikoma
+            [12] { $count } paketų · bent { $total } laikoma
+            [13] { $count } paketų · bent { $total } laikoma
+            [14] { $count } paketų · bent { $total } laikoma
+            [15] { $count } paketų · bent { $total } laikoma
+            [16] { $count } paketų · bent { $total } laikoma
+            [17] { $count } paketų · bent { $total } laikoma
+            [18] { $count } paketų · bent { $total } laikoma
+            [19] { $count } paketų · bent { $total } laikoma
+            [20] { $count } paketų · bent { $total } laikoma
+            [30] { $count } paketų · bent { $total } laikoma
+            [40] { $count } paketų · bent { $total } laikoma
+            [50] { $count } paketų · bent { $total } laikoma
+            [60] { $count } paketų · bent { $total } laikoma
+            [70] { $count } paketų · bent { $total } laikoma
+            [80] { $count } paketų · bent { $total } laikoma
+            [90] { $count } paketų · bent { $total } laikoma
+            [one] { $count } paketas · bent { $total } laikoma
+           *[other] { $count } paketai · bent { $total } laikoma
+        }
+       *[false] { MOD($count, 100) ->
+            [0] { $count } paketų · { $total } laikoma
+            [10] { $count } paketų · { $total } laikoma
+            [11] { $count } paketų · { $total } laikoma
+            [12] { $count } paketų · { $total } laikoma
+            [13] { $count } paketų · { $total } laikoma
+            [14] { $count } paketų · { $total } laikoma
+            [15] { $count } paketų · { $total } laikoma
+            [16] { $count } paketų · { $total } laikoma
+            [17] { $count } paketų · { $total } laikoma
+            [18] { $count } paketų · { $total } laikoma
+            [19] { $count } paketų · { $total } laikoma
+            [20] { $count } paketų · { $total } laikoma
+            [30] { $count } paketų · { $total } laikoma
+            [40] { $count } paketų · { $total } laikoma
+            [50] { $count } paketų · { $total } laikoma
+            [60] { $count } paketų · { $total } laikoma
+            [70] { $count } paketų · { $total } laikoma
+            [80] { $count } paketų · { $total } laikoma
+            [90] { $count } paketų · { $total } laikoma
+            [one] { $count } paketas · { $total } laikoma
+           *[other] { $count } paketai · { $total } laikoma
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { MOD($count, 100) ->
+            [0] { $count } paketų · bent { $total } laikoma iš { $max }
+            [10] { $count } paketų · bent { $total } laikoma iš { $max }
+            [11] { $count } paketų · bent { $total } laikoma iš { $max }
+            [12] { $count } paketų · bent { $total } laikoma iš { $max }
+            [13] { $count } paketų · bent { $total } laikoma iš { $max }
+            [14] { $count } paketų · bent { $total } laikoma iš { $max }
+            [15] { $count } paketų · bent { $total } laikoma iš { $max }
+            [16] { $count } paketų · bent { $total } laikoma iš { $max }
+            [17] { $count } paketų · bent { $total } laikoma iš { $max }
+            [18] { $count } paketų · bent { $total } laikoma iš { $max }
+            [19] { $count } paketų · bent { $total } laikoma iš { $max }
+            [20] { $count } paketų · bent { $total } laikoma iš { $max }
+            [30] { $count } paketų · bent { $total } laikoma iš { $max }
+            [40] { $count } paketų · bent { $total } laikoma iš { $max }
+            [50] { $count } paketų · bent { $total } laikoma iš { $max }
+            [60] { $count } paketų · bent { $total } laikoma iš { $max }
+            [70] { $count } paketų · bent { $total } laikoma iš { $max }
+            [80] { $count } paketų · bent { $total } laikoma iš { $max }
+            [90] { $count } paketų · bent { $total } laikoma iš { $max }
+            [one] { $count } paketas · bent { $total } laikoma iš { $max }
+           *[other] { $count } paketai · bent { $total } laikoma iš { $max }
+        }
+       *[false] { MOD($count, 100) ->
+            [0] { $count } paketų · { $total } laikoma iš { $max }
+            [10] { $count } paketų · { $total } laikoma iš { $max }
+            [11] { $count } paketų · { $total } laikoma iš { $max }
+            [12] { $count } paketų · { $total } laikoma iš { $max }
+            [13] { $count } paketų · { $total } laikoma iš { $max }
+            [14] { $count } paketų · { $total } laikoma iš { $max }
+            [15] { $count } paketų · { $total } laikoma iš { $max }
+            [16] { $count } paketų · { $total } laikoma iš { $max }
+            [17] { $count } paketų · { $total } laikoma iš { $max }
+            [18] { $count } paketų · { $total } laikoma iš { $max }
+            [19] { $count } paketų · { $total } laikoma iš { $max }
+            [20] { $count } paketų · { $total } laikoma iš { $max }
+            [30] { $count } paketų · { $total } laikoma iš { $max }
+            [40] { $count } paketų · { $total } laikoma iš { $max }
+            [50] { $count } paketų · { $total } laikoma iš { $max }
+            [60] { $count } paketų · { $total } laikoma iš { $max }
+            [70] { $count } paketų · { $total } laikoma iš { $max }
+            [80] { $count } paketų · { $total } laikoma iš { $max }
+            [90] { $count } paketų · { $total } laikoma iš { $max }
+            [one] { $count } paketas · { $total } laikoma iš { $max }
+           *[other] { $count } paketai · { $total } laikoma iš { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } nematuota
 quarantine-overCapWarning = Viršija { $max } limitą. Naujausia atsarginė kopija niekada nešalinama, kad atsirastų vietos, todėl ji lieka, kol jos neatkuriate ar neištrinate.
 quarantine-emptyButton = Ištuštinti karantiną
@@ -1124,11 +1771,6 @@ uninstallModal-summary-item =
         [one] { $n } elementas
        *[other] { $n } elementai
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } registro raktai
-uninstallModal-summary-recycle = Išsiųsta { $files } į šiukšlinę ir pašalinta { $keys }, prieš tai atsargiai nukopijuoti į karantiną. Atlaisvinta { $freed }.
-uninstallModal-summary-permanent = Visiškai ištrinta { $files } ir pašalinta { $keys }, prieš tai atsargiai nukopijuoti į karantiną. Atlaisvinta { $freed }.
-uninstallModal-summary-quarantine = Perkelta { $files } ir { $keys } į karantiną, atlaisvinant { $freed }. Atkurkite juos bet kada iš karantino ekrano.
 uninstallModal-failedFilesHeading =
     { MOD($n, 100) ->
         [one] Nepavyko pašalinti { $n } elemento:
@@ -1633,8 +2275,11 @@ uninstallerV3-history-field-restorePoint = Atkūrimo taškas
 uninstallerV3-history-field-registryBackup = Registro atsarginė kopija
 uninstallerV3-history-field-quarantineBatch = Karantino partija
 uninstallerV3-history-restoreCreated = Sukurtas
-# needs-review
-uninstallerV3-history-restoreNotCreated = Nesukurtas ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Nesukurtas
+       *[other] Nesukurtas ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopijuoti puslapio adresą
 uninstallerV3-extensions-manageAria = Kopijuoti { $n } puslapio adresą
 uninstallerV3-extensions-copied = Plėtinio puslapio adresas nukopijuotas. Įklijuokite jį į naršyklės { $b } adreso juostą. „Prune“ pati negali pašalinti plėtinio; pašalinkite jį ten.

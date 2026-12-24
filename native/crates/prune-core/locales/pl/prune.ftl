@@ -82,13 +82,20 @@ settings-cookiesToPreserve-description = Wszystko inne w pliku ciasteczek przegl
 settings-cookiesToPreserve-scanButton = Skanuj w poszukiwaniu ciasteczek
 settings-cookiesToPreserve-scanning = Skanowanie…
 settings-cookiesToPreserve-filterPlaceholder = Filtruj domeny…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } ciasteczek
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } ciasteczko
+        [few] { $count } ciasteczka
+       *[other] { $count } ciasteczek
+    }
 settings-cookiesToPreserve-none = Nie znaleziono ciasteczek.
 settings-cookiesToPreserve-staleBadge = Niewidoczne podczas tego skanowania
 settings-cookiesToPreserve-scanErrorPrefix = Nie udało się przeskanować ciasteczek: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = Nie udało się odczytać { $count } plików, więc zostały pominięte.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] Nie udało się odczytać { $count } pliku, więc został pominięty.
+       *[other] Nie udało się odczytać { $count } plików, więc zostały pominięte.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Zachowaj ciasteczka z { $domain }
 settings-sandboxTest-title = Test piaskownicy
 settings-sandboxTest-description = Uruchamia prawdziwy silnik czyszczący tylko wobec jednorazowego katalogu tymczasowego — nigdy wobec twojego prawdziwego Temp, Temp Windows, ani pamięci podręcznej miniatur — aby udowodnić, że skanowanie i usuwanie naprawdę działają, zanim zaufasz im na prawdziwych plikach.
@@ -149,8 +156,12 @@ settings-automation-weekdays-wednesday = Środa
 settings-automation-weekdays-thursday = Czwartek
 settings-automation-weekdays-friday = Piątek
 settings-automation-weekdays-saturday = Sobota
-# needs-review
-dashboard-scheduleBadge-missed = Pominięto { $count } zaplanowanych uruchomień, gdy ten komputer był wyłączony
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] Pominięto { $count } zaplanowane uruchomienie, gdy ten komputer był wyłączony
+        [few] Pominięto { $count } zaplanowane uruchomienia, gdy ten komputer był wyłączony
+       *[other] Pominięto { $count } zaplanowanych uruchomień, gdy ten komputer był wyłączony
+    }
 dashboard-scheduleBadge-due = Nadszedł czas zaplanowanego uruchomienia
 dashboard-systemHealth-driveDetailHeading = Szczegóły dysku
 dashboard-driveHealth-title = Stan dysku
@@ -389,10 +400,32 @@ applications-storeRemoveDialog-removing = Usuwanie…
 quarantine-title = Kwarantanna
 quarantine-loading = Wczytywanie kwarantanny…
 quarantine-loadError = Nie udało się wczytać kwarantanny: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } partii · przechowywane: co najmniej { $total }
-# needs-review
-quarantine-summary-withLimit = { $count } partii · przechowywane: co najmniej { $total } z { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } partia · przechowywane: co najmniej { $total }
+            [few] { $count } partie · przechowywane: co najmniej { $total }
+           *[other] { $count } partii · przechowywane: co najmniej { $total }
+        }
+       *[false] { $count ->
+            [one] { $count } partia · przechowywane: { $total }
+            [few] { $count } partie · przechowywane: { $total }
+           *[other] { $count } partii · przechowywane: { $total }
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } partia · przechowywane: co najmniej { $total } z { $max }
+            [few] { $count } partie · przechowywane: co najmniej { $total } z { $max }
+           *[other] { $count } partii · przechowywane: co najmniej { $total } z { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } partia · przechowywane: { $total } z { $max }
+            [few] { $count } partie · przechowywane: { $total } z { $max }
+           *[other] { $count } partii · przechowywane: { $total } z { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· niezmierzone: { $count }
 quarantine-overCapWarning = Przekroczono limit { $max }. Najnowsza kopia zapasowa nigdy nie jest usuwana w celu zwolnienia miejsca, więc pozostaje, dopóki jej nie przywrócisz lub nie usuniesz.
 quarantine-emptyButton = Opróżnij kwarantannę
@@ -774,11 +807,6 @@ uninstallModal-summary-item =
         [few] { $n } elementy
        *[other] { $n } elementów
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } kluczy rejestru
-uninstallModal-summary-recycle = Wysłano { $files } do kosza i usunięto { $keys }, wcześniej zarchiwizowane w kwarantannie. Zwolniono { $freed }.
-uninstallModal-summary-permanent = Trwale usunięto { $files } i usunięto { $keys }, wcześniej zarchiwizowane w kwarantannie. Zwolniono { $freed }.
-uninstallModal-summary-quarantine = Przeniesiono { $files } i { $keys } do kwarantanny, zwalniając { $freed }. Przywróć je w dowolnym momencie z ekranu kwarantanny.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] Nie udało się usunąć { $n } elementu:
@@ -1230,8 +1258,11 @@ uninstallerV3-history-field-restorePoint = Punkt przywracania
 uninstallerV3-history-field-registryBackup = Kopia rejestru
 uninstallerV3-history-field-quarantineBatch = Partia kwarantanny
 uninstallerV3-history-restoreCreated = Utworzono
-# needs-review
-uninstallerV3-history-restoreNotCreated = Nie utworzono ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Nie utworzono
+       *[other] Nie utworzono ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopiuj adres strony
 uninstallerV3-extensions-manageAria = Kopiuj adres strony rozszerzenia { $n }
 uninstallerV3-extensions-copied = Skopiowano adres strony rozszerzenia. Wklej go w pasku adresu przeglądarki { $b }. Prune nie może samodzielnie usunąć rozszerzenia; usuń je tam.

@@ -7,6 +7,7 @@
 //! At rest [`App::subscription`] is empty, which is what lets an idle
 //! Prune sit at 0% CPU.
 
+mod dashboard;
 mod disk;
 mod duplicates;
 mod startup;
@@ -199,6 +200,9 @@ pub enum Message {
     DiskMap(crate::disk_map::Msg),
     Duplicates(crate::duplicates::Msg),
     Startup(crate::startup::Msg),
+    Dashboard(crate::dashboard::Msg),
+    /// Time to read what Deep Clean knows, for the Dashboard.
+    ReadRules,
     /// Windows would not open a file's folder: why.
     RevealFailed(String),
     /// The schedule ran while Prune was open: what it saved about that.
@@ -231,6 +235,7 @@ enum Effects {
     Disk(Vec<crate::disk_map::dialogs::Effect>),
     Duplicates(crate::duplicates::confirm::Msg),
     AddStartup(Option<crate::startup::add::Effect>),
+    Tools(Option<crate::dashboard::tools::Effect>),
 }
 
 pub struct App {
@@ -296,6 +301,7 @@ pub struct App {
     disk_memory_asked: bool,
     duplicates: crate::duplicates::Duplicates,
     startup: crate::startup::Startup,
+    dashboard: crate::dashboard::Dashboard,
     /// Stops the running scan / clean.
     scan_stop: crate::deep_clean::Stopper,
     clean_stop: crate::deep_clean::Stopper,
@@ -394,6 +400,7 @@ impl App {
             disk_memory_asked: false,
             duplicates: Default::default(),
             startup: Default::default(),
+            dashboard: Default::default(),
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
@@ -623,6 +630,9 @@ impl App {
         }
         if self.screen == Screen::Startup {
             return Some(self.startup_access());
+        }
+        if self.screen == Screen::Dashboard {
+            return Some((None, self.dashboard_access()));
         }
         if self.screen != Screen::DeepClean {
             return None;
@@ -870,6 +880,8 @@ impl App {
             Message::DiskMap(m) => return self.disk_map_update(m),
             Message::Duplicates(m) => return self.duplicates_update(m),
             Message::Startup(m) => return self.startup_update(m),
+            Message::Dashboard(m) => return self.dashboard_update(m),
+            Message::ReadRules => return self.read_rules(),
             Message::ScheduleRan(result) => {
                 // The runner wrote this to the file; the copy in memory follows.
                 if let Some(at) = result["at"].as_i64() {
@@ -912,7 +924,8 @@ impl App {
                     eprintln!("tray-created={}", self.tray_present);
                     eprintln!("first-frame-ms={:.1}", start.elapsed().as_secs_f64() * 1000.0);
                 }
-                return self.start_schedule();
+                let schedule = self.start_schedule();
+                return Task::batch([schedule, self.start_dashboard()]);
             }
             Message::IconReady(icon) => {
                 if let Some(id) = self.window {
@@ -978,7 +991,11 @@ impl App {
         if was == Screen::Applications {
             self.applications.left();
         }
+        if was == Screen::Dashboard {
+            self.dashboard.left();
+        }
         match screen {
+            Screen::Dashboard => self.dashboard_opened(),
             Screen::Applications => self.applications.opened().map(Message::Applications),
             Screen::DeepClean => {
                 let effects = self.deep_clean.opened();
@@ -1419,11 +1436,13 @@ impl App {
 
     fn deep_clean_update(&mut self, msg: crate::deep_clean::Msg) -> Task<Message> {
         let env = crate::deep_clean::Env { settings: &self.settings, catalog: self.catalog, now_ms: unix_ms() };
+        let was_cleaning = self.deep_clean.cleaning;
         let effects = self.deep_clean.update(msg, &env);
         let narrow = if self.deep_clean.cleaning { 1.0 } else { 0.0 };
         self.clean_split.set(narrow, SPLIT, Duration::ZERO, SPLIT_EASE, self.reduced_motion);
         let mut tasks: Vec<Task<Message>> = effects.into_iter().map(|e| self.deep_clean_effect(e)).collect();
         tasks.push(self.ask_about_wipe());
+        tasks.push(self.dashboard_follows(was_cleaning));
         Task::batch(tasks)
     }
 
@@ -1852,6 +1871,7 @@ impl App {
             (Some(Modal::Disk(d)), ModalMsg::Disk(m)) => Effects::Disk(d.update(m, &self.catalog)),
             (Some(Modal::Duplicates(_)), ModalMsg::Duplicates(m)) => Effects::Duplicates(m),
             (Some(Modal::AddStartup(a)), ModalMsg::AddStartup(m)) => Effects::AddStartup(a.update(m)),
+            (Some(Modal::Tools(d)), ModalMsg::Tools(m)) => Effects::Tools(d.update(m)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -1870,6 +1890,7 @@ impl App {
             Effects::Disk(list) => list.into_iter().map(|e| self.disk_dialog_effect(e)).collect(),
             Effects::Duplicates(m) => vec![self.duplicates_answer(m)],
             Effects::AddStartup(e) => e.into_iter().map(|e| self.add_startup_update(e)).collect(),
+            Effects::Tools(e) => e.into_iter().map(|e| self.tools_effect(e)).collect(),
         };
         Task::batch(tasks)
     }
@@ -2184,6 +2205,9 @@ impl App {
             crate::duplicates::page::view(&self.duplicates, self.recent_folders(), ctx).map(Message::Duplicates)
         } else if self.screen == Screen::Startup {
             crate::startup::page::view(&self.startup, self.disk_map_ctx()).map(Message::Startup)
+        } else if self.screen == Screen::Dashboard {
+            crate::dashboard::page::view(&self.dashboard, self.dashboard_data(), self.disk_map_ctx())
+                .map(Message::Dashboard)
         } else {
             screen::view(self.screen, &self.catalog, p)
         };
@@ -2243,7 +2267,7 @@ impl App {
                     label: modal.label(&self.catalog),
                     on_close: Some(Message::Modal(modal.close_msg())),
                     dismissible: !modal.busy(),
-                    close_on_backdrop: false,
+                    close_on_backdrop: modal.closes_beside(),
                 };
                 crate::dialog::overlay(modal.view(self.dialog_ctx()).map(Message::Modal), &opts, p)
             }

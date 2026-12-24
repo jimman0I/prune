@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Alles anders in 'n blaaier se koekielê
 settings-cookiesToPreserve-scanButton = Skandeer vir koekies
 settings-cookiesToPreserve-scanning = Skandeer tans…
 settings-cookiesToPreserve-filterPlaceholder = Filtreer domeine…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } koekies
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } koekie
+       *[other] { $count } koekies
+    }
 settings-cookiesToPreserve-none = Geen koekies gevind nie.
 settings-cookiesToPreserve-staleBadge = Nie gesien in hierdie skandering nie
 settings-cookiesToPreserve-scanErrorPrefix = Kon nie vir koekies skandeer nie: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } lêers kon nie gelees word nie en is oorgeslaan.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } lêer kon nie gelees word nie en is oorgeslaan.
+       *[other] { $count } lêers kon nie gelees word nie en is oorgeslaan.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Behou koekies van { $domain }
 settings-sandboxTest-title = Sandput-toets
 settings-sandboxTest-description = Laat die werklike skoonmaak-enjin loop teen slegs 'n weggooibare tydelike vouer — nooit jou werklike Temp, Windows Temp, of duimnael-kas nie — om te bewys dat skandering en verwydering werklik werk voordat jy dit vertrou met regte lêers.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Alle toetse geslaag
 settings-sandboxTest-failed = Sandput-toets het misluk
 settings-warningConfirmations-title = Waarskuwingbevestigings
 settings-warningConfirmations-allAsk = Elke skoonmaker wat data verloor vra voordat dit loop.
-# needs-review
-settings-warningConfirmations-someSet = { $count } skoonmaker-waarskuwings gestel om nie weer te vra nie.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } skoonmaker-waarskuwing gestel om nie weer te vra nie.
+       *[other] { $count } skoonmaker-waarskuwings gestel om nie weer te vra nie.
+    }
 settings-warningConfirmations-reset = Stel waarskuwingbevestigings terug
 settings-uninstallTab-beforeHeading = Voor deïnstallering
 settings-uninstallTab-restorePointUninstall-title = Herstelpunt voordat 'n deïnstalleerder loop
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Woensdag
 settings-automation-weekdays-thursday = Donderdag
 settings-automation-weekdays-friday = Vrydag
 settings-automation-weekdays-saturday = Saterdag
-# needs-review
-dashboard-scheduleBadge-missed = { $count } geskeduleerde lopies is gemis terwyl hierdie rekenaar af was
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } geskeduleerde loop is gemis terwyl hierdie rekenaar af was
+       *[other] { $count } geskeduleerde lopies is gemis terwyl hierdie rekenaar af was
+    }
 dashboard-scheduleBadge-due = 'n Geskeduleerde loop is nou nodig
 dashboard-systemHealth-driveDetailHeading = Skyfbesonderhede
 dashboard-driveHealth-title = Skyfgesondheid
@@ -188,8 +200,11 @@ dashboard-space-legendPrograms = Geïnstalleerde programme
 dashboard-space-legendOther = Alles anders
 dashboard-space-legendUsed = Gebruik
 dashboard-space-legendFree = Vry
-# needs-review
-dashboard-space-unsized = { $count } programme sonder grootte
+dashboard-space-unsized =
+    { $count ->
+        [one] { $count } program sonder grootte
+       *[other] { $count } programme sonder grootte
+    }
 dashboard-space-exceedsUsed = Programgroottes tel op tot meer as wat op hierdie skyf gebruik word.
 dashboard-largest-heading = Grootste programme
 dashboard-largest-openApplications = Maak Toepassings oop
@@ -205,13 +220,19 @@ dashboard-quiet-junkNotMeasured = Nie gemeet nie
 dashboard-quiet-junkMeasure = Meet
 dashboard-quiet-junkProgress = Meet tans… { $scanned } van { $total }
 dashboard-quiet-junkMeasuring = Meet tans…
-# needs-review
-dashboard-quiet-junkBasis = Oor { $count } aanbevole skoonmakers
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] Oor { $count } aanbevole skoonmaker
+       *[other] Oor { $count } aanbevole skoonmakers
+    }
 dashboard-quiet-junkError = Kon nie rommellêers meet nie: { $message }
 dashboard-quiet-openDeepClean = Maak Diep Skoonmaak oop
 dashboard-quiet-leftTitle = Oorblyfsels
-# needs-review
-dashboard-quiet-leftCount = { $count } programme
+dashboard-quiet-leftCount =
+    { $count ->
+        [one] { $count } program
+       *[other] { $count } programme
+    }
 dashboard-quiet-leftNone = Geen oorblyfsels nie.
 dashboard-quiet-leftReview = Hersien
 dashboard-recentActivity-title = Onlangse aktiwiteit
@@ -392,10 +413,28 @@ applications-storeRemoveDialog-removing = Verwyder tans…
 quarantine-title = Karantyn
 quarantine-loading = Laai karantyn…
 quarantine-loadError = Kon nie karantyn laai nie: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } bondels · ten minste { $total } vasgehou
-# needs-review
-quarantine-summary-withLimit = { $count } bondels · ten minste { $total } vasgehou van { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } bondel · ten minste { $total } vasgehou
+           *[other] { $count } bondels · ten minste { $total } vasgehou
+        }
+       *[false] { $count ->
+            [one] { $count } bondel · { $total } vasgehou
+           *[other] { $count } bondels · { $total } vasgehou
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } bondel · ten minste { $total } vasgehou van { $max }
+           *[other] { $count } bondels · ten minste { $total } vasgehou van { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } bondel · { $total } vasgehou van { $max }
+           *[other] { $count } bondels · { $total } vasgehou van { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } ongemeet
 quarantine-overCapWarning = Oor die { $max }-perk. Die jongste rugsteun word nooit verwyder om plek te maak nie, so dit bly totdat jy dit herstel of verwyder.
 quarantine-emptyButton = Maak Karantyn Leeg
@@ -792,11 +831,6 @@ uninstallModal-summary-item =
         [one] { $n } item
        *[other] { $n } items
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } registersleutels
-uninstallModal-summary-recycle = { $files } na die Asblik gestuur en { $keys } verwyder, eers gerugsteun in Karantyn. { $freed } vrygemaak.
-uninstallModal-summary-permanent = { $files } permanent verwyder en { $keys } verwyder, eers gerugsteun in Karantyn. { $freed } vrygemaak.
-uninstallModal-summary-quarantine = { $files } en { $keys } na Karantyn geskuif, { $freed } vrygemaak. Herstel hulle enige tyd vanaf die Karantyn-skerm.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] { $n } item kon nie verwyder word nie:
@@ -1253,8 +1287,11 @@ uninstallerV3-history-field-restorePoint = Herstelpunt
 uninstallerV3-history-field-registryBackup = Registerrugsteun
 uninstallerV3-history-field-quarantineBatch = Karantynlot
 uninstallerV3-history-restoreCreated = Geskep
-# needs-review
-uninstallerV3-history-restoreNotCreated = Nie geskep nie ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Nie geskep nie
+       *[other] Nie geskep nie ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopieer bladsyadres
 uninstallerV3-extensions-manageAria = Kopieer bladsyadres vir { $n }
 uninstallerV3-extensions-copied = Die uitbreiding se bladsyadres is gekopieer. Plak dit in die adresbalk van { $b }. Prune kan nie self 'n uitbreiding verwyder nie; verwyder dit daar.

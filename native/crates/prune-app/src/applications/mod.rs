@@ -32,7 +32,7 @@ use iced::{Point, Task};
 use prune_core::programs::accounts::trace_for_program;
 use prune_core::programs::hidden::{is_program_hidden, normalize_hidden_programs, program_hide_key};
 use prune_core::programs::launchers::{read_steam_apps, steam_root_from};
-use prune_core::programs::loader::{Stage, Table, load_all, load_refresh};
+use prune_core::programs::loader::{Stage, Table, load_all, load_basics, load_refresh};
 use prune_core::programs::model::Program;
 use prune_core::programs::running::{Running, running_programs};
 use prune_core::programs::view::{
@@ -211,6 +211,8 @@ pub struct Applications {
     /// The registry list has arrived for the current load (empty or not).
     list_arrived: bool,
     started: bool,
+    /// Only the list and its sizes were asked for so far, for the Dashboard.
+    basics: bool,
     /// The screen is shown: the running poll may schedule its next turn.
     polling: bool,
     /// A `PollRunning` is waiting on its timer; there is never more than one.
@@ -267,6 +269,7 @@ impl Applications {
             handles: HashMap::new(),
             list_arrived: false,
             started: false,
+            basics: false,
             polling: false,
             poll_scheduled: false,
             load: 0,
@@ -286,7 +289,33 @@ impl Applications {
             return self.poll_now();
         }
         self.started = true;
+        // What the Dashboard read stays on screen until this answers.
+        if self.basics {
+            self.load += 1;
+            self.recompute();
+        }
         self.start_load()
+    }
+
+    /// The Dashboard needs the list and its sizes, and none of what only this
+    /// screen shows. Nothing once either has been asked for.
+    pub fn preload(&mut self) -> Task<Msg> {
+        if self.started || self.basics {
+            return Task::none();
+        }
+        self.basics = true;
+        self.load_basics()
+    }
+
+    fn load_basics(&mut self) -> Task<Msg> {
+        self.load_running = Some(self.load);
+        let sizes = prune_core::programs::folder_sizes::default_path(&self.settings_path);
+        load_stream(self.load, move |send| load_basics(Some(sizes), send))
+    }
+
+    /// Every program there is and every size it will have have been read.
+    pub fn sizes_settled(&self) -> bool {
+        self.table.sizes_settled()
     }
 
     /// The window came forward after `away`: who is running is read again
@@ -305,12 +334,15 @@ impl Applications {
     /// screen until the answers land. Nothing before the first opening, and
     /// nothing while a load runs (it is reading the machine now anyway).
     pub fn refresh(&mut self) -> Task<Msg> {
-        if !self.started || self.load_running.is_some() || self.retry_waiting {
+        if !(self.started || self.basics) || self.load_running.is_some() || self.retry_waiting {
             return Task::none();
         }
         self.load += 1;
         self.today = today();
         self.recompute();
+        if !self.started {
+            return self.load_basics();
+        }
         self.load_running = Some(self.load);
         let sizes = prune_core::programs::folder_sizes::default_path(&self.settings_path);
         let load = self.load;
@@ -412,6 +444,11 @@ impl Applications {
 
     /// Every program there is, whatever filter or search is showing: what
     /// matching a window or a trace to a program has to look through.
+    /// This account's programs, whatever filter or search is on.
+    pub fn programs(&self) -> &[Program] {
+        &self.lists.programs
+    }
+
     pub fn all_programs(&self) -> impl Iterator<Item = &Program> {
         self.lists.programs.iter().chain(self.lists.other_users.iter())
     }
@@ -572,7 +609,10 @@ impl Applications {
                     self.recompute();
                     if list_arrived {
                         self.list_arrived = true;
-                        return self.poll_now();
+                        // For the Dashboard nobody asks who is running.
+                        if self.polling {
+                            return self.poll_now();
+                        }
                     }
                 }
             }

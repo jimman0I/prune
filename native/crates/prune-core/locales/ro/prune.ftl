@@ -82,13 +82,29 @@ settings-cookiesToPreserve-description = Tot restul din fișierul de cookie-uri 
 settings-cookiesToPreserve-scanButton = Scanează după cookie-uri
 settings-cookiesToPreserve-scanning = Se scanează…
 settings-cookiesToPreserve-filterPlaceholder = Filtrează domeniile…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } de cookie-uri
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [1] { $count } cookie
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de cookie-uri
+            [one] { $count } cookie-uri
+            [few] { $count } cookie-uri
+           *[other] { $count } de cookie-uri
+        }
+    }
 settings-cookiesToPreserve-none = Niciun cookie găsit.
 settings-cookiesToPreserve-staleBadge = Nevăzut la această scanare
 settings-cookiesToPreserve-scanErrorPrefix = Nu s-a putut scana după cookie-uri: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } de fișiere nu au putut fi citite și au fost omise.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [1] { $count } fișier nu a putut fi citit și a fost omis.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de fișiere nu au putut fi citite și au fost omise.
+            [one] { $count } fișiere nu au putut fi citite și au fost omise.
+            [few] { $count } fișiere nu au putut fi citite și au fost omise.
+           *[other] { $count } de fișiere nu au putut fi citite și au fost omise.
+        }
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Păstrează cookie-urile de la { $domain }
 settings-sandboxTest-title = Test sandbox
 settings-sandboxTest-description = Rulează motorul real de curățare doar față de un director temporar de unică folosință — niciodată Temp-ul tău real, Temp-ul Windows, sau memoria cache a miniaturilor — pentru a dovedi că scanarea și ștergerea chiar funcționează înainte să le încredințezi fișiere reale.
@@ -98,8 +114,16 @@ settings-sandboxTest-allPassed = Toate verificările au trecut
 settings-sandboxTest-failed = Testul sandbox a eșuat
 settings-warningConfirmations-title = Confirmări de avertizare
 settings-warningConfirmations-allAsk = Fiecare curățător care pierde date întreabă înainte de a rula.
-# needs-review
-settings-warningConfirmations-someSet = { $count } de avertismente de curățare sunt setate să nu mai întrebe.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [1] { $count } avertisment de curățare este setat să nu mai întrebe.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de avertismente de curățare sunt setate să nu mai întrebe.
+            [one] { $count } avertismente de curățare sunt setate să nu mai întrebe.
+            [few] { $count } avertismente de curățare sunt setate să nu mai întrebe.
+           *[other] { $count } de avertismente de curățare sunt setate să nu mai întrebe.
+        }
+    }
 settings-warningConfirmations-reset = Resetează confirmările de avertizare
 settings-uninstallTab-beforeHeading = Înainte de dezinstalare
 settings-uninstallTab-restorePointUninstall-title = Punct de restaurare înainte de rularea unui dezinstalator
@@ -150,8 +174,16 @@ settings-automation-weekdays-wednesday = Miercuri
 settings-automation-weekdays-thursday = Joi
 settings-automation-weekdays-friday = Vineri
 settings-automation-weekdays-saturday = Sâmbătă
-# needs-review
-dashboard-scheduleBadge-missed = { $count } de rulări programate au fost ratate cât timp acest PC a fost oprit
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [1] O rulare programată a fost ratată cât timp acest PC a fost oprit
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de rulări programate au fost ratate cât timp acest PC a fost oprit
+            [one] { $count } rulări programate au fost ratate cât timp acest PC a fost oprit
+            [few] { $count } rulări programate au fost ratate cât timp acest PC a fost oprit
+           *[other] { $count } de rulări programate au fost ratate cât timp acest PC a fost oprit
+        }
+    }
 dashboard-scheduleBadge-due = O rulare programată este scadentă
 dashboard-systemHealth-driveDetailHeading = Detalii disc
 dashboard-driveHealth-title = Starea discului
@@ -167,8 +199,56 @@ dashboard-driveHealth-readWear = Citește uzura discului (admin)
 dashboard-driveHealth-waitingApproval = Se așteaptă aprobarea…
 dashboard-driveHealth-notApproved = Neaprobat — încă afișează ce raportează Windows.
 dashboard-driveHealth-noWearData = Acest disc nu raportează date de uzură, nici măcar ca administrator.
-# needs-review
-dashboard-driveHealth-uncorrectedErrors = { $read } de erori de citire necorectate · { $write } de erori de scriere necorectate
+dashboard-driveHealth-uncorrectedErrors =
+    { $read ->
+        [1] { $write ->
+            [1] 1 eroare de citire necorectată · 1 eroare de scriere necorectată
+           *[other] { MOD($write, 100) ->
+                [0] { $read } eroare de citire necorectată · { $write } de erori de scriere necorectate
+                [one] { $read } eroare de citire necorectată · { $write } erori de scriere necorectate
+                [few] { $read } eroare de citire necorectată · { $write } erori de scriere necorectate
+               *[other] { $read } eroare de citire necorectată · { $write } de erori de scriere necorectate
+            }
+        }
+       *[other] { MOD($read, 100) ->
+            [0] { $write ->
+                [1] { $read } de erori de citire necorectate · { $write } eroare de scriere necorectată
+               *[other] { MOD($write, 100) ->
+                    [0] { $read } de erori de citire necorectate · { $write } de erori de scriere necorectate
+                    [one] { $read } de erori de citire necorectate · { $write } erori de scriere necorectate
+                    [few] { $read } de erori de citire necorectate · { $write } erori de scriere necorectate
+                   *[other] { $read } de erori de citire necorectate · { $write } de erori de scriere necorectate
+                }
+            }
+            [one] { $write ->
+                [1] { $read } erori de citire necorectate · { $write } eroare de scriere necorectată
+               *[other] { MOD($write, 100) ->
+                    [0] { $read } erori de citire necorectate · { $write } de erori de scriere necorectate
+                    [one] { $read } erori de citire necorectate · { $write } erori de scriere necorectate
+                    [few] { $read } erori de citire necorectate · { $write } erori de scriere necorectate
+                   *[other] { $read } erori de citire necorectate · { $write } de erori de scriere necorectate
+                }
+            }
+            [few] { $write ->
+                [1] { $read } erori de citire necorectate · { $write } eroare de scriere necorectată
+               *[other] { MOD($write, 100) ->
+                    [0] { $read } erori de citire necorectate · { $write } de erori de scriere necorectate
+                    [one] { $read } erori de citire necorectate · { $write } erori de scriere necorectate
+                    [few] { $read } erori de citire necorectate · { $write } erori de scriere necorectate
+                   *[other] { $read } erori de citire necorectate · { $write } de erori de scriere necorectate
+                }
+            }
+           *[other] { $write ->
+                [1] { $read } de erori de citire necorectate · { $write } eroare de scriere necorectată
+               *[other] { MOD($write, 100) ->
+                    [0] { $read } de erori de citire necorectate · { $write } de erori de scriere necorectate
+                    [one] { $read } de erori de citire necorectate · { $write } erori de scriere necorectate
+                    [few] { $read } de erori de citire necorectate · { $write } erori de scriere necorectate
+                   *[other] { $read } de erori de citire necorectate · { $write } de erori de scriere necorectate
+                }
+            }
+        }
+    }
 dashboard-smart-header = Conform propriului disc
 dashboard-smart-powerOnHours = Ore de funcționare
 dashboard-smart-powerCycles = Cicluri de pornire
@@ -189,13 +269,29 @@ dashboard-space-legendPrograms = Programe instalate
 dashboard-space-legendOther = Tot restul
 dashboard-space-legendUsed = Utilizat
 dashboard-space-legendFree = Liber
-# needs-review
-dashboard-space-unsized = { $count } de programe cu dimensiune necunoscută
+dashboard-space-unsized =
+    { $count ->
+        [1] { $count } program cu dimensiune necunoscută
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de programe cu dimensiune necunoscută
+            [one] { $count } programe cu dimensiune necunoscută
+            [few] { $count } programe cu dimensiune necunoscută
+           *[other] { $count } de programe cu dimensiune necunoscută
+        }
+    }
 dashboard-space-exceedsUsed = Dimensiunile programelor însumate depășesc spațiul utilizat pe acest disc.
 dashboard-largest-heading = Cele mai mari programe
 dashboard-largest-openApplications = Deschide Aplicații
-# needs-review
-dashboard-largest-installedCount = { $count } de instalate
+dashboard-largest-installedCount =
+    { $count ->
+        [1] { $count } instalat
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de instalate
+            [one] { $count } instalate
+            [few] { $count } instalate
+           *[other] { $count } de instalate
+        }
+    }
 dashboard-largest-measuring = Se măsoară dimensiunile programelor…
 dashboard-largest-none = Niciun program nu are încă o dimensiune măsurată.
 dashboard-largest-notInList = Restul de { $size } nu se află în lista de programe.
@@ -207,13 +303,29 @@ dashboard-quiet-junkNotMeasured = Nemăsurat
 dashboard-quiet-junkMeasure = Măsoară
 dashboard-quiet-junkProgress = Se măsoară… { $scanned } din { $total }
 dashboard-quiet-junkMeasuring = Se măsoară…
-# needs-review
-dashboard-quiet-junkBasis = Pe baza a { $count } de curățători recomandați
+dashboard-quiet-junkBasis =
+    { $count ->
+        [1] Pe baza unui curățător recomandat
+       *[other] { MOD($count, 100) ->
+            [0] Pe baza a { $count } de curățători recomandați
+            [one] Pe baza a { $count } curățători recomandați
+            [few] Pe baza a { $count } curățători recomandați
+           *[other] Pe baza a { $count } de curățători recomandați
+        }
+    }
 dashboard-quiet-junkError = Nu s-au putut măsura fișierele inutile: { $message }
 dashboard-quiet-openDeepClean = Deschide Curățare profundă
 dashboard-quiet-leftTitle = Resturi
-# needs-review
-dashboard-quiet-leftCount = { $count } de programe
+dashboard-quiet-leftCount =
+    { $count ->
+        [1] { $count } program
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de programe
+            [one] { $count } programe
+            [few] { $count } programe
+           *[other] { $count } de programe
+        }
+    }
 dashboard-quiet-leftNone = Nu au rămas resturi.
 dashboard-quiet-leftReview = Revizuiește
 dashboard-recentActivity-title = Activitate recentă
@@ -468,12 +580,53 @@ applications-storeRemoveDialog-removing = Se elimină…
 quarantine-title = Carantină
 quarantine-loading = Se încarcă carantina…
 quarantine-loadError = Carantina nu a putut fi încărcată: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } de loturi · cel puțin { $total } reținute
-# needs-review
-quarantine-summary-withLimit = { $count } de loturi · cel puțin { $total } reținute din { $max }
-# needs-review
-quarantine-summary-unmeasuredSuffix = {" "}· { $count } nemăsurate
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [1] { $count } lot · cel puțin { $total } reținute
+           *[other] { MOD($count, 100) ->
+                [0] { $count } de loturi · cel puțin { $total } reținute
+                [one] { $count } loturi · cel puțin { $total } reținute
+                [few] { $count } loturi · cel puțin { $total } reținute
+               *[other] { $count } de loturi · cel puțin { $total } reținute
+            }
+        }
+       *[false] { $count ->
+            [1] { $count } lot · { $total } reținute
+           *[other] { MOD($count, 100) ->
+                [0] { $count } de loturi · { $total } reținute
+                [one] { $count } loturi · { $total } reținute
+                [few] { $count } loturi · { $total } reținute
+               *[other] { $count } de loturi · { $total } reținute
+            }
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [1] { $count } lot · cel puțin { $total } reținute din { $max }
+           *[other] { MOD($count, 100) ->
+                [0] { $count } de loturi · cel puțin { $total } reținute din { $max }
+                [one] { $count } loturi · cel puțin { $total } reținute din { $max }
+                [few] { $count } loturi · cel puțin { $total } reținute din { $max }
+               *[other] { $count } de loturi · cel puțin { $total } reținute din { $max }
+            }
+        }
+       *[false] { $count ->
+            [1] { $count } lot · { $total } reținute din { $max }
+           *[other] { MOD($count, 100) ->
+                [0] { $count } de loturi · { $total } reținute din { $max }
+                [one] { $count } loturi · { $total } reținute din { $max }
+                [few] { $count } loturi · { $total } reținute din { $max }
+               *[other] { $count } de loturi · { $total } reținute din { $max }
+            }
+        }
+    }
+quarantine-summary-unmeasuredSuffix =
+    { $count ->
+        [one] {" "}· { $count } nemăsurat
+       *[other] {" "}· { $count } nemăsurate
+    }
 quarantine-overCapWarning = Depășește limita de { $max }. Cea mai recentă copie de rezervă nu este niciodată eliminată pentru a face loc, așa că aceasta rămâne până o restaurezi sau o ștergi.
 quarantine-emptyButton = Golește Carantina
 quarantine-confirmEmptyPrompt = Ștergi definitiv fiecare lot?
@@ -1003,11 +1156,6 @@ uninstallModal-summary-item =
            *[other] { $n } de elemente
         }
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } de chei de registru
-uninstallModal-summary-recycle = S-au trimis { $files } în Coșul de reciclare și s-au eliminat { $keys }, copiate de rezervă în Carantină mai întâi. S-au eliberat { $freed }.
-uninstallModal-summary-permanent = S-au șters definitiv { $files } și s-au eliminat { $keys }, copiate de rezervă în Carantină mai întâi. S-au eliberat { $freed }.
-uninstallModal-summary-quarantine = S-au mutat { $files } și { $keys } în Carantină, eliberând { $freed }. Restaurează-le oricând din ecranul Carantină.
 uninstallModal-failedFilesHeading =
     { $n ->
         [1] { $n } element nu a putut fi eliminat:
@@ -1540,8 +1688,11 @@ uninstallerV3-history-field-restorePoint = Punct de restaurare
 uninstallerV3-history-field-registryBackup = Copie de rezervă a registrului
 uninstallerV3-history-field-quarantineBatch = Lot de carantină
 uninstallerV3-history-restoreCreated = Creat
-# needs-review
-uninstallerV3-history-restoreNotCreated = Necreat ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Necreat
+       *[other] Necreat ({ $r })
+    }
 uninstallerV3-extensions-manage = Copiază adresa paginii
 uninstallerV3-extensions-manageAria = Copiază adresa paginii pentru { $n }
 uninstallerV3-extensions-copied = Adresa paginii extensiei a fost copiată. Lipește-o în bara de adrese din { $b }. Prune nu poate elimina singur o extensie; elimin-o acolo.

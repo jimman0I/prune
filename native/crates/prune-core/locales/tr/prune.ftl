@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = Kaldırılıyor…
 quarantine-title = Karantina
 quarantine-loading = Karantina yükleniyor…
 quarantine-loadError = Karantina yüklenemedi: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } grup · en az { $total } tutuluyor
-# needs-review
-quarantine-summary-withLimit = { $count } grup · en az { $total } tutuluyor / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } grup · en az { $total } tutuluyor
+       *[false] { $count } grup · { $total } tutuluyor
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } grup · en az { $total } tutuluyor / { $max }
+       *[false] { $count } grup · { $total } tutuluyor / { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } ölçülmemiş
 quarantine-overCapWarning = { $max } sınırını aşıyor. En son yedekleme yer açmak için asla kaldırılmaz, bu yüzden geri yükleyene veya silene kadar burada kalır.
 quarantine-emptyButton = Karantinayı Boşalt
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = Artıkları tara
 uninstallModal-removalFailed = Kaldırma başarısız oldu: { $error }
 uninstallModal-done = Tamamlandı
 uninstallModal-summary-item = { $n } öğe
-uninstallModal-summary-registryKey = { $n } kayıt defteri anahtarı
-uninstallModal-summary-recycle = { $files } Geri Dönüşüm Kutusuna gönderildi ve { $keys } kaldırıldı, önce Karantinaya yedeklendi. { $freed } boşaltıldı.
-uninstallModal-summary-permanent = { $files } kalıcı olarak silindi ve { $keys } kaldırıldı, önce Karantinaya yedeklendi. { $freed } boşaltıldı.
-uninstallModal-summary-quarantine = { $files } ve { $keys } Karantinaya taşındı, { $freed } boşaltıldı. Bunları istediğiniz zaman Karantina ekranından geri yükleyin.
 uninstallModal-failedFilesHeading = { $n } öğe kaldırılamadı:
 uninstallModal-failedRegistryKeysHeading = { $n } kayıt defteri anahtarı kaldırılamadı
 uninstallModal-failedRegistryKeysNote = bunlar genellikle Prune'un yönetici olarak çalışmasını gerektirir:
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = Geri yükleme noktası
 uninstallerV3-history-field-registryBackup = Kayıt defteri yedeği
 uninstallerV3-history-field-quarantineBatch = Karantina grubu
 uninstallerV3-history-restoreCreated = Oluşturuldu
-# needs-review
-uninstallerV3-history-restoreNotCreated = Oluşturulmadı ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Oluşturulmadı
+       *[other] Oluşturulmadı ({ $r })
+    }
 uninstallerV3-extensions-manage = Sayfa adresini kopyala
 uninstallerV3-extensions-manageAria = { $n } uzantısının sayfa adresini kopyala
 uninstallerV3-extensions-copied = Uzantı sayfasının adresi kopyalandı. { $b } adres çubuğuna yapıştırın. Prune bir uzantıyı kendisi kaldıramaz; orada kaldırın.

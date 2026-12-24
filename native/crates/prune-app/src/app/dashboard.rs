@@ -1,0 +1,124 @@
+//! The Dashboard in the app: its messages and the work it asks for.
+use std::time::Duration;
+
+use iced::Task;
+use prune_core::i18n::Catalog;
+use prune_core::windows_tools;
+
+use super::{App, Message, after, unix_ms};
+use crate::access::{Laid, lay};
+use crate::dashboard::tools::{self, Tools};
+use crate::dashboard::words::Data;
+use crate::dashboard::{Dashboard, Effect, Msg, access, effects};
+use crate::deep_clean::state::saved_mode;
+use crate::disk_map::effects::answered;
+use crate::modal::{Modal, ModalMsg, PANICKED};
+use crate::screen::Screen;
+use crate::toast::{NewToast, Tone};
+use prune_core::uninstall::elevate::Elevation;
+
+/// How often what is on the page is looked at again.
+const MINUTE: Duration = Duration::from_secs(60);
+/// The rules are read once the window has settled (3.x `arm`).
+const ARM: Duration = Duration::from_millis(1200);
+
+impl App {
+    pub fn dashboard(&self) -> &Dashboard {
+        &self.dashboard
+    }
+
+    pub(super) fn dashboard_data(&self) -> Data<'_> {
+        Data {
+            programs: self.applications.programs(),
+            measured: self.applications.sizes_settled(),
+            clean: &self.deep_clean,
+            mode: saved_mode(&self.settings),
+            now_ms: unix_ms(),
+        }
+    }
+
+    pub(super) fn dashboard_access(&self) -> Laid<Message> {
+        let items = access::page(&self.dashboard, &self.dashboard_data(), &self.disk_map_ctx());
+        lay(items.into_iter().map(|i| i.map(&Message::Dashboard)).collect(), self.screen.key())
+    }
+
+    /// The first screen reads what it shows once its first frame is there. Not
+    /// for a window that saves nothing (the renders, the tests).
+    pub(super) fn start_dashboard(&mut self) -> Task<Message> {
+        if self.settings_path.is_none() || self.screen != Screen::Dashboard {
+            return Task::none();
+        }
+        self.dashboard_opened()
+    }
+
+    pub(super) fn dashboard_opened(&mut self) -> Task<Message> {
+        let programs = self.applications.preload().map(Message::Applications);
+        let effects = self.dashboard.opened();
+        let read = self.dashboard_effects(effects);
+        Task::batch([read, programs, after(ARM, Message::ReadRules)])
+    }
+
+    /// Deep Clean's rules and what it remembers of its last scan.
+    pub(super) fn read_rules(&mut self) -> Task<Message> {
+        let effects = self.deep_clean.preload();
+        Task::batch(effects.into_iter().map(|e| self.deep_clean_effect(e)).collect::<Vec<_>>())
+    }
+
+    pub(super) fn dashboard_update(&mut self, msg: Msg) -> Task<Message> {
+        // In the tray nobody looks: the clock runs on, and nothing is read.
+        if msg == Msg::Tick && self.hidden_to_tray {
+            return after(MINUTE, Message::Dashboard(Msg::Tick));
+        }
+        let effects = self.dashboard.update(msg, &self.deep_clean, unix_ms());
+        self.dashboard_effects(effects)
+    }
+
+    /// Deep Clean's state has changed, and `cleaning` was on before it did.
+    pub(super) fn dashboard_follows(&mut self, was_cleaning: bool) -> Task<Message> {
+        self.dashboard.cleaner_changed(&self.deep_clean);
+        if was_cleaning && !self.deep_clean.cleaning && self.screen == Screen::Dashboard {
+            return self.dashboard_effects(vec![Effect::Look]);
+        }
+        Task::none()
+    }
+
+    fn dashboard_effects(&mut self, effects: Vec<Effect>) -> Task<Message> {
+        Task::batch(effects.into_iter().map(|e| self.dashboard_effect(e)).collect::<Vec<_>>())
+    }
+
+    fn dashboard_effect(&mut self, effect: Effect) -> Task<Message> {
+        match effect {
+            Effect::Look => effects::look(&self.settings, unix_ms()).map(Message::Dashboard),
+            Effect::Wait => after(MINUTE, Message::Dashboard(Msg::Tick)),
+            Effect::ReadHealth => effects::read_health().map(Message::Dashboard),
+            Effect::ReadWear => effects::read_wear().map(Message::Dashboard),
+            Effect::Clean(msg) => self.deep_clean_update(msg),
+            Effect::Go(screen) => self.go(screen),
+            Effect::OpenHistory => self.go(Screen::Quarantine),
+            Effect::OpenTools => {
+                let number = self.generation();
+                self.modal = Some(Modal::Tools(Box::new(Tools::new(number))));
+                answered(
+                    move || tools::Msg::Listed(number, Ok(windows_tools::list())),
+                    move || tools::Msg::Listed(number, Err(PANICKED.into())),
+                )
+                .map(|m| Message::Modal(ModalMsg::Tools(m)))
+            }
+        }
+    }
+
+    pub(super) fn tools_effect(&mut self, effect: tools::Effect) -> Task<Message> {
+        match effect {
+            tools::Effect::Start(number, id) => answered(
+                move || tools::Msg::Started(number, id, windows_tools::start(id)),
+                move || tools::Msg::Started(number, id, Err(Elevation::Failed(PANICKED.into()))),
+            )
+            .map(|m| Message::Modal(ModalMsg::Tools(m))),
+            tools::Effect::Flushed => {
+                let words = Catalog::t(&self.catalog, "windowsToolsV1.flushed", &[]);
+                self.toast(NewToast { tone: Tone::Success, ..NewToast::new(words) })
+            }
+            tools::Effect::Close => self.close_modal(false),
+        }
+    }
+}

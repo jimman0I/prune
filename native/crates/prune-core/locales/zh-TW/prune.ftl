@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = 正在移除…
 quarantine-title = 隔離區
 quarantine-loading = 正在載入隔離區…
 quarantine-loadError = 無法載入隔離區：{ $error }
-# needs-review
-quarantine-summary-phrase = { $count } 批 · 至少保留 { $total }
-# needs-review
-quarantine-summary-withLimit = { $count } 批 · 至少保留 { $total } / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } 批 · 至少保留 { $total }
+       *[false] { $count } 批 · 保留 { $total }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } 批 · 至少保留 { $total } / { $max }
+       *[false] { $count } 批 · 保留 { $total } / { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } 項未測量
 quarantine-overCapWarning = 超出了 { $max } 的上限。最新的備份永遠不會被移除以騰出空間，因此它會一直保留，直到你還原或刪除它。
 quarantine-emptyButton = 清空隔離區
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = 掃描殘留項目
 uninstallModal-removalFailed = 刪除失敗：{ $error }
 uninstallModal-done = 完成
 uninstallModal-summary-item = { $n } 個項目
-uninstallModal-summary-registryKey = { $n } 個登錄機碼
-uninstallModal-summary-recycle = 已將 { $files } 傳送到資源回收筒並刪除了 { $keys }，先前已在隔離區備份。釋放了 { $freed }。
-uninstallModal-summary-permanent = 已永久刪除 { $files } 並刪除了 { $keys }，先前已在隔離區備份。釋放了 { $freed }。
-uninstallModal-summary-quarantine = 已將 { $files } 和 { $keys } 移動到隔離區，釋放了 { $freed }。可隨時從隔離區畫面還原它們。
 uninstallModal-failedFilesHeading = { $n } 個項目無法刪除：
 uninstallModal-failedRegistryKeysHeading = { $n } 個登錄機碼無法刪除
 uninstallModal-failedRegistryKeysNote = 這些通常需要 Prune 以系統管理員身分執行：
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = 還原點
 uninstallerV3-history-field-registryBackup = 登錄備份
 uninstallerV3-history-field-quarantineBatch = 隔離批次
 uninstallerV3-history-restoreCreated = 已建立
-# needs-review
-uninstallerV3-history-restoreNotCreated = 未建立（{ $r }）
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] 未建立
+       *[other] 未建立（{ $r }）
+    }
 uninstallerV3-extensions-manage = 複製頁面位址
 uninstallerV3-extensions-manageAria = 複製 { $n } 的頁面位址
 uninstallerV3-extensions-copied = 已複製擴充功能頁面位址。請貼到 { $b } 的網址列中。Prune 無法自行移除擴充功能，請在那裡移除。

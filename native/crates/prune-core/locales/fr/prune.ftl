@@ -82,13 +82,21 @@ settings-cookiesToPreserve-description = Tout le reste du fichier de cookies d'u
 settings-cookiesToPreserve-scanButton = Analyser les cookies
 settings-cookiesToPreserve-scanning = Analyse en cours…
 settings-cookiesToPreserve-filterPlaceholder = Filtrer les domaines…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } cookies
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [0] { $count } cookies
+        [one] { $count } cookie
+       *[other] { $count } cookies
+    }
 settings-cookiesToPreserve-none = Aucun cookie trouvé.
 settings-cookiesToPreserve-staleBadge = Non vu lors de cette analyse
 settings-cookiesToPreserve-scanErrorPrefix = Impossible d'analyser les cookies : { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } fichiers n'ont pas pu être lus et ont été ignorés.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [0] { $count } fichiers n'ont pas pu être lus et ont été ignorés.
+        [one] { $count } fichier n'a pas pu être lu et a été ignoré.
+       *[other] { $count } fichiers n'ont pas pu être lus et ont été ignorés.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Conserver les cookies de { $domain }
 settings-sandboxTest-title = Test de bac à sable
 settings-sandboxTest-description = Exécute le vrai moteur de nettoyage uniquement sur un répertoire temporaire jetable — jamais sur votre vrai Temp, le Temp de Windows, ou le cache des miniatures — pour prouver que l'analyse et la suppression fonctionnent réellement avant de leur confier de vrais fichiers.
@@ -98,8 +106,12 @@ settings-sandboxTest-allPassed = Tous les contrôles ont réussi
 settings-sandboxTest-failed = Le test de bac à sable a échoué
 settings-warningConfirmations-title = Confirmations d'avertissement
 settings-warningConfirmations-allAsk = Chaque nettoyeur qui perd des données demande avant de s'exécuter.
-# needs-review
-settings-warningConfirmations-someSet = { $count } avertissements de nettoyage configurés pour ne plus demander.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [0] { $count } avertissements de nettoyage configurés pour ne plus demander.
+        [one] { $count } avertissement de nettoyage configuré pour ne plus demander.
+       *[other] { $count } avertissements de nettoyage configurés pour ne plus demander.
+    }
 settings-warningConfirmations-reset = Réinitialiser les confirmations d'avertissement
 settings-uninstallTab-beforeHeading = Avant la désinstallation
 settings-uninstallTab-restorePointUninstall-title = Point de restauration avant l'exécution d'un programme de désinstallation
@@ -150,8 +162,12 @@ settings-automation-weekdays-wednesday = Mercredi
 settings-automation-weekdays-thursday = Jeudi
 settings-automation-weekdays-friday = Vendredi
 settings-automation-weekdays-saturday = Samedi
-# needs-review
-dashboard-scheduleBadge-missed = { $count } exécutions programmées manquées pendant que ce PC était éteint
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [0] { $count } exécutions programmées manquées pendant que ce PC était éteint
+        [one] { $count } exécution programmée manquée pendant que ce PC était éteint
+       *[other] { $count } exécutions programmées manquées pendant que ce PC était éteint
+    }
 dashboard-scheduleBadge-due = Une exécution programmée est en attente
 dashboard-systemHealth-driveDetailHeading = Détails du disque
 dashboard-driveHealth-title = Santé du disque
@@ -188,13 +204,21 @@ dashboard-space-legendPrograms = Programmes installés
 dashboard-space-legendOther = Tout le reste
 dashboard-space-legendUsed = Utilisé
 dashboard-space-legendFree = Libre
-# needs-review
-dashboard-space-unsized = { $count } programmes sans taille
+dashboard-space-unsized =
+    { $count ->
+        [0] { $count } programmes sans taille
+        [one] { $count } programme sans taille
+       *[other] { $count } programmes sans taille
+    }
 dashboard-space-exceedsUsed = La somme des tailles des programmes dépasse l'espace utilisé sur ce disque.
 dashboard-largest-heading = Plus gros programmes
 dashboard-largest-openApplications = Ouvrir Applications
-# needs-review
-dashboard-largest-installedCount = { $count } installés
+dashboard-largest-installedCount =
+    { $count ->
+        [0] { $count } installés
+        [one] { $count } installé
+       *[other] { $count } installés
+    }
 dashboard-largest-measuring = Mesure de la taille des programmes…
 dashboard-largest-none = Aucun programme n'a encore de taille mesurée.
 dashboard-largest-notInList = Les { $size } restants ne figurent pas dans la liste des programmes.
@@ -206,13 +230,21 @@ dashboard-quiet-junkNotMeasured = Non mesuré
 dashboard-quiet-junkMeasure = Mesurer
 dashboard-quiet-junkProgress = Mesure… { $scanned } sur { $total }
 dashboard-quiet-junkMeasuring = Mesure en cours…
-# needs-review
-dashboard-quiet-junkBasis = Sur { $count } nettoyeurs recommandés
+dashboard-quiet-junkBasis =
+    { $count ->
+        [0] Sur { $count } nettoyeurs recommandés
+        [one] Sur { $count } nettoyeur recommandé
+       *[other] Sur { $count } nettoyeurs recommandés
+    }
 dashboard-quiet-junkError = Impossible de mesurer les fichiers inutiles : { $message }
 dashboard-quiet-openDeepClean = Ouvrir Nettoyage approfondi
 dashboard-quiet-leftTitle = Résidus
-# needs-review
-dashboard-quiet-leftCount = { $count } programmes
+dashboard-quiet-leftCount =
+    { $count ->
+        [0] { $count } programmes
+        [one] { $count } programme
+       *[other] { $count } programmes
+    }
 dashboard-quiet-leftNone = Aucun résidu.
 dashboard-quiet-leftReview = Examiner
 dashboard-recentActivity-title = Activité récente
@@ -409,10 +441,32 @@ applications-storeRemoveDialog-removing = Suppression…
 quarantine-title = Quarantaine
 quarantine-loading = Chargement de la quarantaine…
 quarantine-loadError = Impossible de charger la quarantaine : { $error }
-# needs-review
-quarantine-summary-phrase = { $count } lots · au moins { $total } en quarantaine
-# needs-review
-quarantine-summary-withLimit = { $count } lots · au moins { $total } en quarantaine sur { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [0] { $count } lots · au moins { $total } en quarantaine
+            [one] { $count } lot · au moins { $total } en quarantaine
+           *[other] { $count } lots · au moins { $total } en quarantaine
+        }
+       *[false] { $count ->
+            [0] { $count } lots · { $total } en quarantaine
+            [one] { $count } lot · { $total } en quarantaine
+           *[other] { $count } lots · { $total } en quarantaine
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [0] { $count } lots · au moins { $total } en quarantaine sur { $max }
+            [one] { $count } lot · au moins { $total } en quarantaine sur { $max }
+           *[other] { $count } lots · au moins { $total } en quarantaine sur { $max }
+        }
+       *[false] { $count ->
+            [0] { $count } lots · { $total } en quarantaine sur { $max }
+            [one] { $count } lot · { $total } en quarantaine sur { $max }
+           *[other] { $count } lots · { $total } en quarantaine sur { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } non mesurés
 quarantine-overCapWarning = Dépasse la limite de { $max }. La sauvegarde la plus récente n'est jamais supprimée pour faire de la place, elle reste donc jusqu'à ce que vous la restauriez ou la supprimiez.
 quarantine-emptyButton = Vider la quarantaine
@@ -849,12 +903,6 @@ uninstallModal-summary-item =
         [one] { $n } élément
        *[other] { $n } éléments
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } clés de registre
-# needs-review
-uninstallModal-summary-recycle = { $files } envoyés vers la Corbeille et { $keys } supprimés, sauvegardés d'abord en Quarantaine. { $freed } libérés.
-uninstallModal-summary-permanent = { $files } supprimés définitivement et { $keys } supprimés, sauvegardés d'abord en Quarantaine. { $freed } libérés.
-uninstallModal-summary-quarantine = { $files } et { $keys } déplacés vers la Quarantaine, libérant { $freed }. Restaurez-les à tout moment depuis l'écran Quarantaine.
 uninstallModal-failedFilesHeading =
     { $n ->
         [0] { $n } éléments n'ont pas pu être supprimés :
@@ -1332,8 +1380,11 @@ uninstallerV3-history-field-restorePoint = Point de restauration
 uninstallerV3-history-field-registryBackup = Sauvegarde du registre
 uninstallerV3-history-field-quarantineBatch = Lot de quarantaine
 uninstallerV3-history-restoreCreated = Créé
-# needs-review
-uninstallerV3-history-restoreNotCreated = Non créé ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Non créé
+       *[other] Non créé ({ $r })
+    }
 uninstallerV3-extensions-manage = Copier l'adresse de la page
 uninstallerV3-extensions-manageAria = Copier l'adresse de la page de { $n }
 uninstallerV3-extensions-copied = L'adresse de la page de l'extension est copiée. Collez-la dans la barre d'adresse de { $b }. Prune ne peut pas supprimer une extension lui-même ; supprimez-la là-bas.

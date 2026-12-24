@@ -25,6 +25,7 @@ use prune_core::uninstall::sources::{disable_feature, remove_store_app, uninstal
 use serde_json::Value;
 
 use crate::app::Message;
+use crate::dashboard::tools;
 use crate::deep_clean::{junk_dialog, shred_dialog, wipe_dialog};
 use crate::disk_map::dialogs as disk;
 use crate::duplicates::confirm;
@@ -49,6 +50,7 @@ pub enum Modal {
     Disk(Box<disk::Dialog>),
     Duplicates(confirm::Confirm),
     AddStartup(Box<add::Add>),
+    Tools(Box<tools::Tools>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -67,6 +69,7 @@ pub enum ModalMsg {
     Disk(disk::Msg),
     Duplicates(confirm::Msg),
     AddStartup(add::Msg),
+    Tools(tools::Msg),
 }
 
 impl Modal {
@@ -84,7 +87,7 @@ impl Modal {
             Modal::Junk(j) => j.busy(),
             Modal::Shred(s) => s.busy(),
             Modal::AddStartup(a) => a.busy,
-            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) => false,
+            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) | Modal::Tools(_) => false,
         }
     }
 
@@ -104,7 +107,13 @@ impl Modal {
             Modal::Disk(_) => ModalMsg::Disk(disk::Msg::Close),
             Modal::Duplicates(_) => ModalMsg::Duplicates(confirm::Msg::Close),
             Modal::AddStartup(_) => ModalMsg::AddStartup(add::Msg::Close),
+            Modal::Tools(_) => ModalMsg::Tools(tools::Msg::Close),
         }
+    }
+
+    /// A click beside it closes it: nothing is asked and nothing would be lost.
+    pub fn closes_beside(&self) -> bool {
+        matches!(self, Modal::Tools(_))
     }
 
     /// The dialog's name, as its title reads.
@@ -126,6 +135,7 @@ impl Modal {
             Modal::Disk(d) => d.label(catalog),
             Modal::Duplicates(d) => d.label(catalog),
             Modal::AddStartup(_) => catalog.t("startup.add.title", &[]),
+            Modal::Tools(_) => catalog.t("windowsToolsV1.title", &[]),
         }
     }
 
@@ -145,6 +155,7 @@ impl Modal {
             Modal::Disk(d) => all(crate::disk_map::access::dialog(d, ctx), ModalMsg::Disk),
             Modal::Duplicates(d) => all(crate::duplicates::access::dialog(d, ctx), ModalMsg::Duplicates),
             Modal::AddStartup(d) => all(crate::startup::access::dialog(d, ctx), ModalMsg::AddStartup),
+            Modal::Tools(d) => all(tools::access(d, ctx), ModalMsg::Tools),
             _ => None,
         }
     }
@@ -165,6 +176,7 @@ impl Modal {
             Modal::Disk(d) => disk::view(d, ctx).map(ModalMsg::Disk),
             Modal::Duplicates(d) => confirm::view(d, ctx).map(ModalMsg::Duplicates),
             Modal::AddStartup(d) => add::view(d, ctx).map(ModalMsg::AddStartup),
+            Modal::Tools(d) => tools::view(d, ctx).map(ModalMsg::Tools),
         }
     }
 }

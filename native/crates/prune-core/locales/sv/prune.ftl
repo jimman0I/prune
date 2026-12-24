@@ -82,13 +82,19 @@ settings-cookiesToPreserve-description = Allt annat i webbläsarens kakfil förs
 settings-cookiesToPreserve-scanButton = Skanna efter kakor
 settings-cookiesToPreserve-scanning = Skannar…
 settings-cookiesToPreserve-filterPlaceholder = Filtrera domäner…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } kakor
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [one] { $count } kaka
+       *[other] { $count } kakor
+    }
 settings-cookiesToPreserve-none = Inga kakor hittades.
 settings-cookiesToPreserve-staleBadge = Syntes inte vid denna skanning
 settings-cookiesToPreserve-scanErrorPrefix = Det gick inte att skanna efter kakor: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = { $count } filer kunde inte läsas och hoppades över.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [one] { $count } fil kunde inte läsas och hoppades över.
+       *[other] { $count } filer kunde inte läsas och hoppades över.
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = Behåll kakor från { $domain }
 settings-sandboxTest-title = Sandlådetest
 settings-sandboxTest-description = Kör den riktiga rensningsmotorn endast mot en engångskatalog — aldrig din faktiska Temp, Windows Temp, eller miniatyrbildscachen — för att bevisa att skanning och radering verkligen fungerar innan du litar på dem med riktiga filer.
@@ -98,8 +104,11 @@ settings-sandboxTest-allPassed = Alla kontroller godkända
 settings-sandboxTest-failed = Sandlådetestet misslyckades
 settings-warningConfirmations-title = Varningsbekräftelser
 settings-warningConfirmations-allAsk = Varje rensare som förlorar data frågar innan den körs.
-# needs-review
-settings-warningConfirmations-someSet = { $count } rensningsvarningar inställda på att inte fråga igen.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [one] { $count } rensningsvarning inställd på att inte fråga igen.
+       *[other] { $count } rensningsvarningar inställda på att inte fråga igen.
+    }
 settings-warningConfirmations-reset = Återställ varningsbekräftelser
 settings-uninstallTab-beforeHeading = Före avinstallation
 settings-uninstallTab-restorePointUninstall-title = Återställningspunkt innan ett avinstallationsprogram körs
@@ -150,8 +159,11 @@ settings-automation-weekdays-wednesday = Onsdag
 settings-automation-weekdays-thursday = Torsdag
 settings-automation-weekdays-friday = Fredag
 settings-automation-weekdays-saturday = Lördag
-# needs-review
-dashboard-scheduleBadge-missed = { $count } schemalagda körningar missades medan denna dator var avstängd
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } schemalagd körning missades medan denna dator var avstängd
+       *[other] { $count } schemalagda körningar missades medan denna dator var avstängd
+    }
 dashboard-scheduleBadge-due = En schemalagd körning väntar
 dashboard-systemHealth-driveDetailHeading = Diskdetaljer
 dashboard-driveHealth-title = Diskhälsa
@@ -192,8 +204,11 @@ dashboard-space-unsized = { $count } program utan storlek
 dashboard-space-exceedsUsed = Programmens storlekar summerar till mer än vad som används på den här disken.
 dashboard-largest-heading = Största program
 dashboard-largest-openApplications = Öppna Program
-# needs-review
-dashboard-largest-installedCount = { $count } installerade
+dashboard-largest-installedCount =
+    { $count ->
+        [one] { $count } installerat
+       *[other] { $count } installerade
+    }
 dashboard-largest-measuring = Mäter programstorlekar…
 dashboard-largest-none = Inget program har någon uppmätt storlek än.
 dashboard-largest-notInList = Övriga { $size } finns inte i programlistan.
@@ -205,8 +220,11 @@ dashboard-quiet-junkNotMeasured = Inte mätt
 dashboard-quiet-junkMeasure = Mät
 dashboard-quiet-junkProgress = Mäter… { $scanned } av { $total }
 dashboard-quiet-junkMeasuring = Mäter…
-# needs-review
-dashboard-quiet-junkBasis = Över { $count } rekommenderade rensare
+dashboard-quiet-junkBasis =
+    { $count ->
+        [one] Över { $count } rekommenderad rensare
+       *[other] Över { $count } rekommenderade rensare
+    }
 dashboard-quiet-junkError = Kunde inte mäta skräpfiler: { $message }
 dashboard-quiet-openDeepClean = Öppna Grundlig rensning
 dashboard-quiet-leftTitle = Rester
@@ -391,12 +409,33 @@ applications-storeRemoveDialog-removing = Tar bort…
 quarantine-title = Karantän
 quarantine-loading = Läser in karantän…
 quarantine-loadError = Kunde inte läsa in karantän: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } batchar · minst { $total } kvarhållet
-# needs-review
-quarantine-summary-withLimit = { $count } batchar · minst { $total } kvarhållet av { $max }
-# needs-review
-quarantine-summary-unmeasuredSuffix = {" "}· { $count } ej mätta
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · minst { $total } kvarhållet
+           *[other] { $count } batchar · minst { $total } kvarhållet
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } kvarhållet
+           *[other] { $count } batchar · { $total } kvarhållet
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } batch · minst { $total } kvarhållet av { $max }
+           *[other] { $count } batchar · minst { $total } kvarhållet av { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } batch · { $total } kvarhållet av { $max }
+           *[other] { $count } batchar · { $total } kvarhållet av { $max }
+        }
+    }
+quarantine-summary-unmeasuredSuffix =
+    { $count ->
+        [one] {" "}· { $count } ej mätt
+       *[other] {" "}· { $count } ej mätta
+    }
 quarantine-overCapWarning = Över gränsen på { $max }. Den senaste säkerhetskopian tas aldrig bort för att göra plats, så den ligger kvar tills du återställer eller tar bort den.
 quarantine-emptyButton = Töm karantän
 quarantine-confirmEmptyPrompt = Ta bort varje batch permanent?
@@ -774,11 +813,6 @@ uninstallModal-readyToScan-scanButton = Skanna efter rester
 uninstallModal-removalFailed = Borttagningen misslyckades: { $error }
 uninstallModal-done = Klar
 uninstallModal-summary-item = { $n } objekt
-# needs-review
-uninstallModal-summary-registryKey = { $n } registernycklar
-uninstallModal-summary-recycle = Skickade { $files } till papperskorgen och tog bort { $keys }, säkerhetskopierade i karantän först. Frigjorde { $freed }.
-uninstallModal-summary-permanent = Raderade { $files } permanent och tog bort { $keys }, säkerhetskopierade i karantän först. Frigjorde { $freed }.
-uninstallModal-summary-quarantine = Flyttade { $files } och { $keys } till karantän, och frigjorde { $freed }. Återställ dem när som helst från karantänskärmen.
 uninstallModal-failedFilesHeading = { $n } objekt kunde inte tas bort:
 uninstallModal-failedRegistryKeysHeading =
     { $n ->
@@ -1211,8 +1245,11 @@ uninstallerV3-history-field-restorePoint = Återställningspunkt
 uninstallerV3-history-field-registryBackup = Registersäkerhetskopia
 uninstallerV3-history-field-quarantineBatch = Karantänsats
 uninstallerV3-history-restoreCreated = Skapad
-# needs-review
-uninstallerV3-history-restoreNotCreated = Inte skapad ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Inte skapad
+       *[other] Inte skapad ({ $r })
+    }
 uninstallerV3-extensions-manage = Kopiera sidadress
 uninstallerV3-extensions-manageAria = Kopiera sidadressen för { $n }
 uninstallerV3-extensions-copied = Tilläggets sidadress har kopierats. Klistra in den i adressfältet i { $b }. Prune kan inte ta bort ett tillägg själv; ta bort det där.

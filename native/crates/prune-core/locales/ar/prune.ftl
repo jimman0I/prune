@@ -82,13 +82,27 @@ settings-cookiesToPreserve-description = كل شيء آخر في ملف تعري
 settings-cookiesToPreserve-scanButton = فحص ملفات تعريف الارتباط
 settings-cookiesToPreserve-scanning = جارٍ الفحص…
 settings-cookiesToPreserve-filterPlaceholder = تصفية النطاقات…
-# needs-review
-settings-cookiesToPreserve-countSuffix = { $count } ملف تعريف ارتباط
+settings-cookiesToPreserve-countSuffix =
+    { $count ->
+        [1] ملف تعريف ارتباط واحد
+        [2] ملفا تعريف ارتباط
+       *[other] { MOD($count, 100) ->
+            [few] { $count } ملفات تعريف ارتباط
+           *[other] { $count } ملف تعريف ارتباط
+        }
+    }
 settings-cookiesToPreserve-none = لم يتم العثور على ملفات تعريف ارتباط.
 settings-cookiesToPreserve-staleBadge = لم يُشاهد في هذا الفحص
 settings-cookiesToPreserve-scanErrorPrefix = تعذر فحص ملفات تعريف الارتباط: { $message }
-# needs-review
-settings-cookiesToPreserve-fileErrorsNote = تعذرت قراءة { $count } ملفًا وتم تخطيها.
+settings-cookiesToPreserve-fileErrorsNote =
+    { $count ->
+        [1] تعذرت قراءة ملف واحد وتم تخطيه.
+        [2] تعذرت قراءة ملفين وتم تخطيهما.
+       *[other] { MOD($count, 100) ->
+            [few] تعذرت قراءة { $count } ملفات وتم تخطيها.
+           *[other] تعذرت قراءة { $count } ملفًا وتم تخطيها.
+        }
+    }
 settings-cookiesToPreserve-checkboxAriaLabel = الاحتفاظ بملفات تعريف الارتباط من { $domain }
 settings-sandboxTest-title = اختبار الصندوق الرملي
 settings-sandboxTest-description = يشغّل محرك التنظيف الحقيقي مقابل دليل مؤقت للاستخدام مرة واحدة فقط — أبدًا Temp الفعلي أو Windows Temp أو ذاكرة التخزين المؤقت للصور المصغرة — لإثبات أن الفحص والحذف يعملان فعليًا قبل أن تثق بهما مع ملفاتك الحقيقية.
@@ -98,8 +112,15 @@ settings-sandboxTest-allPassed = اجتازت جميع الفحوصات
 settings-sandboxTest-failed = فشل اختبار الصندوق الرملي
 settings-warningConfirmations-title = تأكيدات التحذير
 settings-warningConfirmations-allAsk = كل أداة تنظيف تفقد بيانات تسأل قبل تشغيلها.
-# needs-review
-settings-warningConfirmations-someSet = تم ضبط { $count } تحذيرًا من أدوات التنظيف على عدم السؤال مرة أخرى.
+settings-warningConfirmations-someSet =
+    { $count ->
+        [1] تم ضبط تحذير واحد من أدوات التنظيف على عدم السؤال مرة أخرى.
+        [2] تم ضبط تحذيرين من أدوات التنظيف على عدم السؤال مرة أخرى.
+       *[other] { MOD($count, 100) ->
+            [few] تم ضبط { $count } تحذيرات من أدوات التنظيف على عدم السؤال مرة أخرى.
+           *[other] تم ضبط { $count } تحذيرًا من أدوات التنظيف على عدم السؤال مرة أخرى.
+        }
+    }
 settings-warningConfirmations-reset = إعادة تعيين تأكيدات التحذير
 settings-uninstallTab-beforeHeading = قبل إلغاء التثبيت
 settings-uninstallTab-restorePointUninstall-title = نقطة استعادة قبل تشغيل برنامج إلغاء التثبيت
@@ -150,8 +171,11 @@ settings-automation-weekdays-wednesday = الأربعاء
 settings-automation-weekdays-thursday = الخميس
 settings-automation-weekdays-friday = الجمعة
 settings-automation-weekdays-saturday = السبت
-# needs-review
-dashboard-scheduleBadge-missed = تم تفويت { $count } عمليات تشغيل مجدولة أثناء إغلاق هذا الجهاز
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] تم تفويت { $count } تشغيل مجدول أثناء إغلاق هذا الجهاز
+       *[other] تم تفويت { $count } عمليات تشغيل مجدولة أثناء إغلاق هذا الجهاز
+    }
 dashboard-scheduleBadge-due = حان موعد تشغيل مجدول
 dashboard-systemHealth-driveDetailHeading = تفاصيل القرص
 dashboard-driveHealth-title = صحة القرص
@@ -159,8 +183,15 @@ dashboard-driveHealth-error = تعذرت قراءة صحة القرص: { $messag
 dashboard-driveHealth-loading = جارٍ قراءة صحة القرص…
 dashboard-driveHealth-unknownStatus = غير معروف
 dashboard-driveHealth-lifeRemaining = العمر المتبقي: { $percent }٪
-# needs-review
-dashboard-driveHealth-poweredOn = { $hours } ساعة تشغيل
+dashboard-driveHealth-poweredOn =
+    { $hours ->
+        [1] ساعة تشغيل واحدة
+        [2] ساعتا تشغيل
+       *[other] { MOD($hours, 100) ->
+            [few] { $hours } ساعات تشغيل
+           *[other] { $hours } ساعة تشغيل
+        }
+    }
 dashboard-driveHealth-reportsStatus = يُبلغ Windows أن حالة هذا القرص { $status }.
 dashboard-driveHealth-statusUnknown = الحالة غير معروفة
 dashboard-driveHealth-needsAdmin = التآكل ودرجة الحرارة وساعات التشغيل تتطلب صلاحيات المسؤول — لن يعرض Prune رقمًا وهميًا بدلاً من ذلك.
@@ -189,8 +220,16 @@ dashboard-space-legendPrograms = البرامج المثبتة
 dashboard-space-legendOther = كل شيء آخر
 dashboard-space-legendUsed = المستخدم
 dashboard-space-legendFree = المتاح
-# needs-review
-dashboard-space-unsized = { $count } برنامجًا بلا حجم
+dashboard-space-unsized =
+    { $count ->
+        [0] { $count } برنامج بلا حجم
+        [1] برنامج واحد بلا حجم
+        [2] برنامجان بلا حجم
+       *[other] { MOD($count, 100) ->
+            [few] { $count } برامج بلا حجم
+           *[other] { $count } برنامجًا بلا حجم
+        }
+    }
 dashboard-space-exceedsUsed = مجموع أحجام البرامج يتجاوز المساحة المستخدمة على هذا القرص.
 dashboard-largest-heading = أكبر البرامج
 dashboard-largest-openApplications = فتح التطبيقات
@@ -206,13 +245,28 @@ dashboard-quiet-junkNotMeasured = لم تُقَس بعد
 dashboard-quiet-junkMeasure = قياس
 dashboard-quiet-junkProgress = جارٍ القياس… { $scanned } من { $total }
 dashboard-quiet-junkMeasuring = جارٍ القياس…
-# needs-review
-dashboard-quiet-junkBasis = ضمن { $count } أداة تنظيف موصى بها
+dashboard-quiet-junkBasis =
+    { $count ->
+        [1] ضمن أداة تنظيف واحدة موصى بها
+        [2] ضمن أداتي تنظيف موصى بهما
+       *[other] { MOD($count, 100) ->
+            [few] ضمن { $count } أدوات تنظيف موصى بها
+           *[other] ضمن { $count } أداة تنظيف موصى بها
+        }
+    }
 dashboard-quiet-junkError = تعذّر قياس الملفات غير الضرورية: { $message }
 dashboard-quiet-openDeepClean = فتح التنظيف العميق
 dashboard-quiet-leftTitle = المخلفات
-# needs-review
-dashboard-quiet-leftCount = { $count } برنامجًا
+dashboard-quiet-leftCount =
+    { $count ->
+        [0] { $count } برنامج
+        [1] برنامج واحد
+        [2] برنامجان
+       *[other] { MOD($count, 100) ->
+            [few] { $count } برامج
+           *[other] { $count } برنامجًا
+        }
+    }
 dashboard-quiet-leftNone = لا توجد مخلفات.
 dashboard-quiet-leftReview = مراجعة
 dashboard-recentActivity-title = النشاط الأخير
@@ -409,10 +463,28 @@ applications-storeRemoveDialog-removing = جارٍ الإزالة…
 quarantine-title = الحجر الصحي
 quarantine-loading = جارٍ تحميل الحجر الصحي…
 quarantine-loadError = تعذر تحميل الحجر الصحي: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } دفعات · ما لا يقل عن { $total } محتجز
-# needs-review
-quarantine-summary-withLimit = { $count } دفعات · ما لا يقل عن { $total } محتجز من { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } دفعة · ما لا يقل عن { $total } محتجز
+           *[other] { $count } دفعات · ما لا يقل عن { $total } محتجز
+        }
+       *[false] { $count ->
+            [one] { $count } دفعة · { $total } محتجز
+           *[other] { $count } دفعات · { $total } محتجز
+        }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count ->
+            [one] { $count } دفعة · ما لا يقل عن { $total } محتجز من { $max }
+           *[other] { $count } دفعات · ما لا يقل عن { $total } محتجز من { $max }
+        }
+       *[false] { $count ->
+            [one] { $count } دفعة · { $total } محتجز من { $max }
+           *[other] { $count } دفعات · { $total } محتجز من { $max }
+        }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } غير مقاس
 quarantine-overCapWarning = يتجاوز الحد البالغ { $max }. لا تتم إزالة أحدث نسخة احتياطية أبدًا لإفساح المجال، لذا تبقى هذه حتى تستعيدها أو تحذفها.
 quarantine-emptyButton = إفراغ الحجر الصحي
@@ -808,11 +880,6 @@ uninstallModal-summary-item =
            *[other] { $n } عنصرًا
         }
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } مفتاح سجل
-uninstallModal-summary-recycle = تم إرسال { $files } إلى سلة المحذوفات وإزالة { $keys }، مع نسخ احتياطي في الحجر الصحي أولًا. تم تحرير { $freed }.
-uninstallModal-summary-permanent = تم حذف { $files } نهائيًا وإزالة { $keys }، مع نسخ احتياطي في الحجر الصحي أولًا. تم تحرير { $freed }.
-uninstallModal-summary-quarantine = تم نقل { $files } و{ $keys } إلى الحجر الصحي، مما حرر { $freed }. استعدها في أي وقت من شاشة الحجر الصحي.
 uninstallModal-failedFilesHeading = تعذّرت إزالة { $n } عنصر:
 uninstallModal-failedRegistryKeysHeading = تعذّرت إزالة { $n } مفتاح سجل
 uninstallModal-failedRegistryKeysNote = عادةً ما يتطلب هذا تشغيل Prune كمسؤول:
@@ -1255,8 +1322,11 @@ uninstallerV3-history-field-restorePoint = نقطة الاستعادة
 uninstallerV3-history-field-registryBackup = نسخة السجل الاحتياطية
 uninstallerV3-history-field-quarantineBatch = دفعة الحجر الصحي
 uninstallerV3-history-restoreCreated = تم إنشاؤها
-# needs-review
-uninstallerV3-history-restoreNotCreated = لم يتم إنشاؤها ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] لم يتم إنشاؤها
+       *[other] لم يتم إنشاؤها ({ $r })
+    }
 uninstallerV3-extensions-manage = نسخ عنوان الصفحة
 uninstallerV3-extensions-manageAria = نسخ عنوان الصفحة لـ { $n }
 uninstallerV3-extensions-copied = تم نسخ عنوان صفحة الإضافة. الصقه في شريط عنوان { $b }. لا يستطيع Prune إزالة الإضافة بنفسه؛ أزلها من هناك.

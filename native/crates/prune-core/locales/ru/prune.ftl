@@ -147,8 +147,12 @@ settings-automation-weekdays-wednesday = Среда
 settings-automation-weekdays-thursday = Четверг
 settings-automation-weekdays-friday = Пятница
 settings-automation-weekdays-saturday = Суббота
-# needs-review
-dashboard-scheduleBadge-missed = { $count } запланированных запусков были пропущены, пока этот ПК был выключен
+dashboard-scheduleBadge-missed =
+    { $count ->
+        [one] { $count } запланированный запуск был пропущен, пока этот ПК был выключен
+        [few] { $count } запланированных запуска были пропущены, пока этот ПК был выключен
+       *[other] { $count } запланированных запусков были пропущены, пока этот ПК был выключен
+    }
 dashboard-scheduleBadge-due = Наступил срок запланированного запуска
 dashboard-systemHealth-driveDetailHeading = Сведения о диске
 dashboard-driveHealth-title = Состояние диска
@@ -382,10 +386,16 @@ applications-storeRemoveDialog-removing = Удаление…
 quarantine-title = Карантин
 quarantine-loading = Загрузка карантина…
 quarantine-loadError = Не удалось загрузить карантин: { $error }
-# needs-review
-quarantine-summary-phrase = Партий: { $count } · хранится не менее { $total }
-# needs-review
-quarantine-summary-withLimit = Партий: { $count } · хранится не менее { $total } из { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] Партий: { $count } · хранится не менее { $total }
+       *[false] Партий: { $count } · хранится { $total }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] Партий: { $count } · хранится не менее { $total } из { $max }
+       *[false] Партий: { $count } · хранится { $total } из { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· не измерено: { $count }
 quarantine-overCapWarning = Превышен лимит { $max }. Самая новая резервная копия никогда не удаляется для освобождения места, поэтому она остаётся, пока вы её не восстановите или не удалите.
 quarantine-emptyButton = Очистить карантин
@@ -713,11 +723,6 @@ uninstallModal-summary-item =
         [few] { $n } элемента
        *[other] { $n } элементов
     }
-# needs-review
-uninstallModal-summary-registryKey = { $n } ключей реестра
-uninstallModal-summary-recycle = Отправлено { $files } в корзину и удалено { $keys }, предварительно сохранено в карантине. Освобождено { $freed }.
-uninstallModal-summary-permanent = Безвозвратно удалено { $files } и удалено { $keys }, предварительно сохранено в карантине. Освобождено { $freed }.
-uninstallModal-summary-quarantine = Перемещено { $files } и { $keys } в карантин, освободив { $freed }. Восстановите их в любое время с экрана карантина.
 uninstallModal-failedFilesHeading =
     { $n ->
         [one] Не удалось удалить { $n } элемент:
@@ -1168,8 +1173,11 @@ uninstallerV3-history-field-restorePoint = Точка восстановлени
 uninstallerV3-history-field-registryBackup = Резервная копия реестра
 uninstallerV3-history-field-quarantineBatch = Пакет карантина
 uninstallerV3-history-restoreCreated = Создана
-# needs-review
-uninstallerV3-history-restoreNotCreated = Не создана ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] Не создана
+       *[other] Не создана ({ $r })
+    }
 uninstallerV3-extensions-manage = Копировать адрес страницы
 uninstallerV3-extensions-manageAria = Копировать адрес страницы для { $n }
 uninstallerV3-extensions-copied = Адрес страницы расширения скопирован. Вставьте его в адресную строку браузера { $b }. Prune не может сам удалить расширение — удалите его там.

@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = 削除中…
 quarantine-title = 隔離
 quarantine-loading = 隔離を読み込み中…
 quarantine-loadError = 隔離を読み込めませんでした: { $error }
-# needs-review
-quarantine-summary-phrase = { $count } 件のバッチ · 少なくとも{ $total } 保持中
-# needs-review
-quarantine-summary-withLimit = { $count } 件のバッチ · 少なくとも{ $total } 保持中 / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } 件のバッチ · 少なくとも{ $total } 保持中
+       *[false] { $count } 件のバッチ · { $total } 保持中
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } 件のバッチ · 少なくとも{ $total } 保持中 / { $max }
+       *[false] { $count } 件のバッチ · { $total } 保持中 / { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· 未計測 { $count } 件
 quarantine-overCapWarning = { $max } の上限を超えています。最新のバックアップは容量確保のために削除されることはないため、復元するか削除するまでこのまま残ります。
 quarantine-emptyButton = 隔離を空にする
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = 残留物をスキャン
 uninstallModal-removalFailed = 削除に失敗しました: { $error }
 uninstallModal-done = 完了
 uninstallModal-summary-item = { $n } 件の項目
-uninstallModal-summary-registryKey = { $n } 件のレジストリキー
-uninstallModal-summary-recycle = { $files }をごみ箱に送信し、{ $keys }を削除しました（先に隔離にバックアップ済み）。{ $freed }を解放しました。
-uninstallModal-summary-permanent = { $files }を完全に削除し、{ $keys }を削除しました（先に隔離にバックアップ済み）。{ $freed }を解放しました。
-uninstallModal-summary-quarantine = { $files }と{ $keys }を隔離に移動し、{ $freed }を解放しました。隔離画面からいつでも復元できます。
 uninstallModal-failedFilesHeading = { $n } 件の項目を削除できませんでした:
 uninstallModal-failedRegistryKeysHeading = { $n } 件のレジストリキーを削除できませんでした
 uninstallModal-failedRegistryKeysNote = これらは通常、Prune を管理者として実行する必要があります:
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = 復元ポイント
 uninstallerV3-history-field-registryBackup = レジストリのバックアップ
 uninstallerV3-history-field-quarantineBatch = 隔離バッチ
 uninstallerV3-history-restoreCreated = 作成済み
-# needs-review
-uninstallerV3-history-restoreNotCreated = 作成されませんでした ({ $r })
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] 作成されませんでした
+       *[other] 作成されませんでした ({ $r })
+    }
 uninstallerV3-extensions-manage = ページのアドレスをコピー
 uninstallerV3-extensions-manageAria = { $n } のページのアドレスをコピー
 uninstallerV3-extensions-copied = 拡張機能のページのアドレスをコピーしました。{ $b } のアドレスバーに貼り付けてください。Prune 自身では拡張機能を削除できないため、そこで削除してください。

@@ -381,10 +381,16 @@ applications-storeRemoveDialog-removing = 正在删除…
 quarantine-title = 隔离区
 quarantine-loading = 正在加载隔离区…
 quarantine-loadError = 无法加载隔离区：{ $error }
-# needs-review
-quarantine-summary-phrase = { $count } 批 · 至少保留 { $total }
-# needs-review
-quarantine-summary-withLimit = { $count } 批 · 至少保留 { $total } / { $max }
+quarantine-summary-phrase =
+    { $atLeast ->
+        [true] { $count } 批 · 至少保留 { $total }
+       *[false] { $count } 批 · 保留 { $total }
+    }
+quarantine-summary-withLimit =
+    { $atLeast ->
+        [true] { $count } 批 · 至少保留 { $total } / { $max }
+       *[false] { $count } 批 · 保留 { $total } / { $max }
+    }
 quarantine-summary-unmeasuredSuffix = {" "}· { $count } 项未测量
 quarantine-overCapWarning = 超出了 { $max } 的上限。最新的备份永远不会被移除以腾出空间，因此它会一直保留，直到你恢复或删除它。
 quarantine-emptyButton = 清空隔离区
@@ -707,10 +713,6 @@ uninstallModal-readyToScan-scanButton = 扫描残留项
 uninstallModal-removalFailed = 删除失败：{ $error }
 uninstallModal-done = 完成
 uninstallModal-summary-item = { $n } 个项目
-uninstallModal-summary-registryKey = { $n } 个注册表项
-uninstallModal-summary-recycle = 已将 { $files } 发送到回收站并删除了 { $keys }，之前已在隔离区备份。释放了 { $freed }。
-uninstallModal-summary-permanent = 已永久删除 { $files } 并删除了 { $keys }，之前已在隔离区备份。释放了 { $freed }。
-uninstallModal-summary-quarantine = 已将 { $files } 和 { $keys } 移动到隔离区，释放了 { $freed }。可随时从隔离区界面恢复它们。
 uninstallModal-failedFilesHeading = { $n } 个项目无法删除：
 uninstallModal-failedRegistryKeysHeading = { $n } 个注册表项无法删除
 uninstallModal-failedRegistryKeysNote = 这些通常需要 Prune 以管理员身份运行：
@@ -1131,8 +1133,11 @@ uninstallerV3-history-field-restorePoint = 还原点
 uninstallerV3-history-field-registryBackup = 注册表备份
 uninstallerV3-history-field-quarantineBatch = 隔离批次
 uninstallerV3-history-restoreCreated = 已创建
-# needs-review
-uninstallerV3-history-restoreNotCreated = 未创建（{ $r }）
+uninstallerV3-history-restoreNotCreated =
+    { $r ->
+        [none] 未创建
+       *[other] 未创建（{ $r }）
+    }
 uninstallerV3-extensions-manage = 复制页面地址
 uninstallerV3-extensions-manageAria = 复制 { $n } 的页面地址
 uninstallerV3-extensions-copied = 已复制扩展程序页面地址。请粘贴到 { $b } 的地址栏中。Prune 无法自行移除扩展程序，请在那里移除。

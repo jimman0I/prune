@@ -23,6 +23,18 @@ struct Words {
     minute: Forms,
     hour: Forms,
     day: Forms,
+    date: Option<Medium>,
+}
+
+/// A day as the language writes one in a sentence.
+#[derive(Deserialize)]
+struct Medium {
+    /// With `{y}`, `{m}` and `{d}` (or `{dd}`, of two digits).
+    form: String,
+    months: [String; 12],
+    /// How far its year is from ours.
+    #[serde(default)]
+    years: i32,
 }
 
 static WORDS: LazyLock<HashMap<String, Words>> = LazyLock::new(|| {
@@ -48,6 +60,30 @@ pub fn ago(lang: &str, then_ms: u64, now_ms: u64) -> String {
     form.replace("{n}", &n.to_string().chars().map(digit).collect::<String>())
 }
 
+/// The day it was here, for a sentence: "Sep 3, 2026".
+pub fn medium_date(lang: &str, then_ms: u64) -> String {
+    let lang = if WORDS.contains_key(lang) { lang } else { "en" };
+    let Some(medium) = &WORDS[lang].date else { return date(lang, then_ms) };
+    let day = here(then_ms);
+    medium
+        .form
+        .replace("{y}", &(day.year + medium.years).to_string())
+        .replace("{m}", &medium.months[(day.month as usize).clamp(1, 12) - 1])
+        .replace("{dd}", &format!("{:02}", day.day))
+        .replace("{d}", &day.day.to_string())
+}
+
+#[cfg(windows)]
+fn here(ms: u64) -> crate::clean::schedule::Civil {
+    use crate::clean::schedule::{LocalZone, Zone};
+    LocalZone.civil(ms as i64)
+}
+
+#[cfg(not(windows))]
+fn here(ms: u64) -> crate::clean::schedule::Civil {
+    crate::clean::schedule::Civil::from_naive_ms(ms as i64)
+}
+
 /// The day it was here, as the language writes one; in English as Windows is set
 /// to write it.
 #[cfg(windows)]
@@ -56,8 +92,7 @@ fn date(lang: &str, then_ms: u64) -> String {
     use windows::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx};
     use windows::core::{HSTRING, PCWSTR};
 
-    use crate::clean::schedule::{LocalZone, Zone};
-    let day = LocalZone.civil(then_ms as i64);
+    let day = here(then_ms);
     let st =
         SYSTEMTIME { wYear: day.year as u16, wMonth: day.month as u16, wDay: day.day as u16, ..Default::default() };
     let locale = HSTRING::from(lang);
@@ -70,7 +105,7 @@ fn date(lang: &str, then_ms: u64) -> String {
 
 #[cfg(not(windows))]
 fn date(_lang: &str, then_ms: u64) -> String {
-    plain(crate::clean::schedule::Civil::from_naive_ms(then_ms as i64))
+    plain(here(then_ms))
 }
 
 fn plain(day: crate::clean::schedule::Civil) -> String {
@@ -128,6 +163,25 @@ mod tests {
         for lang in LANGUAGES {
             let date = ago(lang, NOW - 7 * DAY, NOW);
             assert!(date.chars().any(char::is_numeric) && !date.contains("{n}"), "{lang}: {date}");
+        }
+    }
+
+    #[test]
+    fn a_day_in_a_sentence_is_written_as_in_3x() {
+        // Noon, so that it is the third nearly everywhere.
+        let then = 1_788_436_800_000;
+        for (lang, words) in [
+            ("en", "Sep 3, 2026"),
+            ("de", "03.09.2026"),
+            ("th", "3 ก.ย. 2569"),
+            ("hu", "2026. szept. 3."),
+            ("no such language", "Sep 3, 2026"),
+        ] {
+            assert_eq!(medium_date(lang, then), words);
+        }
+        for lang in LANGUAGES {
+            let date = medium_date(lang, then);
+            assert!(date.chars().any(char::is_numeric) && !date.contains('{'), "{lang}: {date}");
         }
     }
 }
