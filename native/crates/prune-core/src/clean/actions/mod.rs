@@ -2,7 +2,7 @@
 //! `lib/cleanerActions/`), and what they share.
 use std::io;
 
-use super::guards::Held;
+use super::guards::{CleanGuards, Held, is_excluded, is_too_recent};
 use super::path_guard::PathGuard;
 use crate::removal::model::{FailedFile, MovedFile};
 use crate::removal::permanent::{Candidate, remove_permanently};
@@ -10,6 +10,8 @@ use crate::removal::quarantine::{Store, schedule_delete_on_reboot};
 use crate::removal::recycle::{RecycleOutcome, send_to_recycle_bin};
 
 pub mod delete;
+pub mod json;
+pub mod json_address;
 pub mod shell;
 pub mod winreg;
 
@@ -57,6 +59,27 @@ impl Lock {
     pub fn is_lock_like(self) -> bool {
         matches!(self, Lock::Busy | Lock::Denied)
     }
+}
+
+/// The two guards applied to the *one* file an action edits in place (a JSON
+/// file, a database): there is no batch to partition, so the same two underlying
+/// checks run directly. `None` when it is clear to touch. The reasons are shared
+/// by every such action on purpose (callers and tests key off "excluded" and
+/// "recently"); the Quarantine choice is not consulted here.
+pub(crate) fn single_file_hold(path: &str, mtime_ms: u64, guards: &CleanGuards) -> Option<&'static str> {
+    if is_excluded(path, &guards.exclude_folders, &guards.exclude_extensions) {
+        return Some("excluded by your own settings");
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+    if is_too_recent(mtime_ms, guards.skip_recent_hours, now) {
+        return Some("modified too recently");
+    }
+    None
+}
+
+/// A file's last-write time in milliseconds since 1970 (0 when unknown).
+pub(crate) fn modified_ms(meta: &std::fs::Metadata) -> u64 {
+    meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64)
 }
 
 /// What a permanent removal reports: what went, and what could not.

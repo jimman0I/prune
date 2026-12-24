@@ -57,6 +57,7 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 10. **Freed and moved are separate fields from the start** (`ActionResult.freed_bytes` and `moved_bytes`), where 3.x has one `freedBytes` and a flag (`quarantineBatch` or `recycled`) that the engine's tally reads afterwards. Same numbers, but the two can no longer be summed by mistake.
 11. **A value in a key that is itself removed whole is dropped from the registry list.** 3.x drops targets *below* a whole-key target (their export would run after the parent was gone and be misreported as "protected or could not be removed") but not a value in that very key, which fails the same way. 4.0 drops it too.
 12. **A shell command is a program Windows ships, started by full path.** 3.x gives the first word to the operating system's lookup (working folder, then PATH). 4.0 starts `<name>.exe` from System32 and refuses a first word that names a path.
+13. **The JSON action keeps numbers exact and reads only real keys.** 3.x parses and re-serialises through JavaScript, whose numbers are doubles, so any integer past 2^53 (browsers store timestamps that large) is silently changed by the rewrite; it also reads inherited names (`constructor`, `toString`) off an object as present keys, and walks arrays. 4.0 keeps every number as written (and the key order), looks only at an object's own keys, and walks objects only (an address is plain keys, never an index).
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 
