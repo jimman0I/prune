@@ -82,6 +82,12 @@ pub fn wipe_dir() -> PathBuf {
     beside_settings("wipe")
 }
 
+/// Held open while a free-space wipe runs, so a second one (this process or
+/// another) is refused and the start-up sweep leaves its filler alone.
+pub fn wipe_lock_file() -> PathBuf {
+    beside_settings("wipe.lock")
+}
+
 /// `UNREVO_REPORT_PATH`, else `scheduled-clean-report.json` beside
 /// `settings.json`: what an unattended clean leaves for the app to read
 /// (`scheduledCleanReport.reportPath`).

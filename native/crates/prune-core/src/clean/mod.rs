@@ -5,6 +5,7 @@ pub mod cancel;
 pub mod expand;
 pub mod glob;
 pub mod guards;
+pub mod local_drives;
 pub mod path_guard;
 pub mod rules;
 pub mod top_files;

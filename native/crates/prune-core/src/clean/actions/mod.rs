@@ -20,6 +20,7 @@ pub mod json_address;
 pub mod shell;
 pub mod sqlite;
 pub mod winreg;
+pub mod wipe;
 
 /// What one action did when it ran.
 ///

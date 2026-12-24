@@ -38,7 +38,7 @@ pub fn normalize_passes(value: u32) -> u32 {
     if value == 3 { 3 } else { 1 }
 }
 
-fn fill_random(buf: &mut [u8]) {
+pub(crate) fn fill_random(buf: &mut [u8]) {
     #[cfg(windows)]
     {
         use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom};

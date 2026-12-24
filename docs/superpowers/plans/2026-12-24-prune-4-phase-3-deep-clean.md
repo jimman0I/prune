@@ -62,6 +62,11 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 15. **A browser database edit is one transaction.** 3.x's command-line tool carries on past a statement that fails and can leave a half-edited file; in 4.0 the deletes all happen or none do.
 16. **A database is checked and settled before it is copied aside.** It must be writable now (a running browser's file is skipped with no copy made), and anything still in its write-ahead log is folded into the main file first, which is all Quarantine copies. A whole cookie file being removed is settled the same way.
 17. **A `Bookmarks` file that does not say what is bookmarked is unreadable.** Valid JSON without a `roots` object reads in 3.x as "nothing bookmarked" and all history goes; 4.0 leaves the history alone.
+18. **The wipe's filler reaches the disk before it is deleted.** Each filler file is flushed. 3.x flushes only the estimate's sample, and data still in Windows's cache when a file is deleted is thrown away, so the end of each pass may overwrite nothing.
+19. **One wipe at a time means across processes.** A lock file beside the settings holds it, so a scheduled or elevated clean and the app cannot wipe at once, and the start-up sweep leaves a running wipe's filler alone.
+20. **A wipe folder that is a junction or link is refused**, so filler is never written, and nothing deleted, somewhere else.
+21. **The estimate's speed sample never writes more than the wipe would.** 3.x writes for a full second however little is free, past the reserve on a nearly full drive.
+22. **A saved wipe drive is checked against the fixed disks when the wipe runs**, not only when it is estimated.
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 
