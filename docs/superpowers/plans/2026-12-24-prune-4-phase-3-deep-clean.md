@@ -51,6 +51,8 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 4. **The remembered scan is a file, not browser storage.** 3.x keeps the last complete scan, the tree's expanded categories and the "pinned" log in the renderer's localStorage (`deepCleanScanCache.js`, `deepCleanExpansion.js`). 4.0 keeps the same content, with the same fingerprint rule (exclusions, rule set, app version), in `%LOCALAPPDATA%\Prune\deep-clean-ui.json`; 3.x does not read it and 4.0 does not read 3.x's, so each build starts with no remembered scan once.
 5. **The rule file is embedded**, with `UNREVO_CLEANERS_PATH` still swapping in another whole rule set (how the CLI's tests and Task 18 run a real clean against a temp folder).
 6. **Recycle Bin results are per item** (2b's `IFileOperation` callback), where 3.x's PowerShell left some paths in neither list.
+7. **A rule path with no drive letter matches nothing.** 3.x takes the first segment as a drive without checking, so `\x` (what `%USERPROFILE%\x` becomes when that variable is not set, which 3.x's own comment says should "match nothing") was read against the process's working folder. UNC paths match nothing for the same reason. A matched path that is itself a junction is still entered, as in 3.x (it is what makes a redirected Temp folder cleanable); only links met *inside* a walk are skipped.
+8. **In a path segment only `*` is a wildcard.** 3.x builds a regular expression from the segment with `*` turned into `.*` but leaves `?` alone, so a `?` next to a `*` would silently mean "the previous character is optional". No rule does that; `?` is an ordinary character here.
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 

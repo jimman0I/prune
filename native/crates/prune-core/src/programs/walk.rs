@@ -10,7 +10,7 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_NOACCESS, HANDLE};
 use windows::Win32::Storage::FileSystem::{
     FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_REPARSE_POINT, FIND_FIRST_EX_LARGE_FETCH,
     FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, WIN32_FIND_DATAW,
@@ -35,6 +35,30 @@ pub struct Entry {
     /// out, which the Moderate leftover search reproduces.
     pub hidden: bool,
     pub size: u64,
+    /// Last write time, milliseconds since 1970 (Node's `mtimeMs`): the
+    /// "ignore anything touched in the last N hours" guard reads it, and it
+    /// comes with the name for free.
+    pub modified_ms: u64,
+}
+
+/// Why a directory could not be listed. Deep Clean has to tell these apart:
+/// a folder Windows refuses to list (Prefetch, without administrator rights)
+/// exists and is not empty, so it is reported as needing administrator and
+/// never read as 0 bytes; a missing one is simply nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadDirError {
+    /// Access denied: it is there, and this process may not look inside.
+    Denied,
+    /// Not there (or not a folder).
+    Missing,
+    /// Anything else (a sharing violation, a failing drive).
+    Other,
+}
+
+/// A `FILETIME` (100 ns ticks since 1601) as milliseconds since 1970.
+fn filetime_ms(low: u32, high: u32) -> u64 {
+    let ticks = (u64::from(high) << 32) | u64::from(low);
+    (ticks / 10_000).saturating_sub(11_644_473_600_000)
 }
 
 /// `\\?\` form, so a path past 260 characters still opens (Node does the
@@ -53,6 +77,11 @@ fn extended(dir: &Path) -> String {
 /// The entries of one directory, or `None` when it cannot be opened
 /// (missing or refused: neither is worth failing a measure over).
 pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
+    read_dir_checked(dir).ok()
+}
+
+/// [`read_dir`], saying why when it cannot be read.
+pub fn read_dir_checked(dir: &Path) -> Result<Vec<Entry>, ReadDirError> {
     let pattern = HSTRING::from(format!(r"{}\*", extended(dir).trim_end_matches('\\')));
     let mut data = WIN32_FIND_DATAW::default();
     // SAFETY: `data` is a valid WIN32_FIND_DATAW for the call, and the handle is closed below.
@@ -66,7 +95,19 @@ pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
             FIND_FIRST_EX_LARGE_FETCH,
         )
     }
-    .ok()?;
+    .map_err(|e| {
+        let code = e.code();
+        if code == ERROR_ACCESS_DENIED.to_hresult() || code == ERROR_NOACCESS.to_hresult() {
+            ReadDirError::Denied
+        } else if code == windows::Win32::Foundation::ERROR_FILE_NOT_FOUND.to_hresult()
+            || code == windows::Win32::Foundation::ERROR_PATH_NOT_FOUND.to_hresult()
+            || code == windows::Win32::Foundation::ERROR_DIRECTORY.to_hresult()
+        {
+            ReadDirError::Missing
+        } else {
+            ReadDirError::Other
+        }
+    })?;
     let mut entries = Vec::new();
     loop {
         let end = data.cFileName.iter().position(|c| *c == 0).unwrap_or(data.cFileName.len());
@@ -81,6 +122,7 @@ pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
                 is_link: link,
                 hidden: attrs & FILE_ATTRIBUTE_HIDDEN.0 != 0,
                 size: (u64::from(data.nFileSizeHigh) << 32) | u64::from(data.nFileSizeLow),
+                modified_ms: filetime_ms(data.ftLastWriteTime.dwLowDateTime, data.ftLastWriteTime.dwHighDateTime),
             });
         }
         // SAFETY: as above.
@@ -94,7 +136,7 @@ pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
     unsafe {
         let _ = FindClose(handle);
     }
-    Some(entries)
+    Ok(entries)
 }
 
 /// Total bytes of every file under `folder`, leaving out any directory in
