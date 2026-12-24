@@ -28,7 +28,7 @@ use prune_core::settings::{Settings, ThemeChoice};
 use crate::app::{App, Message, Startup};
 use crate::screen::{self, Screen};
 use crate::theme::{self, Palette};
-use crate::window_state::{DEFAULT_HEIGHT, DEFAULT_WIDTH};
+use crate::window_state::{DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RailMode {
@@ -106,9 +106,23 @@ pub fn default_client_px(scale: f32) -> Size<u32> {
     Size::new(outer(DEFAULT_WIDTH).saturating_sub(fw), outer(DEFAULT_HEIGHT).saturating_sub(fh))
 }
 
+/// The client area of the narrowest window the app lets itself become.
+pub fn narrow_client_px(scale: f32) -> Size<u32> {
+    let whole = default_client_px(scale);
+    let less = |dip: f64| (dip * f64::from(scale)).round() as u32;
+    let width = whole.width - less(DEFAULT_WIDTH - f64::from(MIN_WIDTH));
+    Size::new(width, whole.height - less(DEFAULT_HEIGHT - f64::from(MIN_HEIGHT)))
+}
+
 /// One screen, drawn at the default window's client size (see
 /// [`default_client_px`]) at the scale.
 pub fn render_screen(screen: Screen, o: &Options) -> Image {
+    let app = open_app(screen, o);
+    draw(&app, o)
+}
+
+/// The app with `screen` open and made-up contents in it.
+fn open_app(screen: Screen, o: &Options) -> App {
     register_fonts();
     let mut settings = Settings::default();
     settings.theme = if o.theme == ThemeChoice::Light { ThemeChoice::Light } else { ThemeChoice::Dark };
@@ -122,11 +136,44 @@ pub fn render_screen(screen: Screen, o: &Options) -> Image {
     if screen == Screen::Applications {
         app.load_applications_fixture(o.applications);
     }
+    if screen == Screen::DeepClean {
+        app = deep_clean_app(crate::deep_clean::fixture::Shot::Scanned, o);
+    }
     if o.rail == RailMode::Expanded {
         let _ = app.update(Message::RailHover(true));
     }
+    app
+}
 
-    draw(&app, o)
+/// The app on Deep Clean, in the state `shot`.
+pub fn deep_clean_app(shot: crate::deep_clean::fixture::Shot, o: &Options) -> App {
+    register_fonts();
+    let mut settings = Settings::default();
+    settings.theme = if o.theme == ThemeChoice::Light { ThemeChoice::Light } else { ThemeChoice::Dark };
+    settings.theme_synced = true;
+    settings.language = o.lang.clone();
+    let mut app = App::new(Startup { settings, reduced_motion: true, ..Startup::default() });
+    let _ = app.update(Message::Navigate(Screen::DeepClean));
+    crate::deep_clean::fixture::show(&mut app, shot);
+    app
+}
+
+/// Every Deep Clean state into `dir`, at the default window and at the
+/// narrowest one.
+pub fn render_deep_clean(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir)?;
+    let mut files = Vec::new();
+    for shot in crate::deep_clean::fixture::SHOTS {
+        let app = deep_clean_app(shot, o);
+        for (width, size) in [("default", default_client_px(o.scale)), ("narrow", narrow_client_px(o.scale))] {
+            let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
+            let name = format!("deep-clean-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
+            let path = dir.join(name);
+            write_png(&path, &img)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
 }
 
 /// The app as it stands, drawn into a pixel buffer with no window.
@@ -244,6 +291,7 @@ fn parse(rest: &[String]) -> Result<(PathBuf, Options), String> {
 pub fn run(dir: &Path, o: &Options) -> i32 {
     match render_screens(dir, o).and_then(|mut files| {
         files.extend(crate::render_dialogs::render_dialogs(dir, o)?);
+        files.extend(render_deep_clean(dir, o)?);
         Ok(files)
     }) {
         Ok(files) => {

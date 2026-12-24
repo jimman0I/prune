@@ -42,6 +42,10 @@ const CLOSE_DELAY_MS: u64 = 100;
 const LABEL_MS: u64 = 200;
 const LABEL_DELAY_MS: u64 = 100;
 const MARK_MS: u64 = 300;
+/// The Deep Clean tree making room for the log (3.x's `transition-[width]
+/// duration-500` and its easing).
+const SPLIT: Duration = Duration::from_millis(500);
+const SPLIT_EASE: crate::motion::CubicBezier = crate::motion::CubicBezier(0.22, 1.0, 0.36, 1.0);
 
 /// What the app starts from. `Default` is a fresh profile with no window
 /// state, as the tests use.
@@ -56,6 +60,8 @@ pub struct Startup {
     pub os_light: Option<bool>,
     /// Windows' "show animations" is off.
     pub reduced_motion: bool,
+    /// Prune runs as administrator.
+    pub elevated: bool,
     /// Set by `PRUNE_TRACE_STARTUP=1`: when the process started.
     pub trace_startup: Option<Instant>,
     /// Where a changed setting is saved; `None` never writes (the tests).
@@ -180,6 +186,8 @@ pub enum Message {
     Applications(applications::Msg),
     /// The Deep Clean screen's own messages.
     DeepClean(crate::deep_clean::Msg),
+    /// The schedule ran while Prune was open: what it saved about that.
+    ScheduleRan(Value),
     /// Whether the search box has the keyboard, from the focus query run after a click.
     SearchFocus(bool),
     /// The toasts' own messages.
@@ -271,6 +279,12 @@ pub struct App {
     clean_stop: crate::deep_clean::Stopper,
     /// The junk scan or the shred of the open dialog.
     tool_stop: crate::deep_clean::Stopper,
+    /// How far the tree has narrowed beside the log: 0 while choosing, 1 while a
+    /// clean runs.
+    clean_split: Tween,
+    elevated: bool,
+    /// Runs the schedule while Prune is open.
+    checker: crate::schedule::Checker,
     settings_saver: crate::deep_clean::Saver,
     memory_saver: crate::deep_clean::Saver,
     toasts: Toasts,
@@ -294,6 +308,7 @@ impl App {
             window_state_path,
             os_light,
             reduced_motion,
+            elevated,
             trace_startup,
             settings_path,
         } = startup;
@@ -355,6 +370,9 @@ impl App {
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
+            clean_split: Tween::at(0.0),
+            elevated,
+            checker: Default::default(),
             settings_saver: Default::default(),
             memory_saver: Default::default(),
         }
@@ -497,7 +515,8 @@ impl App {
     }
 
     fn is_animating(&self) -> bool {
-        [&self.rail_width, &self.label_opacity, &self.mark_top, &self.mark_share].iter().any(|t| t.is_moving())
+        let moving = [&self.rail_width, &self.label_opacity, &self.mark_top, &self.mark_share, &self.clean_split];
+        moving.iter().any(|t| t.is_moving())
     }
 
     /// The frame clock while something moves; nothing otherwise.
@@ -507,8 +526,22 @@ impl App {
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
+        // What only moves or lights up something changes no word of the tree.
+        let looks_only = matches!(
+            message,
+            Message::Tick(_)
+                | Message::RailHover(_)
+                | Message::ItemHover(..)
+                | Message::Modifiers(_)
+                | Message::Wheel(_)
+                | Message::Caption(_)
+                | Message::WindowChanged
+                | Message::Modal(crate::modal::ModalMsg::Junk(crate::deep_clean::junk_dialog::Msg::Scrolled(_)))
+        );
         let task = self.update_inner(message);
-        self.publish_access();
+        if !looks_only {
+            self.publish_access();
+        }
         task
     }
 
@@ -519,12 +552,69 @@ impl App {
         let mut snap = if self.screen == Screen::Applications {
             let ctx = Ctx { catalog: &self.catalog, palette: self.palette(), handles: &self.applications.handles };
             access(&self.applications, &ctx)
+        } else if self.screen == Screen::DeepClean {
+            let summary = crate::deep_clean::page::subtitle(&self.deep_clean_ctx());
+            crate::access::Snapshot { heading: t("deepClean.title"), summary, ..Default::default() }
         } else {
             crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
         };
         snap.title = "Prune".into();
         snap.nav = Screen::ORDER.iter().map(|s| (t(s.nav_key()), *s == self.screen)).collect();
+        if let Some((dialog, page)) = self.access_page() {
+            (snap.page, snap.page_top, snap.dialog) = (page.nodes, page.top, dialog);
+        }
         snap
+    }
+
+    /// What is on the page, or in the dialog over it (its title comes first), and
+    /// what a press on each thing means. Asked again for each press, so a press
+    /// means what it says on the screen now.
+    fn access_page(&self) -> Option<(Option<String>, crate::access::Laid<Message>)> {
+        use crate::access::{Item, lay};
+        use crate::deep_clean::access;
+        let page = |items: Vec<Item<crate::deep_clean::Msg>>| -> Vec<Item<Message>> {
+            items.into_iter().map(|i| i.map(&Message::DeepClean)).collect()
+        };
+        if let Some(modal) = &self.modal {
+            let items = modal.access(&self.dialog_ctx())?.into_iter().map(|i| i.map(&Message::Modal)).collect();
+            let title = modal.label(&self.catalog);
+            let laid = lay(items, &title);
+            return Some((Some(title), laid));
+        }
+        if self.screen != Screen::DeepClean {
+            return None;
+        }
+        let c = self.deep_clean_ctx();
+        if let Some((title, items)) = access::warning(&self.deep_clean, &c) {
+            let laid = lay(page(items), &title);
+            return Some((Some(title), laid));
+        }
+        Some((None, lay(page(access::page(&self.deep_clean, &c, unix_ms())), self.screen.key())))
+    }
+
+    fn deep_clean_ctx(&self) -> crate::deep_clean::tree::Ctx<'_> {
+        crate::deep_clean::tree::Ctx {
+            catalog: &self.catalog,
+            palette: self.palette(),
+            settings: &self.settings,
+            units: self.applications.units,
+            elevated: self.elevated,
+            icons: &self.deep_clean.icons,
+        }
+    }
+
+    fn dialog_ctx(&self) -> crate::uninstall::view::Ctx<'_> {
+        crate::uninstall::view::Ctx {
+            catalog: &self.catalog,
+            palette: self.palette(),
+            units: self.applications.units,
+            glass: crate::rail::glass(self.palette(), self.dark),
+        }
+    }
+
+    /// The question before a rule that loses something is over the page.
+    fn warning_is_open(&self) -> bool {
+        self.screen == Screen::DeepClean && self.modal.is_none() && self.deep_clean.warning().is_some()
     }
 
     /// Keeps the screen-reader tree in step with the state. Cheap when no
@@ -541,6 +631,24 @@ impl App {
             Message::Access(command) => {
                 use crate::access::Command;
                 return match command {
+                    // Not in the tree while a dialog is open, but a press can come late.
+                    Command::Nav(_) | Command::Filter(_) if self.modal.is_some() || self.warning_is_open() => {
+                        Task::none()
+                    }
+                    Command::Press(id) => match self.access_page().and_then(|(_, page)| page.presses.get(&id).cloned())
+                    {
+                        // A field is written in, not pressed.
+                        None | Some(Message::DeepClean(crate::deep_clean::Msg::Filter(_))) => Task::none(),
+                        Some(message) => self.update_inner(message),
+                    },
+                    Command::Write(id, text) => {
+                        match self.access_page().and_then(|(_, page)| page.presses.get(&id).cloned()) {
+                            Some(Message::DeepClean(crate::deep_clean::Msg::Filter(_))) => {
+                                self.deep_clean_update(crate::deep_clean::Msg::Filter(text))
+                            }
+                            _ => Task::none(),
+                        }
+                    }
                     Command::Nav(i) => match Screen::ORDER.get(i) {
                         Some(&screen) => self.go(screen),
                         None => Task::none(),
@@ -568,7 +676,14 @@ impl App {
             }
             Message::Zoom(action) => return self.zoom(action),
             Message::Tick(now) => {
-                for t in [&mut self.rail_width, &mut self.label_opacity, &mut self.mark_top, &mut self.mark_share] {
+                let moving = [
+                    &mut self.rail_width,
+                    &mut self.label_opacity,
+                    &mut self.mark_top,
+                    &mut self.mark_share,
+                    &mut self.clean_split,
+                ];
+                for t in moving {
                     t.tick(now);
                 }
             }
@@ -620,6 +735,10 @@ impl App {
                 // letters are typing or shortcuts: ask the runtime once the click has been handled.
                 if self.screen == Screen::Applications {
                     return iced::widget::operation::is_focused(applications::SEARCH_ID).map(Message::SearchFocus);
+                }
+                if self.screen == Screen::DeepClean {
+                    use crate::deep_clean::tree::FILTER_ID;
+                    return iced::widget::operation::is_focused(FILTER_ID).map(Message::SearchFocus);
                 }
             }
             Message::WindowOpened(id) => {
@@ -674,7 +793,18 @@ impl App {
             }
             Message::Modal(msg) => return self.modal_update(msg),
             Message::Applications(m) => return self.applications_update(m),
-            Message::DeepClean(m) => return self.deep_clean_update(m),
+            Message::DeepClean(m) => {
+                if let crate::deep_clean::Msg::Filter(_) = &m {
+                    self.typing = true;
+                }
+                return self.deep_clean_update(m);
+            }
+            Message::ScheduleRan(result) => {
+                // The runner wrote this to the file; the copy in memory follows.
+                if let Some(at) = result["at"].as_i64() {
+                    prune_core::clean::scheduler::set_last_run(&mut self.settings, at, &result);
+                }
+            }
             Message::SearchFocus(on) => self.typing = on,
             Message::WindowFocused => return self.window_back_at(Instant::now()),
             Message::WindowUnfocused => self.window_away_at(Instant::now()),
@@ -711,6 +841,7 @@ impl App {
                     eprintln!("tray-created={}", self.tray_present);
                     eprintln!("first-frame-ms={:.1}", start.elapsed().as_secs_f64() * 1000.0);
                 }
+                return self.start_schedule();
             }
             Message::IconReady(icon) => {
                 if let Some(id) = self.window {
@@ -770,15 +901,48 @@ impl App {
         if was == screen {
             return Task::none();
         }
+        self.typing = false;
         if was == Screen::Applications {
             self.applications.left();
-            self.typing = false;
         }
-        if screen == Screen::Applications {
-            self.applications.opened().map(Message::Applications)
+        match screen {
+            Screen::Applications => self.applications.opened().map(Message::Applications),
+            Screen::DeepClean => {
+                let effects = self.deep_clean.opened();
+                Task::batch(effects.into_iter().map(|e| self.deep_clean_effect(e)).collect::<Vec<_>>())
+            }
+            _ => Task::none(),
+        }
+    }
+
+    /// What a launch owes the schedule, and the checker if a schedule is on. Not
+    /// for a window that saves nothing (the renders, the tests).
+    fn start_schedule(&mut self) -> Task<Message> {
+        if self.settings_path.is_none() {
+            return Task::none();
+        }
+        let automation = self.settings.rest.get("automation").cloned().unwrap_or(Value::Null);
+        let checker = if crate::schedule::is_on(Some(&automation)) { self.checker.start() } else { Task::none() };
+        Task::batch([crate::schedule::upkeep(automation), checker])
+    }
+
+    /// For the Settings screen when the schedule changes: saved, followed by a
+    /// Windows task that exists, and checked for while Prune is open.
+    pub fn set_automation(&mut self, automation: Value) -> Task<Message> {
+        self.settings.set_rest("automation", automation.clone());
+        let saved = self.save_settings();
+        let checker = if crate::schedule::is_on(Some(&automation)) {
+            self.checker.start()
         } else {
+            self.checker.stop();
             Task::none()
-        }
+        };
+        Task::batch([saved, crate::schedule::reconcile(automation), checker])
+    }
+
+    /// Whether the schedule is being checked for in this window.
+    pub fn checks_schedule(&self) -> bool {
+        self.checker.is_running()
     }
 
     fn applications_update(&mut self, m: applications::Msg) -> Task<Message> {
@@ -880,6 +1044,12 @@ impl App {
             }
             return Task::none();
         }
+        if self.warning_is_open() {
+            return match k.key.as_str() {
+                "Escape" => self.deep_clean_update(crate::deep_clean::Msg::WarningNo),
+                _ => Task::none(),
+            };
+        }
         // An open row menu has the keyboard: Escape and Tab close it, the
         // arrows and Home/End move, Enter chooses.
         if self.screen == Screen::Applications && self.applications.menu.is_some() {
@@ -895,6 +1065,17 @@ impl App {
             if let Some(msg) = msg {
                 return self.applications_update(msg);
             }
+        }
+        if k.key == "Escape" && self.typing {
+            use crate::deep_clean::{Msg, tree::FILTER_ID};
+            // The field has let go of the keyboard. In Deep Clean the first
+            // Escape clears the filter and stays in it.
+            if self.screen == Screen::DeepClean && !self.deep_clean.query.is_empty() {
+                let cleared = self.deep_clean_update(Msg::Filter(String::new()));
+                return Task::batch([cleared, iced::widget::operation::focus(FILTER_ID)]);
+            }
+            self.typing = false;
+            return Task::none();
         }
         let press = KeyPress {
             key: &k.key,
@@ -1129,7 +1310,7 @@ impl App {
         let Some(path) = self.settings_path.clone() else { return Task::none() };
         let settings = self.settings.clone();
         let save = self.settings_saver.save(move || {
-            let _ = settings::save(&path, &settings);
+            let _ = prune_core::clean::scheduler::save_beside_the_runner(&path, &settings);
         });
         crate::modal::worker(move |_| save())
     }
@@ -1139,11 +1320,10 @@ impl App {
     }
 
     fn deep_clean_update(&mut self, msg: crate::deep_clean::Msg) -> Task<Message> {
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
-        let env = crate::deep_clean::Env { settings: &self.settings, catalog: self.catalog, now_ms };
+        let env = crate::deep_clean::Env { settings: &self.settings, catalog: self.catalog, now_ms: unix_ms() };
         let effects = self.deep_clean.update(msg, &env);
+        let narrow = if self.deep_clean.cleaning { 1.0 } else { 0.0 };
+        self.clean_split.set(narrow, SPLIT, Duration::ZERO, SPLIT_EASE, self.reduced_motion);
         let mut tasks: Vec<Task<Message>> = effects.into_iter().map(|e| self.deep_clean_effect(e)).collect();
         tasks.push(self.ask_about_wipe());
         Task::batch(tasks)
@@ -1884,6 +2064,10 @@ impl App {
             let ctx =
                 applications::view::Ctx { catalog: &self.catalog, palette: p, handles: &self.applications.handles };
             applications::view::view(&self.applications, ctx).map(Message::Applications)
+        } else if self.screen == Screen::DeepClean {
+            let narrow = self.clean_split.value();
+            crate::deep_clean::page::view(&self.deep_clean, self.deep_clean_ctx(), unix_ms(), narrow)
+                .map(Message::DeepClean)
         } else {
             screen::view(self.screen, &self.catalog, p)
         };
@@ -1931,21 +2115,29 @@ impl App {
             crate::toast::view(&self.toasts, self.now_ms(), p, crate::rail::glass(p, self.dark)).map(Message::Toast);
         let dialog: Element<'_, Message> = match &self.modal {
             Some(modal) => {
-                let ctx = crate::uninstall::view::Ctx {
-                    catalog: &self.catalog,
-                    palette: p,
-                    units: self.applications.units,
-                    glass: crate::rail::glass(p, self.dark),
-                };
                 let opts = crate::dialog::Overlay {
                     label: modal.label(&self.catalog),
                     on_close: Some(Message::Modal(modal.close_msg())),
                     dismissible: !modal.busy(),
                     close_on_backdrop: false,
                 };
-                crate::dialog::overlay(modal.view(ctx).map(Message::Modal), &opts, p)
+                crate::dialog::overlay(modal.view(self.dialog_ctx()).map(Message::Modal), &opts, p)
             }
-            None => iced::widget::space().into(),
+            None => match self.deep_clean.warning().filter(|_| self.warning_is_open()) {
+                Some(row) => {
+                    use crate::deep_clean::{Msg, warning};
+                    let ctx = self.deep_clean_ctx();
+                    let opts = crate::dialog::Overlay {
+                        label: warning::words(row, &ctx).title,
+                        on_close: Some(Message::DeepClean(Msg::WarningNo)),
+                        dismissible: true,
+                        close_on_backdrop: false,
+                    };
+                    let panel = warning::view(row, self.deep_clean.remember, ctx).map(Message::DeepClean);
+                    crate::dialog::overlay(panel, &opts, p)
+                }
+                None => iced::widget::space().into(),
+            },
         };
         let root = container(stack![
             washes,
@@ -1964,6 +2156,12 @@ impl App {
         let first_frame_seen = self.first_frame_seen;
         listener(root, move |event, _captured, at| map_event(event, first_frame_seen, at)).into()
     }
+}
+
+/// Milliseconds since 1970.
+fn unix_ms() -> u64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 /// The runtime events the app acts on.

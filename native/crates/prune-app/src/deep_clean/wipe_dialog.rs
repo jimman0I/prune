@@ -166,10 +166,16 @@ pub fn facts(w: &Wipe, c: &Ctx) -> Vec<String> {
     out
 }
 
+pub(super) fn drive_words(d: &FixedDrive, c: &Ctx) -> String {
+    let size = |bytes: u64| FluentValue::from(format_bytes(Some(bytes), c.units));
+    let name = if d.label.is_empty() { d.drive.clone() } else { format!("{} ({})", d.drive, d.label) };
+    let args = [("a", FluentValue::from(name)), ("b", size(d.free_bytes)), ("c", size(d.total_bytes))];
+    c.catalog.t("deepCleanV3.wipe.driveOption", &args)
+}
+
 pub fn view<'a>(w: &'a Wipe, c: Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let t = |key: &str| c.catalog.t(key, &[]);
-    let size = |bytes: u64| FluentValue::from(format_bytes(Some(bytes), c.units));
     let mut body = column![
         parts::title(t("deepClean.wipe.title"), p),
         label(t("deepCleanV3.wipe.body"), 13.0, p.text_secondary),
@@ -179,10 +185,7 @@ pub fn view<'a>(w: &'a Wipe, c: Ctx<'a>) -> Element<'a, Msg> {
     .spacing(12);
     if w.drives.len() > 1 {
         let drives = w.drives.iter().map(|d| {
-            let name = if d.label.is_empty() { d.drive.clone() } else { format!("{} ({})", d.drive, d.label) };
-            let args = [("a", FluentValue::from(name)), ("b", size(d.free_bytes)), ("c", size(d.total_bytes))];
-            let words = label(c.catalog.t("deepCleanV3.wipe.driveOption", &args), 12.5, p.text_primary)
-                .font(mono(font::Weight::Normal));
+            let words = label(drive_words(d, &c), 12.5, p.text_primary).font(mono(font::Weight::Normal));
             parts::radio(w.selected() == Some(d.drive.as_str()), words, Some(Msg::Drive(d.drive.clone())), p)
         });
         body = body.push(Column::with_children(drives).spacing(2));

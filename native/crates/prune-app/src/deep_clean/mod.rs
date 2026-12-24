@@ -22,12 +22,15 @@ use prune_core::clean::user_rules::load_user_rules;
 use prune_core::settings::Settings;
 use prune_core::uninstall::options::UninstallOptions;
 
+pub mod access;
 pub mod banners;
 pub mod ends;
+pub mod fixture;
 pub mod footer;
 pub mod junk_dialog;
 pub mod log;
 pub mod motion;
+pub mod page;
 pub mod parts;
 pub mod sections;
 pub mod shred_dialog;

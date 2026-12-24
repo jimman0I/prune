@@ -26,7 +26,6 @@ use prune_core::i18n::{Catalog, LANGUAGES};
 use prune_core::settings::{Settings, SizeUnits};
 use serde_json::json;
 
-#[allow(dead_code)] // the dialogs' tests use the rest of it
 mod support;
 use support::{laid_out, pressable};
 
@@ -668,4 +667,32 @@ fn pictures() {
             write_png(&dir.join(format!("deep-clean-{name}.png")), image).unwrap();
         }
     }
+}
+
+#[test]
+fn the_tree_takes_the_height_that_is_left_and_never_less_than_it_needs() {
+    use iced::widget::{Space, space};
+    let page = |height: f32, least: f32| {
+        let rest = Space::new().width(iced::Length::Fill).height(iced::Length::Fill);
+        let mut page: iced::Element<'_, ()> = ends::under(space().height(100), rest, height, least);
+        let (_, node) = support::laid_out(&mut page, iced::Size::new(300.0, 1000.0));
+        let rest = node.children()[1].bounds();
+        (rest.y, rest.height, node.size().height)
+    };
+    assert_eq!(page(500.0, 240.0), (100.0, 400.0, 500.0));
+    assert_eq!(page(200.0, 240.0), (100.0, 240.0, 340.0), "the page scrolls instead");
+}
+
+#[test]
+fn an_answer_ends_at_the_same_place_whatever_the_name() {
+    use prune_app::measure;
+    let long = Line {
+        label: "Windows Defender \u{b7} Quarantined threats".into(),
+        detail: "nothing to measure".into(),
+        tone: Tone::Muted,
+    };
+    let (label, detail) = fitted(&long, 320.0);
+    assert!(label.ends_with('\u{2026}'));
+    let used = measure::width(&label, 11.5, true) + measure::width(&detail, 11.5, true) + 16.0;
+    assert!(used <= 320.0, "{used}: a gap on both sides of the dashes");
 }

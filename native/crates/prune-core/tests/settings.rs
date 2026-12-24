@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use prune_core::settings::{Settings, SizeUnits, ThemeChoice, effective_theme, load, save, settings_path};
+use prune_core::settings::{Settings, SizeUnits, ThemeChoice, effective_theme, load, save, settings_path, update};
 use serde_json::{Value, json};
 
 fn fixture() -> PathBuf {
@@ -129,4 +129,24 @@ fn fresh_save_writes_every_3x_default() {
         assert_eq!(got, want);
         assert_eq!(got.keys().collect::<Vec<_>>(), want.keys().collect::<Vec<_>>());
     }
+}
+
+#[test]
+fn two_writers_lose_nothing_and_leave_no_temp_file() {
+    let path = scratch("writers");
+    save(&path, &Settings::default()).unwrap();
+    std::thread::scope(|scope| {
+        for who in 0..4 {
+            let path = &path;
+            scope.spawn(move || {
+                for n in 0..25 {
+                    update(path, |s| s.set_rest(&format!("k{who}-{n}"), json!(n))).unwrap();
+                }
+            });
+        }
+    });
+    let s = load(&path);
+    let kept = (0..4).flat_map(|who| (0..25).map(move |n| format!("k{who}-{n}"))).filter(|k| s.rest.contains_key(k));
+    assert_eq!(kept.count(), 100);
+    assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
 }

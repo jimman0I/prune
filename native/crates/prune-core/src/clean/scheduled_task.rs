@@ -348,8 +348,17 @@ impl ScheduledTask<WindowsTasks> {
     pub fn system() -> std::io::Result<ScheduledTask<WindowsTasks>> {
         let var = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
         let user = var("USERDOMAIN").zip(var("USERNAME")).map(|(domain, name)| format!(r"{domain}\{name}"));
-        Ok(ScheduledTask::new(WindowsTasks, std::env::current_exe()?, cfg!(debug_assertions), user))
+        let exe = std::env::current_exe()?;
+        let development = cfg!(debug_assertions) || is_build_output(&exe);
+        Ok(ScheduledTask::new(WindowsTasks, exe, development, user))
     }
+}
+
+/// Whether `exe` stands in a compiler's output folder, which cargo marks with a
+/// file of its own. Such a copy must never point an installed Prune's task at
+/// itself (3.x asks Electron whether it is packaged).
+pub fn is_build_output(exe: &Path) -> bool {
+    exe.ancestors().skip(1).any(|dir| dir.join("CACHEDIR.TAG").is_file())
 }
 
 /// Task Scheduler's COM interface.

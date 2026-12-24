@@ -113,6 +113,23 @@ impl Modal {
         }
     }
 
+    /// What it says to a screen reader; `None` for a dialog that cannot yet.
+    pub fn access(&self, ctx: &Ctx) -> Option<Vec<crate::access::Item<ModalMsg>>> {
+        use crate::deep_clean::access;
+        fn all<M>(
+            items: Vec<crate::access::Item<M>>,
+            f: fn(M) -> ModalMsg,
+        ) -> Option<Vec<crate::access::Item<ModalMsg>>> {
+            Some(items.into_iter().map(|i| i.map(&f)).collect())
+        }
+        match self {
+            Modal::Junk(j) => all(access::junk(j, ctx), ModalMsg::Junk),
+            Modal::Shred(s) => all(access::shred(s, ctx), ModalMsg::Shred),
+            Modal::Wipe(w) => all(access::wipe(w, ctx), ModalMsg::Wipe),
+            _ => None,
+        }
+    }
+
     pub fn view<'a>(&'a self, ctx: Ctx<'a>) -> Element<'a, ModalMsg> {
         match self {
             Modal::Uninstall(d) => crate::uninstall::view::view(d, ctx).map(ModalMsg::Uninstall),

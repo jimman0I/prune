@@ -11,6 +11,7 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
@@ -179,6 +180,22 @@ pub fn load(path: &Path) -> Settings {
 /// a temp file beside the real one and then renamed over it, so a reader or a
 /// crash mid-write sees the old file or the new one, never half of one.
 pub fn save(path: &Path, s: &Settings) -> io::Result<()> {
+    write(path, s, &WRITING.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// One writer at a time: the window and the schedule's own runner save the same
+/// file from different threads.
+static WRITING: Mutex<()> = Mutex::new(());
+
+/// Reads the file, changes it and writes it back, with no other save in between.
+pub fn update(path: &Path, change: impl FnOnce(&mut Settings)) -> io::Result<()> {
+    let one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = load(path);
+    change(&mut s);
+    write(path, &s, &one)
+}
+
+fn write(path: &Path, s: &Settings, _one: &MutexGuard<'_, ()>) -> io::Result<()> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         fs::create_dir_all(dir)?;
     }

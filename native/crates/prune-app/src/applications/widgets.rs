@@ -181,7 +181,13 @@ pub fn ghost_box<'a, M: Clone + 'a>(
 ) -> Element<'a, M> {
     // 8 px by 16 inside a 1 px border (CSS adds the border outside the
     // padding; iced draws it inside): 42 px tall at the page's 16 px.
-    let face = |fill: Color, border: Color| Face { fill, border, ink: p.text_primary };
+    // 3.x's `:disabled { opacity: 0.45 }`.
+    let seen = if on_press.is_some() { 1.0 } else { 0.45 };
+    let face = |fill: Color, border: Color| Face {
+        fill,
+        border: border.scale_alpha(seen),
+        ink: p.text_primary.scale_alpha(seen),
+    };
     let look = Look {
         rest: face(Color::TRANSPARENT, p.border_subtle),
         hover: face(p.surface_hover, p.border_hover),

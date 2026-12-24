@@ -125,6 +125,32 @@ fn last_run_at(automation: &Value) -> Option<i64> {
     automation["lastRunAt"].as_f64().filter(|n| n.is_finite()).map(|n| n as i64)
 }
 
+/// Notes in `settings` that the schedule ran at `at` (milliseconds since 1970)
+/// and what came of it, unless a later run is already noted there.
+pub fn set_last_run(settings: &mut settings::Settings, at: i64, result: &Value) {
+    let mut automation = settings.rest.get("automation").cloned().unwrap_or_else(|| json!({}));
+    if last_run_at(&automation).is_some_and(|noted| noted > at) {
+        return;
+    }
+    if let Some(map) = automation.as_object_mut() {
+        map.insert("lastRunAt".into(), json!(at));
+        map.insert("lastResult".into(), result.clone());
+        settings.set_rest("automation", automation);
+    }
+}
+
+/// Saves `settings` whole, keeping a run the schedule's runner noted in the file
+/// after they were read.
+pub fn save_beside_the_runner(path: &std::path::Path, settings: &settings::Settings) -> std::io::Result<()> {
+    settings::update(path, |file| {
+        let noted = file.rest.get("automation").cloned().unwrap_or(Value::Null);
+        file.clone_from(settings);
+        if let Some(at) = last_run_at(&noted) {
+            set_last_run(file, at, &noted["lastResult"]);
+        }
+    })
+}
+
 impl Scheduler {
     pub fn new(
         settings: PathBuf,
@@ -191,15 +217,8 @@ impl Scheduler {
     /// Writes when it ran and what happened, over the settings as they are now:
     /// a clean can take minutes, and a change made meanwhile must survive.
     fn record(&self, now: i64, result: &Value) {
-        let mut saved = settings::load(&self.settings);
-        let mut automation = saved.rest.get("automation").cloned().unwrap_or_else(|| json!({}));
-        if let Some(map) = automation.as_object_mut() {
-            map.insert("lastRunAt".into(), json!(now));
-            map.insert("lastResult".into(), result.clone());
-            saved.set_rest("automation", automation);
-            // A save that fails means the same window is tried again; nothing is lost.
-            let _ = settings::save(&self.settings, &saved);
-        }
+        // A save that fails means the same window is tried again; nothing is lost.
+        let _ = settings::update(&self.settings, |saved| set_last_run(saved, now, result));
     }
 
     /// Runs what is owed at `now`.

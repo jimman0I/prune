@@ -1,4 +1,5 @@
 //! Laying out and pressing real elements without a window.
+#![allow(dead_code)] // no test file uses all of it
 use iced::advanced::layout::{Layout, Limits, Node};
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, clipboard};

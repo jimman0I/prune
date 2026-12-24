@@ -77,6 +77,7 @@ fn main() -> iced::Result {
         window_state: window_state::load(&state_path),
         window_state_path: Some(state_path),
         os_light: prune_app::theme::os_prefers_light(),
+        elevated: prune_core::uninstall::elevate::is_elevated(),
         reduced_motion: motion::reduced_motion(),
         trace_startup: traced,
         settings_path: Some(settings::settings_path()),

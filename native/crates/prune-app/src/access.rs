@@ -7,16 +7,20 @@
 //! and flags, turned into an AccessKit tree, which AccessKit's Windows adapter
 //! hands to UI Automation when (and only when) an assistive tool asks.
 //!
-//! Spike scope (2026-12-24): the window, the navigation rail, and on the
-//! Applications screen its heading, search box, filter chips and the table of
-//! programs. A screen reader can press the rail buttons and the filter chips
-//! ([`Command`]). Not yet: bounding rectangles (so no highlight following),
-//! the other actions, dialogs, and the other screens.
+//! In it: the window, the navigation rail, on the Applications screen its
+//! heading, search box, filter chips and the table of programs, and all of the
+//! Deep Clean screen and its dialogs (see [`page`]). Not yet: bounding
+//! rectangles (so no highlight following), the rest of Applications and its
+//! dialogs, and the other screens.
 //!
 //! The snapshot is rebuilt after every update, so the first time a screen
 //! reader connects the current tree is already there to give it.
 
 use accesskit::{Action, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
+
+pub mod page;
+
+pub use page::{Item, Laid, lay};
 
 /// One program in the table.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,7 +40,7 @@ pub struct Columns {
 }
 
 /// Everything the tree is made from.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Snapshot {
     pub title: String,
     /// Rail items: the word and whether it is the open screen.
@@ -54,6 +58,12 @@ pub struct Snapshot {
     pub loading: Option<String>,
     /// Which nav item (index) is open, for the focus.
     pub applications_open: bool,
+    /// What a screen that describes itself has under its heading, or what the
+    /// open dialog has: the nodes, and which of them are its own children.
+    pub page: Vec<(NodeId, Node)>,
+    pub page_top: Vec<NodeId>,
+    /// The open dialog's title. Nothing behind it is told of or can be pressed.
+    pub dialog: Option<String>,
 }
 
 const ROOT: NodeId = NodeId(1);
@@ -66,6 +76,7 @@ const FILTERS: NodeId = NodeId(7);
 const TABLE: NodeId = NodeId(8);
 const HEADER_ROW: NodeId = NodeId(9);
 const LOADING: NodeId = NodeId(10);
+const DIALOG: NodeId = NodeId(11);
 const NAV_BASE: u64 = 100;
 const FILTER_BASE: u64 = 200;
 const HEADER_CELL_BASE: u64 = 300;
@@ -85,11 +96,16 @@ pub enum Command {
     Nav(usize),
     /// Choose the Nth filter chip.
     Filter(usize),
+    /// Press this thing of the page (or the dialog).
+    Press(NodeId),
+    /// Put this text in this field of the page.
+    Write(NodeId, String),
 }
 
 /// What pressing node `id` means, if it is a button the tree offers.
 pub fn decode(id: NodeId) -> Option<Command> {
     match id.0 {
+        _ if page::is_laid(id) => Some(Command::Press(id)),
         n if (NAV_BASE..FILTER_BASE).contains(&n) => Some(Command::Nav((n - NAV_BASE) as usize)),
         n if (FILTER_BASE..HEADER_CELL_BASE).contains(&n) => Some(Command::Filter((n - FILTER_BASE) as usize)),
         _ => None,
@@ -119,7 +135,16 @@ fn node(role: Role, label: impl Into<String>) -> Node {
 /// The tree for `snap`: always complete, so it can be both the first tree a
 /// screen reader is given and every update after it.
 pub fn tree(snap: &Snapshot) -> TreeUpdate {
-    let mut nodes: Vec<(NodeId, Node)> = Vec::new();
+    let mut nodes: Vec<(NodeId, Node)> = snap.page.clone();
+    if let Some(title) = &snap.dialog {
+        let mut dialog = node(Role::Dialog, title.clone());
+        dialog.set_modal();
+        dialog.add_action(Action::Focus);
+        dialog.set_children(snap.page_top.clone());
+        nodes.push((DIALOG, dialog));
+        // The reader is taken to it, and back when it closes.
+        return whole(snap, nodes, vec![DIALOG], DIALOG);
+    }
 
     // Navigation.
     let mut nav_children = Vec::new();
@@ -209,19 +234,24 @@ pub fn tree(snap: &Snapshot) -> TreeUpdate {
         }
     }
 
+    main_children.extend(&snap.page_top);
+
     let mut main = node(Role::Main, "");
     main.set_children(main_children);
     nodes.push((MAIN, main));
+    whole(snap, nodes, vec![NAV, MAIN], ROOT)
+}
 
+fn whole(snap: &Snapshot, mut nodes: Vec<(NodeId, Node)>, children: Vec<NodeId>, focus: NodeId) -> TreeUpdate {
     let mut root = node(Role::Window, snap.title.clone());
-    root.set_children([NAV, MAIN]);
+    root.set_children(children);
     nodes.push((ROOT, root));
 
     TreeUpdate {
         nodes,
         tree: Some(TreeInfo { toolkit_name: Some("Prune".into()), ..TreeInfo::new(ROOT) }),
         tree_id: TreeId::ROOT,
-        focus: ROOT,
+        focus,
     }
 }
 
@@ -233,7 +263,7 @@ mod host {
 
     use std::sync::Mutex;
 
-    use accesskit::{Action, ActionHandler, ActionRequest, ActivationHandler, TreeUpdate};
+    use accesskit::{Action, ActionData, ActionHandler, ActionRequest, ActivationHandler, TreeUpdate};
     use accesskit_windows::SubclassingAdapter;
     use iced::Subscription;
     use iced::futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
@@ -263,10 +293,13 @@ mod host {
 
     impl ActionHandler for Actions {
         fn do_action(&mut self, request: ActionRequest) {
-            if request.action != Action::Click {
-                return;
-            }
-            let Some(command) = decode(request.target_node) else { return };
+            let id = request.target_node;
+            let command = match (request.action, request.data) {
+                (Action::Click | Action::Expand | Action::Collapse, _) => decode(id),
+                (Action::SetValue, Some(ActionData::Value(text))) => Some(Command::Write(id, text.into())),
+                _ => None,
+            };
+            let Some(command) = command else { return };
             if let Ok(guard) = COMMANDS.lock()
                 && let Some(sender) = guard.as_ref()
             {

@@ -283,8 +283,10 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>) -> Element<'a, Msg> {
 /// The answer is never cut for the name's sake, unless it is itself too long (a
 /// failure's reason): then both give way.
 pub fn fitted(line: &Line, width: f32) -> (String, String) {
-    let detail = measure::fit(&line.detail, (width - GAP) * 0.6, SIZE, true);
-    let left = width - GAP - measure::width(&detail, SIZE, true).ceil();
+    // A gap on each side of the dashes, even where no dash is left to see.
+    let width = width - 2.0 * GAP;
+    let detail = measure::fit(&line.detail, width * 0.6, SIZE, true);
+    let left = width - measure::width(&detail, SIZE, true).ceil();
     (measure::fit(&line.label, left, SIZE, true), detail)
 }
 

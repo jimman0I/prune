@@ -1,11 +1,15 @@
 //! The screen-reader tree (see `access`): what it holds, that it is a valid
 //! tree for AccessKit, and what a press on each button means.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::time::Instant;
 
 use accesskit::{Action, NodeId, Role, Toggled};
 use prune_app::access::{Columns, Command, MAX_ROWS, RowSnap, Snapshot, decode, tree};
+
+#[path = "support/tree.rs"]
+mod support;
+use support::{assert_valid, by_id};
 
 fn row(n: usize) -> RowSnap {
     RowSnap { name: format!("Program {n}"), size: format!("{n} MB"), publisher: "Acme".into(), ticked: n == 2 }
@@ -29,30 +33,6 @@ fn applications(rows: usize) -> Snapshot {
         applications_open: true,
         ..Snapshot::default()
     }
-}
-
-fn by_id(update: &accesskit::TreeUpdate) -> HashMap<NodeId, &accesskit::Node> {
-    update.nodes.iter().map(|(id, n)| (*id, n)).collect()
-}
-
-/// AccessKit refuses a tree with a dangling child, a node nobody owns, or a
-/// duplicate id; check the same things here, with the root as the only orphan.
-fn assert_valid(update: &accesskit::TreeUpdate) {
-    let nodes = by_id(update);
-    assert_eq!(nodes.len(), update.nodes.len(), "an id appears twice");
-    let root = update.tree.as_ref().expect("a full tree names its root").root;
-    assert!(nodes.contains_key(&root));
-    let mut owned = HashSet::new();
-    for node in nodes.values() {
-        for child in node.children() {
-            assert!(nodes.contains_key(child), "child {child:?} is not in the tree");
-            assert!(owned.insert(*child), "{child:?} has two parents");
-        }
-    }
-    for id in nodes.keys() {
-        assert!(*id == root || owned.contains(id), "{id:?} has no parent");
-    }
-    assert!(nodes.contains_key(&update.focus));
 }
 
 #[test]

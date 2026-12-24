@@ -257,7 +257,12 @@ impl Junk {
     }
 
     /// Where to look can be changed.
-    fn free(&self) -> bool {
+    /// Whether all of this group's files are listed.
+    pub fn shows_all(&self, pattern: &str) -> bool {
+        self.expanded.contains(pattern)
+    }
+
+    pub(super) fn free(&self) -> bool {
         self.phase != Phase::Scanning && !self.busy()
     }
 
@@ -485,13 +490,13 @@ impl Junk {
 
 /* ---------------------------------------------------------------- the words */
 
-fn sized(c: &Ctx, key: &str, name: &'static str, n: usize, bytes: u64) -> String {
+pub(super) fn sized(c: &Ctx, key: &str, name: &'static str, n: usize, bytes: u64) -> String {
     let size = FluentValue::from(format_bytes(Some(bytes), c.units));
     c.catalog.t(key, &[(name, grouped_count(n as u64)), ("size", size)])
 }
 
 /// The word Settings' choice has in the catalog.
-fn mode_key(mode: Mode) -> &'static str {
+pub(super) fn mode_key(mode: Mode) -> &'static str {
     match mode {
         Mode::Quarantine => "quarantine",
         Mode::Recycle => "recycle",
@@ -569,7 +574,7 @@ pub fn error_words(error: &ScanError, c: &Ctx) -> String {
     }
 }
 
-fn refused_words(root: &RefusedRoot, c: &Ctx) -> String {
+pub(super) fn refused_words(root: &RefusedRoot, c: &Ctx) -> String {
     c.catalog.t(&format!("junkFiles.refusedRoot.{}", root.reason), &[("p", FluentValue::from(root.path.as_str()))])
 }
 

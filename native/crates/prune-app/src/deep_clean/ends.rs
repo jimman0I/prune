@@ -1,6 +1,7 @@
 //! Two things at the two ends of a line, and one under the other where they do
 //! not fit on it (CSS `flex-wrap` with `justify-between`, which iced's wrapping
-//! row cannot do: it has no "the last one goes to the far end").
+//! row cannot do: it has no "the last one goes to the far end"). And one thing
+//! above another that takes the room that is left, but never less than it needs.
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::widget::{Operation, Tree};
 use iced::advanced::{Clipboard, Shell, Widget, renderer};
@@ -8,8 +9,12 @@ use iced::{Element, Event, Length, Point, Rectangle, Size, mouse};
 
 pub struct Ends<'a, M> {
     children: [Element<'a, M>; 2],
-    gap: f32,
-    line_gap: f32,
+    how: How,
+}
+
+enum How {
+    Line { gap: f32, line_gap: f32 },
+    Under { height: f32, least: f32 },
 }
 
 /// `first` at the left and `last` at the right of a line `width` px long, with
@@ -21,7 +26,18 @@ pub fn ends<'a, M: 'a>(
     gap: f32,
     line_gap: f32,
 ) -> Element<'a, M> {
-    Element::new(Ends { children: [first.into(), last.into()], gap, line_gap })
+    Element::new(Ends { children: [first.into(), last.into()], how: How::Line { gap, line_gap } })
+}
+
+/// `top`, and `rest` under it in what is left of `height`; `rest` is never less
+/// than `least` tall, so the two can be taller than `height`.
+pub fn under<'a, M: 'a>(
+    top: impl Into<Element<'a, M>>,
+    rest: impl Into<Element<'a, M>>,
+    height: f32,
+    least: f32,
+) -> Element<'a, M> {
+    Element::new(Ends { children: [top.into(), rest.into()], how: How::Under { height, least } })
 }
 
 /// Where the two go, and how tall they are together.
@@ -52,11 +68,27 @@ impl<M> Widget<M, iced::Theme, iced::Renderer> for Ends<'_, M> {
     fn layout(&mut self, tree: &mut Tree, renderer: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
         let width = limits.max().width;
         let loose = layout::Limits::new(Size::ZERO, Size::new(width, f32::INFINITY));
+        let (gap, line_gap) = match self.how {
+            How::Line { gap, line_gap } => (gap, line_gap),
+            How::Under { height, least } => {
+                let [top, rest] = &mut self.children;
+                let top = top.as_widget_mut().layout(&mut tree.children[0], renderer, &loose);
+                let room = Size::new(width, (height - top.size().height).max(least));
+                let rest = rest.as_widget_mut().layout(
+                    &mut tree.children[1],
+                    renderer,
+                    &layout::Limits::new(Size::ZERO, room),
+                );
+                let at = Point::new(0.0, top.size().height);
+                let all = Size::new(width, at.y + room.height);
+                return layout::Node::with_children(all, vec![top, rest.move_to(at)]);
+            }
+        };
         let mut nodes = Vec::with_capacity(2);
         for (child, state) in self.children.iter_mut().zip(&mut tree.children) {
             nodes.push(child.as_widget_mut().layout(state, renderer, &loose));
         }
-        let (first, last, height) = places(width, nodes[0].size(), nodes[1].size(), self.gap, self.line_gap);
+        let (first, last, height) = places(width, nodes[0].size(), nodes[1].size(), gap, line_gap);
         let nodes = nodes.into_iter().zip([first, last]).map(|(node, at)| node.move_to(at)).collect();
         layout::Node::with_children(Size::new(width, height), nodes)
     }

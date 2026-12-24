@@ -414,7 +414,9 @@ fn nothing_is_read_before_the_screen_is_first_opened() {
     let a = app.applications();
     assert!(a.table.loading() && !a.load_running() && !a.list_arrived(), "a fresh app has read nothing");
     for screen in Screen::ORDER.iter().copied().filter(|s| *s != Screen::Applications) {
-        assert_eq!(app.update(Message::Navigate(screen)).units(), 0, "{screen:?}");
+        // Deep Clean reads its own rules; no other screen reads anything yet.
+        let reads = screen == Screen::DeepClean;
+        assert_eq!(app.update(Message::Navigate(screen)).units() > 0, reads, "{screen:?}");
         assert!(!app.applications().load_running());
     }
     assert!(app.update(Message::Navigate(Screen::Applications)).units() > 0, "the first visit starts the load");

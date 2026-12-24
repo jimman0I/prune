@@ -1,0 +1,188 @@
+//! Deep Clean in every state worth looking at, for the rendered screens and the
+//! tests: Prune's own rules with made-up sizes, never this machine's. Each state
+//! is reached the way a person reaches it, through the app's own messages; the
+//! work those would start is dropped, so nothing is ever scanned or cleaned.
+use std::sync::Arc;
+
+use prune_core::clean::actions::deepscan;
+use prune_core::clean::engine::{Event, ExecSummary, RuleProgress, RuleResult, RuleScan, ScanSummary};
+use prune_core::clean::guards::Held;
+use prune_core::clean::rules::{Rule, load_builtin};
+use prune_core::clean::top_files::TopFile;
+use prune_core::clean::ui_memory::Memory;
+
+use super::Msg;
+use super::state::Listed;
+use crate::app::{App, Message};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shot {
+    /// The rules, and nothing measured (its first scan was stopped at once).
+    Rules,
+    Scanning,
+    Scanned,
+    /// Windows would not let the scan look into some folders.
+    NeedsAdmin,
+    Confirm,
+    ConfirmDelete,
+    Cleaning,
+    CleanedToQuarantine,
+    CleanedDeleted,
+    /// The question before a rule that loses something.
+    Warning,
+    Filtered,
+}
+
+pub const SHOTS: [Shot; 11] = [
+    Shot::Rules,
+    Shot::Scanning,
+    Shot::Scanned,
+    Shot::NeedsAdmin,
+    Shot::Confirm,
+    Shot::ConfirmDelete,
+    Shot::Cleaning,
+    Shot::CleanedToQuarantine,
+    Shot::CleanedDeleted,
+    Shot::Warning,
+    Shot::Filtered,
+];
+
+impl Shot {
+    pub fn name(self) -> &'static str {
+        match self {
+            Shot::Rules => "rules",
+            Shot::Scanning => "scanning",
+            Shot::Scanned => "scanned",
+            Shot::NeedsAdmin => "needs-admin",
+            Shot::Confirm => "confirm",
+            Shot::ConfirmDelete => "confirm-delete",
+            Shot::Cleaning => "cleaning",
+            Shot::CleanedToQuarantine => "cleaned-quarantine",
+            Shot::CleanedDeleted => "cleaned-deleted",
+            Shot::Warning => "warning",
+            Shot::Filtered => "filtered",
+        }
+    }
+}
+
+const MB: u64 = 1_048_576;
+
+fn send(app: &mut App, msg: Msg) {
+    let _ = app.update(Message::DeepClean(msg));
+}
+
+/// Sizes from nothing to a few gigabytes, dashes, programs that are not here and,
+/// where asked for, folders only an administrator can read.
+fn measured(i: usize, rule: &Rule, refused: bool) -> RuleScan {
+    let size = match i % 7 {
+        0 => Some(1_840 * MB / (i as u64 / 7 + 1)),
+        1 => Some(312 * MB / (i as u64 / 7 + 1)),
+        2 => Some(0),
+        3 => Some(9 * MB),
+        4 => Some(48 * 1024),
+        5 => None,
+        _ => Some(77 * MB),
+    };
+    let present = !matches!(i % 9, 4 | 8);
+    let folder = rule.id.replace('.', "-");
+    let file = |n: u64| TopFile {
+        path: format!(r"C:\Users\Alex\AppData\Local\Example\{folder}\{folder}-{n}.bin"),
+        size_bytes: (n * MB).saturating_sub(i as u64 * 40_000),
+    };
+    RuleScan {
+        id: rule.id.clone(),
+        size_bytes: size.filter(|_| present),
+        file_count: size.map(|s| s / 40_960),
+        present,
+        accessible: !(refused && i % 11 == 5),
+        files: size.filter(|s| *s > 0).map(|_| (1..=6).rev().map(file).collect()),
+        ..RuleScan::default()
+    }
+}
+
+fn rules() -> Vec<Rule> {
+    load_builtin().expect("Prune's own rules")
+}
+
+/// Takes the open screen to `shot`. The screen's first scan is number 1, a clean
+/// after it number 2.
+pub fn show(app: &mut App, shot: Shot) {
+    let rules = rules();
+    send(app, Msg::Listed(Arc::new(Listed { rules: Ok(rules.clone()), memory: Memory::default() })));
+    if shot == Shot::Rules {
+        send(app, Msg::StopScan);
+        return;
+    }
+    let total = rules.len();
+    let refused = shot == Shot::NeedsAdmin;
+    let scans = rules.iter().enumerate().map(|(i, rule)| measured(i, rule, refused));
+    let some = if shot == Shot::Scanning { 34 } else { total };
+    send(app, Msg::Scanning(1, Event::Start { total }));
+    for scan in scans.take(some) {
+        send(app, Msg::Scanning(1, Event::Scanned(Box::new(scan))));
+    }
+    if shot == Shot::Scanning {
+        let walk = deepscan::Progress { entries: 48_210, ..Default::default() };
+        let progress = Event::Progress { id: rules[some].id.clone(), progress: RuleProgress::Walk(walk) };
+        send(app, Msg::Scanning(1, progress));
+        return;
+    }
+    send(app, Msg::Scanning(1, Event::ScanDone(ScanSummary { aborted: false, total, scanned: total })));
+    match shot {
+        Shot::Rules | Shot::Scanning | Shot::Scanned | Shot::NeedsAdmin => return,
+        Shot::Warning => {
+            let known = &app.deep_clean().selected;
+            let risky = app
+                .deep_clean()
+                .rows()
+                .find(|r| r.rule.risky && !r.rule.confirm_every_time && r.present() && !known.contains(&r.rule.id));
+            if let Some(id) = risky.map(|r| r.rule.id.clone()) {
+                send(app, Msg::Toggle(id));
+            }
+            return;
+        }
+        Shot::Filtered => return send(app, Msg::Filter("cache".into())),
+        _ => {}
+    }
+    send(app, Msg::Ask);
+    let delete = matches!(shot, Shot::ConfirmDelete | Shot::CleanedDeleted);
+    if delete {
+        send(app, Msg::DeleteNow(true));
+    }
+    if matches!(shot, Shot::Confirm | Shot::ConfirmDelete) {
+        return;
+    }
+    let ticked: Vec<(String, u64)> = {
+        let s = app.deep_clean();
+        s.rows()
+            .filter(|r| s.selected.contains(&r.rule.id))
+            .map(|r| (r.rule.id.clone(), r.size().unwrap_or(0)))
+            .collect()
+    };
+    send(app, Msg::Clean);
+    send(app, Msg::Cleaning(2, Event::Start { total: ticked.len() }));
+    let results: Vec<RuleResult> = ticked
+        .iter()
+        .enumerate()
+        .map(|(i, (id, bytes))| RuleResult {
+            id: id.clone(),
+            freed_bytes: if delete { *bytes } else { 0 },
+            moved_bytes: if delete { 0 } else { *bytes },
+            quarantine_batch: (!delete && *bytes > 0).then(|| format!(r"C:\made-up\quarantine\{i}")),
+            skipped: (i == 1)
+                .then(|| Held { path: r"C:\Users\Alex\AppData\Local\Example\LOCK".into(), reason: "in use".into() })
+                .into_iter()
+                .collect(),
+            ..RuleResult::default()
+        })
+        .collect();
+    let some = if shot == Shot::Cleaning { results.len() / 2 } else { results.len() };
+    for one in results.iter().take(some) {
+        let event = Event::Cleaned { name: None, category: None, result: Box::new(one.clone()) };
+        send(app, Msg::Cleaning(2, event));
+    }
+    if shot != Shot::Cleaning {
+        let done = ExecSummary { results, ..ExecSummary::default() };
+        send(app, Msg::Cleaning(2, Event::CleanDone(done)));
+    }
+}

@@ -259,7 +259,7 @@ pub fn view<'a>(s: &'a Shred, c: Ctx<'a>) -> Element<'a, Msg> {
 }
 
 /// "Files to shred: 1,234 (5 MB)" and its like.
-fn sum(c: &Ctx, key: &str, files: u64, bytes: u64) -> String {
+pub(super) fn sum(c: &Ctx, key: &str, files: u64, bytes: u64) -> String {
     let size = format_bytes(Some(bytes), c.units);
     c.catalog.t(key, &[("a", FluentValue::from(grouped(files))), ("b", FluentValue::from(size))])
 }
@@ -372,8 +372,16 @@ fn whole<'a>(path: &'a str, ink: iced::Color) -> iced::widget::Text<'a> {
 }
 
 fn failed<'a>(why: &str, c: &Ctx<'a>) -> Element<'a, Msg> {
-    let words = c.catalog.t("deepCleanV3.shred.error", &[("a", FluentValue::from(why))]);
-    label(words, 12.5, c.palette.danger).into()
+    label(error_words(why, c), 12.5, c.palette.danger).into()
+}
+
+pub(super) fn error_words(why: &str, c: &Ctx) -> String {
+    c.catalog.t("deepCleanV3.shred.error", &[("a", FluentValue::from(why))])
+}
+
+pub(super) fn result_words(r: &ShredReport, c: &Ctx) -> String {
+    let key = if r.stopped { "deepCleanV3.shred.resultStopped" } else { "deepCleanV3.shred.resultDone" };
+    sum(c, key, r.files, r.bytes)
 }
 
 fn confirming<'a>(preview: &'a ShredPreview, c: &Ctx<'a>) -> Vec<Element<'a, Msg>> {
@@ -414,8 +422,7 @@ fn done<'a>(end: &'a Result<Box<ShredReport>, String>, c: &Ctx<'a>) -> Vec<Eleme
     let mut out = match end {
         Err(why) => vec![failed(why, c)],
         Ok(r) => {
-            let key = if r.stopped { "deepCleanV3.shred.resultStopped" } else { "deepCleanV3.shred.resultDone" };
-            let mut out = vec![label(sum(c, key, r.files, r.bytes), 13.0, p.text_primary).into()];
+            let mut out = vec![label(result_words(r, c), 13.0, p.text_primary).into()];
             out.extend(problems("deepCleanV3.shred.failedHeading", &r.failed, c));
             out.extend(problems("deepCleanV3.shred.refusedHeading", &r.held, c));
             out

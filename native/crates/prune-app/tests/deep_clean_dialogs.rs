@@ -28,7 +28,6 @@ use prune_core::removal::shred::ShredProgress;
 use prune_core::settings::{Settings, SizeUnits};
 use serde_json::{Value, json};
 
-#[allow(dead_code)]
 mod support;
 use support::{pressable, pressable_every};
 
@@ -98,6 +97,24 @@ fn said(j: &Junk) -> Vec<String> {
 fn junk_presses(j: &Junk) -> String {
     let en = Catalog::load("en");
     pressable(junk_dialog::view(j, ctx(&en, true)), WINDOW)
+}
+
+#[test]
+fn a_long_list_is_read_up_to_a_limit_and_quickly() {
+    // Made after every message, like the whole tree.
+    let files = (0..20_000).map(|n| file(&format!(r"D:\Work\{n}.tmp"), "*.tmp", n)).collect();
+    let mut j = scanned(junk(), files, JunkScan::default());
+    j.update(J::Expand("*.tmp".into()));
+    let mut app = app();
+    app.show_modal(Modal::Junk(Box::new(j)));
+    let start = std::time::Instant::now();
+    let tree = prune_app::access::tree(&app.access_snapshot());
+    let took = start.elapsed();
+    let files = tree.nodes.iter().filter(|(_, n)| n.role() == accesskit::Role::CheckBox).count();
+    assert_eq!(files, 1 + prune_app::access::MAX_ROWS, "and the box that ticks them all");
+    // A debug build is several times slower than release; the bound is generous.
+    assert!(took.as_millis() < 400, "{took:?}");
+    println!("{took:?} for {files} files");
 }
 
 #[test]

@@ -15,9 +15,10 @@ use prune_core::clean::schedule::{
 };
 use prune_core::clean::scheduled_task::{
     EnableError, Reconciled, ScheduledTask, TASK_ARGUMENTS, TaskInfo, TaskStore, Trigger, Unsupported, build_task_xml,
-    is_in_sync, read_task_xml, task_schedule,
+    is_build_output, is_in_sync, read_task_xml, task_schedule,
 };
-use prune_core::clean::scheduler::{Check, Found, Scheduler, Work};
+use prune_core::clean::scheduler::{Check, Found, Scheduler, Work, save_beside_the_runner, set_last_run};
+use prune_core::settings::{self, Settings};
 use serde_json::{Value, json};
 
 const UTC: FixedZone = FixedZone { offset_minutes: 0 };
@@ -695,4 +696,37 @@ fn windows_accepts_the_definitions_prune_writes() {
         }
     }
     assert!(WindowsTasks.validate("<Task/>").is_err(), "a broken definition is refused");
+}
+
+#[test]
+fn a_compilers_output_never_owns_the_task() {
+    let t = Tree::new("build-output");
+    let exe = t.p("target").join("release").join("Prune.exe");
+    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    assert!(!is_build_output(&exe), "an ordinary folder");
+    std::fs::write(t.p("target").join("CACHEDIR.TAG"), "Signature: 8a477f597d28d172789f06886806bc55").unwrap();
+    assert!(is_build_output(&exe));
+    assert!(is_build_output(&std::env::current_exe().unwrap()), "this test itself");
+}
+
+#[test]
+fn the_window_saving_keeps_the_run_the_runner_noted() {
+    let t = Tree::new("beside");
+    let path = t.p("settings.json");
+    let mut mine = Settings::default();
+    mine.set_rest("automation", json!({ "enabled": true, "hour": 3 }));
+    settings::save(&path, &mine).unwrap();
+    // The runner notes a run the window has not heard of yet.
+    settings::update(&path, |s| set_last_run(s, 50, &json!({ "at": 50 }))).unwrap();
+    mine.set_rest("automation", json!({ "enabled": true, "hour": 4 }));
+    mine.set_rest("other", json!(1));
+    save_beside_the_runner(&path, &mine).unwrap();
+    let saved = settings::load(&path);
+    let a = &saved.rest["automation"];
+    assert_eq!((&a["hour"], &a["lastRunAt"], &a["lastResult"]["at"]), (&json!(4), &json!(50), &json!(50)));
+    assert_eq!(saved.rest["other"], json!(1));
+    // One the window knows of that is newer than the file's stays.
+    set_last_run(&mut mine, 70, &json!({ "at": 70 }));
+    save_beside_the_runner(&path, &mine).unwrap();
+    assert_eq!(settings::load(&path).rest["automation"]["lastRunAt"], json!(70));
 }
