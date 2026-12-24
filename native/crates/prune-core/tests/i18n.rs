@@ -226,3 +226,15 @@ fn a_grouped_count_picks_its_plural_and_prints_its_thousands() {
     // A plain count is still plain digits, as 3.x prints one.
     assert_eq!(en.t("uninstallModal.summary.item", &[("n", prune_core::i18n::count(1234))]), "1234 items");
 }
+
+#[test]
+fn phase3_namespaces_have_no_needs_review() {
+    let json = fs::read_to_string(locales().join("needs-review.json")).unwrap();
+    let review: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&json).unwrap();
+    let ours = ["deepClean", "deepCleanV3", "deepCleanRunRemovalV1", "junkFiles"];
+    for (lang, keys) in &review {
+        let left = keys.as_array().unwrap().iter().filter_map(|k| k.as_str());
+        let left: Vec<_> = left.filter(|k| ours.iter().any(|p| k.starts_with(&format!("{p}.")))).collect();
+        assert!(left.is_empty(), "{lang}: still need review: {left:?}");
+    }
+}

@@ -2342,6 +2342,7 @@ dependencies = [
  "accesskit_windows",
  "fontdb",
  "iced",
+ "iced_runtime",
  "iced_tiny_skia",
  "png 0.18.1",
  "prune-core",

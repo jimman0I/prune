@@ -48,7 +48,7 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 1. **SQLite runs in process (`rusqlite`, bundled) where 3.x spawns `sqlite3.exe`.** The statements are the same (`DELETE ... ; VACUUM`, the same table-detection query, the same keep predicates), and a database another program holds open fails the same way, as a lock reported in `skipped`. No `sqlite3.exe` is shipped; `UNREVO_SQLITE3_PATH` has no meaning in 4.0.
 2. **A registry key's presence is read through the registry API**, not by spawning `reg query` (3.x spent about 45 ms a call on it and a 5 s timeout). Same answers (a key that cannot be opened for any reason, access denied included, reads as absent, as `reg query` gave 3.x); removal still exports a `.reg` backup first through `reg.exe` (2b).
 3. **A scan can be stopped inside a rule.** 3.x's synchronous per-rule scans could not be interrupted ("per-rule granularity is the honest limit"); native worker threads check a cancel flag per directory entry, so Stop is prompt on a 33 GB shader cache. A clean still finishes the rule it is in (a batch half-moved into Quarantine is worse than a finished one); there is no 30 s forced end, because a native thread cannot be killed safely. Stop on a clean shows "Stopping after this rule" and keeps the window usable.
-4. **The remembered scan is a file, not browser storage.** 3.x keeps the last complete scan, the tree's expanded categories and the "pinned" log in the renderer's localStorage (`deepCleanScanCache.js`, `deepCleanExpansion.js`). 4.0 keeps the same content, with the same fingerprint rule (exclusions, rule set, app version), in `%LOCALAPPDATA%\Prune\deep-clean-ui.json`; 3.x does not read it and 4.0 does not read 3.x's, so each build starts with no remembered scan once.
+4. **The remembered scan is a file, not browser storage.** 3.x keeps the last complete scan, the tree's expanded categories and the "pinned" log in the renderer's localStorage (`deepCleanScanCache.js`, `deepCleanExpansion.js`). 4.0 keeps the same content, with the same fingerprint rule (exclusions, rule set, app version), in `%LOCALAPPDATA%\Prune\deep-clean-ui.json` (beside the settings when `UNREVO_SETTINGS_PATH` moves the profile, as the browser storage moved with it); 3.x does not read it and 4.0 does not read 3.x's, so each build starts with no remembered scan once.
 5. **The rule file is embedded**, with `UNREVO_CLEANERS_PATH` still swapping in another whole rule set (how the CLI's tests and Task 18 run a real clean against a temp folder).
 6. **Recycle Bin results are per item** (2b's `IFileOperation` callback), where 3.x's PowerShell left some paths in neither list.
 7. **A rule path with no drive letter matches nothing.** 3.x takes the first segment as a drive without checking, so `\x` (what `%USERPROFILE%\x` becomes when that variable is not set, which 3.x's own comment says should "match nothing") was read against the process's working folder. UNC paths match nothing for the same reason. A matched path that is itself a junction is still entered, as in 3.x (it is what makes a redirected Temp folder cleanable); only links met *inside* a walk are skipped.
@@ -564,6 +564,40 @@ The 3.x CLI already prints `--json`, so the comparison needs no 3.x change. **Re
 - [ ] **Step 5: Commit** `docs(native): Phase 3 results, differences and the owner's check list`
 
 ---
+
+## Results (2026-12-24)
+
+**Every task is done.** The commits are local; nothing is pushed.
+
+| Check | Result |
+|---|---|
+| Whole gate | 118 suites, 1,986 passed, 0 failed, 9 ignored; `cargo fmt --check` and `clippy -D warnings` clean |
+| Catalog | No Phase 3 key is marked for review in any language (`phase3_namespaces_have_no_needs_review`); every language has every key |
+| Licences | `cargo deny check licenses`: ok |
+| 129 rules against 3.x on this PC (Task 18's report, judged again) | None beyond the listed difference 33. The engine, actions, guards and rules have not changed since it was recorded |
+| End to end in the app (`deep_clean_end_to_end.rs`) | The app's own tasks measure, move and bring back real files in a temp folder; a run set to delete leaves nothing to undo; the next launch remembers |
+| The real window, a throwaway folder | Opened, read, filtered, asked, cancelled and cleaned through UI Automation patterns only. One Quarantine batch, nothing else touched, and 3.x's own code restored it |
+| The real window, the real rules, scan only | 249 s beside `prune-cli preview` doing the same work. Of 129 rules 124 read the same as the command line; the other 5 are absent rules with no size, where the window draws a dash, as 3.x's does |
+| Idle, the screen open and a UI Automation client attached | 0 ms of CPU in 10 s, both times |
+
+Step 3 was run from the agent's own shell, not a one-shot task: everything the window could write was redirected, so that shell's private copy of the profile did not matter. No Windows task was created; the check for one refuses a build in `target`.
+
+**Found by these checks and fixed:** the remembered scan was always written to the real `%LOCALAPPDATA%\Prune`, even when the rest of the profile was moved. The end-to-end test had passed without noticing; it now looks for the file in its own folder, and the gate was followed by a search of the real folders for anything newer: none.
+
+**Not checked by the agent:** the screen beside 3.x's as pictures (only against its source), Narrator speaking, and the elevated clean's UAC prompt. The owner's list covers them.
+
+### The owner's check
+
+1. Open Deep Clean and let it scan. Put 3.x's screen beside it: the same categories, rules and sizes.
+2. Clean one cache you are happy to lose, to Quarantine. Bring it back from the Quarantine screen in 3.x.
+3. Press Clean as administrator and answer No to Windows: nothing may change. **Answer Yes only if you are happy to lose all of it:** it cleans every rule marked "needs admin", ticked or not (see the question below).
+4. Try Junk files on a small folder, and Shred on a throwaway file.
+5. Read the free-space wipe's warning. Do not run it on an SSD.
+6. Turn on Narrator and read the tree with its own keys (Caps Lock and the arrows; Caps Lock and Enter to press). Tab only moves along the rail so far.
+
+### A question for the owner
+
+**Clean as administrator takes every rule Windows refused, ticked or not, and asks no question of its own.** 4.0 matches 3.x here. On this PC that is ten rules, among them the Recycle Bin and what Windows Defender holds in quarantine, which the tree itself warns about when they are ticked. The proposal: only the ticked ones, with the same warnings. It would be a change from 3.x, so it waits for a yes.
 
 ## Order, dependencies and size
 
