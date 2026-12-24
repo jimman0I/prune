@@ -23,3 +23,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 png = "0.18"
 prune-core = { path = "crates/prune-core" }
+
+# Debug information is most of what a test build leaves on the disk: over 70 GB
+# in a month, since every rebuild writes new files and nothing deletes the old
+# ones. Line numbers for Prune's own code are enough to read a panic by.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
