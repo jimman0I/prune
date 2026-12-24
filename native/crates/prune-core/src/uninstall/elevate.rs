@@ -58,6 +58,13 @@ pub enum ElevatedRequest {
         sids: Vec<String>,
         copy_dir: String,
     },
+    /// Deep Clean rules only an administrator can look into. Ids and guards
+    /// travel; the rules are built again on this side (`clean::jobs`).
+    #[serde(rename_all = "camelCase")]
+    Clean {
+        rule_ids: Vec<String>,
+        guards: Box<crate::clean::guards::CleanGuards>,
+    },
 }
 
 /// Why elevated work did not happen.
@@ -94,6 +101,12 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
             serde_json::to_value(run_items(&work, mode)).map_err(|e| e.to_string())
         }
         ElevatedRequest::CopyAccounts { sids, copy_dir } => copy_accounts(sids, copy_dir),
+        ElevatedRequest::Clean { rule_ids, guards } => {
+            let rules = crate::clean::rules::load_builtin().map_err(|e| e.to_string())?;
+            let store = crate::removal::quarantine::Store::system();
+            let hooks = crate::clean::actions::Hooks::new(&store);
+            crate::clean::jobs::run_elevated_request(rule_ids, guards, &rules, &hooks)
+        }
         ElevatedRequest::DisableFeature { name, allow_without_restore_point } => {
             use crate::uninstall::sources::{dism_args, feature_refusal};
             if let Some(why) = feature_refusal(name) {
@@ -328,6 +341,8 @@ fn wait_limit_ms(request: &ElevatedRequest) -> u32 {
     match request {
         ElevatedRequest::DisableFeature { .. } => 15 * 60_000,
         ElevatedRequest::UninstallUpdate { .. } => 30 * 60_000,
+        // A big log folder takes a while, and giving up would not stop it.
+        ElevatedRequest::Clean { .. } => 30 * 60_000,
         _ => 120_000,
     }
 }

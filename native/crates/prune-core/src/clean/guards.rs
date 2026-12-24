@@ -121,7 +121,7 @@ pub fn is_too_recent(mtime_ms: u64, hours: f64, now_ms: u64) -> bool {
 /// files" when the person could see six is the small dishonesty that makes people
 /// stop trusting a number, and the reason is the only way anyone discovers that
 /// their own exclusion is what held a file back.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Held {
     pub path: String,
     pub reason: String,
@@ -200,7 +200,8 @@ pub fn partition(files: &[FoundFile], o: &HoldOptions) -> (Vec<FoundFile>, Vec<H
 }
 
 /// How a clean takes a file away.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Removal {
     /// Moved aside where it can be put back. The default, and what anything unrecognised means.
     #[default]
@@ -255,7 +256,8 @@ fn string_list(value: Option<&Value>) -> Vec<String> {
 }
 
 /// Everything a clean consults: the guards, and how files are taken away.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct CleanGuards {
     pub exclude_folders: Vec<String>,
     pub exclude_extensions: Vec<String>,
@@ -273,6 +275,7 @@ pub struct CleanGuards {
     pub delete_locked_on_restart: bool,
     /// Lower-case names of the installed programs, for rules that need one. Not
     /// saved: fetched once per request by the caller.
+    #[serde(skip)]
     pub installed_program_names: HashSet<String>,
 }
 

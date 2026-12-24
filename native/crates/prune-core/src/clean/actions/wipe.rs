@@ -144,6 +144,33 @@ impl serde::Serialize for Wiped {
     }
 }
 
+impl<'de> serde::Deserialize<'de> for Wiped {
+    /// Reads back what [`Wiped`] writes: the elevated copy's answer.
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Raw {
+            drive: String,
+            bytes_written: u64,
+            total_bytes: u64,
+            elapsed_ms: u64,
+            reason: Option<String>,
+            passes: u32,
+            pattern: String,
+        }
+        let raw = Raw::deserialize(deserializer)?;
+        Ok(Wiped {
+            drive: raw.drive,
+            bytes_written: raw.bytes_written,
+            total_bytes: raw.total_bytes,
+            elapsed_ms: raw.elapsed_ms,
+            reason: raw.reason.map(|r| if r == "full" { Stopped::Full } else { Stopped::Aborted }),
+            passes: raw.passes,
+            pattern: if raw.pattern == "random" { Pattern::Random } else { Pattern::Zeros },
+        })
+    }
+}
+
 /// What the wipe asks of the drive, so a test never fills one.
 pub trait Disk {
     fn free_bytes(&mut self, dir: &Path) -> io::Result<u64> {

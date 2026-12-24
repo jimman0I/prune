@@ -16,7 +16,7 @@ use std::collections::HashSet;
 use std::fmt;
 use std::io::ErrorKind;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::actions::deepscan::{self, DeepTarget, Watch};
 use super::actions::delete::{self, DeleteTarget};
@@ -56,8 +56,8 @@ pub struct RuleScan {
 
 /// What carrying one rule out did. A field is only set when an action of that
 /// kind was part of the rule.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct RuleResult {
     pub id: String,
     pub freed_bytes: u64,

@@ -6,6 +6,7 @@ pub mod engine;
 pub mod expand;
 pub mod glob;
 pub mod guards;
+pub mod jobs;
 pub mod local_drives;
 pub mod path_guard;
 pub mod rules;
