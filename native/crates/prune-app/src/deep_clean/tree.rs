@@ -13,7 +13,7 @@ use iced::widget::{
 };
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
 
-use prune_core::i18n::{Catalog, FluentValue, count};
+use prune_core::i18n::{Catalog, FluentValue, count, grouped};
 use prune_core::programs::view::{TILE_INK, format_bytes, tile_color, tile_letter};
 use prune_core::settings::{Settings, SizeUnits};
 
@@ -26,7 +26,6 @@ use crate::applications::widgets::{IconHandle, LINE, TICK, icon, label, mono_lab
 use crate::measure;
 use crate::screen::geist;
 use crate::theme::Palette;
-use crate::uninstall::result::grouped;
 
 pub const FILTER_ID: &str = "deep-clean-filter";
 pub const TREE_ID: &str = "deep-clean-tree";
@@ -221,8 +220,14 @@ fn hairline<'a>(color: Color) -> Element<'a, Msg> {
 
 /// A tick box: `size` px drawn in a `hit` px target. A dash is "some of them",
 /// the one shape that is neither of the other two.
-fn tick_box<'a>(tick: Tick, size: f32, hit: f32, on: Option<Msg>, p: &'static Palette) -> Element<'a, Msg> {
-    let mark: Element<'a, Msg> = match tick {
+pub(super) fn tick_box<'a, M: Clone + 'a>(
+    tick: Tick,
+    size: f32,
+    hit: f32,
+    on: Option<M>,
+    p: &'static Palette,
+) -> Element<'a, M> {
+    let mark: Element<'a, M> = match tick {
         Tick::None => space().into(),
         Tick::Some => icon(DASH, size - 6.0, p.accent_ink),
         Tick::All => icon(TICK, size - 6.0, p.accent_ink),

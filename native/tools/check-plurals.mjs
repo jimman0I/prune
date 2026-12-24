@@ -39,7 +39,7 @@ const KEYS = [
 ];
 const NUMERIC = new Set(['count', 'days', 'hours', 'minutes', 'n', 'removed', 'total']);
 /** Counts whose parameter has only a letter for a name. */
-const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'] };
+const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'], 'junkFiles.progress': ['entries'] };
 const isNumeric = (key, name) => NUMERIC.has(name) || (NUMERIC_IN[key] ?? []).includes(name);
 /** True/false parameters (fix-flags.mjs): 3.x is called with a boolean, 4.0
  * with the string "true" or "false"; both values are checked. */

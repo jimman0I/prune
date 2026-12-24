@@ -1,6 +1,6 @@
 //! Overwrite before deleting (`lib/shredFile.test.js`), the part the
-//! permanent destination uses. Deep Clean's Shred (progress, stopping, the
-//! refuse guard) comes with Phase 3.
+//! permanent destination uses. Stopping, refusing and progress are in
+//! `shred_tool.rs`, with the Shred tool.
 use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};

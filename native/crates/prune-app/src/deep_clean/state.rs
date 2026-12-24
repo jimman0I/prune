@@ -150,7 +150,7 @@ pub struct CleanResult {
 }
 
 impl CleanResult {
-    fn of(results: Vec<RuleResult>, stopped: bool) -> CleanResult {
+    pub fn of(results: Vec<RuleResult>, stopped: bool) -> CleanResult {
         CleanResult {
             freed_bytes: results.iter().map(|r| r.freed_bytes).sum(),
             moved_bytes: results.iter().map(|r| r.moved_bytes).sum(),

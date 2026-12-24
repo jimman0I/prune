@@ -4,8 +4,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use iced::advanced::layout::{Layout, Limits, Node};
-use iced::advanced::widget::Tree;
+use iced::advanced::layout::{Layout, Limits};
 use iced::advanced::{Shell, clipboard};
 use iced::{Element, Event, Point, Rectangle, Size, mouse};
 use prune_app::applications::widgets::IconHandle;
@@ -26,6 +25,10 @@ use prune_core::clean::ui_memory::Memory;
 use prune_core::i18n::{Catalog, LANGUAGES};
 use prune_core::settings::{Settings, SizeUnits};
 use serde_json::json;
+
+#[allow(dead_code)] // the dialogs' tests use the rest of it
+mod support;
+use support::{laid_out, pressable};
 
 const RULES: &str = r#"[
  {"id":"cache","category":"Brave","name":"Cache","description":"Saved copies of pages.","paths":["C:\\a\\*"]},
@@ -141,45 +144,6 @@ impl Screen {
 
 fn draw(element: Element<'_, Msg>, width: u32, height: u32) -> Image {
     draw_view(element, palette(true), true, Size::new(width, height), 1.0, &[], None)
-}
-
-fn laid_out(element: &mut Element<'_, Msg>, size: Size) -> (Tree, Node) {
-    let renderer = iced_tiny_skia::Renderer::new(iced::Font::DEFAULT, iced::Pixels(16.0));
-    let mut state = Tree::new(element.as_widget());
-    let node = element.as_widget_mut().layout(&mut state, &renderer, &Limits::new(Size::ZERO, size));
-    (state, node)
-}
-
-/// Everything any press inside `size` says, by pressing every 6 px.
-fn pressable(mut element: Element<'_, Msg>, size: Size) -> String {
-    let renderer = iced_tiny_skia::Renderer::new(iced::Font::DEFAULT, iced::Pixels(16.0));
-    let (mut state, node) = laid_out(&mut element, size);
-    let mut out = Vec::new();
-    for y in (3..node.size().height as u32).step_by(6) {
-        for x in (3..size.width as u32).step_by(6) {
-            let at = Point::new(x as f32, y as f32);
-            for event in [
-                mouse::Event::CursorMoved { position: at },
-                mouse::Event::ButtonPressed(mouse::Button::Left),
-                mouse::Event::ButtonReleased(mouse::Button::Left),
-            ] {
-                element.as_widget_mut().update(
-                    &mut state,
-                    &Event::Mouse(event),
-                    Layout::new(&node),
-                    mouse::Cursor::Available(at),
-                    &renderer,
-                    &mut clipboard::Null,
-                    &mut Shell::new(&mut out),
-                    &Rectangle::with_size(size),
-                );
-            }
-        }
-    }
-    let mut said: Vec<String> = out.iter().map(|m| format!("{m:?}")).collect();
-    said.sort();
-    said.dedup();
-    said.join(" ")
 }
 
 /* -------------------------------------------------------------- the footer */

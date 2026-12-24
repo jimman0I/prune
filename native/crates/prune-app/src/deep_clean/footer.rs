@@ -2,15 +2,15 @@
 //! ticked and what it adds up to, then Preview and Clean, or the question Clean
 //! asks before anything moves.
 use iced::widget::{column, container, row, space};
-use iced::{Alignment, Background, Border, Color, Element, Length, Padding};
+use iced::{Alignment, Background, Color, Element, Length, Padding};
 use prune_core::i18n::{FluentValue, count};
 use prune_core::relative_time;
 
 use super::ends::ends;
+use super::parts::stop;
 use super::state::{DeepClean, Mode, Msg, saved_mode};
 use super::tree::Ctx;
-use crate::applications::widgets::{ghost, ghost_box, label, mono_plain, plain};
-use crate::screen::geist;
+use crate::applications::widgets::{ghost, label, mono_plain, plain};
 use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 use crate::uninstall::view::{danger, label as sentence, primary};
@@ -155,16 +155,6 @@ fn link<'a>(word: String, on_press: Option<Msg>, p: &'static Palette) -> Element
     };
     let word = container(plain(word, 11.5)).center_y(24);
     SoftButton::new(word, look).padding([0.0, 4.0]).on_press_maybe(on_press).into()
-}
-
-fn stop<'a>(word: String, on_press: Option<Msg>, p: &'static Palette) -> Element<'a, Msg> {
-    let square = container(space()).width(8).height(8).style(move |_| container::Style {
-        background: Some(Background::Color(p.danger)),
-        border: Border { radius: 2.0.into(), ..Border::default() },
-        ..container::Style::default()
-    });
-    let word = plain(word, 12.5).font(geist(iced::font::Weight::Medium));
-    ghost_box(row![square, word].spacing(8).align_y(Alignment::Center), on_press, p)
 }
 
 /// The right end while nothing is asked.

@@ -1,13 +1,15 @@
-//! The local fixed disks, for the free-space wipe's drive picker (3.x
-//! `services/localDrives.js`).
+//! The local disks: the fixed ones for the free-space wipe's drive picker (3.x
+//! `services/localDrives.js`), and those with memory sticks for the pickers that
+//! only read (3.x `services/drives.js`).
 //!
-//! Fixed disks only: not a memory stick that might be pulled mid-wipe, not a
+//! The wipe takes fixed disks only: not a memory stick that might be pulled mid-wipe, not a
 //! network share whose free space is someone else's, not an optical drive. A
 //! locked (`BitLocker`) drive reports no size and is left out: there is nothing to
 //! wipe on it.
 use std::path::Path;
 
-/// `DRIVE_FIXED`.
+/// `DRIVE_REMOVABLE` and `DRIVE_FIXED`.
+const REMOVABLE: u32 = 2;
 const FIXED: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +19,15 @@ pub struct FixedDrive {
     pub label: String,
     pub total_bytes: u64,
     pub free_bytes: u64,
+}
+
+/// A disk that can be looked through: fixed, or a memory stick.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalDrive {
+    pub disk: FixedDrive,
+    pub removable: bool,
+    /// The one Windows is on.
+    pub system: bool,
 }
 
 /// What is free (to this account) and what there is in all, on the drive holding
@@ -37,9 +48,10 @@ pub fn drive_space(_path: &Path) -> std::io::Result<(u64, u64)> {
     Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
 }
 
-/// Every fixed drive with a size, in letter order.
+/// Every drive of these kinds with a size, in letter order, and its kind. An
+/// empty card reader has no size and is left out.
 #[cfg(windows)]
-pub fn list_fixed_drives() -> Vec<FixedDrive> {
+fn drives_of(kinds: &[u32]) -> Vec<(FixedDrive, u32)> {
     use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW};
     use windows::core::HSTRING;
     // SAFETY: takes nothing and returns a bit per letter.
@@ -51,7 +63,8 @@ pub fn list_fixed_drives() -> Vec<FixedDrive> {
             let root = format!(r"{drive}\");
             let wide = HSTRING::from(root.as_str());
             // SAFETY: a terminated string.
-            if unsafe { GetDriveTypeW(&wide) } != FIXED {
+            let kind = unsafe { GetDriveTypeW(&wide) };
+            if !kinds.contains(&kind) {
                 return None;
             }
             let (free_bytes, total_bytes) = drive_space(Path::new(&root)).ok()?;
@@ -68,14 +81,30 @@ pub fn list_fixed_drives() -> Vec<FixedDrive> {
                 }
                 Err(_) => String::new(),
             };
-            Some(FixedDrive { drive, label, total_bytes, free_bytes: free_bytes.min(total_bytes) })
+            Some((FixedDrive { drive, label, total_bytes, free_bytes: free_bytes.min(total_bytes) }, kind))
         })
         .collect()
 }
 
 #[cfg(not(windows))]
-pub fn list_fixed_drives() -> Vec<FixedDrive> {
+fn drives_of(_kinds: &[u32]) -> Vec<(FixedDrive, u32)> {
     Vec::new()
+}
+
+/// Every fixed drive with a size, in letter order.
+pub fn list_fixed_drives() -> Vec<FixedDrive> {
+    drives_of(&[FIXED]).into_iter().map(|(disk, _)| disk).collect()
+}
+
+/// Every drive a scan can be pointed at: no network shares (somebody else's
+/// disk) and no optical drives (reading one spins it up).
+pub fn list_local_drives() -> Vec<LocalDrive> {
+    let system = std::env::var("SystemDrive").unwrap_or_default();
+    let system = if drive_of(Path::new(&system)).is_empty() { "C:".to_owned() } else { system.to_ascii_uppercase() };
+    drives_of(&[REMOVABLE, FIXED])
+        .into_iter()
+        .map(|(disk, kind)| LocalDrive { removable: kind == REMOVABLE, system: disk.drive == system, disk })
+        .collect()
 }
 
 /// The drive letter and colon a path starts with, upper case; empty when it has none.

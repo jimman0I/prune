@@ -82,6 +82,14 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 35. **A stopped clean's banner says "Cleanup stopped." and is amber.** 3.x says it only on the toast, and the banner that stays reads as a finished clean.
 36. **Stop on a clean reads "Stopping after this one…" until the rule it is on is finished.** 3.x's Stop looks as if nothing was pressed.
 37. **"Last measured" uses 3.x's own wording from a table** (`locales/relative-time.json`, written by `native/tools/relative-time.mjs`): Windows has no such text of its own.
+38. **Shred judges a path by where it really leads.** A link or a short 8.3 name that ends in a protected place is refused like the place itself; 3.x reads only the text of the path.
+39. **After Stop, Shred still lists what could not be shredded and what was left alone.** 3.x shows only the count.
+40. **Nothing can join Shred's list while it is being counted.** In 3.x a file dropped on the dialog in that moment is shredded without having been in the count the person agreed to.
+41. **The wipe uses the drive chosen in its dialog even if the settings file cannot be written.** The choice is set in memory before the rule is ticked, so 3.x's "could not save" state is not needed.
+42. **Junk files keeps Scan and Stop in view.** In 3.x they are the last line of a part that scrolls, and with a folder or two added Stop is cut off at the bottom.
+43. **An open Junk files question is dropped when the last file is unticked.** Its number would be 0.
+44. **Shred's drop area has a plain line around it, not a dashed one.** The renderer draws no dashes.
+45. **An Undo after a new junk scan does not add its files to that scan's list.** They came from another scan, possibly of other places; 3.x mixes them in.
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 
@@ -516,7 +524,7 @@ The 3.x CLI already prints `--json`, so the comparison needs no 3.x change. **Re
 - **Shred** (`ShredDialog.jsx` over `removal::shred::shred_paths`): pick files or folders (including by drag-and-drop onto the dialog, using 2c's drop overlay), a **preview** of exactly what would be overwritten and removed (never a protected path), the passes choice (1 or 3), an explicit warning that this cannot be undone and is not for an SSD in the way the wipe says, per-file stage progress, a per-item result (shredded, failed with a reason), and the lifetime stats note. It opens pre-filled when something else asks it to (a path from the row menu or a drop on the screen).
 - **Free-space wipe** (`WipeFreeSpaceDialog.jsx`): the drive picker from the fixed-drive list, passes, the estimate (how much it would write and a rough time from a real write test of about a second, read-only apart from that one throwaway file), the SSD and TRIM warning, "it can take hours", per-pass progress, Stop, and a refusal if one is already running.
 
-- [ ] **Step 1: Write the failing tests.** Port `JunkFilesDialog.render.test.jsx` (17), `ShredDialog.render.test.jsx` (19), `ShredDialog.openRequest` (9), `WipeFreeSpaceDialog.render.test.jsx` (13), `DeepClean.shred`, `.wipe`, `.junkFiles`, `.deepscan` as state-machine cases. New: `a_stale_answer_from_a_closed_dialog_is_dropped`, `a_running_scan_cannot_be_closed_by_escape` (it can be stopped, then closed), `shred_never_previews_a_protected_path`.
+- [ ] **Step 1: Write the failing tests.** Port `JunkFilesDialog.render.test.jsx` (17), `ShredDialog.render.test.jsx` (19), `ShredDialog.openRequest` (9), `WipeFreeSpaceDialog.render.test.jsx` (13), `DeepClean.shred`, `.wipe`, `.junkFiles`, `.deepscan` as state-machine cases. New: `a_stale_answer_from_a_closed_dialog_is_dropped`, `escape_closes_a_running_scan_and_stops_it_but_never_a_removal` (as 3.x does: nobody is waiting for that scan any more), `shred_never_previews_a_protected_path`.
 - [ ] **Step 2-4:** run, implement, run.
 - [ ] **Step 5: Commit** `feat(native): the Junk files, Shred and free-space wipe dialogs`
 

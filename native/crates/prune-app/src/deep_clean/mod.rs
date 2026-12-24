@@ -10,23 +10,31 @@ use std::sync::{Arc, Mutex};
 use iced::Task;
 use iced::futures::SinkExt;
 use iced::futures::channel::mpsc::Sender;
-use prune_core::clean::engine::Event;
 use prune_core::clean::guards::CleanGuards;
-use prune_core::clean::jobs::{ElevatedClean, JobHandle, clean_elevated, start_clean, start_scan};
+use prune_core::clean::jobs::{
+    ElevatedClean, JobHandle, JunkEvent, ShredEvent, clean_elevated, start_clean, start_junk_remove, start_junk_scan,
+    start_scan, start_shred,
+};
+use prune_core::clean::junk_patterns::JunkPattern;
 use prune_core::clean::rules::load_all;
 use prune_core::clean::ui_memory::Memory;
 use prune_core::clean::user_rules::load_user_rules;
 use prune_core::settings::Settings;
+use prune_core::uninstall::options::UninstallOptions;
 
 pub mod banners;
 pub mod ends;
 pub mod footer;
+pub mod junk_dialog;
 pub mod log;
 pub mod motion;
+pub mod parts;
 pub mod sections;
+pub mod shred_dialog;
 pub mod state;
 pub mod tree;
 pub mod warning;
+pub mod wipe_dialog;
 pub mod words;
 
 pub use state::{DeepClean, Effect, Env, Msg};
@@ -89,13 +97,13 @@ impl Saver {
 }
 
 /// Runs a job and turns its events into messages, in order, until it ends.
-fn stream(
+fn stream<E: 'static, M: Send + 'static>(
     stopper: Stopper,
-    start: impl FnOnce(Box<dyn FnMut(Event) + Send>) -> JobHandle + Send + 'static,
-    wrap: impl Fn(Event) -> Msg + Send + 'static,
-) -> Task<Msg> {
+    start: impl FnOnce(Box<dyn FnMut(E) + Send>) -> JobHandle + Send + 'static,
+    wrap: impl Fn(E) -> M + Send + 'static,
+) -> Task<M> {
     Task::run(
-        iced::stream::channel(256, move |out: Sender<Msg>| async move {
+        iced::stream::channel(256, move |out: Sender<M>| async move {
             let mut out = out;
             // A window that has closed reads nothing more; the job still ends.
             let sink = move |event| {
@@ -147,4 +155,45 @@ pub fn elevated(number: u64, ids: Vec<String>, settings: &Settings) -> Task<Msg>
         let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| clean_elevated(&ids, &guards)));
         Msg::ElevatedDone(number, done.unwrap_or_else(|_| ElevatedClean::Failed(crate::modal::PANICKED.into())))
     })
+}
+
+pub fn junk_scan(
+    generation: u64,
+    roots: Vec<String>,
+    patterns: Vec<JunkPattern>,
+    settings: &Settings,
+    stopper: Stopper,
+) -> Task<junk_dialog::Msg> {
+    let guards = CleanGuards::from_settings(settings, None);
+    let wrap = move |event: JunkEvent| junk_dialog::Msg::Event(generation, event);
+    stream(stopper, move |sink| start_junk_scan(roots, patterns, guards, sink), wrap)
+}
+
+pub fn junk_remove(
+    generation: u64,
+    paths: Vec<String>,
+    patterns: Vec<JunkPattern>,
+    settings: &Settings,
+    limits: UninstallOptions,
+) -> Task<junk_dialog::Msg> {
+    let guards = CleanGuards::from_settings(settings, None);
+    let wrap = move |event: JunkEvent| junk_dialog::Msg::Event(generation, event);
+    stream(Stopper::default(), move |sink| start_junk_remove(paths, patterns, guards, limits, sink), wrap)
+}
+
+pub fn shred(
+    generation: u64,
+    paths: Vec<String>,
+    passes: u32,
+    settings: &Settings,
+    stopper: Stopper,
+) -> Task<shred_dialog::Msg> {
+    use shred_dialog::Msg;
+    let guards = CleanGuards::from_settings(settings, None);
+    let wrap = move |event| match event {
+        ShredEvent::Progress(p) => Msg::Progress(generation, p),
+        ShredEvent::Done(report) => Msg::Finished(generation, Ok(report)),
+        ShredEvent::Error(why) => Msg::Finished(generation, Err(why)),
+    };
+    stream(stopper, move |sink| start_shred(paths, passes, guards, sink), wrap)
 }

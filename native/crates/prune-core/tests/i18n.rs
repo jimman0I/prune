@@ -216,3 +216,13 @@ fn counts_choose_3x_words_where_its_rule_differs_from_the_categories() {
     let he = Catalog::load("he").t("applications.footer.newInDays", &[("count", count(1)), ("days", count(7))]);
     assert_eq!(he.replace(['\u{2068}', '\u{2069}'], ""), "1 חדשה ב-7 הימים האחרונים");
 }
+
+#[test]
+fn a_grouped_count_picks_its_plural_and_prints_its_thousands() {
+    use prune_core::i18n::grouped_count;
+    let en = Catalog::load("en");
+    let items = |n: u64| en.t("uninstallModal.summary.item", &[("n", grouped_count(n))]);
+    assert_eq!([items(1), items(999), items(1_234_567)], ["1 item", "999 items", "1,234,567 items"]);
+    // A plain count is still plain digits, as 3.x prints one.
+    assert_eq!(en.t("uninstallModal.summary.item", &[("n", prune_core::i18n::count(1234))]), "1234 items");
+}

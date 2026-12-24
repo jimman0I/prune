@@ -202,6 +202,9 @@ enum Effects {
     Monitor(Vec<crate::uninstall::monitor::Effect>),
     Accounts(Vec<crate::uninstall::other_accounts::Effect>),
     Find(Vec<crate::uninstall::find::Effect>),
+    Junk(Vec<crate::deep_clean::junk_dialog::Effect>),
+    Shred(Vec<crate::deep_clean::shred_dialog::Effect>),
+    Wipe(Vec<crate::deep_clean::wipe_dialog::Effect>),
 }
 
 pub struct App {
@@ -266,6 +269,8 @@ pub struct App {
     /// Stops the running scan / clean.
     scan_stop: crate::deep_clean::Stopper,
     clean_stop: crate::deep_clean::Stopper,
+    /// The junk scan or the shred of the open dialog.
+    tool_stop: crate::deep_clean::Stopper,
     settings_saver: crate::deep_clean::Saver,
     memory_saver: crate::deep_clean::Saver,
     toasts: Toasts,
@@ -349,6 +354,7 @@ impl App {
             deep_clean: Default::default(),
             scan_stop: Default::default(),
             clean_stop: Default::default(),
+            tool_stop: Default::default(),
             settings_saver: Default::default(),
             memory_saver: Default::default(),
         }
@@ -397,6 +403,10 @@ impl App {
 
     pub fn applications(&self) -> &Applications {
         &self.applications
+    }
+
+    pub fn settings(&self) -> &Settings {
+        &self.settings
     }
 
     pub fn screen(&self) -> Screen {
@@ -585,6 +595,9 @@ impl App {
             }
             Message::PropertiesDone(Ok(())) => {}
             Message::DropHover(on) => {
+                if let Some(crate::modal::Modal::Shred(_)) = &self.modal {
+                    return self.shred_update(crate::deep_clean::shred_dialog::Msg::Drag(on));
+                }
                 self.drop_hover = on && self.screen == Screen::Applications && self.modal.is_none();
             }
             Message::FileDropped(path) => return self.file_dropped(&path),
@@ -974,6 +987,10 @@ impl App {
     /// a reason that clears itself. Nothing is removed by dropping.
     fn file_dropped(&mut self, path: &std::path::Path) -> Task<Message> {
         self.drop_hover = false;
+        if let Some(crate::modal::Modal::Shred(_)) = &self.modal {
+            let dropped = path.to_string_lossy().into_owned();
+            return self.shred_update(crate::deep_clean::shred_dialog::Msg::Dropped(dropped));
+        }
         if self.screen != Screen::Applications || self.modal.is_some() {
             return Task::none();
         }
@@ -1127,8 +1144,156 @@ impl App {
             .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
         let env = crate::deep_clean::Env { settings: &self.settings, catalog: self.catalog, now_ms };
         let effects = self.deep_clean.update(msg, &env);
-        let tasks: Vec<Task<Message>> = effects.into_iter().map(|e| self.deep_clean_effect(e)).collect();
+        let mut tasks: Vec<Task<Message>> = effects.into_iter().map(|e| self.deep_clean_effect(e)).collect();
+        tasks.push(self.ask_about_wipe());
         Task::batch(tasks)
+    }
+
+    /// The free-space wipe has a question of its own, asked every time it is
+    /// ticked. It opens once nothing else is being asked.
+    fn ask_about_wipe(&mut self) -> Task<Message> {
+        let asked = self.deep_clean.warning().is_some_and(|row| row.rule.confirm_every_time);
+        if !asked || self.modal.is_some() {
+            return Task::none();
+        }
+        let generation = self.generation();
+        let (wipe, effects) = crate::deep_clean::wipe_dialog::Wipe::new(&self.settings, generation);
+        self.modal = Some(crate::modal::Modal::Wipe(Box::new(wipe)));
+        let tasks: Vec<Task<Message>> = effects.into_iter().map(|e| self.wipe_effect(e)).collect();
+        Task::batch(tasks)
+    }
+
+    fn wipe_effect(&mut self, e: crate::deep_clean::wipe_dialog::Effect) -> Task<Message> {
+        use crate::deep_clean::Msg as Screen;
+        use crate::deep_clean::wipe_dialog::Effect;
+        match e {
+            Effect::LoadDrives { generation } => crate::modal::wipe_drives(generation),
+            Effect::Measure { generation, ask, drive, passes } => {
+                crate::modal::wipe_measure(generation, ask, drive, passes)
+            }
+            // The wipe runs inside an ordinary clean, which reads the choice
+            // from the settings in memory: set here, before the rule is ticked.
+            Effect::Add { drive, passes } => {
+                self.settings.set_rest("wipeDrive", drive.map_or(Value::Null, Value::String));
+                self.settings.set_rest("wipePasses", passes.into());
+                let saved = self.save_settings();
+                self.modal = None;
+                Task::batch([saved, self.deep_clean_update(Screen::WarningYes(false))])
+            }
+            Effect::Cancel => {
+                self.modal = None;
+                self.deep_clean_update(Screen::WarningNo)
+            }
+        }
+    }
+
+    fn open_junk(&mut self) -> Task<Message> {
+        let generation = self.generation();
+        let (junk, effects) = crate::deep_clean::junk_dialog::Junk::new(&self.settings, generation);
+        self.modal = Some(crate::modal::Modal::Junk(Box::new(junk)));
+        let tasks: Vec<Task<Message>> = effects.into_iter().map(|e| self.junk_effect(e)).collect();
+        Task::batch(tasks)
+    }
+
+    fn junk_effect(&mut self, e: crate::deep_clean::junk_dialog::Effect) -> Task<Message> {
+        use crate::deep_clean::junk_dialog::Effect;
+        use crate::deep_clean::{self, Stopper, words};
+        use crate::modal::ModalMsg;
+        let wrap = |m| Message::Modal(ModalMsg::Junk(m));
+        match e {
+            Effect::LoadDrives { generation } => crate::modal::junk_drives(generation),
+            Effect::Pick { generation } => crate::modal::junk_pick(generation),
+            Effect::Scan { generation, roots, patterns } => {
+                self.tool_stop = Stopper::default();
+                let stop = self.tool_stop.clone();
+                deep_clean::junk_scan(generation, roots, patterns, &self.settings, stop).map(wrap)
+            }
+            Effect::Stop => {
+                self.tool_stop.stop();
+                Task::none()
+            }
+            Effect::Remove { generation, paths, patterns } => {
+                let limits = self.uninstall_options();
+                deep_clean::junk_remove(generation, paths, patterns, &self.settings, limits).map(wrap)
+            }
+            Effect::SayRemoved(removal) => {
+                let removed = [("n", prune_core::i18n::grouped_count(removal.removed_count))];
+                let kept = removal.result.skipped.len();
+                let result = deep_clean::state::CleanResult::of(vec![removal.result], false);
+                let units = self.applications.units;
+                let words = format!(
+                    "{} {}",
+                    self.catalog.t("junkFiles.toast.removed", &removed),
+                    words::result_text(&self.catalog, &result, units)
+                );
+                let label = self.catalog.t("dashboardQolV3.undo.action", &[]);
+                let undo = result.batches();
+                let action = (!undo.is_empty()).then_some((label, ToastAction::Undo(undo)));
+                let said = self.toast(NewToast { tone: Tone::Success, action, ..NewToast::new(words) });
+                if kept == 0 {
+                    return said;
+                }
+                let n = [("n", prune_core::i18n::grouped_count(kept as u64))];
+                let toast = NewToast {
+                    tone: Tone::Warning,
+                    detail: Some(self.catalog.t("junkFiles.toast.keptDetail", &[])),
+                    ..NewToast::new(self.catalog.t("junkFiles.toast.kept", &n))
+                };
+                Task::batch([said, self.toast(toast)])
+            }
+            Effect::SayFailed(why) => {
+                let why = [("m", prune_core::i18n::FluentValue::from(why))];
+                let words = self.catalog.t("junkFiles.errors.removeFailed", &why);
+                self.toast(NewToast { tone: Tone::Danger, ..NewToast::new(words) })
+            }
+            Effect::Reveal(path) => crate::modal::junk_reveal(path),
+            Effect::SayRevealFailed(why) => self.toast(NewToast { tone: Tone::Warning, ..NewToast::new(why) }),
+            Effect::OpenSettings => {
+                self.modal = None;
+                self.go(Screen::Settings)
+            }
+            Effect::Close => self.close_modal(false),
+        }
+    }
+
+    /// The Shred tool, with nothing in its list, or with what File Explorer was
+    /// asked to shred. That only fills the list: nothing is counted or destroyed
+    /// until the person goes on.
+    pub fn open_shred(&mut self, paths: Vec<String>) -> Task<Message> {
+        if !matches!(self.modal, Some(crate::modal::Modal::Shred(_))) {
+            let generation = self.generation();
+            let shred = crate::deep_clean::shred_dialog::Shred::new(&self.settings, generation);
+            self.modal = Some(crate::modal::Modal::Shred(Box::new(shred)));
+        }
+        self.shred_update(crate::deep_clean::shred_dialog::Msg::Requested(paths))
+    }
+
+    fn shred_update(&mut self, msg: crate::deep_clean::shred_dialog::Msg) -> Task<Message> {
+        self.modal_update(crate::modal::ModalMsg::Shred(msg))
+    }
+
+    fn shred_effect(&mut self, e: crate::deep_clean::shred_dialog::Effect) -> Task<Message> {
+        use crate::deep_clean::shred_dialog::Effect;
+        use crate::deep_clean::{self, Stopper};
+        use crate::modal::ModalMsg;
+        match e {
+            Effect::Pick { generation, folders } => crate::modal::shred_pick(generation, folders),
+            Effect::Preview { generation, paths } => {
+                let guards = prune_core::clean::guards::CleanGuards::from_settings(&self.settings, None);
+                crate::modal::shred_preview(generation, paths, guards)
+            }
+            Effect::Start { generation, paths, passes } => {
+                self.tool_stop = Stopper::default();
+                let stop = self.tool_stop.clone();
+                deep_clean::shred(generation, paths, passes, &self.settings, stop)
+                    .map(|m| Message::Modal(ModalMsg::Shred(m)))
+            }
+            Effect::Stop => {
+                self.tool_stop.stop();
+                Task::none()
+            }
+            Effect::Close => self.close_modal(false),
+        }
     }
 
     fn deep_clean_effect(&mut self, effect: crate::deep_clean::Effect) -> Task<Message> {
@@ -1190,8 +1355,8 @@ impl App {
             }
             Effect::SayFailed(why) => self.toast(NewToast { tone: Tone::Warning, ..NewToast::new(why) }),
             Effect::OpenQuarantine => self.go(Screen::Quarantine),
-            // Their dialogs come with the screen's dialogs.
-            Effect::OpenJunk | Effect::OpenShred => Task::none(),
+            Effect::OpenJunk => self.open_junk(),
+            Effect::OpenShred => self.open_shred(Vec::new()),
         }
     }
 
@@ -1403,6 +1568,9 @@ impl App {
             (Some(Modal::Monitor(d)), ModalMsg::Monitor(m)) => Effects::Monitor(d.update(m)),
             (Some(Modal::Accounts(a)), ModalMsg::Accounts(m)) => Effects::Accounts(a.update(m)),
             (Some(Modal::Find(f)), ModalMsg::Find(m)) => Effects::Find(f.update(m)),
+            (Some(Modal::Junk(j)), ModalMsg::Junk(m)) => Effects::Junk(j.update(m)),
+            (Some(Modal::Shred(s)), ModalMsg::Shred(m)) => Effects::Shred(s.update(m)),
+            (Some(Modal::Wipe(w)), ModalMsg::Wipe(m)) => Effects::Wipe(w.update(m)),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -1415,6 +1583,9 @@ impl App {
             Effects::Monitor(list) => list.into_iter().map(|e| self.monitor_effect(e)).collect(),
             Effects::Accounts(list) => list.into_iter().map(|e| self.accounts_effect(e)).collect(),
             Effects::Find(list) => list.into_iter().map(|e| self.find_effect(e)).collect(),
+            Effects::Junk(list) => list.into_iter().map(|e| self.junk_effect(e)).collect(),
+            Effects::Shred(list) => list.into_iter().map(|e| self.shred_effect(e)).collect(),
+            Effects::Wipe(list) => list.into_iter().map(|e| self.wipe_effect(e)).collect(),
         };
         Task::batch(tasks)
     }
@@ -1602,8 +1773,10 @@ impl App {
         }
         // Files a clean had moved: Deep Clean's rows offer them again.
         let rows = self.deep_clean_update(crate::deep_clean::Msg::Restored(outcome.restored.clone()));
+        let restored = crate::deep_clean::junk_dialog::Msg::Restored(outcome.restored.clone());
+        let junk = self.modal_update(crate::modal::ModalMsg::Junk(restored));
         // What came back is installed again: the list is read again.
-        Task::batch([said, rows, self.applications.refresh().map(Message::Applications)])
+        Task::batch([said, rows, junk, self.applications.refresh().map(Message::Applications)])
     }
 
     /// Tab / Shift+Tab move keyboard focus through the rail (the only

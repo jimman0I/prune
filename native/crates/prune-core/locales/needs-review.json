@@ -18,17 +18,7 @@
     "duplicates.toasts.moved",
     "uninstallModal.summary.registryKey",
     "diskMapV3.large.tooLarge",
-    "uninstallerV3.history.restoreNotCreated",
-    "junkFiles.progress",
-    "junkFiles.found",
-    "junkFiles.skipped.lead",
-    "junkFiles.skipped.executable",
-    "junkFiles.skipped.folders",
-    "junkFiles.confirm.quarantine",
-    "junkFiles.confirm.recycle",
-    "junkFiles.confirm.delete",
-    "junkFiles.toast.removed",
-    "junkFiles.toast.kept"
+    "uninstallerV3.history.restoreNotCreated"
   ],
   "af": [
     "settings.cookiesToPreserve.countSuffix",

@@ -3,7 +3,7 @@
 //! folded into them.
 use iced::widget::{column, container, row, text};
 use iced::{Alignment, Background, Border, Element, Length};
-use prune_core::i18n::{FluentValue, count};
+use prune_core::i18n::{FluentValue, count, grouped, grouped_count};
 use prune_core::programs::view::format_bytes;
 use prune_core::removal::leftovers::RemovalOutcome;
 use prune_core::removal::model::Destination;
@@ -24,24 +24,9 @@ pub fn destination_word(d: Destination) -> &'static str {
     }
 }
 
-/// "1,483 items" in the current language: the catalog picks the word form
-/// from the number, and the figure gets its separators afterwards.
+/// "1,483 items" in the current language.
 pub fn item_phrase(ctx: &Ctx, items: u64) -> String {
-    let words = ctx.catalog.t("uninstallModal.summary.item", &[("n", count(items as usize))]);
-    words.replacen(&items.to_string(), &grouped(items), 1)
-}
-
-/// Thousands separated by commas, as `toLocaleString()` prints in English.
-pub fn grouped(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
+    ctx.catalog.t("uninstallModal.summary.item", &[("n", grouped_count(items))])
 }
 
 fn tile<'a>(value: u64, word: String, note: Option<String>, ctx: &Ctx) -> Element<'a, Msg> {

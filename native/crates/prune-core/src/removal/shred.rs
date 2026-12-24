@@ -12,14 +12,20 @@
 //! cloud-synced folder and a volume shadow copy each keep a copy this never
 //! touches. So this is best effort, off by default, and described as such.
 //!
-//! Deep Clean's Shred (progress, stopping, its refuse guard) is Phase 3's.
+//! What may be shredded at all is the caller's to say ([`ShredWatch::refuse`]);
+//! the Shred tool's rules are in `clean::shred_tool`.
 use std::fs;
 use std::io::{self, Seek, SeekFrom, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::time::{Duration, Instant};
 
 use super::model::FailedFile;
+use crate::clean::cancel::Cancel;
+use crate::clean::guards::Held;
 
 const MIB: usize = 1024 * 1024;
+/// How often a file still being written is named again.
+const TELL_EVERY: Duration = Duration::from_millis(200);
 
 /// Where a file is in its shredding, for tests.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,18 +84,39 @@ fn remove_link(path: &Path) -> io::Result<()> {
     fs::remove_file(path).or_else(|_| fs::remove_dir(path))
 }
 
+/// Why a file was not shredded.
+enum Halt {
+    /// Stop was pressed. What was written so far stays written.
+    Stopped,
+    Failed(io::Error),
+}
+
+impl From<io::Error> for Halt {
+    fn from(e: io::Error) -> Halt {
+        Halt::Failed(e)
+    }
+}
+
 /// Overwrites `passes` times, then removes the file. Answers the bytes it
 /// destroyed. A file that cannot be opened is left where it was, with its
 /// read-only flag put back.
 pub fn shred_file(path: &str, passes: u32, on_stage: &dyn Fn(Stage, &Path)) -> io::Result<u64> {
-    let path = Path::new(path);
+    match destroy(Path::new(path), passes, &Cancel::never(), &mut |stage, at| on_stage(stage, at)) {
+        Ok(bytes) => Ok(bytes),
+        Err(Halt::Failed(e)) => Err(e),
+        // Nobody holds the other end of that flag.
+        Err(Halt::Stopped) => Err(io::Error::from(io::ErrorKind::Interrupted)),
+    }
+}
+
+fn destroy(path: &Path, passes: u32, cancel: &Cancel, on_stage: &mut dyn FnMut(Stage, &Path)) -> Result<u64, Halt> {
     let info = fs::symlink_metadata(path)?;
     if info.file_type().is_symlink() {
         remove_link(path)?;
         return Ok(0);
     }
     if info.is_dir() {
-        return Err(io::Error::other(format!("{} is a folder, not a file", path.display())));
+        return Err(io::Error::other(format!("{} is a folder, not a file", path.display())).into());
     }
     let count = normalize_passes(passes);
     let size = info.len();
@@ -99,7 +126,7 @@ pub fn shred_file(path: &str, passes: u32, on_stage: &dyn Fn(Stage, &Path)) -> i
         set_read_only(path, false)?;
     }
 
-    let overwrite = || -> io::Result<()> {
+    let mut overwrite = || -> Result<(), Halt> {
         if size == 0 {
             return Ok(());
         }
@@ -113,6 +140,9 @@ pub fn shred_file(path: &str, passes: u32, on_stage: &dyn Fn(Stage, &Path)) -> i
             handle.seek(SeekFrom::Start(0))?;
             let mut position = 0u64;
             while position < size {
+                if cancel.is_cancelled() {
+                    return Err(Halt::Stopped);
+                }
                 let length = buffer.len().min((size - position) as usize);
                 if random {
                     fill_random(&mut buffer[..length]);
@@ -150,7 +180,7 @@ pub fn shred_file(path: &str, passes: u32, on_stage: &dyn Fn(Stage, &Path)) -> i
         if final_path != path {
             let _ = fs::rename(&final_path, path);
         }
-        return Err(err);
+        return Err(err.into());
     }
     Ok(size)
 }
@@ -165,7 +195,129 @@ pub struct Shredded {
 pub struct ShredOutcome {
     pub shredded: Vec<Shredded>,
     pub failed: Vec<FailedFile>,
+    /// Left alone because the caller refused them: nothing went wrong.
+    pub held: Vec<Held>,
     pub bytes: u64,
+    /// Stopped before the end. What is in `shredded` is gone all the same.
+    pub stopped: bool,
+}
+
+/// Where a shred has got to.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShredProgress {
+    /// Destroyed so far.
+    pub files: u64,
+    pub bytes: u64,
+    /// The file just finished, or the one being written.
+    pub path: String,
+}
+
+/// What a caller sees of a shred, and what it decides.
+pub struct ShredWatch<'a> {
+    pub cancel: &'a Cancel,
+    /// Why a file or folder must be left alone. Asked about every one of them
+    /// before it is so much as opened.
+    pub refuse: &'a dyn Fn(&str) -> Option<String>,
+    /// Told after every file, and now and then inside a large one.
+    pub on_progress: &'a mut dyn FnMut(ShredProgress),
+    pub on_stage: &'a mut dyn FnMut(Stage, &Path),
+}
+
+struct Shredding<'a, 'w> {
+    passes: u32,
+    watch: &'a mut ShredWatch<'w>,
+    out: ShredOutcome,
+    told: Option<Instant>,
+}
+
+impl Shredding<'_, '_> {
+    fn fail(&mut self, path: &str, e: &io::Error) {
+        self.out.failed.push(FailedFile { path: path.to_owned(), reason: e.to_string() });
+    }
+
+    fn one(&mut self, path: &Path, text: &str) -> bool {
+        if self.watch.cancel.is_cancelled() {
+            self.out.stopped = true;
+            return false;
+        }
+        let Shredding { passes, watch, out, told } = self;
+        let ShredWatch { cancel, on_progress, on_stage, .. } = &mut **watch;
+        let (files, bytes) = (out.shredded.len() as u64, out.bytes);
+        let result = destroy(path, *passes, cancel, &mut |stage, at| {
+            on_stage(stage, at);
+            if stage == Stage::Chunk && told.is_none_or(|t| t.elapsed() >= TELL_EVERY) {
+                *told = Some(Instant::now());
+                on_progress(ShredProgress { files, bytes, path: text.to_owned() });
+            }
+        });
+        match result {
+            Ok(destroyed) => {
+                out.shredded.push(Shredded { path: text.to_owned(), bytes: destroyed });
+                out.bytes += destroyed;
+                on_progress(ShredProgress { files: files + 1, bytes: out.bytes, path: text.to_owned() });
+                true
+            }
+            Err(Halt::Stopped) => {
+                out.stopped = true;
+                false
+            }
+            Err(Halt::Failed(e)) => {
+                self.fail(text, &e);
+                false
+            }
+        }
+    }
+
+    /// Whether everything at and below `path` is gone.
+    fn tree(&mut self, path: &Path) -> bool {
+        let text = path.display().to_string();
+        // Held, not failed: it was never going to be touched. The folder above
+        // it stays, because it is not empty.
+        if let Some(reason) = (self.watch.refuse)(&text) {
+            self.out.held.push(Held { path: text, reason });
+            return false;
+        }
+        let info = match fs::symlink_metadata(path) {
+            Ok(i) => i,
+            Err(e) => {
+                self.fail(&text, &e);
+                return false;
+            }
+        };
+        if info.file_type().is_symlink() || !info.is_dir() {
+            return self.one(path, &text);
+        }
+        let entries = match fs::read_dir(path) {
+            Ok(e) => e,
+            Err(e) => {
+                self.fail(&text, &e);
+                return false;
+            }
+        };
+        let mut clean = true;
+        for entry in entries {
+            if self.out.stopped {
+                return false;
+            }
+            match entry {
+                Ok(entry) => clean &= self.tree(&entry.path()),
+                Err(e) => {
+                    self.fail(&text, &e);
+                    clean = false;
+                }
+            }
+        }
+        if !clean || self.out.stopped {
+            return false;
+        }
+        match fs::remove_dir(path) {
+            Ok(()) => true,
+            Err(e) => {
+                self.fail(&text, &e);
+                false
+            }
+        }
+    }
 }
 
 /// Files and whole folders. Folders are walked without following links,
@@ -173,62 +325,27 @@ pub struct ShredOutcome {
 /// empty. One file that will not shred is recorded and the rest carry on;
 /// its folder is kept because it is not empty.
 pub fn shred_paths(paths: &[String], passes: u32) -> ShredOutcome {
-    fn tree(path: PathBuf, passes: u32, out: &mut ShredOutcome) -> bool {
-        let text = path.display().to_string();
-        let fail = |out: &mut ShredOutcome, e: io::Error| {
-            out.failed.push(FailedFile { path: text.clone(), reason: e.to_string() })
-        };
-        let info = match fs::symlink_metadata(&path) {
-            Ok(i) => i,
-            Err(e) => {
-                fail(out, e);
-                return false;
-            }
-        };
-        if info.file_type().is_symlink() || !info.is_dir() {
-            return match shred_file(&text, passes, &|_, _| {}) {
-                Ok(bytes) => {
-                    out.shredded.push(Shredded { path: text.clone(), bytes });
-                    out.bytes += bytes;
-                    true
-                }
-                Err(e) => {
-                    fail(out, e);
-                    false
-                }
-            };
-        }
-        let entries = match fs::read_dir(&path) {
-            Ok(e) => e,
-            Err(e) => {
-                fail(out, e);
-                return false;
-            }
-        };
-        let mut clean = true;
-        for entry in entries {
-            match entry {
-                Ok(entry) => clean &= tree(entry.path(), passes, out),
-                Err(e) => {
-                    fail(out, e);
-                    clean = false;
-                }
-            }
-        }
-        if !clean {
-            return false;
-        }
-        match fs::remove_dir(&path) {
-            Ok(()) => true,
-            Err(e) => {
-                fail(out, e);
-                false
-            }
-        }
-    }
-    let mut out = ShredOutcome::default();
+    shred_paths_with(
+        paths,
+        passes,
+        &mut ShredWatch {
+            cancel: &Cancel::never(),
+            refuse: &|_| None,
+            on_progress: &mut |_| {},
+            on_stage: &mut |_, _| {},
+        },
+    )
+}
+
+/// [`shred_paths`], watched: it can be stopped, refused a path, and followed.
+pub fn shred_paths_with(paths: &[String], passes: u32, watch: &mut ShredWatch) -> ShredOutcome {
+    let mut run = Shredding { passes, watch, out: ShredOutcome::default(), told: None };
     for path in paths {
-        tree(PathBuf::from(path), passes, &mut out);
+        if run.out.stopped || run.watch.cancel.is_cancelled() {
+            run.out.stopped = true;
+            break;
+        }
+        run.tree(Path::new(path));
     }
-    out
+    run.out
 }

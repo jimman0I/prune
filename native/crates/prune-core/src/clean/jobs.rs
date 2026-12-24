@@ -20,11 +20,14 @@ use super::engine::{Event, RuleResult, execute_rules, execute_rules_progressivel
 use super::guards::CleanGuards;
 use super::junk::{self, Context, JunkFile, JunkProgress, JunkRemoval, JunkScan, Prepared, RefusedRoot};
 use super::junk_patterns::JunkPattern;
+use super::path_guard::PathGuard;
 use super::rules::{Rule, RuleError, load_all, load_builtin};
+use super::shred_tool::{self, ShredReport};
 use super::user_rules::load_user_rules;
 use crate::programs::loader::panic_message;
 use crate::removal::limits::LimitsOutcome;
 use crate::removal::quarantine::Store;
+use crate::removal::shred::ShredProgress;
 use crate::uninstall::elevate::{self, ElevatedRequest, Elevation};
 use crate::uninstall::options::UninstallOptions;
 
@@ -167,7 +170,7 @@ pub fn start_clean_in(
 // ----------------------------------------------------------------- junk files
 
 /// What a Junk files job reports.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum JunkEvent {
     /// The roots that will be walked, and those that cannot be.
     Start(Prepared),
@@ -270,6 +273,58 @@ pub fn start_junk_remove_in(
             .is_some()
             .then(|| Box::new(crate::removal::limits::enforce(&store, &limits, now_ms())));
         Ok(JunkEvent::Removed(Box::new(removal), purged))
+    })
+}
+
+// --------------------------------------------------------------------- shred
+
+/// What a shred reports, ending with `Done` or `Error`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ShredEvent {
+    Progress(ShredProgress),
+    Done(Box<ShredReport>),
+    Error(String),
+}
+
+/// A folder of a hundred thousand small files is not a hundred thousand
+/// redraws: progress is told this often, and `Done` has the exact totals.
+const SHRED_PROGRESS_EVERY: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Overwrites and deletes the chosen files and folders. Only ever from the red
+/// button on a preview of exactly these paths.
+pub fn start_shred(
+    paths: Vec<String>,
+    passes: u32,
+    guards: CleanGuards,
+    sink: impl FnMut(ShredEvent) + Send + 'static,
+) -> JobHandle {
+    start_shred_in(crate::data_dirs::stats_file(), PathGuard::from_env(), paths, passes, guards, sink)
+}
+
+pub fn start_shred_in(
+    stats: std::path::PathBuf,
+    places: PathGuard,
+    paths: Vec<String>,
+    passes: u32,
+    guards: CleanGuards,
+    sink: impl FnMut(ShredEvent) + Send + 'static,
+) -> JobHandle {
+    launch(sink, ShredEvent::Error, move |cancel, emit| {
+        // What is destroyed is counted even if the job ends badly.
+        let mut freed = 0;
+        let mut told: Option<std::time::Instant> = None;
+        let outcome = catch_unwind(AssertUnwindSafe(|| {
+            shred_tool::shred(&paths, passes, &guards, &places, cancel, &mut |p| {
+                freed = p.bytes;
+                if told.is_none_or(|t| t.elapsed() >= SHRED_PROGRESS_EVERY) {
+                    told = Some(std::time::Instant::now());
+                    emit(ShredEvent::Progress(p));
+                }
+            })
+        }));
+        record(&stats, freed);
+        let report = outcome.unwrap_or_else(|payload| std::panic::resume_unwind(payload))?;
+        Ok(ShredEvent::Done(Box::new(report)))
     })
 }
 

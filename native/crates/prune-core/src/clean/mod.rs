@@ -19,6 +19,7 @@ pub mod rules;
 pub mod schedule;
 pub mod scheduled_task;
 pub mod scheduler;
+pub mod shred_tool;
 pub mod top_files;
 pub mod ui_memory;
 pub mod user_rules;

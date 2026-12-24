@@ -635,6 +635,36 @@ pub fn format_short_date(date: &str) -> Option<String> {
     parse_install_date(date).map(|(y, m, d)| format!("{m}/{d}/{y}"))
 }
 
+/// A moment (milliseconds since 1970) as the person's own short date and time:
+/// two files left on the same day are told apart by the hour.
+#[cfg(windows)]
+pub fn format_short_date_time(ms: u64) -> Option<String> {
+    use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
+    use windows::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx, GetTimeFormatEx, TIME_NOSECONDS};
+    use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
+    use windows::core::PCWSTR;
+    let ticks = ms.checked_add(11_644_473_600_000)?.checked_mul(10_000)?;
+    let utc = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+    let (mut there, mut here) = (SYSTEMTIME::default(), SYSTEMTIME::default());
+    let (mut date, mut time) = ([0u16; 80], [0u16; 80]);
+    // SAFETY: every struct and buffer outlives its call; null zone and locale are the user's.
+    let (d, t) = unsafe {
+        FileTimeToSystemTime(&utc, &mut there).ok()?;
+        SystemTimeToTzSpecificLocalTime(None, &there, &mut here).ok()?;
+        (
+            GetDateFormatEx(PCWSTR::null(), DATE_SHORTDATE, Some(&here), PCWSTR::null(), Some(&mut date), None),
+            GetTimeFormatEx(PCWSTR::null(), TIME_NOSECONDS, Some(&here), PCWSTR::null(), Some(&mut time)),
+        )
+    };
+    let text = |buf: &[u16], n: i32| String::from_utf16_lossy(&buf[..n as usize - 1]);
+    (d > 1 && t > 1).then(|| format!("{} {}", text(&date, d), text(&time, t)))
+}
+
+#[cfg(not(windows))]
+pub fn format_short_date_time(ms: u64) -> Option<String> {
+    format_short_date(&date_from_day_number((ms / 86_400_000) as i64))
+}
+
 /// The `YYYY-MM-DD` of a day number: the inverse of [`day_number`].
 pub fn date_from_day_number(days: i64) -> String {
     let z = days + 719_468;

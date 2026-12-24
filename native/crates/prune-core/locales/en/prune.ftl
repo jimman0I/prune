@@ -1559,23 +1559,38 @@ junkFiles-editPatterns = Edit patterns
 junkFiles-scan = Scan
 junkFiles-scanAgain = Scan again
 junkFiles-noPlaces = Pick a drive or add a folder.
-# needs-review
-junkFiles-progress = Searched { $entries } items · { $found } found
+junkFiles-progress =
+    { $entries ->
+        [one] Searched { $entries } item · { $found } found
+       *[other] Searched { $entries } items · { $found } found
+    }
 junkFiles-idle = Scanning removes nothing. Files appear here as they are found.
 junkFiles-empty = No junk files found there.
 junkFiles-stoppedEmpty = Stopped before anything was found.
-# needs-review
-junkFiles-found = { $count } files · { $size }
+junkFiles-found =
+    { $count ->
+        [one] { $count } file · { $size }
+       *[other] { $count } files · { $size }
+    }
 junkFiles-stopped = Stopped: these were found before that.
-# needs-review
-junkFiles-skipped-lead = { $n } more matching files were left alone:
+junkFiles-skipped-lead =
+    { $n ->
+        [one] { $n } more matching file was left alone:
+       *[other] { $n } more matching files were left alone:
+    }
 junkFiles-skipped-recent = { $n } changed in the last { $hours } hours
 junkFiles-skipped-protected = { $n } in protected places
 junkFiles-skipped-excluded = { $n } excluded in Settings
-# needs-review
-junkFiles-skipped-executable = { $n } programs or system files
-# needs-review
-junkFiles-skipped-folders = { $n } protected or excluded folders were not searched: Windows, Program Files, installed programs' own folders and your exclusions.
+junkFiles-skipped-executable =
+    { $n ->
+        [one] { $n } program or system file
+       *[other] { $n } programs or system files
+    }
+junkFiles-skipped-folders =
+    { $n ->
+        [one] { $n } protected or excluded folder was not searched: Windows, Program Files, installed programs' own folders and your exclusions.
+       *[other] { $n } protected or excluded folders were not searched: Windows, Program Files, installed programs' own folders and your exclusions.
+    }
 junkFiles-truncated = The scan reached its limit before it finished. What it found is real; there may be more.
 junkFiles-truncatedMatches = Only the first 20,000 matches are listed. Scan a smaller folder to see the rest.
 junkFiles-unreadable = Windows would not let Prune look inside { $path }.
@@ -1602,18 +1617,33 @@ junkFiles-selected = { $n } selected · { $size }
 junkFiles-removeButton-quarantine = Move to Quarantine
 junkFiles-removeButton-recycle = Move to Recycle Bin
 junkFiles-removeButton-delete = Delete
-# needs-review
-junkFiles-confirm-quarantine = Move { $n } files ({ $size }) to Quarantine? You can put them back from Quarantine.
-# needs-review
-junkFiles-confirm-recycle = Move { $n } files ({ $size }) to the Recycle Bin? You can put them back from there.
-# needs-review
-junkFiles-confirm-delete = Delete { $n } files ({ $size }) for good? This cannot be undone.
+junkFiles-confirm-quarantine =
+    { $n ->
+        [one] Move { $n } file ({ $size }) to Quarantine? You can put it back from Quarantine.
+       *[other] Move { $n } files ({ $size }) to Quarantine? You can put them back from Quarantine.
+    }
+junkFiles-confirm-recycle =
+    { $n ->
+        [one] Move { $n } file ({ $size }) to the Recycle Bin? You can put it back from there.
+       *[other] Move { $n } files ({ $size }) to the Recycle Bin? You can put them back from there.
+    }
+junkFiles-confirm-delete =
+    { $n ->
+        [one] Delete { $n } file ({ $size }) for good? This cannot be undone.
+       *[other] Delete { $n } files ({ $size }) for good? This cannot be undone.
+    }
 junkFiles-removing = Removing…
 junkFiles-close = Close
-# needs-review
-junkFiles-toast-removed = Removed { $n } junk files.
-# needs-review
-junkFiles-toast-kept = { $n } files were left where they are.
+junkFiles-toast-removed =
+    { $n ->
+        [one] Removed { $n } junk file.
+       *[other] Removed { $n } junk files.
+    }
+junkFiles-toast-kept =
+    { $n ->
+        [one] { $n } file was left where it is.
+       *[other] { $n } files were left where they are.
+    }
 junkFiles-toast-keptDetail = They were in use, changed since the scan, or no longer count as junk under your settings.
 junkFiles-errors-noRoots = Pick a drive or add a folder.
 junkFiles-errors-noPatterns = No patterns are turned on. Turn some on in Settings › Cleanup.

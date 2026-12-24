@@ -15,6 +15,7 @@ use std::fmt::Write as _;
 use std::sync::{LazyLock, OnceLock};
 
 use fluent_bundle::concurrent::FluentBundle;
+use fluent_bundle::types::{FluentNumber, FluentNumberOptions};
 use fluent_bundle::{FluentArgs, FluentResource};
 use unic_langid::LanguageIdentifier;
 
@@ -74,6 +75,7 @@ fn parse((code, prune, cleaners): (&str, &str, &str)) -> Bundle {
     if let Err(error) = bundle.add_function("MOD", modulo) {
         debug_log(format_args!("{code}: {error:?}"));
     }
+    bundle.set_formatter(Some(print_grouped));
     for source in [prune, cleaners] {
         // The files are tested to parse cleanly; should one ever not, the
         // messages that did parse are still used.
@@ -127,6 +129,35 @@ impl Catalog {
 /// how Fluent prints a number, so nothing changes on screen.
 pub fn count(n: usize) -> FluentValue<'static> {
     FluentValue::from(n as f64)
+}
+
+/// Thousands separated by commas, as `toLocaleString()` prints in English.
+pub fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// A [`count`] that prints with its thousands separated ("1,234 files"), for the
+/// sentences 3.x gave `toLocaleString()`. The minimum of one digit changes
+/// nothing by itself: it is how [`print_grouped`] knows one.
+pub fn grouped_count(n: u64) -> FluentValue<'static> {
+    let options = FluentNumberOptions { minimum_integer_digits: Some(1), ..FluentNumberOptions::default() };
+    FluentValue::Number(FluentNumber::new(n as f64, options))
+}
+
+/// Prints a [`grouped_count`]; every other value prints as Fluent prints it.
+fn print_grouped<M>(value: &FluentValue, _: &M) -> Option<String> {
+    match value {
+        FluentValue::Number(n) if n.options.minimum_integer_digits == Some(1) => Some(grouped(n.value as u64)),
+        _ => None,
+    }
 }
 
 /// `MOD($count, 100)` in a message: the remainder of one number divided by

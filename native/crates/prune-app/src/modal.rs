@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use iced::futures::SinkExt;
 use iced::futures::channel::mpsc::Sender;
 use iced::{Element, Task};
+use prune_core::clean::guards::CleanGuards;
 use prune_core::i18n::{Catalog, FluentValue, count};
 use prune_core::leftovers::exclusions::without_excluded;
 use prune_core::leftovers::forced::scan_forced_uninstall;
@@ -24,6 +25,7 @@ use prune_core::uninstall::sources::{disable_feature, remove_store_app, uninstal
 use serde_json::Value;
 
 use crate::app::Message;
+use crate::deep_clean::{junk_dialog, shred_dialog, wipe_dialog};
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
@@ -38,6 +40,9 @@ pub enum Modal {
     Monitor(Box<monitor::MonitorDialog>),
     Accounts(Box<other_accounts::OtherAccounts>),
     Find(Box<find::Find>),
+    Junk(Box<junk_dialog::Junk>),
+    Shred(Box<shred_dialog::Shred>),
+    Wipe(Box<wipe_dialog::Wipe>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -50,6 +55,9 @@ pub enum ModalMsg {
     Monitor(monitor::Msg),
     Accounts(other_accounts::Msg),
     Find(find::Msg),
+    Junk(junk_dialog::Msg),
+    Shred(shred_dialog::Msg),
+    Wipe(wipe_dialog::Msg),
 }
 
 impl Modal {
@@ -64,6 +72,9 @@ impl Modal {
             Modal::Monitor(m) => m.busy(),
             Modal::Accounts(a) => a.busy(),
             Modal::Find(f) => f.busy(),
+            Modal::Junk(j) => j.busy(),
+            Modal::Shred(s) => s.busy(),
+            Modal::Wipe(_) => false,
         }
     }
 
@@ -77,6 +88,9 @@ impl Modal {
             Modal::Monitor(_) => ModalMsg::Monitor(monitor::Msg::Close),
             Modal::Accounts(_) => ModalMsg::Accounts(other_accounts::Msg::Close),
             Modal::Find(_) => ModalMsg::Find(find::Msg::Close),
+            Modal::Junk(_) => ModalMsg::Junk(junk_dialog::Msg::Close),
+            Modal::Shred(_) => ModalMsg::Shred(shred_dialog::Msg::Close),
+            Modal::Wipe(_) => ModalMsg::Wipe(wipe_dialog::Msg::Cancel),
         }
     }
 
@@ -93,6 +107,9 @@ impl Modal {
             Modal::Monitor(_) => catalog.t("uninstallerV3.monitor.title", &[]),
             Modal::Accounts(_) => catalog.t("otherV7.title", &[]),
             Modal::Find(_) => catalog.t("explorerV3.find.title", &[]),
+            Modal::Junk(_) => catalog.t("junkFiles.title", &[]),
+            Modal::Shred(_) => catalog.t("deepCleanV3.shred.title", &[]),
+            Modal::Wipe(_) => catalog.t("deepClean.wipe.title", &[]),
         }
     }
 
@@ -106,6 +123,9 @@ impl Modal {
             Modal::Monitor(m) => monitor::view(m, ctx).map(ModalMsg::Monitor),
             Modal::Accounts(a) => other_accounts::view(a, ctx).map(ModalMsg::Accounts),
             Modal::Find(f) => find::view(f, ctx).map(ModalMsg::Find),
+            Modal::Junk(j) => junk_dialog::view(j, ctx).map(ModalMsg::Junk),
+            Modal::Shred(s) => shred_dialog::view(s, ctx).map(ModalMsg::Shred),
+            Modal::Wipe(w) => wipe_dialog::view(w, ctx).map(ModalMsg::Wipe),
         }
     }
 }
@@ -295,6 +315,73 @@ pub fn pick_folder(generation: u64) -> Task<Message> {
             send(Message::Modal(ModalMsg::Forced(forced::Msg::Picked(generation, answer))));
         },
         Some(panicked),
+    )
+}
+
+fn junk_msg(m: junk_dialog::Msg) -> Message {
+    Message::Modal(ModalMsg::Junk(m))
+}
+fn shred_msg(m: shred_dialog::Msg) -> Message {
+    Message::Modal(ModalMsg::Shred(m))
+}
+fn wipe_msg(m: wipe_dialog::Msg) -> Message {
+    Message::Modal(ModalMsg::Wipe(m))
+}
+
+/// The drives a junk scan can look through. A list that cannot be read is an
+/// empty one: a folder can still be typed.
+pub fn junk_drives(generation: u64) -> Task<Message> {
+    let answer = move |drives| junk_msg(junk_dialog::Msg::Drives(generation, drives));
+    worker(move |send| send(answer(prune_core::clean::local_drives::list_local_drives())))
+}
+
+pub fn junk_pick(generation: u64) -> Task<Message> {
+    let answer = move |picked| junk_msg(junk_dialog::Msg::Picked(generation, picked));
+    worker_or(move |send| send(answer(prune_core::dialogs::pick_folder())), Some(answer(Err(PANICKED.into()))))
+}
+
+/// Opens the folder a junk file is in; says why when Windows will not.
+pub fn junk_reveal(path: String) -> Task<Message> {
+    worker(move |send| {
+        if let Err(why) = prune_core::programs::hunter::reveal_in_explorer(&path) {
+            send(junk_msg(junk_dialog::Msg::RevealFailed(why)));
+        }
+    })
+}
+
+pub fn shred_pick(generation: u64, folders: bool) -> Task<Message> {
+    let answer = move |picked| shred_msg(shred_dialog::Msg::Picked(generation, picked));
+    worker_or(move |send| send(answer(prune_core::dialogs::pick_many(folders))), Some(answer(Err(PANICKED.into()))))
+}
+
+/// Counts what would be destroyed. Reads only.
+pub fn shred_preview(generation: u64, paths: Vec<String>, guards: CleanGuards) -> Task<Message> {
+    let answer = move |counted| shred_msg(shred_dialog::Msg::Previewed(generation, counted));
+    worker_or(
+        move |send| send(answer(prune_core::clean::shred_tool::preview(&paths, &guards))),
+        Some(answer(Err(PANICKED.into()))),
+    )
+}
+
+pub fn wipe_drives(generation: u64) -> Task<Message> {
+    use prune_core::clean::local_drives::{list_fixed_drives, profile_drive};
+    let answer = move |drives, profile| wipe_msg(wipe_dialog::Msg::Drives(generation, drives, profile));
+    worker_or(
+        move |send| send(answer(list_fixed_drives(), profile_drive())),
+        // The profile's own drive still works, without a choice.
+        Some(answer(Vec::new(), String::new())),
+    )
+}
+
+/// The one-second write test.
+pub fn wipe_measure(generation: u64, ask: u64, drive: Option<String>, passes: u32) -> Task<Message> {
+    let answer = move |measured| wipe_msg(wipe_dialog::Msg::Measured(generation, ask, measured));
+    worker_or(
+        move |send| {
+            let measured = prune_core::clean::actions::wipe::estimate(drive.as_deref(), passes);
+            send(answer(measured.map_err(|e| e.to_string())));
+        },
+        Some(answer(Err(PANICKED.into()))),
     )
 }
 

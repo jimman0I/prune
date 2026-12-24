@@ -139,3 +139,54 @@ pub fn pick_file(_: &[Filter]) -> Result<Option<String>, String> {
 pub fn save_file(_: &str, _: &[Filter]) -> Result<Option<String>, String> {
     Err("Windows only".into())
 }
+
+/// Files, or folders, as many as the person likes; empty when cancelled. The
+/// same blocking rule as the others.
+#[cfg(windows)]
+pub fn pick_many(folders: bool) -> Result<Vec<String>, String> {
+    use windows::Win32::Foundation::ERROR_CANCELLED;
+    use windows::Win32::System::Com::{
+        CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
+    };
+    use windows::Win32::UI::Shell::{
+        FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog,
+        SIGDN_FILESYSPATH,
+    };
+
+    fn ask(folders: bool) -> windows::core::Result<Vec<String>> {
+        // SAFETY: as in `pick_folder`; each path string the shell allocated is
+        // freed once it has been copied.
+        unsafe {
+            let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+            let kind = if folders { FOS_PICKFOLDERS } else { FOS_FILEMUSTEXIST };
+            dialog.SetOptions(dialog.GetOptions()? | FOS_FORCEFILESYSTEM | FOS_ALLOWMULTISELECT | kind)?;
+            if let Err(e) = dialog.Show(None) {
+                return if e.code() == ERROR_CANCELLED.to_hresult() { Ok(Vec::new()) } else { Err(e) };
+            }
+            let items = dialog.GetResults()?;
+            let mut paths = Vec::new();
+            for i in 0..items.GetCount()? {
+                let name = items.GetItemAt(i)?.GetDisplayName(SIGDN_FILESYSPATH)?;
+                let path = name.to_string();
+                CoTaskMemFree(Some(name.0.cast()));
+                paths.extend(path);
+            }
+            Ok(paths)
+        }
+    }
+
+    // SAFETY: balanced below.
+    unsafe {
+        let initialised = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let answer = ask(folders);
+        if initialised {
+            CoUninitialize();
+        }
+        answer.map_err(|e| e.message())
+    }
+}
+
+#[cfg(not(windows))]
+pub fn pick_many(_: bool) -> Result<Vec<String>, String> {
+    Err("Windows only".into())
+}

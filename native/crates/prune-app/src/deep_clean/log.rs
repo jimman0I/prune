@@ -11,7 +11,7 @@ use iced::advanced::{Clipboard, Renderer as _, Shell, Widget};
 use iced::widget::{column, container, responsive, row, scrollable, space, text};
 use iced::{Alignment, Background, Border, Color, Element, Event, Length, Padding, Rectangle, Size, Vector, mouse};
 use prune_core::clean::engine::{RuleProgress, RuleResult, RuleScan};
-use prune_core::i18n::{FluentValue, count};
+use prune_core::i18n::{FluentValue, count, grouped};
 
 use super::motion::{arrive, spinner};
 use super::state::{DeepClean, Msg};
@@ -20,7 +20,6 @@ use super::words::{category_name, rule_name};
 use crate::applications::view::scrollbar_style;
 use crate::applications::widgets::mono_plain;
 use crate::measure;
-use crate::uninstall::result::grouped;
 
 pub const LOG_ID: &str = "deep-clean-log";
 const SCROLLBAR: f32 = 10.0;

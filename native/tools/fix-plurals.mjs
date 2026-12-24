@@ -62,7 +62,7 @@ if (keys.length === 0) {
  * is a string (a size, a name), passed and printed as is. */
 const NUMERIC = new Set(['count', 'days', 'hours', 'minutes', 'n', 'removed', 'total']);
 /** Counts whose parameter has only a letter for a name. */
-const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'] };
+const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'], 'junkFiles.progress': ['entries'] };
 const numericIn = (key) => (name) => NUMERIC.has(name) || (NUMERIC_IN[key] ?? []).includes(name);
 /** True/false parameters. */
 const FLAGS = new Set(['sizeKnown']);
