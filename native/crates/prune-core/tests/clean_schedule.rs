@@ -267,6 +267,25 @@ fn a_scan_measures_and_reports_and_keeps_running_in_the_app() {
 }
 
 #[test]
+fn a_scheduled_run_never_searches_the_whole_profile() {
+    use prune_core::clean::rules::{load_builtin, parse_rules};
+    use prune_core::clean::scheduler::without_deep_scans;
+    let all = load_builtin().unwrap();
+    let measured = without_deep_scans(all.clone());
+    let left_out: Vec<_> =
+        all.iter().filter(|r| !measured.iter().any(|m| m.id == r.id)).map(|r| (r.id.as_str(), r.recommended)).collect();
+    assert_eq!(left_out.len(), 5, "{left_out:?}");
+    assert!(left_out.iter().all(|(id, recommended)| id.starts_with("deepscan_") && !recommended));
+    // A rule that does more than search is still measured for the rest.
+    let mixed = parse_rules(
+        r#"[{"id":"m","category":"c","name":"n","actions":[
+            {"type":"deepscan","patterns":["x$"]},{"type":"delete","paths":["C:\\nowhere"]}]}]"#,
+    )
+    .unwrap();
+    assert_eq!(without_deep_scans(mixed)[0].actions.len(), 1);
+}
+
+#[test]
 fn it_stands_down_while_the_windows_task_owns_the_schedule() {
     let rig = Rig::new("deferred", automation("clean"));
     let scheduler = rig.scheduler(rig.fake(), true);

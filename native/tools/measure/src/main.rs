@@ -11,7 +11,12 @@
 //! discarded. A run that did not measure the process that was asked for (it
 //! needed elevation, relaunched itself elevated, exited) is reported in
 //! `invalid_runs`, never averaged in.
+//!
+//! `prune-measure deep-clean-compare` is a different, read-only check; see
+//! `deep_clean_compare.rs`.
 
+#[cfg_attr(not(windows), allow(dead_code))]
+mod deep_clean_compare;
 mod report;
 #[cfg(windows)]
 mod win;
@@ -84,7 +89,11 @@ fn main() -> ExitCode {
 
 #[cfg(windows)]
 fn main() -> ExitCode {
-    let args = match parse_args(std::env::args().skip(1)) {
+    let mut given = std::env::args().skip(1).peekable();
+    if given.next_if(|a| a == "deep-clean-compare").is_some() {
+        return deep_clean_compare::run(given);
+    }
+    let args = match parse_args(given) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("prune-measure: {e}");

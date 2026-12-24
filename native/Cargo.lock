@@ -2356,6 +2356,7 @@ name = "prune-cli"
 version = "4.0.0"
 dependencies = [
  "prune-core",
+ "rusqlite",
  "serde_json",
 ]
 

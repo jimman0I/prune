@@ -14,7 +14,7 @@ use super::cancel::Cancel;
 use super::engine::{Event, execute_rules, scan_rules_progressively};
 use super::guards::{CleanGuards, Removal};
 use super::report;
-use super::rules::load_all;
+use super::rules::{Action, Rule, load_all};
 use super::schedule::{Due, LocalZone, Zone, due_run, schedule_of};
 use super::user_rules::load_user_rules;
 use crate::removal::quarantine::Store;
@@ -39,12 +39,23 @@ pub trait Work: Send + Sync {
     fn clean(&self, ids: &[String], guards: &CleanGuards) -> Result<(u64, u64), String>;
 }
 
+/// The rules as a scheduled run measures them: without their searches of the
+/// whole profile, which take minutes each and which no scheduled clean ticks by
+/// itself. A rule that is only such a search is left out.
+pub fn without_deep_scans(mut rules: Vec<Rule>) -> Vec<Rule> {
+    for rule in &mut rules {
+        rule.actions.retain(|a| !matches!(a, Action::Deepscan { .. }));
+    }
+    rules.retain(|r| !r.actions.is_empty());
+    rules
+}
+
 /// The real engine over this PC.
 pub struct SystemWork;
 
 impl Work for SystemWork {
     fn measure(&self, guards: &CleanGuards) -> Result<Vec<Found>, String> {
-        let rules = load_all(load_user_rules()).map_err(|e| e.to_string())?;
+        let rules = without_deep_scans(load_all(load_user_rules()).map_err(|e| e.to_string())?);
         let mut guards = guards.clone();
         guards.installed_program_names =
             crate::programs::registry::list_installed_programs().into_iter().map(|p| p.name.to_lowercase()).collect();
