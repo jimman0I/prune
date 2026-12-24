@@ -3,6 +3,7 @@
 pub mod clean;
 pub mod data_dirs;
 pub mod dialogs;
+pub mod disk;
 pub mod history;
 pub mod i18n;
 pub mod leftovers;

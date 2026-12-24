@@ -2365,6 +2365,7 @@ dependencies = [
 name = "prune-core"
 version = "4.0.0"
 dependencies = [
+ "flate2",
  "fluent-bundle",
  "fluent-syntax",
  "png 0.18.1",

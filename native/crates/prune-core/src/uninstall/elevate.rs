@@ -58,6 +58,15 @@ pub enum ElevatedRequest {
         sids: Vec<String>,
         copy_dir: String,
     },
+    /// The Disk Map's fast scan: each drive's tree goes into a file in
+    /// `out_dir`, a folder the unelevated side made (`disk::fast`).
+    #[serde(rename_all = "camelCase")]
+    ScanDrives {
+        letters: String,
+        out_dir: String,
+        exclude_folders: Vec<String>,
+        exclude_extensions: Vec<String>,
+    },
     /// Deep Clean rules only an administrator can look into. Ids and guards
     /// travel; the rules are built again on this side (`clean::jobs`).
     #[serde(rename_all = "camelCase")]
@@ -101,6 +110,14 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
             serde_json::to_value(run_items(&work, mode)).map_err(|e| e.to_string())
         }
         ElevatedRequest::CopyAccounts { sids, copy_dir } => copy_accounts(sids, copy_dir),
+        ElevatedRequest::ScanDrives { letters, out_dir, exclude_folders, exclude_extensions } => {
+            let dir = Path::new(out_dir);
+            if !dir.is_dir() || is_reparse_point(dir) {
+                return Err("The folder for the scan is not a folder Prune made.".into());
+            }
+            let exclusions = crate::disk::exclude::Exclusions::new(exclude_folders, exclude_extensions);
+            serde_json::to_value(crate::disk::fast::scan_to_files(letters, dir, &exclusions)).map_err(|e| e.to_string())
+        }
         ElevatedRequest::Clean { rule_ids, guards } => {
             let rules = crate::clean::rules::load_builtin().map_err(|e| e.to_string())?;
             let store = crate::removal::quarantine::Store::system();
@@ -339,7 +356,7 @@ fn hashes_match(actual: &str, expected: &str) -> bool {
 /// 3.x's waits for each kind of elevated work, in milliseconds.
 fn wait_limit_ms(request: &ElevatedRequest) -> u32 {
     match request {
-        ElevatedRequest::DisableFeature { .. } => 15 * 60_000,
+        ElevatedRequest::DisableFeature { .. } | ElevatedRequest::ScanDrives { .. } => 15 * 60_000,
         ElevatedRequest::UninstallUpdate { .. } => 30 * 60_000,
         // A big log folder takes a while, and giving up would not stop it.
         ElevatedRequest::Clean { .. } => 30 * 60_000,

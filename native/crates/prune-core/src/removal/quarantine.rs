@@ -416,6 +416,41 @@ impl Store {
         manifest
     }
 
+    /// One file or folder the person chose, moved in as a batch named after it
+    /// (3.x `quarantinePath`). Unlike [`Store::quarantine_and_delete`] a failure
+    /// leaves no batch behind: there is nothing in it to find.
+    pub fn quarantine_one(&self, path: &str) -> io::Result<Manifest> {
+        let is_directory = std::fs::symlink_metadata(path)?.is_dir();
+        let name = basename(path);
+        let (created_at, batch) = self.new_batch_dir(now_ms(), &format!("diskmap-{name}"));
+        let dest = batch.join(format!("file-0-{name}"));
+        let mut manifest = Manifest {
+            program_name: name,
+            created_at: Some(created_at),
+            batch_dir: batch.display().to_string(),
+            files: vec![MovedFile {
+                original_path: path.to_owned(),
+                quarantined_path: dest.display().to_string(),
+                size_bytes: 0,
+                is_directory,
+                file_count: None,
+            }],
+            ..Manifest::default()
+        };
+        // The manifest first: a move cut short is still in the list.
+        write_manifest(&batch, &manifest).and_then(|()| std::fs::rename(path, &dest)).inspect_err(|_| {
+            let _ = std::fs::remove_file(batch.join("manifest.json"));
+            let _ = std::fs::remove_dir(&batch);
+        })?;
+        let tally = tally_path(&manifest.files[0].quarantined_path).unwrap_or_default();
+        manifest.files[0].size_bytes = tally.bytes;
+        manifest.files[0].file_count = Some(tally.files);
+        manifest.total_size_bytes = Some(tally.bytes);
+        manifest.counts = Some(removal_counts(&manifest.files, &[]));
+        let _ = write_manifest(&batch, &manifest);
+        Ok(manifest)
+    }
+
     /// Every batch, newest first (one with no date last). A manifest that
     /// does not parse is skipped: one corrupt file must not hide the others.
     pub fn list_batches(&self) -> Vec<Manifest> {

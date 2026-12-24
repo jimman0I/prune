@@ -22,8 +22,8 @@ use super::paths::is_inside;
 /// `IO_REPARSE_TAG_SYMLINK` and `IO_REPARSE_TAG_MOUNT_POINT` (junctions).
 /// Node reports both as links, not as files or directories, so 3.x never
 /// follows them; other reparse points (OneDrive placeholders) are ordinary.
-const TAG_SYMLINK: u32 = 0xA000_000C;
-const TAG_MOUNT_POINT: u32 = 0xA000_0003;
+pub(crate) const TAG_SYMLINK: u32 = 0xA000_000C;
+pub(crate) const TAG_MOUNT_POINT: u32 = 0xA000_0003;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
@@ -63,7 +63,7 @@ fn filetime_ms(low: u32, high: u32) -> u64 {
 
 /// `\\?\` form, so a path past 260 characters still opens (Node does the
 /// same on Windows).
-fn extended(dir: &Path) -> String {
+pub(crate) fn extended(dir: &Path) -> String {
     let text = dir.to_string_lossy().replace('/', "\\");
     if text.starts_with(r"\\?\") {
         text

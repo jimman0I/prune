@@ -102,6 +102,20 @@ pub fn scheduled_clean_counted_file() -> PathBuf {
     report.parent().unwrap_or(Path::new("")).join("scheduled-clean-counted.json")
 }
 
+/// Saved Disk Map scans (`savedScans.scansDir`).
+pub fn scans_dir() -> PathBuf {
+    var("UNREVO_SCANS_DIR").unwrap_or_else(|| beside_settings("disk-scans"))
+}
+
+/// What the Disk Map and Duplicates screens remember, kept as
+/// [`deep_clean_ui_file`] is.
+pub fn disk_ui_file() -> PathBuf {
+    if var("UNREVO_SETTINGS_PATH").is_some() {
+        return beside_settings("disk-ui.json");
+    }
+    known("LOCALAPPDATA").join("Prune").join("disk-ui.json")
+}
+
 /// Deep Clean's remembered scan and which categories were open:
 /// `%LOCALAPPDATA%\Prune\deep-clean-ui.json`. 3.x kept both in the window's
 /// browser storage, which 4.0 has none of, so this is 4.0's own file. That
