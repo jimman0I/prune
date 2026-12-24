@@ -2,6 +2,7 @@
 
 pub mod actions;
 pub mod cancel;
+pub mod engine;
 pub mod expand;
 pub mod glob;
 pub mod guards;

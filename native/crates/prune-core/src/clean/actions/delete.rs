@@ -12,7 +12,7 @@ use std::collections::HashSet;
 
 use super::{ActionResult, Hooks};
 use crate::clean::cancel::Cancel;
-use crate::clean::glob::{FoundFile, path_to_segments, resolve_files, walk_paths_until};
+use crate::clean::glob::{FoundFile, collect_files_until, resolve_action_paths, resolve_files};
 use crate::clean::guards::{CleanGuards, Held, Removal, hold_reason, partition};
 use crate::clean::path_guard::PathGuard;
 use crate::clean::top_files::{TopFile, TopFiles};
@@ -64,27 +64,55 @@ pub struct DeleteScan {
     pub files: Vec<TopFile>,
 }
 
-/// Whether a path has a `**` segment, the only way one file can be reached by two roads.
-fn has_double_star(path: &str) -> bool {
-    path_to_segments(path).iter().any(|s| s == "**")
+/// Every file or folder a `delete` action's paths name right now, before any walk.
+pub fn matches_of(expanded_paths: &[String]) -> Vec<String> {
+    expanded_paths.iter().flat_map(|p| resolve_action_paths(p)).collect()
+}
+
+/// Whether one match is, or lies inside, another: the only way a walk over them
+/// can reach the same file twice.
+pub fn overlaps<'a>(matches: impl IntoIterator<Item = &'a String>) -> bool {
+    let mut seen = HashSet::new();
+    for one in matches {
+        if !seen.insert(one.to_lowercase()) {
+            return true;
+        }
+    }
+    seen.iter().any(|one| one.match_indices('\\').any(|(at, _)| seen.contains(&one[..at])))
 }
 
 /// How much a `delete` action would free, without touching anything.
 pub fn scan(target: &DeleteTarget, guards: &CleanGuards, cancel: &Cancel) -> DeleteScan {
+    let matches = matches_of(target.expanded_paths);
+    let mut counted = overlaps(&matches).then(HashSet::new);
+    scan_matches(target, &matches, guards, cancel, counted.as_mut())
+}
+
+/// [`scan`] over matches already resolved. `counted` holds the files counted so
+/// far (lower case) and is only needed when matches can overlap: a set of every
+/// path in a million-file rule would cost what walking without a list saves.
+pub fn scan_matches(
+    target: &DeleteTarget,
+    matches: &[String],
+    guards: &CleanGuards,
+    cancel: &Cancel,
+    mut counted: Option<&mut HashSet<String>>,
+) -> DeleteScan {
     let protect = target.user_defined.then(PathGuard::from_env);
     // One clock for the whole scan, as 3.x reads `Date.now()` once.
     let options = guards.hold_options(protect.as_ref());
+    let exclude: Option<HashSet<String>> =
+        (!target.exclude_names.is_empty()).then(|| target.exclude_names.iter().map(|n| n.to_lowercase()).collect());
     let mut top = TopFiles::default();
     let (mut size_bytes, mut file_count, mut held_count) = (0u64, 0u64, 0u64);
-    // Only `**` can reach one file by two roads; everything else cannot, and a set
-    // of every path in a million-file rule would cost what this avoids.
-    let mut seen: Option<HashSet<String>> = target.expanded_paths.iter().any(|p| has_double_star(p)).then(HashSet::new);
     let mut denied = Vec::new();
-    walk_paths_until(
-        target.expanded_paths,
-        &mut |file| {
-            if let Some(seen) = seen.as_mut()
-                && !seen.insert(file.path.to_lowercase())
+    for one in matches {
+        if cancel.is_cancelled() {
+            break;
+        }
+        let mut sink = |file: FoundFile| {
+            if let Some(counted) = counted.as_deref_mut()
+                && !counted.insert(file.path.to_lowercase())
             {
                 return;
             }
@@ -95,12 +123,9 @@ pub fn scan(target: &DeleteTarget, guards: &CleanGuards, cancel: &Cancel) -> Del
             size_bytes += file.size_bytes;
             file_count += 1;
             top.add(&file.path, file.size_bytes);
-        },
-        &mut denied,
-        target.exclude_names,
-        target.files_only,
-        cancel,
-    );
+        };
+        collect_files_until(one, &mut sink, &mut denied, exclude.as_ref(), target.files_only, cancel);
+    }
     DeleteScan { size_bytes, file_count, held_count, accessible: denied.is_empty(), files: top.to_vec() }
 }
 

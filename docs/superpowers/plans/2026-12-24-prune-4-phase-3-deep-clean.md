@@ -67,6 +67,8 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 20. **A wipe folder that is a junction or link is refused**, so filler is never written, and nothing deleted, somewhere else.
 21. **The estimate's speed sample never writes more than the wipe would.** 3.x writes for a full second however little is free, past the reserve on a nearly full drive.
 22. **A saved wipe drive is checked against the fixed disks when the wipe runs**, not only when it is estimated.
+23. **Overlapping folders are counted once in a preview.** A custom location and a folder inside it are named twice; 3.x counts the shared files twice and then cleans them once.
+24. **A wipe or a file edit that cannot run is reported on its own rule** and the clean goes on. In 3.x the error ends the whole run.
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 
@@ -343,7 +345,7 @@ Semantics to match: a `*` inside one segment is a case-insensitive wildcard for 
 - Test: `native/crates/prune-core/tests/clean_engine.rs`
 
 **Interfaces:**
-- Produces: `engine::{scan_rule(rule, guards, cancel, on_progress) -> RuleScan, rule_paths_exist(rule, guards) -> bool, execute_rule(rule, guards, store, cancel, on_progress) -> RuleResult, scan_rules_progressively(rules, guards, cancel, on_event) -> ScanSummary, execute_rules_progressively(ids, guards, cancel, on_event) -> ExecSummary, execute_rules(ids, guards) -> (freed, moved, results)}`. Behavior, all from `cleanerRules.js`:
+- Produces: `engine::{scan_rule(rule, guards, cancel, on_event) -> Result<Option<RuleScan>, ScanError> (None = stopped), rule_paths_exist(rule, guards) -> bool, execute_rule(rule, guards, hooks, cancel, on_event) -> RuleResult, scan_rules_progressively(rules, guards, cancel, on_event) -> Result<ScanSummary, ScanError>, execute_rules_progressively(rules, ids, guards, hooks, cancel, on_event) -> ExecSummary, execute_rules(rules, ids, guards, hooks) -> (freed, moved, results)}`, plus `Event`, `RuleProgress`, `RuleScan`, `RuleResult` (`wiped: Option<Wiped>`). The caller loads the rules; `Hooks` carries the Quarantine store and the wipe. Behavior, all from `cleanerRules.js`:
   - **Dispatch** each normalized action to its module; a rule mixing kinds runs every action and sums; `size_bytes` and `file_count` are summed, `held_count` summed, `accessible` is ANDed (it speaks only for the file-listing actions: a mixed delete-plus-registry rule says nothing about the registry half), `present` is true if any action reports something there. A rule with only a shell action keeps size and count at `None` (0 would claim "nothing to free"; `None` says "nothing to preview"). `deepscan` and `wipe.freespace` are present and unmeasured in the synchronous path and measured by the asynchronous one.
   - **`requires_program` gate:** a rule that names a program not in `installed_program_names` (case-insensitive on both sides) scans as not present before anything else runs, so a launcher's placeholder folder is never mistaken for an install.
   - **`rule_paths_exist`:** a command rule is always applicable; shell, registry, deep scan and wipe count as present; a path counts as present if it exists **or is denied** (Windows only says "access denied" for something that exists; Defender's scan-history folders stat as denied to an unelevated process and must not read as "not installed"); a malformed rule is "nothing there" here, though it throws at scan or execute.

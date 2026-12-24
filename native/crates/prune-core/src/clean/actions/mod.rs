@@ -2,6 +2,7 @@
 //! `lib/cleanerActions/`), and what they share.
 use std::io;
 
+use super::cancel::Cancel;
 use super::guards::{CleanGuards, Held, is_excluded, is_too_recent};
 use super::path_guard::PathGuard;
 use crate::removal::model::{FailedFile, MovedFile};
@@ -120,10 +121,22 @@ fn real_remove(candidates: &[Candidate], passes: u32) -> Removed {
     remove_permanently(candidates, passes)
 }
 
+/// The free-space wipe the settings ask for ([`wipe::execute`]).
+pub type Wipe<'a> =
+    dyn Fn(&CleanGuards, &Cancel, &mut dyn FnMut(&wipe::Progress)) -> Result<wipe::Wiped, wipe::WipeError> + 'a;
+
+fn real_wipe(
+    guards: &CleanGuards,
+    cancel: &Cancel,
+    on_progress: &mut dyn FnMut(&wipe::Progress),
+) -> Result<wipe::Wiped, wipe::WipeError> {
+    wipe::execute(guards, cancel, on_progress)
+}
+
 /// The things an action does to the machine, behind names a test can replace:
-/// the lock probe, the "delete at restart" registry write, the Recycle Bin and
-/// the permanent remover. A test never schedules a real deletion, writes the real
-/// registry or fills the real Recycle Bin; the defaults use the real ones, which
+/// the lock probe, the "delete at restart" registry write, the Recycle Bin, the
+/// permanent remover and the free-space wipe. A test never schedules a real
+/// deletion, writes the real registry, fills the real Recycle Bin or a real drive; the defaults use the real ones, which
 /// 2b's own tests cover.
 pub struct Hooks<'a> {
     pub store: &'a Store,
@@ -133,6 +146,7 @@ pub struct Hooks<'a> {
     pub remove: &'a dyn Fn(&[Candidate], u32) -> Removed,
     /// What may never be deleted outright (`deleteRefusal`).
     pub delete_guard: PathGuard,
+    pub wipe: &'a Wipe<'a>,
 }
 
 impl<'a> Hooks<'a> {
@@ -144,6 +158,7 @@ impl<'a> Hooks<'a> {
             recycle: &real_recycle,
             remove: &real_remove,
             delete_guard: PathGuard::from_env().without_windows_and_program_files(),
+            wipe: &real_wipe,
         }
     }
 }

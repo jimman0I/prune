@@ -121,7 +121,7 @@ pub fn is_too_recent(mtime_ms: u64, hours: f64, now_ms: u64) -> bool {
 /// files" when the person could see six is the small dishonesty that makes people
 /// stop trusting a number, and the reason is the only way anyone discovers that
 /// their own exclusion is what held a file back.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Held {
     pub path: String,
     pub reason: String,

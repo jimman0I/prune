@@ -119,6 +119,31 @@ pub struct Wiped {
     pub pattern: Pattern,
 }
 
+impl serde::Serialize for Wiped {
+    /// 3.x's shape: `aborted` beside `reason`, and both words in lower case.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut s = serializer.serialize_struct("Wiped", 8)?;
+        s.serialize_field("drive", &self.drive)?;
+        s.serialize_field("bytesWritten", &self.bytes_written)?;
+        s.serialize_field("totalBytes", &self.total_bytes)?;
+        s.serialize_field("elapsedMs", &self.elapsed_ms)?;
+        s.serialize_field("aborted", &(self.reason == Some(Stopped::Aborted)))?;
+        let reason = self.reason.map(|r| match r {
+            Stopped::Aborted => "aborted",
+            Stopped::Full => "full",
+        });
+        s.serialize_field("reason", &reason)?;
+        s.serialize_field("passes", &self.passes)?;
+        let pattern = match self.pattern {
+            Pattern::Zeros => "zeros",
+            Pattern::Random => "random",
+        };
+        s.serialize_field("pattern", pattern)?;
+        s.end()
+    }
+}
+
 /// What the wipe asks of the drive, so a test never fills one.
 pub trait Disk {
     fn free_bytes(&mut self, dir: &Path) -> io::Result<u64> {

@@ -250,18 +250,6 @@ pub fn walk_paths(
     exclude_names: &[String],
     files_only: bool,
 ) {
-    walk_paths_until(expanded_paths, sink, denied, exclude_names, files_only, &Cancel::never());
-}
-
-/// [`walk_paths`] that stops, quietly, once `cancel` is set.
-pub fn walk_paths_until(
-    expanded_paths: &[String],
-    sink: &mut dyn FnMut(FoundFile),
-    denied: &mut Vec<String>,
-    exclude_names: &[String],
-    files_only: bool,
-    cancel: &Cancel,
-) {
     let exclude: Option<HashSet<String>> =
         (!exclude_names.is_empty()).then(|| exclude_names.iter().map(|n| n.to_lowercase()).collect());
     for expanded in expanded_paths {
@@ -271,10 +259,7 @@ pub fn walk_paths_until(
             continue;
         }
         for matched in resolve_glob(drive, rest) {
-            if cancel.is_cancelled() {
-                return;
-            }
-            collect_files_until(&matched, sink, denied, exclude.as_ref(), files_only, cancel);
+            collect_files_until(&matched, sink, denied, exclude.as_ref(), files_only, &Cancel::never());
         }
     }
 }

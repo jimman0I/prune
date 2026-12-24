@@ -252,3 +252,70 @@ fn a_file_that_is_not_a_list_of_rules_is_an_error_not_an_empty_set() {
     assert!(parse_rules("{}").is_err());
     assert!(parse_rules("not json").is_err());
 }
+
+// ------------------------------------------------------ recommended defaults
+
+fn recommended(rules: &[Rule], id: &str) -> bool {
+    rules.iter().find(|r| r.id == id).unwrap_or_else(|| panic!("no rule {id}")).recommended
+}
+
+#[test]
+fn every_shipped_rule_says_outright_whether_it_is_recommended() {
+    // A new rule is never left unticked, or ticked, by omission.
+    let raw: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../backend/src/data/cleaners.json")).unwrap();
+    for rule in raw.as_array().unwrap() {
+        assert!(rule["recommended"].is_boolean(), "{}", rule["id"]);
+    }
+}
+
+#[test]
+fn enough_is_recommended_to_make_a_scan_actionable() {
+    let rules = load_builtin().unwrap();
+    assert!(rules.iter().filter(|r| r.recommended).count() > rules.len() / 2);
+    for id in ["discord_cache", "chrome_cache", "nvidia_shader_cache", "thumbnail_cache_deep"] {
+        assert!(recommended(&rules, id), "{id}");
+    }
+}
+
+#[test]
+fn nothing_costly_visible_slowing_or_empty_handed_is_recommended() {
+    let rules = load_builtin().unwrap();
+    for id in [
+        // A large download to get back.
+        "npm_cache",
+        "yarn_cache",
+        "pip_cache",
+        "nuget_cache",
+        "gradle_cache",
+        "electron_builder_cache",
+        // Something the person can see goes.
+        "recent_items_jumplists",
+        "defender_history",
+        "winrar_history",
+        // The PC is slower afterwards.
+        "windows_prefetch",
+        "windows_font_cache",
+    ] {
+        assert!(!recommended(&rules, id), "{id}");
+    }
+    // A command frees nothing.
+    for rule in rules.iter().filter(|r| matches!(r.actions.as_slice(), [Action::Shell { .. }])) {
+        assert!(!rule.recommended, "{}", rule.id);
+    }
+}
+
+#[test]
+fn an_option_that_loses_data_is_marked_risky_and_never_recommended() {
+    let rules = load_builtin().unwrap();
+    assert!(rules.iter().any(|r| r.risky));
+    for rule in rules.iter().filter(|r| r.risky) {
+        assert!(!rule.recommended, "{}", rule.id);
+    }
+    let risky = |id: &str| rules.iter().find(|r| r.id == id).unwrap().risky;
+    for id in ["brave_cookies", "brave_sessions", "chrome_history", "edge_form_history"] {
+        assert!(risky(id), "{id}");
+    }
+    // The ones that simply rebuild themselves are not.
+    assert!(!risky("brave_cache") && !risky("brave_favicons"));
+}
