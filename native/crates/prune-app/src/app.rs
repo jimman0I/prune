@@ -10,6 +10,7 @@
 mod dashboard;
 mod disk;
 mod duplicates;
+mod notices;
 mod preferences;
 mod quarantine;
 mod startup;
@@ -31,7 +32,7 @@ use crate::applications::{self, Applications};
 use crate::aurora;
 use crate::listener::listener;
 use crate::motion::{STANDARD, Tween};
-use crate::rail::{self, COLLAPSED_WIDTH, EXPANDED_WIDTH, Rail};
+use crate::rail::{self, COLLAPSED_WIDTH, EXPANDED_WIDTH, Rail, Stop};
 use crate::screen::Screen;
 use crate::shortcut::{KeyPress, Shortcut, match_shortcut};
 use crate::theme::{self, Palette};
@@ -150,10 +151,13 @@ pub const PIXELS_PER_NOTCH: f32 = 120.0;
 #[derive(Debug, Clone)]
 pub enum Message {
     Navigate(Screen),
+    ReportBug,
+    /// What's new, if it still has to come by itself.
+    WhatsNewDue,
     /// The pointer entered (`true`) or left the rail.
     RailHover(bool),
     /// The pointer entered or left one row.
-    ItemHover(Screen, bool),
+    ItemHover(Stop, bool),
     Zoom(ZoomAction),
     /// A frame, while something is moving.
     Tick(Instant),
@@ -240,6 +244,8 @@ enum Effects {
     Duplicates(crate::duplicates::confirm::Msg),
     AddStartup(Option<crate::startup::add::Effect>),
     Tools(Option<crate::dashboard::tools::Effect>),
+    BugReport(Vec<crate::bug_report::Effect>),
+    WhatsNew(bool, crate::whats_new::Msg),
 }
 
 pub struct App {
@@ -249,8 +255,8 @@ pub struct App {
     dark: bool,
     reduced_motion: bool,
     rail_hover: bool,
-    item_hover: Option<Screen>,
-    focus: Option<Screen>,
+    item_hover: Option<Stop>,
+    focus: Option<Stop>,
     typing: bool,
     rail_width: Tween,
     label_opacity: Tween,
@@ -331,6 +337,8 @@ pub struct App {
     settings_path: Option<PathBuf>,
     /// The dialog over the page, if one is open.
     modal: Option<crate::modal::Modal>,
+    /// What's new has been open since Prune started.
+    whats_new_settled: bool,
     /// Numbers each dialog, so work answering a closed one is dropped.
     next_generation: u64,
 }
@@ -365,6 +373,7 @@ impl App {
             settings: settings.clone(),
             settings_path,
             modal: None,
+            whats_new_settled: false,
             next_generation: 0,
             rail_hover: false,
             item_hover: None,
@@ -524,7 +533,7 @@ impl App {
         self.typing
     }
 
-    pub fn focused(&self) -> Option<Screen> {
+    pub fn focused(&self) -> Option<Stop> {
         self.focus
     }
 
@@ -613,7 +622,7 @@ impl App {
             crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
         };
         snap.title = "Prune".into();
-        snap.nav = Screen::ORDER.iter().map(|s| (t(s.nav_key()), *s == self.screen)).collect();
+        snap.nav = Stop::ORDER.iter().map(|s| (t(s.key()), *s == Stop::Screen(self.screen))).collect();
         if let Some((dialog, page)) = self.access_page() {
             (snap.page, snap.page_top, snap.dialog) = (page.nodes, page.top, dialog);
         }
@@ -700,6 +709,8 @@ impl App {
     fn update_inner(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Navigate(screen) => return self.go(screen),
+            Message::ReportBug => return self.open_bug_report(),
+            Message::WhatsNewDue => self.whats_new_comes(),
             Message::Access(command) => {
                 use crate::access::Command;
                 return match command {
@@ -720,8 +731,8 @@ impl App {
                             None => Task::none(),
                         }
                     }
-                    Command::Nav(i) => match Screen::ORDER.get(i) {
-                        Some(&screen) => self.go(screen),
+                    Command::Nav(i) => match Stop::ORDER.get(i) {
+                        Some(&stop) => self.press_stop(stop),
                         None => Task::none(),
                     },
                     Command::Filter(i) if self.screen == Screen::Applications => {
@@ -739,9 +750,9 @@ impl App {
                 self.rail_hover = hover;
                 self.sync_rail();
             }
-            Message::ItemHover(screen, true) => self.item_hover = Some(screen),
-            Message::ItemHover(screen, false) => {
-                if self.item_hover == Some(screen) {
+            Message::ItemHover(stop, true) => self.item_hover = Some(stop),
+            Message::ItemHover(stop, false) => {
+                if self.item_hover == Some(stop) {
                     self.item_hover = None;
                 }
             }
@@ -948,7 +959,7 @@ impl App {
                     eprintln!("first-frame-ms={:.1}", start.elapsed().as_secs_f64() * 1000.0);
                 }
                 let schedule = self.start_schedule();
-                return Task::batch([schedule, self.start_dashboard()]);
+                return Task::batch([schedule, self.start_dashboard(), self.whats_new_soon()]);
             }
             Message::IconReady(icon) => {
                 if let Some(id) = self.window {
@@ -996,7 +1007,19 @@ impl App {
     fn reveal(&mut self) -> Task<Message> {
         self.hidden_to_tray = false;
         let Some(id) = self.window.filter(|_| self.shown) else { return Task::none() };
-        Task::batch([window::minimize(id, false), window::set_mode(id, window::Mode::Windowed), window::gain_focus(id)])
+        Task::batch([
+            window::minimize(id, false),
+            window::set_mode(id, window::Mode::Windowed),
+            window::gain_focus(id),
+            self.whats_new_soon(),
+        ])
+    }
+
+    fn press_stop(&mut self, stop: Stop) -> Task<Message> {
+        match stop {
+            Stop::Screen(screen) => self.go(screen),
+            Stop::Report => self.open_bug_report(),
+        }
     }
 
     /// Goes to a screen, and does what opening or leaving one does. The
@@ -1910,6 +1933,8 @@ impl App {
             (Some(Modal::Duplicates(_)), ModalMsg::Duplicates(m)) => Effects::Duplicates(m),
             (Some(Modal::AddStartup(a)), ModalMsg::AddStartup(m)) => Effects::AddStartup(a.update(m)),
             (Some(Modal::Tools(d)), ModalMsg::Tools(m)) => Effects::Tools(d.update(m)),
+            (Some(Modal::BugReport(d)), ModalMsg::BugReport(m)) => Effects::BugReport(d.update(m)),
+            (Some(Modal::WhatsNew(d)), ModalMsg::WhatsNew(m)) => Effects::WhatsNew(d.unasked, m),
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -1929,6 +1954,8 @@ impl App {
             Effects::Duplicates(m) => vec![self.duplicates_answer(m)],
             Effects::AddStartup(e) => e.into_iter().map(|e| self.add_startup_update(e)).collect(),
             Effects::Tools(e) => e.into_iter().map(|e| self.tools_effect(e)).collect(),
+            Effects::BugReport(list) => list.into_iter().map(|e| self.bug_report_effect(e)).collect(),
+            Effects::WhatsNew(unasked, m) => vec![self.whats_new_answer(unasked, m)],
         };
         Task::batch(tasks)
     }
@@ -1937,7 +1964,8 @@ impl App {
     /// read again (sizes kept), as 3.x's `App.jsx` does after one closes.
     fn close_modal(&mut self, changed: bool) -> Task<Message> {
         self.modal = None;
-        if changed { self.applications.refresh().map(Message::Applications) } else { Task::none() }
+        let read = if changed { self.applications.refresh().map(Message::Applications) } else { Task::none() };
+        Task::batch([read, self.whats_new_soon()])
     }
 
     fn offer_undo(&mut self, program_name: &str, batch: PathBuf) -> Task<Message> {
@@ -2125,20 +2153,20 @@ impl App {
     fn focus_key(&mut self, k: &KeyInput) -> Task<Message> {
         match k.key.as_str() {
             "Tab" => {
-                let n = Screen::ORDER.len();
+                let n = Stop::ORDER.len();
                 let next = match (self.focus, k.shift) {
                     (None, false) => 0,
                     (None, true) => n - 1,
                     (Some(s), false) => (s.index() + 1) % n,
                     (Some(s), true) => (s.index() + n - 1) % n,
                 };
-                self.focus = Some(Screen::ORDER[next]);
+                self.focus = Some(Stop::ORDER[next]);
                 self.sync_rail();
             }
             // A space or Enter typed into the search box is text, not a press.
             "Enter" | " " if !self.typing => {
-                if let Some(s) = self.focus {
-                    return self.go(s);
+                if let Some(stop) = self.focus {
+                    return self.press_stop(stop);
                 }
             }
             _ => {}
@@ -2281,7 +2309,10 @@ impl App {
                 catalog: &self.catalog,
             },
             rail::Events {
-                navigate: Message::Navigate,
+                press: |stop| match stop {
+                    Stop::Screen(screen) => Message::Navigate(screen),
+                    Stop::Report => Message::ReportBug,
+                },
                 rail_hover: Message::RailHover,
                 item_hover: Message::ItemHover,
             },
@@ -2358,6 +2389,12 @@ fn written(field: &Message, text: &str) -> Option<Message> {
         }
         Message::Modal(ModalMsg::AddStartup(crate::startup::add::Msg::Command(_))) => {
             Message::Modal(ModalMsg::AddStartup(crate::startup::add::Msg::Command(text)))
+        }
+        Message::Modal(ModalMsg::BugReport(crate::bug_report::Msg::Title(_))) => {
+            Message::Modal(ModalMsg::BugReport(crate::bug_report::Msg::Title(text)))
+        }
+        Message::Modal(ModalMsg::BugReport(crate::bug_report::Msg::Details(_))) => {
+            Message::Modal(ModalMsg::BugReport(crate::bug_report::Msg::Details(text)))
         }
         Message::DiskMap(crate::disk_map::Msg::Search(_)) => Message::DiskMap(crate::disk_map::Msg::Search(text)),
         Message::Modal(ModalMsg::Disk(dialogs::Msg::Name(_))) => {

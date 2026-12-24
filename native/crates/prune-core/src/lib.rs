@@ -1,5 +1,6 @@
 //! Prune core: the engine shared by the app and the command-line tool.
 
+pub mod bug_report;
 pub mod clean;
 pub mod data_dirs;
 pub mod dialogs;
@@ -23,6 +24,7 @@ pub mod stats;
 pub mod system;
 pub mod uninstall;
 pub mod updates;
+pub mod whats_new;
 pub mod windows_tools;
 #[cfg(windows)]
 pub(crate) mod winreg;

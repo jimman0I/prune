@@ -107,6 +107,11 @@ impl App {
                 self.save_window_state();
                 return iced::exit();
             }
+            Effect::WhatsNew => {
+                self.open_whats_new(false);
+                return Task::none();
+            }
+            Effect::ReportBug => return self.open_bug_report(),
             Effect::ReadSignIn => effects::read_sign_in(),
             Effect::SetSignIn { enabled, minimized } => effects::set_sign_in(enabled, minimized),
             Effect::ReadMenu => effects::read_menu(language(self)),

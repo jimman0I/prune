@@ -160,6 +160,8 @@ impl Trouble {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
+    WhatsNew,
+    ReportBug,
     Show(Tab),
     Set(&'static str, Value),
     Theme(ThemeChoice),
@@ -221,6 +223,8 @@ pub enum Msg {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
+    WhatsNew,
+    ReportBug,
     Set(&'static str, Value),
     Theme(ThemeChoice),
     Language(&'static str),
@@ -719,6 +723,8 @@ impl SettingsPage {
                     Err(why) => self.cookie_error = Some(why),
                 }
             }
+            Msg::WhatsNew => return vec![Effect::WhatsNew],
+            Msg::ReportBug => return vec![Effect::ReportBug],
             Msg::Tested(outcome) => {
                 self.testing = false;
                 self.test = Some(outcome);

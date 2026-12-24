@@ -13,6 +13,7 @@ use super::blocks::{Block, Check, Choice, Control, Entry, Look, Panel, Pick, Pre
 use super::state::{Import, Msg, PickId, SettingsPage, Slot, Tab, Trouble, automation, is_on, is_true, list, patterns};
 use crate::deep_clean::state::{Mode, VERSION, saved_mode};
 use crate::disk_map;
+use prune_core::whats_new::entry_for;
 
 /// The languages under their own names (3.x `i18n/languages.js`).
 pub const LANGUAGE_NAMES: [(&str, &str); 40] = [
@@ -896,5 +897,17 @@ fn about(c: &Ctx) -> Panel {
     p.put(0.0, Block::Name("Prune".into()));
     p.put(4.0, Block::Text { words: format!("v{VERSION}"), tone: Tone::Muted, size: 12.5, mono: true, live: false });
     p.text(16.0, c.t("settings.about.description"), Tone::Quiet, 13.0);
+    let mut row = |[title, about, button]: [&str; 3], press: Msg| {
+        p.put(20.0, Block::Rule);
+        let control = Some(Control::Buttons(vec![ghost(c.t(button), Some(press))]));
+        let about = vec![(c.t(about), Tone::Muted)];
+        p.put(16.0, Block::Row(Row { title: c.t(title), size: 13.0, tone: Tone::Plain, about, control }));
+    };
+    if entry_for(VERSION).is_some() {
+        let keys = ["whatsNewV3.ui.about.title", "whatsNewV3.ui.about.description", "whatsNewV3.ui.about.button"];
+        row(keys, Msg::WhatsNew);
+    }
+    let keys = ["settings.about.reportTitle", "settings.about.reportDescription", "settings.about.reportButton"];
+    row(keys, Msg::ReportBug);
     p
 }

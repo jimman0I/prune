@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use prune_app::access::RESIDENT_SUBSCRIPTIONS as RESIDENT;
 use prune_app::app::{App, Message, Startup, Wheel};
+use prune_app::rail::Stop;
 use prune_app::screen::Screen;
 use prune_app::shortcut::{KeyPress, Shortcut, match_shortcut};
 use prune_app::window_state;
@@ -244,13 +245,13 @@ fn tab_moves_keyboard_focus_through_the_rail() {
     let shift_tab = || Message::Key(prune_app::app::KeyInput { shift: true, ..prune_app::app::KeyInput::named("Tab") });
     assert_eq!(app.focused(), None);
     let _ = app.update(tab());
-    assert_eq!(app.focused(), Some(Screen::Dashboard));
+    assert_eq!(app.focused(), Some(Stop::Screen(Screen::Dashboard)));
     assert!(app.rail_open(), "keyboard focus opens the rail");
     let _ = app.update(tab());
-    assert_eq!(app.focused(), Some(Screen::DiskMap));
+    assert_eq!(app.focused(), Some(Stop::Screen(Screen::DiskMap)));
     let _ = app.update(shift_tab());
     let _ = app.update(shift_tab());
-    assert_eq!(app.focused(), Some(Screen::Settings), "wraps");
+    assert_eq!(app.focused(), Some(Stop::Screen(Screen::Settings)), "wraps");
     let _ = app.update(Message::Key(prune_app::app::KeyInput::named("Enter")));
     assert_eq!(app.screen(), Screen::Settings);
     let _ = app.update(Message::PointerPressed);

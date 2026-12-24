@@ -192,6 +192,13 @@ pub fn settings_app(shot: crate::settings::fixture::Shot, o: &Options) -> App {
     app
 }
 
+/// The app with Report a bug or What's new open, in the state `shot`.
+pub fn notice_app(shot: crate::notices_fixture::Shot, o: &Options) -> App {
+    let mut app = open_plain(Screen::Dashboard, o);
+    crate::notices_fixture::show(&mut app, shot);
+    app
+}
+
 /// The app on Startup, in the state `shot`.
 pub fn startup_app(shot: crate::startup::fixture::Shot, o: &Options) -> App {
     let mut app = open_plain(Screen::Startup, o);
@@ -281,6 +288,26 @@ pub fn render_settings(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
         for (width, size) in [("default", long(wide.width, 1.0)), ("narrow", long(narrow.width, 1.2))] {
             let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
             let name = format!("settings-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
+            let path = dir.join(name);
+            write_png(&path, &img)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
+/// Report a bug and What's new into `dir`, at the default window and the narrowest one.
+pub fn render_notices(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir)?;
+    let mut files = Vec::new();
+    for shot in crate::notices_fixture::SHOTS {
+        if !wanted(o, &format!("notice-{}-", shot.name())) {
+            continue;
+        }
+        let app = notice_app(shot, o);
+        for (width, size) in [("default", default_client_px(o.scale)), ("narrow", narrow_client_px(o.scale))] {
+            let img = draw_view(app.view(), app.palette(), app.is_dark(), size, o.scale, &[], None);
+            let name = format!("notice-{}-{width}-{}-{}-{}.png", shot.name(), theme_name(o.theme), o.lang, o.scale);
             let path = dir.join(name);
             write_png(&path, &img)?;
             files.push(path);
@@ -505,6 +532,7 @@ pub fn run(dir: &Path, o: &Options) -> i32 {
         files.extend(render_quarantine(dir, o)?);
         files.extend(render_settings(dir, o)?);
         files.extend(render_dashboard(dir, o)?);
+        files.extend(render_notices(dir, o)?);
         Ok(files)
     }) {
         Ok(files) => {

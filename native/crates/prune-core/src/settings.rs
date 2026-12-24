@@ -189,6 +189,8 @@ pub fn load_or_begin(path: &Path) -> Settings {
 pub fn begin(locale: &str, small_pc: bool) -> Settings {
     let mut s = Settings { language: match_language(locale).unwrap_or("en").to_owned(), ..Settings::default() };
     s.set_rest("lowPowerMode", Value::Bool(small_pc));
+    // Nothing is new to someone who has just met Prune.
+    s.set_rest("lastSeenVersion", Value::String(env!("CARGO_PKG_VERSION").into()));
     s
 }
 

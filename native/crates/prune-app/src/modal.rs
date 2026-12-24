@@ -25,6 +25,7 @@ use prune_core::uninstall::sources::{disable_feature, remove_store_app, uninstal
 use serde_json::Value;
 
 use crate::app::Message;
+use crate::bug_report;
 use crate::dashboard::tools;
 use crate::deep_clean::{junk_dialog, shred_dialog, wipe_dialog};
 use crate::disk_map::dialogs as disk;
@@ -34,6 +35,7 @@ use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
 use crate::uninstall::view::Ctx;
 use crate::uninstall::{batch, dialog, find, forced, hunter, monitor, other_accounts, source};
+use crate::whats_new;
 
 pub enum Modal {
     Uninstall(Box<Uninstall>),
@@ -51,6 +53,8 @@ pub enum Modal {
     Duplicates(confirm::Confirm),
     AddStartup(Box<add::Add>),
     Tools(Box<tools::Tools>),
+    BugReport(Box<bug_report::BugReport>),
+    WhatsNew(whats_new::WhatsNew),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -70,6 +74,8 @@ pub enum ModalMsg {
     Duplicates(confirm::Msg),
     AddStartup(add::Msg),
     Tools(tools::Msg),
+    BugReport(bug_report::Msg),
+    WhatsNew(whats_new::Msg),
 }
 
 impl Modal {
@@ -87,7 +93,8 @@ impl Modal {
             Modal::Junk(j) => j.busy(),
             Modal::Shred(s) => s.busy(),
             Modal::AddStartup(a) => a.busy,
-            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) | Modal::Tools(_) => false,
+            Modal::BugReport(b) => b.busy(),
+            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) | Modal::Tools(_) | Modal::WhatsNew(_) => false,
         }
     }
 
@@ -108,12 +115,14 @@ impl Modal {
             Modal::Duplicates(_) => ModalMsg::Duplicates(confirm::Msg::Close),
             Modal::AddStartup(_) => ModalMsg::AddStartup(add::Msg::Close),
             Modal::Tools(_) => ModalMsg::Tools(tools::Msg::Close),
+            Modal::BugReport(_) => ModalMsg::BugReport(bug_report::Msg::Close),
+            Modal::WhatsNew(_) => ModalMsg::WhatsNew(whats_new::Msg::Close),
         }
     }
 
     /// A click beside it closes it: nothing is asked and nothing would be lost.
     pub fn closes_beside(&self) -> bool {
-        matches!(self, Modal::Tools(_))
+        matches!(self, Modal::Tools(_) | Modal::WhatsNew(_))
     }
 
     /// The dialog's name, as its title reads.
@@ -136,6 +145,8 @@ impl Modal {
             Modal::Duplicates(d) => d.label(catalog),
             Modal::AddStartup(_) => catalog.t("startup.add.title", &[]),
             Modal::Tools(_) => catalog.t("windowsToolsV1.title", &[]),
+            Modal::BugReport(_) => catalog.t("bugReport.title", &[]),
+            Modal::WhatsNew(w) => w.title(catalog),
         }
     }
 
@@ -156,6 +167,8 @@ impl Modal {
             Modal::Duplicates(d) => all(crate::duplicates::access::dialog(d, ctx), ModalMsg::Duplicates),
             Modal::AddStartup(d) => all(crate::startup::access::dialog(d, ctx), ModalMsg::AddStartup),
             Modal::Tools(d) => all(tools::access(d, ctx), ModalMsg::Tools),
+            Modal::BugReport(d) => all(bug_report::access(d, ctx), ModalMsg::BugReport),
+            Modal::WhatsNew(d) => all(whats_new::access(d, ctx), ModalMsg::WhatsNew),
             _ => None,
         }
     }
@@ -177,6 +190,8 @@ impl Modal {
             Modal::Duplicates(d) => confirm::view(d, ctx).map(ModalMsg::Duplicates),
             Modal::AddStartup(d) => add::view(d, ctx).map(ModalMsg::AddStartup),
             Modal::Tools(d) => tools::view(d, ctx).map(ModalMsg::Tools),
+            Modal::BugReport(d) => bug_report::view(d, ctx).map(ModalMsg::BugReport),
+            Modal::WhatsNew(d) => whats_new::view(d, ctx).map(ModalMsg::WhatsNew),
         }
     }
 }

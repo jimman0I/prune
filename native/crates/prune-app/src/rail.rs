@@ -59,8 +59,21 @@ pub fn mark_anchor(screen: Screen) -> (f32, f32) {
 /// given the panel's content-box height (`100cqh`: the panel's height less
 /// `RAIL_PAD` above and below).
 pub fn mark_offset(screen: Screen, content_height: f32) -> f32 {
-    let (top, share) = mark_anchor(screen);
-    top + share * content_height
+    placed(mark_anchor(screen), content_height)
+}
+
+/// Between two rows: less than 3.x's in a window too low for all nine, where
+/// 3.x's rows run out of the panel.
+pub fn row_gap(content_height: f32) -> f32 {
+    let rows = Stop::ORDER.len() as f32;
+    ((content_height - rows * ROW_HEIGHT) / (rows - 1.0)).clamp(2.0, ROW_GAP)
+}
+
+/// Where a mark at `(top, share)`, at rest or between two rows, is drawn.
+fn placed((top, share): (f32, f32), content_height: f32) -> f32 {
+    let from_top = top - RAIL_PAD + share * ROW_HEIGHT;
+    let rows = from_top / (ROW_HEIGHT + ROW_GAP);
+    top + share * content_height - rows * (ROW_GAP - row_gap(content_height))
 }
 
 fn icon_svg(body: &str) -> String {
@@ -89,6 +102,46 @@ const ICON_BODIES: [&str; 8] = [
     r#"<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>"#,
 ];
 
+/// Report a bug: a beetle.
+const REPORT_BODY: &str = r#"<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>"#;
+
+/// A row of the rail: a screen, or the one that opens a dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stop {
+    Screen(Screen),
+    Report,
+}
+
+impl Stop {
+    /// From top to bottom, as Tab goes.
+    pub const ORDER: [Stop; 9] = {
+        let s = Screen::ORDER;
+        [
+            Stop::Screen(s[0]),
+            Stop::Screen(s[1]),
+            Stop::Screen(s[2]),
+            Stop::Screen(s[3]),
+            Stop::Screen(s[4]),
+            Stop::Screen(s[5]),
+            Stop::Screen(s[6]),
+            Stop::Report,
+            Stop::Screen(s[7]),
+        ]
+    };
+
+    /// The catalog key of its name.
+    pub fn key(self) -> &'static str {
+        match self {
+            Stop::Screen(screen) => screen.nav_key(),
+            Stop::Report => "nav.reportBug",
+        }
+    }
+
+    pub fn index(self) -> usize {
+        Stop::ORDER.iter().position(|s| *s == self).unwrap_or(0)
+    }
+}
+
 /// The icons as SVG documents, in `Screen::ORDER`.
 pub fn icon_sources() -> [String; 8] {
     ICON_BODIES.map(icon_svg)
@@ -97,14 +150,26 @@ pub fn icon_sources() -> [String; 8] {
 static ICONS: LazyLock<[svg::Handle; 8]> =
     LazyLock::new(|| icon_sources().map(|s| svg::Handle::from_memory(s.into_bytes())));
 
+static REPORT_ICON: LazyLock<svg::Handle> =
+    LazyLock::new(|| svg::Handle::from_memory(icon_svg(REPORT_BODY).into_bytes()));
+
+fn drawn<'a, M: 'a>(handle: svg::Handle, size: f32, color: Color) -> Element<'a, M> {
+    svg(handle).width(size).height(size).style(move |_, _| svg::Style { color: Some(color) }).into()
+}
+
+/// A screen's own icon, for somewhere else that speaks of it.
+pub fn screen_icon<'a, M: 'a>(screen: Screen, size: f32, color: Color) -> Element<'a, M> {
+    drawn(ICONS[screen.index()].clone(), size, color)
+}
+
 /// Everything the rail draws from.
 #[derive(Clone, Copy)]
 pub struct Rail<'a> {
     pub active: Screen,
     /// The row with keyboard focus (3.x's `:focus-visible`).
-    pub focus: Option<Screen>,
+    pub focus: Option<Stop>,
     /// The row under the pointer.
-    pub hover: Option<Screen>,
+    pub hover: Option<Stop>,
     pub width: f32,
     pub label_opacity: f32,
     /// The mark's `(top, share)`, mid-slide or at rest.
@@ -115,9 +180,9 @@ pub struct Rail<'a> {
 
 /// What the rail's interactions send.
 pub struct Events<M> {
-    pub navigate: fn(Screen) -> M,
+    pub press: fn(Stop) -> M,
     pub rail_hover: fn(bool) -> M,
-    pub item_hover: fn(Screen, bool) -> M,
+    pub item_hover: fn(Stop, bool) -> M,
 }
 
 // Function pointers are Copy whatever `M` is, so no `M: Copy` bound.
@@ -168,16 +233,17 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
     let p = rail.palette;
     let content_height = (height - 2.0 * RAIL_PAD).max(0.0);
 
-    let rows = Screen::ORDER[..7].iter().map(|s| item(rail, events, *s));
+    let rows = Screen::ORDER[..7].iter().map(|s| item(rail, events, Stop::Screen(*s)));
     let list = column(rows)
         .push(space().height(Length::Fill))
-        .push(item(rail, events, Screen::Settings))
-        .spacing(ROW_GAP)
+        .push(item(rail, events, Stop::Report))
+        .push(item(rail, events, Stop::Screen(Screen::Settings)))
+        .spacing(row_gap(content_height))
         .padding([RAIL_PAD, GUTTER])
         .width(Length::Fill)
         .height(Length::Fill);
 
-    let mark_y = rail.mark.0 + rail.mark.1 * content_height;
+    let mark_y = placed(rail.mark, content_height);
     let tint = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| container::Style {
         background: Some(Background::Color(p.accent_primary_soft)),
         border: Border { radius: RADIUS.into(), ..Border::default() },
@@ -207,8 +273,12 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
 
     // The Ctrl+N chip beside the widened rail, for the hovered row and the
     // keyboard-focused one. Not hover-only: focus shows it too.
-    let mut chips: Vec<Screen> = rail.hover.into_iter().collect();
-    if let Some(f) = rail.focus.filter(|f| Some(*f) != rail.hover) {
+    let screen = |stop: Option<Stop>| match stop {
+        Some(Stop::Screen(screen)) => Some(screen),
+        _ => None,
+    };
+    let mut chips: Vec<Screen> = screen(rail.hover).into_iter().collect();
+    if let Some(f) = screen(rail.focus.filter(|f| Some(*f) != rail.hover)) {
         chips.push(f);
     }
     let mut layer = stack![panel].width(Length::Fill).height(Length::Fill);
@@ -231,10 +301,10 @@ fn chip<'a, M: 'a>(screen: Screen, p: &'static Palette) -> Element<'a, M> {
     container(boxed).height(ROW_HEIGHT).align_y(alignment::Vertical::Center).into()
 }
 
-fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, screen: Screen) -> Element<'a, M> {
+fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop) -> Element<'a, M> {
     let p = rail.palette;
-    let active = rail.active == screen;
-    let hovered = rail.hover == Some(screen);
+    let active = Stop::Screen(rail.active) == stop;
+    let hovered = rail.hover == Some(stop);
     let color = if active {
         p.accent_primary
     } else if hovered {
@@ -243,11 +313,11 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, screen: Screen) ->
         p.text_secondary
     };
 
-    let icon = svg(ICONS[screen.index()].clone())
-        .width(ICON_SIZE)
-        .height(ICON_SIZE)
-        .style(move |_, _| svg::Style { color: Some(color) });
-    let label = text(rail.catalog.t(screen.nav_key(), &[]))
+    let icon: Element<'a, M> = match stop {
+        Stop::Screen(screen) => screen_icon(screen, ICON_SIZE, color),
+        Stop::Report => drawn(REPORT_ICON.clone(), ICON_SIZE, color),
+    };
+    let label = text(rail.catalog.t(stop.key(), &[]))
         .size(13)
         .line_height(1.15)
         .font(geist(font::Weight::Medium))
@@ -266,7 +336,7 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, screen: Screen) ->
         .padding(Padding { top: 0.0, right: 12.0, bottom: 0.0, left: ICON_INSET })
         .width(Length::Fill)
         .height(ROW_HEIGHT)
-        .on_press((events.navigate)(screen))
+        .on_press((events.press)(stop))
         .style(move |_, status| {
             let hot = !active && matches!(status, button::Status::Hovered | button::Status::Pressed);
             button::Style {
@@ -277,7 +347,7 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, screen: Screen) ->
             }
         });
 
-    let focused = rail.focus == Some(screen);
+    let focused = rail.focus == Some(stop);
     let ring = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| container::Style {
         border: Border {
             color: if focused { p.accent_primary } else { Color::TRANSPARENT },
@@ -287,7 +357,7 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, screen: Screen) ->
         ..container::Style::default()
     });
     let cell = stack![row_button, ring].width(Length::Fill).height(ROW_HEIGHT);
-    mouse_area(cell).on_enter((events.item_hover)(screen, true)).on_exit((events.item_hover)(screen, false)).into()
+    mouse_area(cell).on_enter((events.item_hover)(stop, true)).on_exit((events.item_hover)(stop, false)).into()
 }
 
 #[cfg(test)]
@@ -312,6 +382,20 @@ mod tests {
         let panel = 800.0;
         let content = panel - 2.0 * RAIL_PAD;
         assert_eq!(mark_offset(Screen::Settings, content), panel - RAIL_PAD - ROW_HEIGHT);
+    }
+
+    #[test]
+    fn every_row_fits_the_lowest_window_with_the_mark_on_its_row() {
+        for content in [420.0, 440.0, 460.0, 700.0_f32] {
+            let gap = row_gap(content);
+            assert!(9.0 * ROW_HEIGHT + 8.0 * gap <= content.max(412.0) + 0.01, "{content}: {gap}");
+            for s in &Screen::ORDER[..7] {
+                let row = RAIL_PAD + s.index() as f32 * (ROW_HEIGHT + gap);
+                assert!((mark_offset(*s, content) - row).abs() < 0.01, "{content}: {s:?}");
+            }
+            assert!((mark_offset(Screen::Settings, content) - (content + RAIL_PAD - ROW_HEIGHT)).abs() < 0.01);
+        }
+        assert_eq!(row_gap(700.0), ROW_GAP, "3.x's own, wherever there is room");
     }
 
     #[test]
@@ -359,8 +443,8 @@ mod tests {
                 palette: crate::theme::palette(true),
                 catalog: &catalog,
             };
-            let events = Events { navigate: |_| M, rail_hover: |_| M, item_hover: |_, _| M };
-            let mut element: Element<'_, M> = item(rail, events, Screen::Applications);
+            let events = Events { press: |_| M, rail_hover: |_| M, item_hover: |_, _| M };
+            let mut element: Element<'_, M> = item(rail, events, Stop::Screen(Screen::Applications));
             let mut tree = Tree::new(element.as_widget());
             // The row's own box: the panel less its 12 px gutters.
             let limits = Limits::new(Size::ZERO, Size::new(width - 2.0 * GUTTER, 1000.0));
@@ -385,23 +469,21 @@ mod tests {
 
     #[test]
     fn icons_match_navrail_jsx() {
-        // Every path and shape in NavRail.jsx's ITEMS and SETTINGS_ITEM
-        // appears in ours, in order.
+        // Every path and shape in NavRail.jsx's ITEMS, SETTINGS_ITEM and
+        // REPORT_ICON appears in ours, in order.
         let src = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../frontend/src/components/NavRail.jsx"),
         )
         .expect("NavRail.jsx");
-        let ours = ICON_BODIES.concat();
-        // The report-a-bug beetle after them is an action, not a screen, and
-        // Phase 1 has no dialog for it, so it is left out.
-        let report = src.find("const REPORT_ICON").expect("REPORT_ICON");
-        let theirs: Vec<String> = src[..report]
+        let ours = ICON_BODIES.concat() + REPORT_BODY;
+        let end = src.find("function ActionItem").expect("what follows REPORT_ICON");
+        let theirs: Vec<String> = src[..end]
             .split('<')
             .skip(1)
             .filter(|t| t.starts_with("path ") || t.starts_with("rect ") || t.starts_with("circle "))
             .map(|t| t.split('>').next().unwrap().trim_end().to_owned())
             .collect();
-        assert_eq!(theirs.len(), 23, "21 shapes for 7 screens plus the gear's 2");
+        assert_eq!(theirs.len(), 34, "21 shapes for 7 screens, the gear's 2 and the beetle's 11");
         let mut at = 0;
         for shape in &theirs {
             let found = ours[at..].find(shape.as_str()).unwrap_or_else(|| panic!("missing {shape}"));
