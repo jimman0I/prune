@@ -6,8 +6,8 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, MutexGuard};
 
 use prune_core::removal::model::RegistryTarget;
 use prune_core::removal::quarantine::{Manifest, QuarantineOptions, Store};
@@ -50,16 +50,28 @@ fn opts() -> QuarantineOptions {
     QuarantineOptions::default()
 }
 
-struct Key(String);
+/// Tests that touch the registry run one at a time. Run in parallel they fail now
+/// and then (about one run in twenty, each time a different one, with `reg.exe`
+/// reporting "Unable to write to the file" for a backup, or a key it exported
+/// not being visible yet), and never when run one at a time (0 of 80). The code
+/// under test is only ever used one removal at a time, so the lock is the test
+/// suite's, not a workaround for the code's.
+static REGISTRY: Mutex<()> = Mutex::new(());
+
+struct Key {
+    name: String,
+    _one_at_a_time: MutexGuard<'static, ()>,
+}
 impl Key {
     fn new(tag: &str) -> Key {
+        let guard = REGISTRY.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let k = Key(format!(r"Software\PruneTest-q-{tag}-{nanos:x}"));
+        let k = Key { name: format!(r"Software\PruneTest-q-{tag}-{nanos:x}"), _one_at_a_time: guard };
         k.set(None);
         k
     }
     fn ps(&self) -> String {
-        format!(r"HKCU:\{}", self.0)
+        format!(r"HKCU:\{}", self.name)
     }
     fn set(&self, value: Option<(&str, &str)>) {
         let mut h = HKEY::default();
@@ -67,7 +79,7 @@ impl Key {
         unsafe {
             RegCreateKeyExW(
                 HKEY_CURRENT_USER,
-                &HSTRING::from(self.0.as_str()),
+                &HSTRING::from(self.name.as_str()),
                 None,
                 None,
                 REG_OPTION_NON_VOLATILE,
@@ -89,7 +101,8 @@ impl Key {
         let mut h = HKEY::default();
         // SAFETY: as above.
         unsafe {
-            let ok = RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(self.0.as_str()), None, KEY_READ, &mut h).is_ok();
+            let ok =
+                RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(self.name.as_str()), None, KEY_READ, &mut h).is_ok();
             if ok {
                 let _ = RegCloseKey(h);
             }
@@ -100,7 +113,7 @@ impl Key {
         let mut h = HKEY::default();
         // SAFETY: as above.
         unsafe {
-            if RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(self.0.as_str()), None, KEY_READ, &mut h).is_err() {
+            if RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(self.name.as_str()), None, KEY_READ, &mut h).is_err() {
                 return false;
             }
             let ok = RegQueryValueExW(h, &HSTRING::from(name), None, None, None, None).is_ok();
@@ -113,8 +126,9 @@ impl Drop for Key {
     fn drop(&mut self) {
         // SAFETY: deletes only this test's own key.
         unsafe {
-            let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(self.0.as_str()));
-            let _ = windows::Win32::System::Registry::RegDeleteKeyW(HKEY_CURRENT_USER, &HSTRING::from(self.0.as_str()));
+            let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(self.name.as_str()));
+            let _ =
+                windows::Win32::System::Registry::RegDeleteKeyW(HKEY_CURRENT_USER, &HSTRING::from(self.name.as_str()));
         }
     }
 }

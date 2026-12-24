@@ -39,6 +39,21 @@ pub struct Manifest {
     pub counts: Option<Counts>,
 }
 
+/// How a file is changed once its original is safe in a batch
+/// ([`Store::quarantine_file_edit`]).
+pub enum Edit<'a> {
+    /// The whole new content. Written to a temp file in the **same folder** and
+    /// swapped in with a rename, so a write that fails part-way (a full disk, a
+    /// permissions error) can never leave the original truncated with nothing to
+    /// roll back to: the file is the old content or the new, never half of either.
+    NewContent(Vec<u8>),
+    /// A change the caller makes to the real file itself (a database tool
+    /// deleting rows). No atomic swap is possible here, but the original is
+    /// already copied into the batch before the callback runs, so Undo can
+    /// recover from a partial or failed change.
+    Run(&'a mut dyn FnMut(&Path) -> io::Result<()>),
+}
+
 /// How locked files are treated.
 #[derive(Debug, Clone, Copy)]
 pub struct QuarantineOptions {
@@ -176,6 +191,107 @@ impl Store {
         Store { root: crate::data_dirs::quarantine_root(), stats: crate::data_dirs::stats_file() }
     }
 
+    /// A new, empty batch folder named `<ms since 1970>-<program>` as every batch
+    /// is, and the date it carries. When that name is already taken (two removals
+    /// by the same rule in the same millisecond: the browser's file for each
+    /// profile, in a loop) the date moves on by a millisecond until it is free,
+    /// rather than sharing the folder. Sharing one would let the second backup's
+    /// `file-0-...` replace the first's (Windows `rename` and `copy` overwrite),
+    /// losing an original. 3.x names the folder the same way and has that bug.
+    pub fn new_batch_dir(&self, created_at: u64, program_name: &str) -> (u64, PathBuf) {
+        let _ = std::fs::create_dir_all(&self.root);
+        let segment = safe_segment(program_name);
+        let mut ms = created_at;
+        // A bound only so a root that can never be written to cannot loop for ever.
+        for _ in 0..10_000 {
+            let dir = self.root.join(format!("{ms}-{segment}"));
+            match std::fs::create_dir(&dir) {
+                Ok(()) => return (ms, dir),
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => ms += 1,
+                // Cannot be made: the caller finds out when it writes the manifest.
+                Err(_) => return (ms, dir),
+            }
+        }
+        (ms, self.root.join(format!("{ms}-{segment}")))
+    }
+
+    /// Saves a file's original in a new batch, then changes the file in place
+    /// (`quarantineFileEdit`). The opposite of [`Store::quarantine_and_delete`],
+    /// which moves a file *out*: here the file stays where it is, with different
+    /// content, and the original is *copied* into the batch.
+    ///
+    /// The batch is exactly the shape a deletion's is (`files: [{ originalPath,
+    /// quarantinedPath, sizeBytes }]`, `totalSizeBytes`, the other lists empty),
+    /// so [`Store::restore`] puts the original back over the edited file with no
+    /// new restore code, and listing, deleting and 3.x's Quarantine screen work
+    /// on it unchanged.
+    ///
+    /// What it guards against, on purpose:
+    /// - A missing file is an error raised **before** any batch folder is made, so
+    ///   a bad call cannot leave an orphaned, manifest-less folder behind.
+    /// - A file that cannot even be copied (another program has it open) removes
+    ///   its empty batch and fails.
+    /// - The manifest is written **before** the edit and again after it, success
+    ///   or failure, so a batch whose edit failed (or that was cut short by a
+    ///   crash) is still listable and restorable. The edit's own error is then
+    ///   returned.
+    pub fn quarantine_file_edit(&self, program_name: &str, file_path: &Path, edit: Edit) -> io::Result<Manifest> {
+        if !file_path.exists() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("Cannot quarantine-edit {}: file does not exist", file_path.display()),
+            ));
+        }
+        let (created_at, batch) = self.new_batch_dir(now_ms(), program_name);
+        let original = file_path.display().to_string();
+        let dest = batch.join(format!("file-0-{}", basename(&original)));
+        let copied = std::fs::copy(file_path, &dest);
+        let size_bytes = match copied {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&batch);
+                return Err(e);
+            }
+        };
+
+        let moved = vec![MovedFile {
+            original_path: original,
+            quarantined_path: dest.display().to_string(),
+            size_bytes,
+            is_directory: false,
+            file_count: Some(1),
+        }];
+        let manifest = Manifest {
+            program_name: program_name.to_owned(),
+            created_at: Some(created_at),
+            batch_dir: batch.display().to_string(),
+            counts: Some(removal_counts(&moved, &[])),
+            files: moved,
+            total_size_bytes: Some(size_bytes),
+            ..Manifest::default()
+        };
+        // Nothing is changed without a manifest to find the copy by.
+        if let Err(e) = write_manifest(&batch, &manifest) {
+            let _ = std::fs::remove_dir_all(&batch);
+            return Err(io::Error::other(format!("The quarantine could not be written to: {e}")));
+        }
+
+        let outcome = match edit {
+            Edit::NewContent(bytes) => {
+                let temp = PathBuf::from(format!("{}.prune-tmp", file_path.display()));
+                let swapped = std::fs::write(&temp, bytes).and_then(|()| std::fs::rename(&temp, file_path));
+                if swapped.is_err() {
+                    let _ = std::fs::remove_file(&temp);
+                }
+                swapped
+            }
+            Edit::Run(change) => change(file_path),
+        };
+        // Written whether the edit succeeded or not: see the comment above.
+        let _ = write_manifest(&batch, &manifest);
+        outcome.map(|()| manifest)
+    }
+
     /// One batch: every file moved in, every key exported before it is
     /// deleted. A protected whole key is never touched, whatever asked.
     ///
@@ -190,9 +306,7 @@ impl Store {
         keys: &[RegistryTarget],
         opts: &QuarantineOptions,
     ) -> Manifest {
-        let created_at = now_ms();
-        let batch = self.root.join(format!("{created_at}-{}", safe_segment(program_name)));
-        let _ = std::fs::create_dir_all(&batch);
+        let (created_at, batch) = self.new_batch_dir(now_ms(), program_name);
 
         let mut st = Progress::default();
         let snapshot = |st: &Progress| Manifest {

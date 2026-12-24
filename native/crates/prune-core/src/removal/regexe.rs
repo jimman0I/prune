@@ -36,9 +36,30 @@ fn reg_exe(args: &[&str]) -> io::Result<()> {
 /// `reg export <key> <file> /y`: the whole key, even when only one value of
 /// it is being removed (there is no per-value export, and importing the key
 /// back merges, so it cannot clobber a value added since).
+///
+/// Tried up to three times. `reg.exe` now and then reports "Unable to write to
+/// the file" for a backup it is creating in a folder made milliseconds before
+/// (seen about one run in ten under test, never with the same file written a
+/// moment later): a transient file-system hiccup, and the export is
+/// idempotent (`/y` overwrites). A backup that fails to write means the key is
+/// kept and the failure reported, which is safe but needlessly loses a removal,
+/// so a retry is cheap insurance. A key that is not there is not retried: it
+/// will not appear.
 #[cfg(windows)]
 pub fn export_key(key: &str, file: &Path) -> io::Result<()> {
-    reg_exe(&["export", &to_reg_exe_path(key), &file.to_string_lossy(), "/y"])
+    let (key, file) = (to_reg_exe_path(key), file.to_string_lossy().into_owned());
+    let mut last = None;
+    for attempt in 0..3u64 {
+        match reg_exe(&["export", &key, &file, "/y"]) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.to_string().to_lowercase().contains("unable to find") => return Err(e),
+            Err(e) => {
+                last = Some(e);
+                std::thread::sleep(std::time::Duration::from_millis(50 * (attempt + 1)));
+            }
+        }
+    }
+    Err(last.unwrap_or_else(|| io::Error::other("reg export failed")))
 }
 
 #[cfg(windows)]
