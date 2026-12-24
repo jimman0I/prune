@@ -147,6 +147,32 @@ fn a_copy_that_is_not_inside_the_scans_own_folder_is_never_opened() {
     assert!(scan.accounts[0].error.is_some());
 }
 
+#[test]
+fn two_scans_at_once_never_share_a_folder_so_one_cannot_delete_the_others_copies() {
+    let profiles = [profile(SID_A, "pat")];
+    // One scan inside another: the closest two can start to each other.
+    for _ in 0..50 {
+        scan_with(
+            &profiles,
+            &|_, outer| {
+                scan_with(
+                    &profiles,
+                    &|_, inner| {
+                        assert_ne!(inner, outer);
+                        Ok(json!({ "accounts": [] }))
+                    },
+                    &no_hive,
+                )
+                .unwrap();
+                assert!(PathBuf::from(outer).is_dir(), "the other scan's cleanup took this one's folder");
+                Ok(json!({ "accounts": [] }))
+            },
+            &no_hive,
+        )
+        .unwrap();
+    }
+}
+
 // ----------------------------------------------------- a real registry file
 
 struct Dir(PathBuf);

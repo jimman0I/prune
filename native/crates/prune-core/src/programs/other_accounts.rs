@@ -158,10 +158,14 @@ pub fn scan_with(
     }
     // Made here, by this account, so it can read and delete what the elevated
     // copy puts in it.
+    // Numbered as well as timed: two scans started in the same millisecond must not
+    // share a folder, or the first to finish deletes the other's copies.
+    static SCANS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let copy_dir = std::env::temp_dir().join(format!(
-        "prune-accounts-{}-{}",
+        "prune-accounts-{}-{}-{}",
         std::process::id(),
-        crate::monitor::session::now_ms()
+        crate::monitor::session::now_ms(),
+        SCANS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&copy_dir).map_err(|e| Refused::Failed(e.to_string()))?;
     struct Cleanup(std::path::PathBuf);
