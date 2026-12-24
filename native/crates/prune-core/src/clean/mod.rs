@@ -7,6 +7,8 @@ pub mod expand;
 pub mod glob;
 pub mod guards;
 pub mod jobs;
+pub mod junk;
+pub mod junk_patterns;
 pub mod local_drives;
 pub mod path_guard;
 pub mod rules;

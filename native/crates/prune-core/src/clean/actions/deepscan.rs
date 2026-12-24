@@ -90,6 +90,10 @@ pub trait Watch {
     fn skip_dir(&mut self, _dir: &str) -> bool {
         false
     }
+    /// A name the walk takes besides its own patterns.
+    fn accepts(&mut self, _name: &str) -> bool {
+        false
+    }
     fn on_match(&mut self, _file: &FoundFile) {}
     fn on_progress(&mut self, _progress: Progress) {}
 }
@@ -212,7 +216,7 @@ pub fn find_files(
                 }
                 stack.push((full, depth + 1));
             } else {
-                if !target.patterns.iter().any(|re| re.is_match(entry.name.as_bytes())) {
+                if !target.patterns.iter().any(|re| re.is_match(entry.name.as_bytes())) && !watch.accepts(&entry.name) {
                     continue;
                 }
                 let file = FoundFile { path: full, size_bytes: entry.size, mtime_ms: entry.modified_ms };

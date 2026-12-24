@@ -18,10 +18,14 @@ use super::actions::Hooks;
 use super::cancel::Cancel;
 use super::engine::{Event, RuleResult, execute_rules, execute_rules_progressively, scan_rules_progressively};
 use super::guards::CleanGuards;
+use super::junk::{self, Context, JunkFile, JunkProgress, JunkRemoval, JunkScan, Prepared, RefusedRoot};
+use super::junk_patterns::JunkPattern;
 use super::rules::{Rule, RuleError, load_builtin};
 use crate::programs::loader::panic_message;
+use crate::removal::limits::LimitsOutcome;
 use crate::removal::quarantine::Store;
 use crate::uninstall::elevate::{self, ElevatedRequest, Elevation};
+use crate::uninstall::options::UninstallOptions;
 
 /// Where a job gets what it needs from the machine.
 pub struct Env {
@@ -68,34 +72,22 @@ impl JobHandle {
 type Emit<'a> = dyn FnMut(&Event) + 'a;
 
 /// Runs `body` on a thread of its own and tells `sink` how it ended. A panic,
-/// whether in the job or in `sink`, is an `Error` event, never a screen left
+/// whether in the job or in `sink`, is an error event, never a screen left
 /// waiting.
-fn spawn(
-    stats: std::path::PathBuf,
-    mut sink: impl FnMut(Event) + Send + 'static,
-    body: impl FnOnce(&Cancel, &mut Emit) -> Result<Event, String> + Send + 'static,
+fn launch<E: 'static>(
+    mut sink: impl FnMut(E) + Send + 'static,
+    failed: fn(String) -> E,
+    body: impl FnOnce(&Cancel, &mut dyn FnMut(E)) -> Result<E, String> + Send + 'static,
 ) -> JobHandle {
     let cancel = Cancel::new();
     let stop = cancel.clone();
     let thread = std::thread::spawn(move || {
         #[cfg(windows)]
         let _mta = crate::programs::loader::KeepMta::hold();
-        // Added up from the rules as they report: a clean that fails partway has
-        // still deleted what the earlier ones say it did.
-        let mut freed = 0u64;
-        let outcome = catch_unwind(AssertUnwindSafe(|| {
-            body(&stop, &mut |event| {
-                if let Event::Cleaned { result, .. } = event {
-                    freed += result.freed_bytes;
-                }
-                sink(event.clone());
-            })
-        }));
-        record(&stats, freed);
-        let last = match outcome {
+        let last = match catch_unwind(AssertUnwindSafe(|| body(&stop, &mut sink))) {
             Ok(Ok(done)) => done,
-            Ok(Err(why)) => Event::Error(why),
-            Err(payload) => Event::Error(panic_message(payload.as_ref())),
+            Ok(Err(why)) => failed(why),
+            Err(payload) => failed(panic_message(payload.as_ref())),
         };
         // A sink that panics on the last word has nobody left to tell.
         let _ = catch_unwind(AssertUnwindSafe(|| sink(last)));
@@ -103,9 +95,34 @@ fn spawn(
     JobHandle { cancel, thread: Some(thread) }
 }
 
+/// A Deep Clean job: what was freed is added up from the rules as they report,
+/// so a clean that fails partway still counts what the earlier ones deleted.
+fn spawn(
+    stats: std::path::PathBuf,
+    sink: impl FnMut(Event) + Send + 'static,
+    body: impl FnOnce(&Cancel, &mut Emit) -> Result<Event, String> + Send + 'static,
+) -> JobHandle {
+    launch(sink, Event::Error, move |cancel, emit| {
+        let mut freed = 0u64;
+        let outcome = catch_unwind(AssertUnwindSafe(|| {
+            body(cancel, &mut |event| {
+                if let Event::Cleaned { result, .. } = event {
+                    freed += result.freed_bytes;
+                }
+                emit(event.clone());
+            })
+        }));
+        record(&stats, freed);
+        outcome.unwrap_or_else(|payload| std::panic::resume_unwind(payload))
+    })
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
 fn record(stats: &Path, bytes: u64) {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
-    crate::stats::record_freed_in(stats, bytes, now);
+    crate::stats::record_freed_in(stats, bytes, now_ms());
 }
 
 /// Measures every rule.
@@ -139,6 +156,115 @@ pub fn start_clean_in(
         let hooks = Hooks::new(&env.store);
         let summary = execute_rules_progressively(&rules, &ids, &guards, &hooks, cancel, emit);
         Ok(Event::CleanDone(summary))
+    })
+}
+
+// ----------------------------------------------------------------- junk files
+
+/// What a Junk files job reports.
+#[derive(Debug, Clone)]
+pub enum JunkEvent {
+    /// The roots that will be walked, and those that cannot be.
+    Start(Prepared),
+    Files(Vec<JunkFile>),
+    Progress(JunkProgress),
+    ScanDone(JunkScan),
+    /// Nothing to do: `noPatterns`, or `noUsableRoots` with why for each.
+    Nothing {
+        reason: &'static str,
+        refused: Vec<RefusedRoot>,
+    },
+    /// The removal's answer, and what keeping Quarantine within its limits
+    /// purged afterwards.
+    Removed(Box<JunkRemoval>, Option<Box<LimitsOutcome>>),
+    Error(String),
+}
+
+/// Builds where-not-to-look, on the job's thread: reading the installed programs
+/// takes a moment.
+pub type MakeContext = Box<dyn FnOnce(&CleanGuards) -> Context + Send>;
+
+fn system_context() -> MakeContext {
+    Box::new(|guards| Context::system(guards, &crate::programs::registry::list_installed_programs()))
+}
+
+/// Looks for junk files on the drives and folders in `roots`.
+pub fn start_junk_scan(
+    roots: Vec<String>,
+    patterns: Vec<JunkPattern>,
+    guards: CleanGuards,
+    sink: impl FnMut(JunkEvent) + Send + 'static,
+) -> JobHandle {
+    start_junk_scan_in(system_context(), roots, patterns, guards, sink)
+}
+
+pub fn start_junk_scan_in(
+    context: MakeContext,
+    roots: Vec<String>,
+    patterns: Vec<JunkPattern>,
+    guards: CleanGuards,
+    sink: impl FnMut(JunkEvent) + Send + 'static,
+) -> JobHandle {
+    launch(sink, JunkEvent::Error, move |cancel, emit| {
+        let ctx = context(&guards);
+        let prepared = junk::prepare_roots(&roots, &ctx);
+        if !patterns.iter().any(|p| p.enabled) {
+            return Ok(JunkEvent::Nothing { reason: "noPatterns", refused: prepared.refused });
+        }
+        if prepared.roots.is_empty() {
+            return Ok(JunkEvent::Nothing { reason: "noUsableRoots", refused: prepared.refused });
+        }
+        emit(JunkEvent::Start(prepared.clone()));
+        // The two callbacks cannot both hold `emit`.
+        let emit = std::cell::RefCell::new(emit);
+        let found = junk::scan(
+            &prepared.roots,
+            &patterns,
+            &ctx,
+            junk::JUNK_LIMITS,
+            cancel,
+            &mut |files| (emit.borrow_mut())(JunkEvent::Files(files)),
+            &mut |progress| (emit.borrow_mut())(JunkEvent::Progress(progress)),
+        );
+        Ok(JunkEvent::ScanDone(found))
+    })
+}
+
+/// Removes the ticked files of a scan. There is no stopping it: a batch half
+/// moved into Quarantine is worse than a finished one.
+pub fn start_junk_remove(
+    paths: Vec<String>,
+    patterns: Vec<JunkPattern>,
+    guards: CleanGuards,
+    limits: UninstallOptions,
+    sink: impl FnMut(JunkEvent) + Send + 'static,
+) -> JobHandle {
+    start_junk_remove_in(Store::system(), system_context(), paths, patterns, guards, limits, sink)
+}
+
+pub fn start_junk_remove_in(
+    store: Store,
+    context: MakeContext,
+    paths: Vec<String>,
+    patterns: Vec<JunkPattern>,
+    guards: CleanGuards,
+    limits: UninstallOptions,
+    sink: impl FnMut(JunkEvent) + Send + 'static,
+) -> JobHandle {
+    launch(sink, JunkEvent::Error, move |_, _| {
+        if paths.is_empty() || paths.len() > junk::MAX_REMOVE_PATHS {
+            return Err(format!("Choose between 1 and {} files to remove.", junk::MAX_REMOVE_PATHS));
+        }
+        let ctx = context(&guards);
+        let removal = junk::remove(&paths, &patterns, &ctx, &guards, &Hooks::new(&store));
+        record(&store.stats, removal.freed_bytes);
+        // Quarantine grew, so it may now be over a limit the person set.
+        let purged = removal
+            .result
+            .quarantine_batch
+            .is_some()
+            .then(|| Box::new(crate::removal::limits::enforce(&store, &limits, now_ms())));
+        Ok(JunkEvent::Removed(Box::new(removal), purged))
     })
 }
 
