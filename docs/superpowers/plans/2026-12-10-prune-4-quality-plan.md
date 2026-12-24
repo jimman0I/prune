@@ -30,7 +30,7 @@ A release candidate is good when every line here passes. Each has an owner check
 | 2b Removing a program | Done: the whole uninstall flow, checked end to end against a real program on this PC (same leftovers and same clean-up as another uninstaller) |
 | 2c Hunter, install monitor, Forced uninstall tool, row menu, other accounts | Done 2026-12-21: also drag-a-file-to-find-its-program, restart as administrator, the right-click menu. Left for Phase 5 because they need that screen: Hunter's "disable startup" buttons |
 | Rough-edge pass | Done 2026-12-21: measured text cuts, fading and sinking buttons, breathing skeleton; blur measured and closed (see the table below) |
-| AccessKit spike | Next |
+| AccessKit spike | Built and checked through UI Automation 2026-12-24 (commit `fcea037`); waits for the owner's Narrator check and decision |
 | 3 Deep Clean, 4 Disk Map + Duplicates, 5 the rest, 6 Ship | Not started |
 
 ## The rough edges, and how each is closed
@@ -55,6 +55,21 @@ iced 0.14 exposes nothing to screen readers. The spec accepted that as a known r
 - **What to try:** AccessKit (MIT/Apache-2.0, the library other Rust toolkits use) has a Windows adapter that attaches to a window handle. Prune builds the accessibility tree from its own state (the program list, the dialog, the buttons), which it already holds in plain structs, rather than from iced's widgets. That is a parallel tree, kept in step on every `update`.
 - **When:** a two-day spike on the Applications screen and the uninstall dialog after Phase 2c, with Narrator. If it works, every later screen adds its tree as it is built; if it cannot be made reliable, the regression is documented in the release notes and the README, and revisited when iced adds support.
 - **Decision point:** the owner sees the spike with Narrator running and chooses.
+
+### Spike result (2026-12-24)
+
+**It works, and it is not a fragile hack.** AccessKit's Windows adapter attaches to Prune's window in the same `prepare` step that already runs before the window is first shown (the adapter requires that), and it coexists with Prune's own title-bar subclass. The tree is built from a plain snapshot of the app's state (`access.rs`), not from iced's widgets, so it does not depend on iced at all.
+
+What a screen reader is given today: the window, the eight rail buttons (the open one marked selected), and on Applications the heading, summary line, search box with its text, the filter chips with on/off state, and the table (header row, then each program as a row of three cells, ticked rows marked selected, a row and column count). While the list loads it says so instead of showing an empty table.
+
+What was checked, with Windows' own UI Automation client (the layer Narrator reads) against the real release build: the whole tree appears with no screen reader running; **Invoke on "Applications" opened the screen**; **Toggle on the "Chocolatey" chip filtered the list** and the tree followed (84 items = 20 programs x 4 + header, summary "20 of 239 shown"); a client connected and idle costs 0 % CPU; a complete walk of 983 elements costs 93 ms. Building the tree for 1,000 rows is a few milliseconds and runs after every update, which is fine; if profiling ever disagrees, build it only on updates that touched the screen.
+
+**Not checked: Narrator itself.** I read what UI Automation hands out and pressed buttons through it; I did not listen to Narrator, so how it sounds (order, wording, table navigation) is the owner's check.
+
+**Costs of the real thing.** Bounding rectangles for every node (so Narrator's highlight, Magnifier and touch exploration land on the right place; iced does not expose layout to the app, so each screen reports its rectangles from its own layout, the largest single piece); keyboard focus reported as it moves (the focused row and control); the rest of the actions (open a row's menu, tick a row, type into the search box, sort a column); dialogs (a dialog's title, its controls, and focus kept inside it); and every other screen, each added as it is built (Phase 3 onward), about half a day each once the pattern is there. Localization comes free: the tree uses the same catalog words as the screen.
+
+**Recommendation: adopt it.** Keep the snapshot approach, make each new screen add its tree and its rectangles as it is built, and make "Narrator can use this screen" part of each screen's done list. The owner's check: run Narrator on a build and try the rail and the Applications table.
+
 
 ## Speed and lightness, kept, not recovered later
 
