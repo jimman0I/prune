@@ -104,7 +104,12 @@ pub fn scheduled_clean_counted_file() -> PathBuf {
 
 /// Deep Clean's remembered scan and which categories were open:
 /// `%LOCALAPPDATA%\Prune\deep-clean-ui.json`. 3.x kept both in the window's
-/// browser storage, which 4.0 has none of, so this is 4.0's own file.
+/// browser storage, which 4.0 has none of, so this is 4.0's own file. That
+/// storage belonged to the profile, so one moved by `UNREVO_SETTINGS_PATH`
+/// keeps its own, beside its settings.
 pub fn deep_clean_ui_file() -> PathBuf {
+    if var("UNREVO_SETTINGS_PATH").is_some() {
+        return beside_settings("deep-clean-ui.json");
+    }
     known("LOCALAPPDATA").join("Prune").join("deep-clean-ui.json")
 }

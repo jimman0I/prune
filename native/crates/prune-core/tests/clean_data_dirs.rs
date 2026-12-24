@@ -38,6 +38,9 @@ fn locations_follow_3x() {
     set("UNREVO_SETTINGS_PATH", Some(r"C:\scratch\s\settings.json"));
     assert_eq!(imported_cleaners_dir(), PathBuf::from(r"C:\scratch\s\imported-cleaners"));
     assert_eq!(wipe_dir(), PathBuf::from(r"C:\scratch\s\wipe"));
+    // 3.x's browser storage moved with the profile: a moved one never reads or
+    // writes the real one's remembered scan.
+    assert_eq!(deep_clean_ui_file(), PathBuf::from(r"C:\scratch\s\deep-clean-ui.json"));
     assert_eq!(scheduled_clean_report_file(), PathBuf::from(r"C:\scratch\s\scheduled-clean-report.json"));
     assert_eq!(scheduled_clean_counted_file(), PathBuf::from(r"C:\scratch\s\scheduled-clean-counted.json"));
 
