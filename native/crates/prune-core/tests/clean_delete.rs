@@ -295,22 +295,20 @@ fn a_file_that_is_really_held_open_is_skipped_and_the_rest_still_go() {
 }
 
 #[test]
-fn a_read_only_file_reads_as_access_denied_and_is_skipped() {
-    let s = Scratch::new("lock-readonly");
-    let file = s.put("work/ro.tmp", "x");
-    let mut perms = std::fs::metadata(&file).unwrap().permissions();
-    perms.set_readonly(true);
-    std::fs::set_permissions(&file, perms.clone()).unwrap();
-    let store = s.store();
-    let paths = [s.s("work")];
-    let result = execute(&target(&paths), "Temp", &delete_now(), &Hooks::new(&store));
-    // Windows only: here it clears the read-only attribute (the Unix concern, a
-    // world-writable file, does not exist on this platform).
-    #[allow(clippy::permissions_set_readonly_false)]
-    perms.set_readonly(false);
-    let _ = std::fs::set_permissions(&file, perms);
-    assert_eq!(result.skipped.len(), 1);
-    assert_eq!(result.skipped[0].reason, "locked or inaccessible");
+fn a_file_only_marked_read_only_is_not_locked_and_goes() {
+    for guards in [delete_now(), CleanGuards::default()] {
+        let s = Scratch::new("lock-readonly");
+        let file = s.put("work/ro.tmp", "x");
+        let mut perms = std::fs::metadata(&file).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&file, perms).unwrap();
+        let store = s.store();
+        let paths = [s.s("work")];
+        let result = execute(&target(&paths), "Temp", &guards, &Hooks::new(&store));
+        assert!(result.skipped.is_empty(), "{:?}", result.skipped);
+        assert!(!file.exists());
+        assert_eq!(result.freed_bytes + result.moved_bytes, 1);
+    }
 }
 
 // -------------------------------------------------------- overwrite

@@ -1362,8 +1362,10 @@
     "category": "Windows",
     "name": "Recycle Bin",
     "description": "Files you have already deleted, still using the space until the bin is emptied. Emptying it is the point, so nothing here comes back on its own.",
-    "paths": [
-      "%SYSTEMDRIVE%\\$Recycle.Bin\\*"
+    "actions": [
+      {
+        "type": "recyclebin.empty"
+      }
     ],
     "is_safe": true,
     "recommended": false,

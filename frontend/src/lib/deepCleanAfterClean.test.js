@@ -130,3 +130,21 @@ describe('settleScanAfterClean', () => {
     });
   });
 });
+
+describe('the Recycle Bin row', () => {
+  const bin = () => [{ category: 'Windows', items: [{ id: 'recycle_bin', actions: [{ type: 'recyclebin.empty' }], sizeBytes: 3000, fileCount: 2, present: true, accessible: true }] }];
+
+  it('is empty once it was emptied', () => {
+    const settled = settleScanAfterClean(bin(), [{ id: 'recycle_bin', freedBytes: 3000, skipped: [] }]);
+    expect(row(settled, 'recycle_bin')).toMatchObject({ sizeBytes: 0, fileCount: 0 });
+  });
+
+  it('needs measuring again when the same clean sent files to it, emptied or not', () => {
+    for (const results of [
+      [{ id: 'recycle_bin', freedBytes: 3000, skipped: [] }, { id: 'temp', movedBytes: 50, recycled: true, skipped: [] }],
+      [{ id: 'temp', movedBytes: 50, recycled: true, skipped: [] }]
+    ]) {
+      expect(row(settleScanAfterClean(bin(), results), 'recycle_bin')).toMatchObject({ sizeBytes: null, rescanNeeded: true });
+    }
+  });
+});

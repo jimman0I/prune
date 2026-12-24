@@ -218,7 +218,22 @@ async function lockError(filePath) {
     await handle.close();
     return null;
   } catch (err) {
+    if (err?.code === 'EPERM' && await isOnlyReadOnly(filePath)) return null;
     return err?.code ?? 'UNKNOWN';
+  }
+}
+
+/** Windows refuses to open a file marked read-only for writing with the same
+ * "access denied" it gives for a file nobody may touch, administrator or not.
+ * But no program is holding it, and it can be moved and deleted like any
+ * other: a git object left in Temp was being reported as locked for ever. */
+async function isOnlyReadOnly(filePath) {
+  try {
+    if (((await fs.promises.stat(filePath)).mode & 0o200) !== 0) return false;
+    await (await fs.promises.open(filePath, 'r')).close();
+    return true;
+  } catch {
+    return false;
   }
 }
 

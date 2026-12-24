@@ -517,6 +517,33 @@ fn a_clean_settles_its_rows_clears_the_ticks_and_does_not_scan_again() {
 }
 
 #[test]
+fn the_recycle_bins_row_is_empty_once_emptied_unless_the_same_clean_filled_it() {
+    for (filled, expected) in [(false, Some(0)), (true, None)] {
+        let mut screen = Screen {
+            s: DeepClean::default(),
+            settings: Settings::default(),
+            now: NOW,
+            scan: 0,
+            clean: 0,
+            said: vec![],
+        };
+        screen.s.opened();
+        let rules = parse_rules(
+            r#"[{"id":"cache","category":"Browser","name":"Cache","paths":["C:\\a\\*"],"recommended":true},
+                {"id":"bin","category":"System","name":"Bin","actions":[{"type":"recyclebin.empty"}],"recommended":true}]"#,
+        );
+        screen.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules.unwrap()), memory: Memory::default() })));
+        screen.finish_scan(&[size("cache", 100), size("bin", 3000)]);
+        screen.start_clean();
+        let emptied = RuleResult { id: "bin".into(), freed_bytes: 3000, ..RuleResult::default() };
+        let cache = RuleResult { recycled: filled, quarantine_batch: None, ..moved("cache", 100) };
+        screen.finish_clean(&[emptied, cache], false);
+        assert_eq!(screen.size("bin"), expected);
+        assert_eq!(screen.size("cache"), Some(0));
+    }
+}
+
+#[test]
 fn a_stopped_clean_finishes_its_rule_keeps_the_ticks_and_settles_what_was_done() {
     let mut screen = Screen::scanned();
     screen.start_clean();

@@ -595,9 +595,15 @@ Step 3 was run from the agent's own shell, not a one-shot task: everything the w
 5. Read the free-space wipe's warning. Do not run it on an SSD.
 6. Turn on Narrator and read the tree with its own keys (Caps Lock and the arrows; Caps Lock and Enter to press). Tab only moves along the rail so far.
 
-### A question for the owner
+### A question for the owner (answered 2026-12-24: leave it as it is)
 
 **Clean as administrator takes every rule Windows refused, ticked or not, and asks no question of its own.** 4.0 matches 3.x here. On this PC that is ten rules, among them the Recycle Bin and what Windows Defender holds in quarantine, which the tree itself warns about when they are ticked. The proposal: only the ticked ones, with the same warnings. It would be a change from 3.x, so it waits for a yes.
+
+### Fixed after the owner used it (2026-12-24, in 3.x and 4.0 alike)
+
+- **Ticking "Recycle Bin" never emptied it.** The rule deleted `$Recycle.Bin\*`, and the built-in exclusions hold back every file in that folder, so it took nothing and said nothing. It is now its own action (`recyclebin.empty`): Windows empties this account's bin on every local drive, whatever the removal setting, before any other rule runs, and what is really gone is measured afterwards. Because an account can always read its own bin, the rule no longer needs an administrator, so "Clean as administrator" does not include it. Checked in a throwaway Windows with two drives: the old code left all 6 items, both new ones left 0, and another account's bin was not touched.
+- **A file only marked read-only was reported as locked and never cleaned**, administrator or not. It is now cleaned like any other.
+- Still true: the Windows Defender quarantine rule is held back whole by the same exclusions. A test names it as the one known case.
 
 ## Order, dependencies and size
 

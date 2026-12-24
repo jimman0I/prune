@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use prune_core::clean::actions::wipe::{self, Pattern, Stopped, WipeError, Wiped};
-use prune_core::clean::actions::{Hooks, Lock};
+use prune_core::clean::actions::{Hooks, Lock, recycle_bin};
 use prune_core::clean::cancel::Cancel;
 use prune_core::clean::engine::{
     self, Event, ExecSummary, RuleProgress, RuleResult, RuleScan, execute_rule, execute_rules,
@@ -19,6 +19,8 @@ use prune_core::clean::engine::{
 };
 use prune_core::clean::guards::{CleanGuards, Removal};
 use prune_core::clean::rules::{Action, Rule, load_builtin, normalize};
+use prune_core::removal::model::FailedFile;
+use prune_core::removal::permanent::Candidate;
 use prune_core::removal::quarantine::Store;
 use prune_core::removal::recycle::RecycleOutcome;
 use serde_json::{Value, json};
@@ -140,7 +142,9 @@ fn with_hooks<T>(store: &Store, f: impl FnOnce(&Hooks) -> T) -> T {
         RecycleOutcome { recycled: paths.to_vec(), failed: Vec::new(), error: None }
     };
     let schedule = |_: &str| Ok(());
-    let hooks = Hooks { recycle: &recycle, schedule: &schedule, wipe: &no_wipe, ..Hooks::new(store) };
+    let no_empty = || panic!("this test must not empty the real Recycle Bin");
+    let hooks =
+        Hooks { recycle: &recycle, schedule: &schedule, wipe: &no_wipe, empty_bin: &no_empty, ..Hooks::new(store) };
     f(&hooks)
 }
 
@@ -881,4 +885,130 @@ fn every_event_a_scan_of_the_shipped_rules_emits_names_a_shipped_rule() {
     })
     .unwrap();
     assert_eq!((summary.scanned, count), (rules.len(), rules.len()));
+}
+
+// ------------------------------------------------------------ the Recycle Bin
+
+/// Never the real one: a folder dressed as a bin, and an "empty" that clears it.
+fn fake_bin(sc: &Scratch) -> PathBuf {
+    sc.file("bin/desktop.ini", 50);
+    sc.file("bin/$IAAAAAA.txt", 100);
+    sc.file("bin/$RAAAAAA.txt", 1000);
+    sc.file("bin/$IBBBBBB", 100);
+    sc.file("bin/$RBBBBBB/inner/deep.bin", 2000);
+    sc.0.join("bin")
+}
+
+fn bin_rule() -> Rule {
+    load_builtin().unwrap().into_iter().find(|r| r.id == "recycle_bin").unwrap()
+}
+
+fn clear(bin: &Path) {
+    for entry in std::fs::read_dir(bin).unwrap().flatten() {
+        if entry.file_name().to_string_lossy().starts_with('$') {
+            let _ = std::fs::remove_file(entry.path()).or_else(|_| std::fs::remove_dir_all(entry.path()));
+        }
+    }
+}
+
+#[test]
+fn the_bin_is_counted_as_explorer_counts_it() {
+    let sc = Scratch::new("bin-count");
+    let bin = recycle_bin::measure(&[fake_bin(&sc), sc.0.join("never-used-on-this-drive")]);
+    assert_eq!((bin.size_bytes, bin.items.len()), (3000, 2));
+}
+
+#[test]
+fn emptying_the_bin_frees_space_whatever_the_removal_setting_says() {
+    for guards in [
+        delete_now(),
+        CleanGuards::default(),
+        CleanGuards { auto_quarantine: false, ..CleanGuards::default() },
+        CleanGuards { skip_recent_hours: 24.0, ..CleanGuards::default() },
+    ] {
+        let sc = Scratch::new("bin-empty");
+        let bin = fake_bin(&sc);
+        let store = sc.store();
+        let calls = Cell::new(0);
+        let folders = || vec![bin.clone()];
+        let empty = || {
+            calls.set(calls.get() + 1);
+            clear(&bin);
+            Ok(())
+        };
+        let hooks = Hooks { bin_folders: &folders, empty_bin: &empty, ..Hooks::new(&store) };
+        let done = execute_rule(&bin_rule(), &guards, &hooks, &Cancel::never(), &mut |_| {});
+        assert_eq!((done.freed_bytes, done.moved_bytes, calls.get()), (3000, 0, 1));
+        assert!(done.skipped.is_empty() && done.error.is_none() && done.quarantine_batch.is_none() && !done.recycled);
+        // Already empty: Windows is not asked again.
+        let again = execute_rule(&bin_rule(), &guards, &hooks, &Cancel::never(), &mut |_| {});
+        assert_eq!((again.freed_bytes, again.error, calls.get()), (0, None, 1));
+    }
+}
+
+#[test]
+fn what_windows_leaves_in_the_bin_is_said_and_never_counted() {
+    let sc = Scratch::new("bin-left");
+    let bin = fake_bin(&sc);
+    let store = sc.store();
+    let folders = || vec![bin.clone()];
+    let empty = || {
+        std::fs::remove_file(bin.join("$RAAAAAA.txt")).unwrap();
+        Err(std::io::Error::other("no shell"))
+    };
+    let hooks = Hooks { bin_folders: &folders, empty_bin: &empty, ..Hooks::new(&store) };
+    let done = execute_rule(&bin_rule(), &delete_now(), &hooks, &Cancel::never(), &mut |_| {});
+    assert_eq!(done.freed_bytes, 1000);
+    assert_eq!(done.error.as_deref(), Some("Windows left 1 item in the Recycle Bin: no shell"));
+}
+
+#[test]
+fn with_overwriting_on_a_file_that_refuses_it_keeps_the_bin_as_it_is() {
+    let sc = Scratch::new("bin-shred");
+    let bin = fake_bin(&sc);
+    let store = sc.store();
+    let guards = CleanGuards { overwrite_passes: 3, ..delete_now() };
+    let folders = || vec![bin.clone()];
+    let refuse = |files: &[Candidate], passes: u32| {
+        assert_eq!((files.len(), passes), (2, 3));
+        (Vec::new(), vec![FailedFile { path: files[0].path.clone(), reason: "in use".into() }])
+    };
+    let never = || panic!("emptied without overwriting");
+    let hooks = Hooks { bin_folders: &folders, remove: &refuse, empty_bin: &never, ..Hooks::new(&store) };
+    let done = execute_rule(&bin_rule(), &guards, &hooks, &Cancel::never(), &mut |_| {});
+    assert_eq!((done.freed_bytes, done.skipped.len()), (0, 1));
+
+    // Really overwritten, then emptied: the bookkeeping goes too.
+    let empty = || {
+        clear(&bin);
+        Ok(())
+    };
+    let hooks = Hooks { bin_folders: &folders, empty_bin: &empty, ..Hooks::new(&store) };
+    let done = execute_rule(&bin_rule(), &guards, &hooks, &Cancel::never(), &mut |_| {});
+    assert_eq!((done.freed_bytes, done.error), (3000, None));
+    assert!(!bin.join("$IAAAAAA.txt").exists());
+}
+
+#[test]
+fn the_bin_is_emptied_first_so_what_the_same_clean_sends_there_stays() {
+    let sc = Scratch::new("bin-first");
+    sc.file("cache/a.tmp", 10);
+    let bin = fake_bin(&sc);
+    let store = sc.store();
+    let rules = [delete_rule("cache", &[sc.p("cache")]), bin_rule()];
+    let folders = || vec![bin.clone()];
+    let empty = || {
+        clear(&bin);
+        Ok(())
+    };
+    let recycle = |paths: &[String]| {
+        std::fs::rename(&paths[0], bin.join("$RCCCCCC.tmp")).unwrap();
+        RecycleOutcome { recycled: paths.to_vec(), failed: Vec::new(), error: None }
+    };
+    let hooks = Hooks { bin_folders: &folders, empty_bin: &empty, recycle: &recycle, ..Hooks::new(&store) };
+    let guards = CleanGuards { auto_quarantine: false, ..CleanGuards::default() };
+    let (freed, moved, results) = execute_rules(&rules, &ids(&["cache", "recycle_bin"]), &guards, &hooks);
+    assert_eq!((freed, moved), (3000, 10));
+    assert_eq!(results.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["recycle_bin", "cache"]);
+    assert!(bin.join("$RCCCCCC.tmp").exists(), "still there to be taken back out");
 }

@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use prune_core::clean::guards::is_excluded;
 use prune_core::clean::rules::{Action, Rule, load_builtin, normalize, parse_rules};
 use serde_json::json;
 
@@ -179,9 +180,9 @@ fn embedded_rules_match_3x_data() {
             *kinds.entry(a.kind()).or_default() += 1;
         }
     }
-    // 96 legacy `paths` rules and 8 explicit delete actions are all deletes once normalized.
+    // 95 legacy `paths` rules and 8 explicit delete actions are all deletes once normalized.
     let expected: BTreeMap<&str, usize> = [
-        ("delete", 104),
+        ("delete", 103),
         ("winreg", 40),
         ("cookie", 7),
         ("deepscan", 5),
@@ -190,6 +191,7 @@ fn embedded_rules_match_3x_data() {
         ("chrome.keywords", 3),
         ("shell", 1),
         ("wipe.freespace", 1),
+        ("recyclebin.empty", 1),
     ]
     .into_iter()
     .collect();
@@ -318,4 +320,23 @@ fn an_option_that_loses_data_is_marked_risky_and_never_recommended() {
     }
     // The ones that simply rebuild themselves are not.
     assert!(!risky("brave_cache") && !risky("brave_favicons"));
+}
+
+/// A rule whose files the built-in exclusions always hold back does nothing,
+/// however often it is ticked: the Recycle Bin's was one.
+#[test]
+fn no_rule_asks_for_files_the_exclusions_always_hold_back() {
+    let blocked: Vec<String> = builtin()
+        .into_iter()
+        .filter(|r| {
+            r.actions.iter().any(|a| match a {
+                Action::Delete { paths, .. } => paths.iter().any(|p| is_excluded(&p.replace('*', "x"), &[], &[])),
+                _ => false,
+            })
+        })
+        .map(|r| r.id)
+        .collect();
+    // Known and left alone: it holds live malware samples, which the exclusions
+    // name on purpose.
+    assert_eq!(blocked, ["defender_quarantine"]);
 }

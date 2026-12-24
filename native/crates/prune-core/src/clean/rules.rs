@@ -80,6 +80,9 @@ pub enum Action {
     /// Overwrites the free space of a drive so deleted files cannot be recovered.
     #[serde(rename = "wipe.freespace")]
     WipeFreespace,
+    /// Has Windows empty this account's Recycle Bin.
+    #[serde(rename = "recyclebin.empty")]
+    RecycleBinEmpty,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -108,6 +111,7 @@ impl Action {
             Action::MozillaFavicons { .. } => "mozilla.favicons",
             Action::Deepscan { .. } => "deepscan",
             Action::WipeFreespace => "wipe.freespace",
+            Action::RecycleBinEmpty => "recyclebin.empty",
         }
     }
 }

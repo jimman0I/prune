@@ -22,7 +22,7 @@ use super::actions::deepscan::{self, DeepTarget, Watch};
 use super::actions::delete::{self, DeleteTarget};
 use super::actions::shell::{self, ShellTarget};
 use super::actions::winreg::{self, RegTarget};
-use super::actions::{ActionResult, Hooks, browser, cookie, json, sqlite, wipe};
+use super::actions::{ActionResult, Hooks, browser, cookie, json, recycle_bin, sqlite, wipe};
 use super::cancel::Cancel;
 use super::expand::expand_path;
 use super::glob::resolve_action_paths;
@@ -209,6 +209,8 @@ pub fn rule_paths_exist(rule: &Rule, guards: &CleanGuards) -> bool {
     }
     rule.actions.iter().any(|action| match action {
         Action::Shell { .. } | Action::Winreg { .. } | Action::Deepscan { .. } | Action::WipeFreespace => true,
+        // Every account has a bin.
+        Action::RecycleBinEmpty => true,
         Action::Delete { paths, .. } => paths.iter().any(|p| path_is_there(p)),
         other => file_of(other).is_some_and(path_is_there),
     })
@@ -269,6 +271,12 @@ pub fn scan_rule(
         match action {
             // Nothing to size, and nothing to claim: the figures stay `None`.
             Action::Shell { .. } | Action::WipeFreespace => scan.present = true,
+            Action::RecycleBinEmpty => {
+                let bin = recycle_bin::measure(&recycle_bin::own_folders());
+                add(&mut scan.size_bytes, bin.size_bytes);
+                add(&mut scan.file_count, bin.items.len() as u64);
+                scan.present = true;
+            }
             Action::Delete { paths, exclude_names, files_only, user_defined } => {
                 let expanded: Vec<String> = paths.iter().map(|p| expand_path(p)).collect();
                 let target = DeleteTarget {
@@ -365,6 +373,7 @@ pub fn execute_rule(
     for action in &rule.actions {
         match action {
             Action::Shell { command } => out.take(shell::execute(&ShellTarget { command })),
+            Action::RecycleBinEmpty => out.take(recycle_bin::execute(guards, hooks)),
             Action::Delete { paths, exclude_names, files_only, user_defined } => {
                 let expanded: Vec<String> = paths.iter().map(|p| expand_path(p)).collect();
                 let target = DeleteTarget {
@@ -460,8 +469,12 @@ pub fn scan_rules_progressively(
     Ok(summary)
 }
 
-/// Cleans the rules named by `ids`, in that order, handing each result over as it
-/// is known. An id that is no rule is reported as an error entry.
+/// Cleans the rules named by `ids`, handing each result over as it is known. An id
+/// that is no rule is reported as an error entry.
+///
+/// In that order, but the Recycle Bin is emptied before anything else runs: with
+/// "send to the Recycle Bin" chosen the other rules put files there on the promise
+/// that they can be taken back out, and emptying it after them would break that.
 pub fn execute_rules_progressively(
     rules: &[Rule],
     ids: &[String],
@@ -472,7 +485,11 @@ pub fn execute_rules_progressively(
 ) -> ExecSummary {
     let mut summary = ExecSummary { total: ids.len(), ..ExecSummary::default() };
     on_event(&Event::Start { total: ids.len() });
-    for id in ids {
+    let empties_bin = |id: &&String| {
+        rules.iter().any(|r| r.id == **id && r.actions.iter().any(|a| matches!(a, Action::RecycleBinEmpty)))
+    };
+    let (first, rest): (Vec<&String>, Vec<&String>) = ids.iter().partition(empties_bin);
+    for id in first.into_iter().chain(rest) {
         if cancel.is_cancelled() {
             summary.aborted = true;
             break;

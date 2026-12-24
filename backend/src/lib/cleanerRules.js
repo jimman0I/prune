@@ -16,6 +16,7 @@ import * as mozillaFaviconsAction from './cleanerActions/mozillaFavicons.js';
 import * as deepscanAction from './cleanerActions/deepscan.js';
 import { expandPath } from './expandPath.js';
 import * as wipeFreeSpaceAction from './cleanerActions/wipeFreeSpace.js';
+import * as recycleBinAction from './cleanerActions/recycleBinEmpty.js';
 import { mergeTopFiles } from './topFiles.js';
 import { loadUserRules } from './userRules.js';
 
@@ -213,6 +214,12 @@ export function scanRule(rule, guards = {}) {
       // Frees nothing, so there is nothing to measure -- sizeBytes stays
       // null and the log reads "nothing to measure" rather than a zero.
       present = true;
+    } else if (action.type === 'recyclebin.empty') {
+      // Every account has a bin; an empty one is 0 bytes, not "not here".
+      const result = recycleBinAction.scan();
+      sizeBytes = (sizeBytes ?? 0) + result.sizeBytes;
+      fileCount = (fileCount ?? 0) + result.fileCount;
+      present = true;
     }
   }
 
@@ -349,6 +356,7 @@ export function rulePathsExist(rule, guards = {}) {
     // A profile-wide search and the free-space wipe have no path to look
     // for; both are always applicable, and the list keeps them.
     if (action.type === 'deepscan' || action.type === 'wipe.freespace') return true;
+    if (action.type === 'recyclebin.empty') return true;
     const rawPaths = action.type === 'delete' ? (Array.isArray(action.paths) ? action.paths : []) : [action.path];
     for (const rawPath of rawPaths) {
       if (typeof rawPath === 'string' && rawPath && rulePathsExistFor(expandPath(rawPath))) return true;
@@ -418,6 +426,8 @@ export function scanAllRules(guards = {}) {
  *   (read-only, never quarantined) and VACUUMs, quarantining the
  *   favicons file first.
  *
+ * - `recyclebin.empty` has Windows empty this account's Recycle Bin.
+ *
  * A rule mixing action types (e.g. a `delete` action and a
  * `sqlite.vacuum` action under one id) runs every action and sums
  * `freedBytes` across all of them, not just the first. */
@@ -479,6 +489,11 @@ export async function executeRule(rule, guards = {}) {
       // quarantine and nothing that Delete now could make worse.
       const result = await wipeFreeSpaceAction.execute(action, rule.name, deepscanGuards(rule, guards));
       wiped = result.wiped;
+    } else if (action.type === 'recyclebin.empty') {
+      const result = await recycleBinAction.execute(guards);
+      tally(result);
+      skipped.push(...result.skipped);
+      if (result.error) error = result.error;
     } else if (action.type === 'json') {
       for (const concretePath of resolveBespokeActionPaths(expandPath(action.path))) {
         const result = await jsonAction.execute({ expandedPath: concretePath, address: action.address }, rule.name, guards);
@@ -588,12 +603,18 @@ export async function executeRule(rule, guards = {}) {
  * already in progress still runs to completion -- quarantining a batch
  * half-deleted is a worse state than finishing the one rule already
  * underway. */
-export async function executeRulesProgressively(ruleIds, onItem, { signal, onProgress, ...guards } = {}) {
+export async function executeRulesProgressively(requestedIds, onItem, { signal, onProgress, ...guards } = {}) {
   const rules = loadCleanerRules();
   const results = [];
   let freedBytes = 0;
   let movedBytes = 0;
   let executed = 0;
+
+  // The Recycle Bin is emptied before anything else runs. With "send to the
+  // Recycle Bin" chosen, the other rules put files there on the promise that
+  // they can be taken back out; emptying it after them would break that.
+  const emptiesBin = (id) => rules.find((r) => r.id === id)?.actions?.some((a) => a.type === 'recyclebin.empty') === true;
+  const ruleIds = [...requestedIds.filter(emptiesBin), ...requestedIds.filter((id) => !emptiesBin(id))];
 
   for (const id of ruleIds) {
     if (signal?.aborted) return { aborted: true, total: ruleIds.length, executed, freedBytes, movedBytes, results };

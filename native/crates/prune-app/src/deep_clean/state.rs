@@ -11,7 +11,7 @@ use std::sync::Arc;
 use iced::widget::image::Handle;
 use prune_core::clean::engine::{Event, RuleProgress, RuleResult, RuleScan};
 use prune_core::clean::jobs::ElevatedClean;
-use prune_core::clean::rules::Rule;
+use prune_core::clean::rules::{Action, Rule};
 use prune_core::clean::top_files::TopFile;
 use prune_core::clean::ui_memory::{Measured, Memory, Scan, fingerprint};
 use prune_core::i18n::Catalog;
@@ -938,6 +938,23 @@ impl DeepClean {
                 row.from_cache = false;
                 row.files = None;
                 changed = true;
+            }
+        }
+        // Files this clean sent to the Recycle Bin are in it now, whether or not it
+        // was emptied first.
+        if result.results.iter().any(|r| r.recycled) {
+            for row in self
+                .groups
+                .iter_mut()
+                .flatten()
+                .flat_map(|g| &mut g.rows)
+                .filter(|r| r.rule.actions.contains(&Action::RecycleBinEmpty))
+            {
+                if let Some(old) = &row.measured {
+                    row.measured = Some(old.unmeasured());
+                    row.from_cache = false;
+                    changed = true;
+                }
             }
         }
         if changed {

@@ -16,7 +16,7 @@
  *
  * Pure: takes the tree and the clean's per-rule results, returns a new tree. */
 
-const DELETES_FILES = new Set(['delete', 'deepscan']);
+const DELETES_FILES = new Set(['delete', 'deepscan', 'recyclebin.empty']);
 
 /** The rule's actions, read the way the backend reads them: an explicit
  * list, else a legacy `command` (one shell action) or `paths` (one delete). */
@@ -78,9 +78,15 @@ export function settleScanAfterClean(tree, results) {
   const byId = new Map();
   for (const result of results) if (result && typeof result.id === 'string' && !result.error) byId.set(result.id, result);
   if (byId.size === 0) return tree;
+  // Files this clean sent to the Recycle Bin are in it now, whether or not it
+  // was emptied first: its row has no true size until the next scan.
+  const binFilled = results.some((r) => r?.recycled);
   return tree.map((group) => ({
     ...group,
     items: group.items.map((item) => {
+      if (binFilled && actionTypes(item).includes('recyclebin.empty')) {
+        return { ...withoutScanDetail(item), sizeBytes: null, fileCount: null, rescanNeeded: true };
+      }
       const result = byId.get(item.id);
       return result ? settleRow(item, result) : item;
     })

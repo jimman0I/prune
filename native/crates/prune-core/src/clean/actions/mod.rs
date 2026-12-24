@@ -1,6 +1,7 @@
 //! The kinds of step a Deep Clean rule is made of, one module each (3.x
 //! `lib/cleanerActions/`), and what they share.
 use std::io;
+use std::path::PathBuf;
 
 use super::cancel::Cancel;
 use super::guards::{CleanGuards, Held, is_excluded, is_too_recent};
@@ -18,6 +19,7 @@ pub mod deepscan;
 pub mod delete;
 pub mod json;
 pub mod json_address;
+pub mod recycle_bin;
 pub mod shell;
 pub mod sqlite;
 pub mod winreg;
@@ -96,13 +98,20 @@ pub type Removed = (Vec<MovedFile>, Vec<FailedFile>);
 /// Whether `path` can be opened for reading and writing right now: Windows
 /// enforces exclusive locks for a file another process has open, so this doubles
 /// as a real "is this file free to move" check. `None` means free.
+///
+/// A file marked read-only gives the same "access denied" as one nobody may
+/// touch, administrator or not, but no program is holding it and it can be moved
+/// and deleted like any other, so it counts as free.
 fn real_lock(path: &str) -> Option<Lock> {
+    let only_read_only =
+        || std::fs::metadata(path).is_ok_and(|m| m.permissions().readonly()) && std::fs::File::open(path).is_ok();
     match std::fs::OpenOptions::new().read(true).write(true).open(path) {
         Ok(_) => None,
         Err(e) => Some(match e.raw_os_error() {
             // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION.
             Some(32 | 33) => Lock::Busy,
             // ERROR_ACCESS_DENIED.
+            Some(5) if only_read_only() => return None,
             Some(5) => Lock::Denied,
             _ => Lock::Other,
         }),
@@ -147,6 +156,9 @@ pub struct Hooks<'a> {
     /// What may never be deleted outright (`deleteRefusal`).
     pub delete_guard: PathGuard,
     pub wipe: &'a Wipe<'a>,
+    /// Where this account's Recycle Bin is, and Windows' own "empty it".
+    pub bin_folders: &'a dyn Fn() -> Vec<PathBuf>,
+    pub empty_bin: &'a dyn Fn() -> io::Result<()>,
 }
 
 impl<'a> Hooks<'a> {
@@ -159,6 +171,8 @@ impl<'a> Hooks<'a> {
             remove: &real_remove,
             delete_guard: PathGuard::from_env().without_windows_and_program_files(),
             wipe: &real_wipe,
+            bin_folders: &recycle_bin::own_folders,
+            empty_bin: &recycle_bin::empty,
         }
     }
 }

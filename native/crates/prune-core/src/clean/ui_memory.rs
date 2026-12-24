@@ -67,6 +67,19 @@ impl From<&RuleScan> for Measured {
 }
 
 impl Measured {
+    /// The row when only a new scan can say what is there now.
+    pub fn unmeasured(&self) -> Measured {
+        Measured {
+            size_bytes: None,
+            file_count: None,
+            accessible: true,
+            files_listed: false,
+            rescan_needed: true,
+            incomplete: None,
+            ..self.clone()
+        }
+    }
+
     /// The row after a clean reported on it, without walking the disk again.
     ///
     /// A rule that only deletes files and skipped nothing is empty now; with
@@ -79,21 +92,16 @@ impl Measured {
         }
         let removed = result.freed_bytes + result.moved_bytes;
         let left_behind = !result.skipped.is_empty() || result.scheduled_for_restart.unwrap_or(0) > 0;
-        let measure_again = Measured {
-            size_bytes: None,
-            file_count: None,
-            accessible: true,
-            files_listed: false,
-            rescan_needed: true,
-            incomplete: None,
-            ..self.clone()
-        };
+        let measure_again = self.unmeasured();
         if !self.accessible {
             // It took nothing and skipped everything: still protected.
             return if removed == 0 && left_behind { self.clone() } else { measure_again };
         }
         let only_deletes = !rule.actions.is_empty()
-            && rule.actions.iter().all(|a| matches!(a, Action::Delete { .. } | Action::Deepscan { .. }));
+            && rule
+                .actions
+                .iter()
+                .all(|a| matches!(a, Action::Delete { .. } | Action::Deepscan { .. } | Action::RecycleBinEmpty));
         if only_deletes && self.incomplete.is_none() {
             let left = if left_behind { self.size_bytes.unwrap_or(0).saturating_sub(removed) } else { 0 };
             return Measured {

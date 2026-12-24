@@ -49,8 +49,9 @@ pub fn other_profiles(rows: &[ProfileRow]) -> Vec<Profile> {
         .collect()
 }
 
+/// The signed-in account, as Windows writes it (`S-1-5-21-...`).
 #[cfg(windows)]
-fn current_user_sid() -> Option<String> {
+pub(crate) fn current_user_sid() -> Option<String> {
     use windows::Win32::Foundation::{CloseHandle, HANDLE, HLOCAL, LocalFree};
     use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
     use windows::Win32::Security::{GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser};
