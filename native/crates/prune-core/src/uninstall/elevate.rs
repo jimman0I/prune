@@ -71,6 +71,10 @@ pub enum ElevatedRequest {
     Startup {
         change: crate::startup::change::Change,
     },
+    /// The drives with the wear and error counters Windows keeps for an administrator.
+    DriveHealth,
+    /// `ipconfig /flushdns`, where the account is not allowed to.
+    FlushDns,
     /// Deep Clean rules only an administrator can look into. Ids and guards
     /// travel; the rules are built again on this side (`clean::jobs`).
     #[serde(rename_all = "camelCase")]
@@ -115,6 +119,11 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
         }
         ElevatedRequest::CopyAccounts { sids, copy_dir } => copy_accounts(sids, copy_dir),
         ElevatedRequest::Startup { change } => change.apply().map(|done| json!(done)).map_err(|e| e.words),
+        ElevatedRequest::DriveHealth => {
+            let disks = crate::health::read().ok_or("Windows could not list the drives.")?;
+            serde_json::to_value(disks).map_err(|e| e.to_string())
+        }
+        ElevatedRequest::FlushDns => crate::windows_tools::flush_dns().map(|()| json!(true)),
         ElevatedRequest::ScanDrives { letters, out_dir, exclude_folders, exclude_extensions } => {
             let dir = Path::new(out_dir);
             if !dir.is_dir() || is_reparse_point(dir) {

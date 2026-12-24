@@ -513,6 +513,21 @@ pub fn format_bytes(bytes: Option<u64>, units: SizeUnits) -> String {
     format!("{figure} {}", labels[i])
 }
 
+/// A figure always in gigabytes, one decimal at most, so that "0.8 GB free of
+/// 250 GB" compares at a glance (`formatGigabytes`).
+pub fn format_gigabytes(bytes: u64, units: SizeUnits) -> String {
+    let (gigabyte, label) = gigabyte(units);
+    format!("{} {label}", to_fixed_1(bytes as f64 / gigabyte))
+}
+
+fn gigabyte(units: SizeUnits) -> (f64, &'static str) {
+    match units {
+        SizeUnits::Windows => (1024f64.powi(3), "GB"),
+        SizeUnits::Binary => (1024f64.powi(3), "GiB"),
+        SizeUnits::Decimal => (1e9, "GB"),
+    }
+}
+
 /// `parseFloat(x.toFixed(1))`. `toFixed` rounds the exact value of the double
 /// and takes the larger of two equally near results; Rust's `{:.1}` takes the
 /// even one, so 1.25 would print "1.2" where 3.x prints "1.3". The only exact

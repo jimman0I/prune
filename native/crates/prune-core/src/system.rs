@@ -5,6 +5,8 @@
 
 use std::path::PathBuf;
 
+use crate::uninstall::elevate::Elevation;
+
 /// The System32 folder, as Windows reports it (`GetSystemDirectoryW`), never
 /// from an environment variable the person's profile could change.
 pub fn system_directory() -> Option<PathBuf> {
@@ -47,17 +49,29 @@ pub fn windows_directory() -> Option<PathBuf> {
 }
 
 /// Opens a program, a file or an address the way a double-click would.
-#[cfg(windows)]
 pub fn open(file: &str, arguments: &str, folder: Option<&str>) -> Result<(), String> {
+    launch(file, arguments, folder, false).map_err(|e| match e {
+        Elevation::Cancelled => "The operation was canceled by the user.".into(),
+        Elevation::Failed(why) => why,
+    })
+}
+
+/// The same, as an administrator where `admin` says so. Answers once Windows has
+/// started it, which is after its own prompt.
+#[cfg(windows)]
+pub fn launch(file: &str, arguments: &str, folder: Option<&str>, admin: bool) -> Result<(), Elevation> {
+    use windows::Win32::Foundation::ERROR_CANCELLED;
     use windows::Win32::UI::Shell::{SEE_MASK_FLAG_NO_UI, SHELLEXECUTEINFOW, ShellExecuteExW};
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     use windows::core::{HSTRING, PCWSTR};
 
     let (file, arguments) = (HSTRING::from(file), HSTRING::from(arguments));
     let folder = folder.map(HSTRING::from);
+    let verb = admin.then(|| HSTRING::from("runas"));
     let mut info = SHELLEXECUTEINFOW {
         cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_FLAG_NO_UI,
+        lpVerb: verb.as_ref().map_or(PCWSTR::null(), |v| PCWSTR(v.as_ptr())),
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: PCWSTR(arguments.as_ptr()),
         lpDirectory: folder.as_ref().map_or(PCWSTR::null(), |f| PCWSTR(f.as_ptr())),
@@ -65,12 +79,14 @@ pub fn open(file: &str, arguments: &str, folder: Option<&str>) -> Result<(), Str
         ..Default::default()
     };
     // SAFETY: every string outlives the call.
-    unsafe { ShellExecuteExW(&mut info) }.map_err(|e| e.message())
+    unsafe { ShellExecuteExW(&mut info) }.map_err(|e| {
+        if e.code() == ERROR_CANCELLED.to_hresult() { Elevation::Cancelled } else { Elevation::Failed(e.message()) }
+    })
 }
 
 #[cfg(not(windows))]
-pub fn open(_: &str, _: &str, _: Option<&str>) -> Result<(), String> {
-    Err("Windows only".into())
+pub fn launch(_: &str, _: &str, _: Option<&str>, _: bool) -> Result<(), Elevation> {
+    Err(Elevation::Failed("Windows only".into()))
 }
 
 /// A program under System32 by its full path (`relative` as
