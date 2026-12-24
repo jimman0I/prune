@@ -20,7 +20,8 @@ use super::engine::{Event, RuleResult, execute_rules, execute_rules_progressivel
 use super::guards::CleanGuards;
 use super::junk::{self, Context, JunkFile, JunkProgress, JunkRemoval, JunkScan, Prepared, RefusedRoot};
 use super::junk_patterns::JunkPattern;
-use super::rules::{Rule, RuleError, load_builtin};
+use super::rules::{Rule, RuleError, load_all, load_builtin};
+use super::user_rules::load_user_rules;
 use crate::programs::loader::panic_message;
 use crate::removal::limits::LimitsOutcome;
 use crate::removal::quarantine::Store;
@@ -42,7 +43,11 @@ fn installed_names() -> HashSet<String> {
 
 impl Env {
     pub fn system() -> Env {
-        Env { store: Store::system(), rules: Box::new(load_builtin), installed_names: Box::new(installed_names) }
+        Env {
+            store: Store::system(),
+            rules: Box::new(|| load_all(load_user_rules())),
+            installed_names: Box::new(installed_names),
+        }
     }
 }
 
@@ -296,7 +301,22 @@ struct Answer {
 /// same guards. Raises a UAC prompt: only ever from a button the person pressed.
 /// Blocks until that copy answers, so call it from a worker thread.
 pub fn clean_elevated(ids: &[String], guards: &CleanGuards) -> ElevatedClean {
-    clean_elevated_with(ids, guards, &crate::data_dirs::stats_file(), elevate::run)
+    let own = match load_builtin() {
+        Ok(rules) => elevatable(ids, &rules),
+        Err(e) => return ElevatedClean::Failed(e.to_string()),
+    };
+    if own.is_empty() && !ids.is_empty() {
+        return ElevatedClean::Failed("Only Prune's own rules can be cleaned as administrator.".into());
+    }
+    clean_elevated_with(&own, guards, &crate::data_dirs::stats_file(), elevate::run)
+}
+
+/// Which of these the elevated copy can be asked for: Prune's own rules. The
+/// person's and imported rules live in files that anyone on the account can
+/// change, so nothing that runs as administrator reads them; and it would refuse
+/// the whole request over one id it does not know.
+pub fn elevatable(ids: &[String], own: &[Rule]) -> Vec<String> {
+    ids.iter().filter(|id| own.iter().any(|r| &r.id == *id)).cloned().collect()
 }
 
 /// [`clean_elevated`] with the elevation replaced.
@@ -329,7 +349,8 @@ pub fn clean_elevated_with(
     }
 }
 
-/// The elevated copy's side. It rebuilds the rules itself and takes only ids
+/// The elevated copy's side. It rebuilds Prune's own rules (never the person's
+/// or imported ones, whose files can be edited without administrator rights) and takes only ids
 /// from the request, so nothing it is sent can name a path or a command; an id
 /// it does not know refuses the lot, before anything is touched.
 pub fn run_elevated_request(

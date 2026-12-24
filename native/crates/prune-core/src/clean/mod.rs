@@ -2,6 +2,8 @@
 
 pub mod actions;
 pub mod cancel;
+pub mod cleaner_import;
+pub mod custom_locations;
 pub mod engine;
 pub mod expand;
 pub mod glob;
@@ -13,3 +15,5 @@ pub mod local_drives;
 pub mod path_guard;
 pub mod rules;
 pub mod top_files;
+pub mod user_rules;
+pub mod xml;
