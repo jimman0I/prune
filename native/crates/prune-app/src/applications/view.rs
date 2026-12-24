@@ -83,11 +83,7 @@ pub fn summary(c: &Ctx, s: &Applications) -> String {
     }
 }
 
-/// The Applications screen as words, for screen readers (see [`crate::access`]):
-/// what the heading, search box, filter chips and table say, in the order they
-/// are read. The chips follow [`controls`]; keep the two in step.
-/// The filter chips a screen reader is offered, in order: the filter, and its
-/// catalog key and count (`None` for All).
+/// The filters in order: each one's catalog key and count (`None` for All).
 pub fn filter_entries(s: &Applications) -> Vec<(Filter, Option<(&'static str, usize)>)> {
     let counts = chip_counts(&s.lists);
     let mut entries = vec![(Filter::All, None)];
@@ -108,55 +104,17 @@ pub fn filter_entries(s: &Applications) -> Vec<(Filter, Option<(&'static str, us
     entries
 }
 
-pub fn access(s: &Applications, c: &Ctx) -> crate::access::Snapshot {
-    use crate::access::{Columns, RowSnap, Snapshot};
-    let filters = filter_entries(s)
-        .into_iter()
-        .map(|(filter, label)| {
-            let word = match label {
-                Some((key, n)) => ta(c, key, &[("n", count(n))]),
-                None => t(c, "applications.filters.all"),
-            };
-            (word, s.filter == filter)
-        })
-        .collect();
-    let loading = s.table.loading();
-    let rows = if loading {
-        Vec::new()
-    } else {
-        s.rows()
-            .map(|p| RowSnap {
-                name: p.name.clone(),
-                size: format_bytes(p.size_bytes, s.units),
-                publisher: p.publisher.clone(),
-                ticked: s.selected.contains(&p.id),
-            })
-            .collect()
-    };
-    Snapshot {
-        heading: t(c, "app.installedApplications"),
-        summary: if loading { String::new() } else { summary(c, s) },
-        search_label: t(c, "applications.search.placeholder"),
-        search_text: s.query.clone(),
-        filters,
-        columns: Columns {
-            name: t(c, "applications.columns.application"),
-            size: t(c, "applications.columns.size"),
-            publisher: t(c, "applications.columns.company"),
-        },
-        rows,
-        loading: loading.then(|| t(c, "applications.loading")),
-        applications_open: true,
-        ..Snapshot::default()
-    }
+/// Why the list could not be read, when there is none to show.
+pub(super) fn load_error(s: &Applications, c: &Ctx) -> Option<String> {
+    let error = s.table.error.as_deref().filter(|_| !s.list_arrived())?;
+    Some(ta(c, "applications.loadError", &[("error", text_arg(error))]))
 }
 
 /// The screen.
 pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
-    let body: Element<'a, Msg> = if s.table.error.is_some() && !s.list_arrived() {
-        // Kept selectable in 3.x (`select-text`): the raw error, in the danger colour.
-        let error = s.table.error.as_deref().unwrap_or_default();
-        text(ta(&c, "applications.loadError", &[("error", text_arg(error))]))
+    let body: Element<'a, Msg> = if let Some(error) = load_error(s, &c) {
+        // The raw error, in the danger colour.
+        text(error)
             .size(16)
             .line_height(LINE)
             .color(c.palette.danger)
@@ -183,6 +141,14 @@ pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
         .into()
 }
 
+/// The tools beside the heading; the last goes to its own screen.
+pub(super) const TOOLS: [(&str, Option<Tool>); 4] = [
+    ("uninstallerV3.hunter.button", Some(Tool::Hunter)),
+    ("uninstallerV3.monitor.button", Some(Tool::Monitor)),
+    ("uninstallerV3.forced.button", Some(Tool::Forced)),
+    ("nav.quarantine", None),
+];
+
 /// The heading, its summary and the tools beside it (App.jsx: `flex
 /// items-baseline justify-between mb-6`). Baseline-aligned, the 30 px title
 /// lands a pixel below the top of the 42 px tool buttons (measured on 3.x:
@@ -198,13 +164,10 @@ fn head<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     let heading = column![title, space().height(10), label(summary(c, s), 13.0, p.text_secondary)]
         .padding(Padding { top: 1.0, ..Padding::ZERO });
     // `.btn-ghost` sets no font size, so these are the page's 16 px.
-    let tools = row![
-        ghost(t(c, "uninstallerV3.hunter.button"), 16.0, false, Some(Msg::Inert(Tool::Hunter)), p),
-        ghost(t(c, "uninstallerV3.monitor.button"), 16.0, false, Some(Msg::Inert(Tool::Monitor)), p),
-        ghost(t(c, "uninstallerV3.forced.button"), 16.0, false, Some(Msg::Inert(Tool::Forced)), p),
-        ghost(t(c, "nav.quarantine"), 16.0, false, Some(Msg::OpenQuarantine), p),
-    ]
-    .spacing(8);
+    let tools =
+        row(TOOLS
+            .map(|(key, tool)| ghost(t(c, key), 16.0, false, Some(tool.map_or(Msg::OpenQuarantine, Msg::Inert)), p)))
+        .spacing(8);
     row![heading, space().width(Length::Fill), tools].align_y(Alignment::Start).into()
 }
 
@@ -279,40 +242,23 @@ fn search_box<'a>(placeholder: String, query: &str, p: &'static Palette) -> Elem
 
 fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
-    let counts = chip_counts(&s.lists);
-    let on = |f: Filter| s.filter == f;
-    let count_label = |key: &str, n: usize| ta(c, key, &[("n", count(n))]);
-
     let search = search_box(t(c, "applications.search.placeholder"), &s.query, p);
 
-    let mut sources = vec![chip(t(c, "applications.filters.all"), on(Filter::All), Msg::Filter(Filter::All), p)];
-    for (filter, n, key) in [
-        (Filter::Store, counts.store, "applications.filters.storeCount"),
-        (Filter::Chocolatey, counts.chocolatey, "applications.filters.chocolateyCount"),
-        (Filter::Extensions, counts.extensions, "applications.filters.extensionsCount"),
-        (Filter::Unregistered, counts.unregistered, "applications.filters.unregisteredCount"),
-        (Filter::Windows, counts.windows, "applications.filters.windowsCount"),
-        (Filter::OtherUsers, counts.other_users, "applications.filters.otherUsersCount"),
-    ] {
-        if n > 0 {
-            sources.push(chip(count_label(key, n), on(filter), Msg::Filter(filter), p));
-        }
-    }
-    let mut checks = Vec::new();
-    for (filter, n, key) in [
-        (Filter::Unsigned, counts.unsigned, "applications.filters.unsignedCount"),
-        (Filter::Broken, counts.broken, "applications.filters.brokenCount"),
-    ] {
-        if n > 0 {
-            checks.push(chip(count_label(key, n), on(filter), Msg::Filter(filter), p));
-        }
+    let (mut sources, mut checks) = (Vec::new(), Vec::new());
+    for (filter, label) in filter_entries(s) {
+        let word = match label {
+            Some((key, n)) => ta(c, key, &[("n", count(n))]),
+            None => t(c, "applications.filters.all"),
+        };
+        let group = if matches!(filter, Filter::Unsigned | Filter::Broken) { &mut checks } else { &mut sources };
+        group.push(chip(word, s.filter == filter, Msg::Filter(filter), p));
     }
 
     let mut items: Vec<Element<'a, Msg>> = vec![search, group(sources, p)];
     // An action, so not a segment: only on a PC with other accounts, and only
     // until their programs have been read (that read is 2c). 3.x puts it
     // right after the sources group.
-    if !s.table.profiles.is_empty() && s.lists.other_users.is_empty() {
+    if other_accounts_offered(s) {
         items.push(ghost(t(c, "otherV7.button"), 12.5, true, Some(Msg::Inert(Tool::OtherAccounts)), p));
     }
     if !checks.is_empty() {
@@ -329,16 +275,24 @@ fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     FlexWrap::new(items, 12.0, 240.0, 448.0).into()
 }
 
+pub(super) fn other_accounts_offered(s: &Applications) -> bool {
+    !s.table.profiles.is_empty() && s.lists.other_users.is_empty()
+}
+
 /// The sentence under the controls while a filter that needs one is on:
 /// what it is based on, said rather than left for a tooltip.
+pub(super) fn definition_key(filter: Filter) -> Option<&'static str> {
+    match filter {
+        Filter::Unsigned => Some("sigV6.definition"),
+        Filter::Unregistered => Some("sourcesV4.unregisteredDefinition"),
+        Filter::Windows => Some("sourcesV4.windowsDefinition"),
+        Filter::OtherUsers => Some("otherV7.definition"),
+        _ => None,
+    }
+}
+
 fn definition<'a>(s: &'a Applications, c: &Ctx<'a>) -> Option<Element<'a, Msg>> {
-    let key = match s.filter {
-        Filter::Unsigned => "sigV6.definition",
-        Filter::Unregistered => "sourcesV4.unregisteredDefinition",
-        Filter::Windows => "sourcesV4.windowsDefinition",
-        Filter::OtherUsers => "otherV7.definition",
-        _ => return None,
-    };
+    let key = definition_key(s.filter)?;
     // `max-w-[72ch]`: Geist's "0" is 0.663 em.
     let sentence = text(t(c, key))
         .size(12)
@@ -526,7 +480,7 @@ fn size_look(tone: Tone, p: &Palette) -> (Color, font::Weight) {
 }
 
 /// The badges after a row's name, in 3.x's order, with the width each takes.
-fn badges<'a>(s: &'a Applications, c: &Ctx<'a>, program: &'a Program) -> Vec<(String, BadgeKind)> {
+pub(super) fn badges(s: &Applications, c: &Ctx, program: &Program) -> Vec<(String, BadgeKind)> {
     let word = |key: &str| t(c, key);
     let mut out = Vec::new();
     if s.show_hidden && is_program_hidden(program, &s.hidden) {
@@ -757,21 +711,56 @@ pub fn footer_count(s: &Applications) -> FooterCount {
     }
 }
 
+/// "3 selected · 1.2 GB (1 of unknown size)", in the footer's three inks.
+fn selected_parts(s: &Applications, selected: &[&Program], c: &Ctx) -> (String, String, Option<String>) {
+    let (n, bytes, unknown) = batch_summary(selected);
+    let more = (unknown > 0).then(|| ta(c, "applications.footer.unknownSizes", &[("count", count(unknown))]));
+    (ta(c, "applications.footer.selected", &[("count", count(n))]), format_bytes(Some(bytes), s.units), more)
+}
+
+pub(super) fn selected_words(s: &Applications, selected: &[&Program], c: &Ctx) -> String {
+    let (n, size, more) = selected_parts(s, selected, c);
+    [Some(format!("{n}, {size}")), more].into_iter().flatten().collect::<Vec<_>>().join(" ")
+}
+
+/// What the footer says with nothing ticked: how many are shown, how many are
+/// new, and what they take.
+pub(super) fn shown_words(s: &Applications, c: &Ctx) -> Vec<String> {
+    let [line, new, total] = shown_parts(s, c);
+    [line, new, total].into_iter().flatten().collect()
+}
+
+fn shown_parts(s: &Applications, c: &Ctx) -> [Option<String>; 3] {
+    let v = &s.visible;
+    let line = match footer_count(s) {
+        FooterCount::Installations(n) => ta(c, "applications.footer.installations", &[("count", count(n))]),
+        FooterCount::ShowingOf(shown, total) => {
+            ta(c, "applications.footer.showingOf", &[("shown", count(shown)), ("total", count(total))])
+        }
+    };
+    let new = (v.new_count > 0).then(|| {
+        let args = [("count", count(v.new_count)), ("days", count(RECENT_DAYS as usize))];
+        ta(c, "applications.footer.newInDays", &args)
+    });
+    // Windows' features and updates have no size to add up.
+    let total = (s.filter != Filter::Windows)
+        .then(|| format!("{} {}", format_bytes(Some(v.total_bytes), s.units), t(c, "applications.footer.total")));
+    [Some(line), new, total]
+}
+
 fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let selected = s.selected_rows();
     if !selected.is_empty() {
         // The footer becomes the batch bar once anything is ticked.
-        let (n, bytes, unknown) = batch_summary(&selected);
+        let (words, size, more) = selected_parts(s, &selected, c);
         let mut left = row![
-            label(ta(c, "applications.footer.selected", &[("count", count(n))]), 12.0, p.text_primary)
-                .font(geist(font::Weight::Medium)),
+            label(words, 12.0, p.text_primary).font(geist(font::Weight::Medium)),
             label(" \u{b7} ", 12.0, p.text_secondary),
-            mono_label(format_bytes(Some(bytes), s.units), 12.0, p.text_secondary),
+            mono_label(size, 12.0, p.text_secondary),
         ]
         .align_y(Alignment::Center);
-        if unknown > 0 {
-            let more = ta(c, "applications.footer.unknownSizes", &[("count", count(unknown))]);
+        if let Some(more) = more {
             left = left.push(label(format!(" {more}"), 12.0, p.text_muted));
         }
         let clear = button(plain(t(c, "applications.footer.clear"), 11.5))
@@ -788,7 +777,7 @@ fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
             });
         // `.btn-danger`. The batch uninstall is 2b.
         let uninstall = button(
-            plain(ta(c, "applications.footer.uninstallCount", &[("count", count(n))]), 12.0)
+            plain(ta(c, "applications.footer.uninstallCount", &[("count", count(selected.len()))]), 12.0)
                 .font(geist(font::Weight::Medium)),
         )
         // `.btn-danger`'s 6 px by 14 inside its 1 px border.
@@ -822,28 +811,15 @@ fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
         ]
         .into();
     }
-    let v = &s.visible;
-    let line = match footer_count(s) {
-        FooterCount::Installations(n) => ta(c, "applications.footer.installations", &[("count", count(n))]),
-        FooterCount::ShowingOf(shown, total) => {
-            ta(c, "applications.footer.showingOf", &[("shown", count(shown)), ("total", count(total))])
-        }
-    };
-    let mut left = row![mono_label(line, 11.5, p.text_muted)];
-    if v.new_count > 0 {
-        let new = ta(
-            c,
-            "applications.footer.newInDays",
-            &[("count", count(v.new_count)), ("days", count(RECENT_DAYS as usize))],
-        );
+    let [line, new, total] = shown_parts(s, c);
+    let mut left = row![line.map(|line| mono_label(line, 11.5, p.text_muted))];
+    if let Some(new) = new {
         left = left.push(mono_label(format!(" \u{b7} {new}"), 11.5, p.text_secondary));
     }
-    let mut r = row![left, space().width(Length::Fill)].spacing(16).align_y(Alignment::Center);
-    // Windows' features and updates have no size to add up.
-    if s.filter != Filter::Windows {
-        let total = format!("{} {}", format_bytes(Some(v.total_bytes), s.units), t(c, "applications.footer.total"));
-        r = r.push(mono_label(total, 11.5, p.text_muted));
-    }
+    let r = row![left, space().width(Length::Fill)]
+        .push(total.map(|total| mono_label(total, 11.5, p.text_muted)))
+        .spacing(16)
+        .align_y(Alignment::Center);
     column![
         divider(p.border_subtle),
         container(r.padding([8.0, 16.0])).width(Length::Fill).style(move |_| container::Style {
@@ -856,46 +832,65 @@ fn footer<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
 
 /* -------------------------------------------------------------- states */
 
-fn empty_state<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
-    let p = c.palette;
+/// Why no row is shown, and the button that brings some back.
+pub(super) struct Empty {
+    pub message: String,
+    pub second: Option<String>,
+    pub word: String,
+    pub press: Msg,
+}
+
+pub(super) fn empty_words(s: &Applications, c: &Ctx) -> Empty {
     let q = s.query.trim();
     let filter_word = t(c, &format!("applications.filters.{}", s.filter.key()));
     let all_hidden =
         q.is_empty() && !s.show_hidden && s.visible.hidden_count > 0 && s.visible.hidden_count == s.visible.in_filter;
-    let nothing_at_all = q.is_empty() && s.filter == Filter::All && s.lists.programs.is_empty();
-
-    let (message, second, action): (String, Option<String>, Element<'a, Msg>) = if nothing_at_all {
+    if q.is_empty() && s.filter == Filter::All && s.lists.programs.is_empty() {
         // 'all' plus an empty query never filters anything out, so this means
         // the read itself found no programs, and a real Windows install always
         // has dozens (a fresh Windows 10 once showed this screen empty).
-        (
-            t(c, "applications.empty.noPrograms"),
-            None,
-            ghost(t(c, "applications.retry"), 12.5, true, Some(Msg::Retry), p),
-        )
-    } else if all_hidden {
-        // "Clear search and filters" would bring nothing back.
-        let word = ta(c, "hiddenProgramsV1.showHidden", &[("n", count(s.visible.hidden_count))]);
-        (t(c, "hiddenProgramsV1.allHidden"), None, ghost(word, 12.5, true, Some(Msg::ShowHidden(true)), p))
-    } else {
-        // Almost always a filter the person forgot, not an empty machine.
-        let m = match (q.is_empty(), s.filter == Filter::All) {
-            (false, false) => ta(
-                c,
-                "applications.empty.withQueryAndFilter",
-                &[("query", text_arg(q)), ("filterLabel", text_arg(&filter_word))],
-            ),
-            (false, true) => ta(c, "applications.empty.withQuery", &[("query", text_arg(q))]),
-            _ => ta(c, "applications.empty.withFilter", &[("filterLabel", text_arg(&filter_word))]),
+        return Empty {
+            message: t(c, "applications.empty.noPrograms"),
+            second: None,
+            word: t(c, "applications.retry"),
+            press: Msg::Retry,
         };
-        let hidden = ta(c, "applications.empty.hiddenCount", &[("count", count(s.list().len()))]);
-        (m, Some(hidden), ghost(t(c, "applications.empty.clear"), 12.5, true, Some(Msg::ClearFilters), p))
+    }
+    if all_hidden {
+        // "Clear search and filters" would bring nothing back.
+        return Empty {
+            message: t(c, "hiddenProgramsV1.allHidden"),
+            second: None,
+            word: ta(c, "hiddenProgramsV1.showHidden", &[("n", count(s.visible.hidden_count))]),
+            press: Msg::ShowHidden(true),
+        };
+    }
+    // Almost always a filter the person forgot, not an empty machine.
+    let message = match (q.is_empty(), s.filter == Filter::All) {
+        (false, false) => ta(
+            c,
+            "applications.empty.withQueryAndFilter",
+            &[("query", text_arg(q)), ("filterLabel", text_arg(&filter_word))],
+        ),
+        (false, true) => ta(c, "applications.empty.withQuery", &[("query", text_arg(q))]),
+        _ => ta(c, "applications.empty.withFilter", &[("filterLabel", text_arg(&filter_word))]),
     };
+    Empty {
+        message,
+        second: Some(ta(c, "applications.empty.hiddenCount", &[("count", count(s.list().len()))])),
+        word: t(c, "applications.empty.clear"),
+        press: Msg::ClearFilters,
+    }
+}
+
+fn empty_state<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let Empty { message, second, word, press } = empty_words(s, c);
     let mut col = column![label(message, 13.0, p.text_secondary)].align_x(Alignment::Center);
     if let Some(second) = second {
         col = col.push(space().height(6)).push(label(second, 12.5, p.text_muted));
     }
-    let col = col.push(space().height(16)).push(action);
+    let col = col.push(space().height(16)).push(ghost(word, 12.5, true, Some(press), p));
     container(col).width(Length::Fill).padding([64.0, 24.0]).align_x(Alignment::Center).into()
 }
 

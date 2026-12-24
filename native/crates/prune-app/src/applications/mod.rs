@@ -17,6 +17,7 @@
 //! a refresh, numbered like any load, that keeps the rows on screen until
 //! its answers replace them. One that finds a load running is not started.
 
+pub(crate) mod access;
 pub mod fixture;
 pub mod grid;
 pub mod menu;

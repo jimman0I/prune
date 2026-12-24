@@ -616,6 +616,13 @@ impl App {
                 | Message::Caption(_)
                 | Message::WindowChanged
                 | Message::Quarantine(crate::quarantine::Msg::Scrolled(_))
+                | Message::Applications(
+                    applications::Msg::Hover(_)
+                        | applications::Msg::Unhover(_)
+                        | applications::Msg::FocusRow(_)
+                        | applications::Msg::MoveRow(_)
+                        | applications::Msg::Scrolled(..)
+                )
                 | Message::Modal(crate::modal::ModalMsg::Junk(crate::deep_clean::junk_dialog::Msg::Scrolled(_)))
         );
         let task = self.update_inner(message);
@@ -632,27 +639,21 @@ impl App {
 
     /// What the window says to a screen reader, as plain words (see [`crate::access`]).
     pub fn access_snapshot(&self) -> crate::access::Snapshot {
-        use crate::applications::view::{Ctx, access};
         let t = |key: &str| self.catalog.t(key, &[]);
-        let mut snap = if self.screen == Screen::Applications {
-            let ctx = Ctx { catalog: &self.catalog, palette: self.palette(), handles: &self.applications.handles };
-            access(&self.applications, &ctx)
-        } else if self.screen == Screen::DeepClean {
-            let summary = crate::deep_clean::page::subtitle(&self.deep_clean_ctx());
-            crate::access::Snapshot { heading: t("deepClean.title"), summary, ..Default::default() }
-        } else if self.screen == Screen::DiskMap {
-            crate::access::Snapshot { heading: t("diskMap.title"), ..Default::default() }
-        } else if self.screen == Screen::Duplicates {
-            crate::access::Snapshot { heading: t("duplicates.title"), ..Default::default() }
-        } else if self.screen == Screen::Startup {
-            crate::access::Snapshot { heading: t("startup.title"), ..Default::default() }
-        } else if self.screen == Screen::Quarantine {
-            crate::access::Snapshot { heading: t("quarantine.title"), ..Default::default() }
-        } else if self.screen == Screen::Settings {
-            crate::access::Snapshot { heading: t("settings.title"), ..Default::default() }
-        } else {
-            crate::access::Snapshot { heading: t(self.screen.nav_key()), ..crate::access::Snapshot::default() }
+        let heading = match self.screen {
+            Screen::Applications => "app.installedApplications",
+            Screen::DeepClean => "deepClean.title",
+            Screen::DiskMap => "diskMap.title",
+            Screen::Duplicates => "duplicates.title",
+            Screen::Startup => "startup.title",
+            Screen::Quarantine => "quarantine.title",
+            Screen::Settings => "settings.title",
+            Screen::Dashboard => self.screen.nav_key(),
         };
+        let mut snap = crate::access::Snapshot { heading: t(heading), ..Default::default() };
+        if self.screen == Screen::DeepClean {
+            snap.summary = crate::deep_clean::page::subtitle(&self.deep_clean_ctx());
+        }
         snap.title = "Prune".into();
         let update = self.offered_update();
         let word = |s: &Stop| match update {
@@ -660,54 +661,69 @@ impl App {
             _ => t(s.key()),
         };
         snap.nav = self.stops().iter().map(|s| (word(s), *s == Stop::Screen(self.screen))).collect();
-        if let Some((dialog, page)) = self.access_page() {
-            (snap.page, snap.page_top, snap.dialog) = (page.nodes, page.top, dialog);
-        }
+        let (dialog, page) = self.access_page();
+        (snap.page, snap.page_top, snap.dialog) = (page.nodes, page.top, dialog);
+        let notices = self.access_notices();
+        (snap.notices, snap.notices_top) = (notices.nodes, notices.top);
         snap
     }
 
-    /// What is on the page, or in the dialog over it (its title comes first), and
-    /// what a press on each thing means. Asked again for each press, so a press
+    /// What lies over the page or the dialog: an update that did not work, and
+    /// the toasts.
+    fn access_notices(&self) -> crate::access::Laid<Message> {
+        let mut items = self.offered_update().map(|u| u.access(&self.catalog)).unwrap_or_default();
+        let toasts = crate::toast::access(&self.toasts, &self.catalog.t("toastHost.dismiss", &[]));
+        items.extend(toasts.into_iter().map(|i| i.map(&Message::Toast)));
+        crate::access::lay(items, "notices")
+    }
+
+    /// What a press on this means now. Asked again for each press, so a press
     /// means what it says on the screen now.
-    fn access_page(&self) -> Option<(Option<String>, crate::access::Laid<Message>)> {
+    fn pressed(&self, id: accesskit::NodeId) -> Option<Message> {
+        let in_page = self.access_page().1.presses.remove(&id);
+        in_page.or_else(|| self.access_notices().presses.remove(&id))
+    }
+
+    /// What is on the page, or in the dialog over it (its title comes first), and
+    /// what a press on each thing means.
+    fn access_page(&self) -> (Option<String>, crate::access::Laid<Message>) {
         use crate::access::{Item, lay};
         use crate::deep_clean::access;
         let page = |items: Vec<Item<crate::deep_clean::Msg>>| -> Vec<Item<Message>> {
             items.into_iter().map(|i| i.map(&Message::DeepClean)).collect()
         };
         if let Some(modal) = &self.modal {
-            let items = modal.access(&self.dialog_ctx())?.into_iter().map(|i| i.map(&Message::Modal)).collect();
+            let items = modal.access(&self.dialog_ctx()).into_iter().map(|i| i.map(&Message::Modal)).collect();
             let title = modal.label(&self.catalog);
             let laid = lay(items, &title);
-            return Some((Some(title), laid));
+            return (Some(title), laid);
         }
-        if self.screen == Screen::DiskMap {
-            return Some(self.disk_map_access());
+        match self.screen {
+            Screen::DiskMap => self.disk_map_access(),
+            Screen::Duplicates => (None, self.duplicates_access()),
+            Screen::Startup => self.startup_access(),
+            Screen::Dashboard => (None, self.dashboard_access()),
+            Screen::Quarantine => (None, self.quarantine_access()),
+            Screen::Settings => (None, self.settings_access()),
+            Screen::Applications => {
+                let c = applications::view::Ctx {
+                    catalog: &self.catalog,
+                    palette: self.palette(),
+                    handles: &self.applications.handles,
+                };
+                let items = applications::access::page(&self.applications, &c);
+                let items = items.into_iter().map(|i| i.map(&Message::Applications)).collect();
+                (None, lay(items, self.screen.key()))
+            }
+            Screen::DeepClean => {
+                let c = self.deep_clean_ctx();
+                if let Some((title, items)) = access::warning(&self.deep_clean, &c) {
+                    let laid = lay(page(items), &title);
+                    return (Some(title), laid);
+                }
+                (None, lay(page(access::page(&self.deep_clean, &c, unix_ms())), self.screen.key()))
+            }
         }
-        if self.screen == Screen::Duplicates {
-            return Some((None, self.duplicates_access()));
-        }
-        if self.screen == Screen::Startup {
-            return Some(self.startup_access());
-        }
-        if self.screen == Screen::Dashboard {
-            return Some((None, self.dashboard_access()));
-        }
-        if self.screen == Screen::Quarantine {
-            return Some((None, self.quarantine_access()));
-        }
-        if self.screen == Screen::Settings {
-            return Some((None, self.settings_access()));
-        }
-        if self.screen != Screen::DeepClean {
-            return None;
-        }
-        let c = self.deep_clean_ctx();
-        if let Some((title, items)) = access::warning(&self.deep_clean, &c) {
-            let laid = lay(page(items), &title);
-            return Some((Some(title), laid));
-        }
-        Some((None, lay(page(access::page(&self.deep_clean, &c, unix_ms())), self.screen.key())))
     }
 
     fn deep_clean_ctx(&self) -> crate::deep_clean::tree::Ctx<'_> {
@@ -752,35 +768,20 @@ impl App {
                 use crate::access::Command;
                 return match command {
                     // Not in the tree while a dialog is open, but a press can come late.
-                    Command::Nav(_) | Command::Filter(_) if self.modal.is_some() || self.warning_is_open() => {
-                        Task::none()
-                    }
-                    Command::Press(id) => match self.access_page().and_then(|(_, page)| page.presses.get(&id).cloned())
-                    {
+                    Command::Nav(_) if self.modal.is_some() || self.warning_is_open() => Task::none(),
+                    Command::Press(id) => match self.pressed(id) {
                         // A field is written in, not pressed.
                         Some(message) if written(&message, "").is_none() => self.update_inner(message),
                         _ => Task::none(),
                     },
-                    Command::Write(id, text) => {
-                        let field = self.access_page().and_then(|(_, page)| page.presses.get(&id).cloned());
-                        match field.and_then(|field| written(&field, &text)) {
-                            Some(message) => self.update_inner(message),
-                            None => Task::none(),
-                        }
-                    }
+                    Command::Write(id, text) => match self.pressed(id).and_then(|field| written(&field, &text)) {
+                        Some(message) => self.update_inner(message),
+                        None => Task::none(),
+                    },
                     Command::Nav(i) => match self.stops().get(i) {
                         Some(&stop) => self.press_stop(stop),
                         None => Task::none(),
                     },
-                    Command::Filter(i) if self.screen == Screen::Applications => {
-                        match applications::view::filter_entries(&self.applications).get(i) {
-                            Some(&(filter, _)) => {
-                                self.update_inner(Message::Applications(applications::Msg::Filter(filter)))
-                            }
-                            None => Task::none(),
-                        }
-                    }
-                    Command::Filter(_) => Task::none(),
                 };
             }
             Message::RailHover(hover) => {
@@ -1317,8 +1318,11 @@ impl App {
                 self.typing = true;
                 iced::widget::operation::focus(crate::startup::page::SEARCH_ID)
             }
-            // The shortcut list arrives with its dialog.
-            Some(Shortcut::Search | Shortcut::Help) => Task::none(),
+            Some(Shortcut::Search) => Task::none(),
+            Some(Shortcut::Help) => {
+                self.modal = Some(crate::modal::Modal::Shortcuts);
+                Task::none()
+            }
             None if self.screen == Screen::Applications
                 && !self.typing
                 && !(k.ctrl || k.alt || k.meta)
@@ -1834,6 +1838,7 @@ impl App {
                 self.reveal()
             }
             Effect::End { generation, pid, exe } => crate::modal::end_process(generation, pid, exe),
+            Effect::DisableStartup { generation, id } => crate::modal::hunt_startup_off(generation, id),
             Effect::Reveal(path) => crate::modal::reveal(path),
             Effect::Properties { generation, path } => crate::modal::properties(generation, path),
             Effect::Uninstall(id) => self.open_uninstall(&id),
@@ -1989,6 +1994,9 @@ impl App {
             (Some(Modal::Tools(d)), ModalMsg::Tools(m)) => Effects::Tools(d.update(m)),
             (Some(Modal::BugReport(d)), ModalMsg::BugReport(m)) => Effects::BugReport(d.update(m)),
             (Some(Modal::WhatsNew(d)), ModalMsg::WhatsNew(m)) => Effects::WhatsNew(d.unasked, m),
+            (Some(Modal::Shortcuts), ModalMsg::Shortcuts(crate::shortcuts::Msg::Close)) => {
+                return self.close_modal(false);
+            }
             // A dialog closed or replaced since: its late answers go nowhere.
             _ => return Task::none(),
         };
@@ -2439,8 +2447,10 @@ impl App {
 /// What a screen reader wrote, in the field whose message this is; `None` when it
 /// is no field.
 fn written(field: &Message, text: &str) -> Option<Message> {
+    use crate::deep_clean::{junk_dialog, shred_dialog};
     use crate::disk_map::dialogs;
     use crate::modal::ModalMsg;
+    use crate::uninstall::{dialog, forced, monitor};
     let text = text.to_owned();
     Some(match field {
         Message::DeepClean(crate::deep_clean::Msg::Filter(_)) => {
@@ -2461,6 +2471,25 @@ fn written(field: &Message, text: &str) -> Option<Message> {
         }
         Message::Modal(ModalMsg::BugReport(crate::bug_report::Msg::Details(_))) => {
             Message::Modal(ModalMsg::BugReport(crate::bug_report::Msg::Details(text)))
+        }
+        Message::Applications(applications::Msg::Query(_)) => Message::Applications(applications::Msg::Query(text)),
+        Message::Modal(ModalMsg::Junk(junk_dialog::Msg::Typed(_))) => {
+            Message::Modal(ModalMsg::Junk(junk_dialog::Msg::Typed(text)))
+        }
+        Message::Modal(ModalMsg::Shred(shred_dialog::Msg::Write(_))) => {
+            Message::Modal(ModalMsg::Shred(shred_dialog::Msg::Write(text)))
+        }
+        Message::Modal(ModalMsg::Uninstall(dialog::Msg::SearchTerm(_))) => {
+            Message::Modal(ModalMsg::Uninstall(dialog::Msg::SearchTerm(text)))
+        }
+        Message::Modal(ModalMsg::Forced(forced::Msg::Name(_))) => {
+            Message::Modal(ModalMsg::Forced(forced::Msg::Name(text)))
+        }
+        Message::Modal(ModalMsg::Forced(forced::Msg::Folder(_))) => {
+            Message::Modal(ModalMsg::Forced(forced::Msg::Folder(text)))
+        }
+        Message::Modal(ModalMsg::Monitor(monitor::Msg::Path(_))) => {
+            Message::Modal(ModalMsg::Monitor(monitor::Msg::Path(text)))
         }
         Message::DiskMap(crate::disk_map::Msg::Search(_)) => Message::DiskMap(crate::disk_map::Msg::Search(text)),
         Message::Modal(ModalMsg::Disk(dialogs::Msg::Name(_))) => {

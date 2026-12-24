@@ -1,5 +1,6 @@
 //! The uninstall dialogs (Phase 2b): the single uninstall's state, its
 //! views, and the pure rules they share.
+pub(crate) mod access;
 pub mod batch;
 pub mod dialog;
 pub mod find;

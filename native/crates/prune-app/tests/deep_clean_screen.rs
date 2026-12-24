@@ -316,9 +316,14 @@ fn what_happens_is_said_once_and_not_rule_by_rule() {
 
 #[test]
 fn the_live_words_keep_their_places() {
-    // A reader hears a change in a node it knows; a new node is not one.
+    // A reader hears a change in a node it knows. (A toast is news by itself:
+    // it is read as it comes, and is no part of the page.)
     let live = |shot| {
-        let all = nodes(&at(shot));
+        let mut app = at(shot);
+        for id in app.toasts().list().iter().map(|t| t.id.clone()).collect::<Vec<_>>() {
+            let _ = app.update(Message::Toast(prune_app::toast::Msg::Dismiss(id)));
+        }
+        let all = nodes(&app);
         let mut ids: Vec<NodeId> =
             all.iter().filter(|(_, n)| n.live() == Some(Live::Polite)).map(|(id, _)| *id).collect();
         ids.sort_by_key(|id| id.0);

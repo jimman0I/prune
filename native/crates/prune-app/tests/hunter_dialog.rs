@@ -2,11 +2,12 @@
 //! how a window's answer becomes what the person sees. The crosshair and the
 //! lookup are the app's; these test the dialog and the description.
 
-use prune_app::uninstall::hunter::{Effect, Found, Hunter, Msg, Outcome, Owner, Phase, describe};
-use prune_core::programs::hunter::{Hunt, Picked, SelfInfo};
+use prune_app::uninstall::hunter::{Effect, Found, Hunter, Msg, Notice, Outcome, Owner, Phase, Trouble, describe};
+use prune_core::programs::hunter::{Hunt, Picked, SelfInfo, StartupEntry};
 use prune_core::programs::model::Program;
 use prune_core::programs::protection::Env;
 use prune_core::relaunch::RestartOutcome;
+use prune_core::uninstall::elevate::Elevation;
 
 const G: u64 = 5;
 
@@ -107,7 +108,7 @@ fn a_crosshair_that_could_not_open_goes_back_to_the_start_with_the_reason() {
     h.update(Msg::Start);
     assert_eq!(h.update(Msg::WidgetFailed(1)), [Effect::Restore]);
     assert_eq!(h.phase, Phase::Intro);
-    assert!(h.error.is_some());
+    assert!(matches!(h.error, Some(Trouble::Hunt(_))));
     h.update(Msg::Start);
     assert!(h.error.is_none(), "the next try clears it");
 }
@@ -152,7 +153,7 @@ fn open_folder_and_properties_use_the_executable_and_properties_is_single_flight
     assert!(h.update(Msg::Properties).is_empty(), "a second click opens no second sheet");
     h.update(Msg::PropertiesDone(1, Err("no".into())));
     assert!(!h.opening_properties);
-    assert_eq!(h.error.as_deref(), Some("no"));
+    assert_eq!(h.error, Some(Trouble::Properties("no".into())), "not that a process could not be ended");
 }
 
 #[test]
@@ -171,9 +172,9 @@ fn ending_a_process_asks_first_and_forgets_the_question_when_kept() {
     );
     assert!(!h.confirm_end);
     h.update(Msg::Ended(1, Ok(())));
-    assert_eq!(h.notice.as_deref(), Some("thing.exe"));
+    assert_eq!(h.notice, Some(Notice::Ended("thing.exe".into())));
     h.update(Msg::Ended(1, Err("Access is denied.".into())));
-    assert_eq!(h.error.as_deref(), Some("Access is denied."));
+    assert_eq!(h.error, Some(Trouble::End("Access is denied.".into())));
 }
 
 #[test]
@@ -184,6 +185,50 @@ fn a_process_that_must_not_be_ended_is_never_asked_about() {
     assert!(h.update(Msg::AskEnd).is_empty());
     assert!(!h.confirm_end);
     assert!(h.update(Msg::EndNow).is_empty());
+}
+
+fn entry(enabled: bool) -> StartupEntry {
+    StartupEntry {
+        id: "run:1".into(),
+        name: "Thing Tray".into(),
+        executable: Some(r"D:\Games\Thing\thing.exe".into()),
+        enabled,
+    }
+}
+
+#[test]
+fn a_startup_entry_that_launches_it_can_be_stopped_once() {
+    let mut h = after(Found { startup: vec![entry(true)], ..found(true) });
+    let off = || Msg::DisableStartup("run:1".into());
+    assert_eq!(h.update(off()), [Effect::DisableStartup { generation: 1, id: "run:1".into() }]);
+    h.update(Msg::StartupDisabled(1, "run:1".into(), Ok(())));
+    assert_eq!(h.notice, Some(Notice::StartupOff("Thing Tray".into())));
+    assert!(!h.found().unwrap().startup[0].enabled);
+    assert!(h.update(off()).is_empty(), "it is off already");
+    assert!(h.update(Msg::DisableStartup("run:2".into())).is_empty(), "no entry of this program");
+}
+
+#[test]
+fn a_startup_entry_that_stays_on_says_why_and_a_declined_prompt_says_nothing() {
+    let mut h = after(Found { startup: vec![entry(true)], ..found(true) });
+    h.update(Msg::StartupDisabled(1, "run:1".into(), Err(Elevation::Cancelled)));
+    assert!(h.error.is_none() && h.notice.is_none());
+    h.update(Msg::StartupDisabled(1, "run:1".into(), Err(Elevation::Failed("no".into()))));
+    assert_eq!(h.error, Some(Trouble::Startup("no".into())));
+    assert!(h.found().unwrap().startup[0].enabled, "and can be tried again");
+    // The answer of an earlier hunt is about another program.
+    h.update(Msg::StartupDisabled(9, "run:1".into(), Ok(())));
+    assert!(h.found().unwrap().startup[0].enabled);
+}
+
+#[test]
+fn only_the_entries_that_launch_this_very_file_are_described() {
+    let other = StartupEntry { executable: Some(r"D:\Games\Thing\updater.exe".into()), ..entry(true) };
+    let all = [entry(true), other, StartupEntry { executable: None, ..entry(true) }];
+    let Outcome::Picked(f) = describe(pick(r"D:\Games\Thing\thing.exe", 7), &programs(), &all, &me(), &env()) else {
+        panic!("picked")
+    };
+    assert_eq!(f.startup, [entry(true)]);
 }
 
 #[test]

@@ -193,6 +193,8 @@ pub enum Msg {
     Crawl,
     Walking(u64, Step),
     Walked(u64, Result<Step, String>),
+    /// A folder was put on the list scans skip; whether that could be saved.
+    Excluded(String, bool),
     StopWalk,
     ScanAgain,
     Show(View),
@@ -242,6 +244,11 @@ pub enum Msg {
 
 #[derive(Debug, Clone)]
 pub enum Effect {
+    /// The folders scans skip, now with `path` among them.
+    Exclude {
+        folders: Vec<String>,
+        path: String,
+    },
     LoadDrives,
     LoadMemory,
     LoadLast(char),
@@ -904,12 +911,20 @@ impl DiskMap {
                     let left = used.saturating_sub(step.bytes);
                     (u128::from(elapsed) * u128::from(left) / u128::from(step.bytes)) as u64
                 });
+                // Past the figure it was measured against there is nothing to say.
+                walk.left_ms.take_if(|left| *left == 0);
                 if step.picture.is_some() {
                     walk.picture = step.picture;
                     return self.refresh(env);
                 }
             }
             Msg::Walked(number, result) => return self.walked(number, result, env),
+            Msg::Excluded(path, true) => {
+                return vec![env.say(Tone::Success, env.ta("diskMapV3.toasts.excluded", &path))];
+            }
+            Msg::Excluded(_, false) => {
+                return vec![env.say(Tone::Danger, env.catalog.t("diskMapV3.toasts.excludeFailed", &[]))];
+            }
             Msg::StopWalk => {
                 if let Some(walk) = &mut self.walk {
                     walk.stopping = true;
@@ -1135,6 +1150,11 @@ impl DiskMap {
             self.note = Some(failures.join(" "));
         }
         let Some(first) = scanned.first().copied() else { return effects };
+        // A walk of a drive that has now been read whole has nothing to add.
+        let read = |w: &mut Walk| drive_letter_of(&w.path).is_some_and(|l| scanned.contains(&l));
+        if let Some(walk) = self.walk.take_if(read) {
+            walk.cancel.cancel();
+        }
         self.memory.remember_fast_scan(env.now_ms.saturating_sub(run.started_ms));
         effects.push(Effect::Remember(self.memory.clone()));
         self.also.clear();
@@ -1256,8 +1276,5 @@ fn exclude(path: &str, env: &Env) -> Vec<Effect> {
         return vec![env.say(Tone::Info, env.ta("diskMapV3.toasts.alreadyExcluded", path))];
     }
     folders.push(path.to_owned());
-    vec![
-        Effect::Set("excludeFolders", Value::from(folders)),
-        env.say(Tone::Success, env.ta("diskMapV3.toasts.excluded", path)),
-    ]
+    vec![Effect::Exclude { folders, path: path.to_owned() }]
 }

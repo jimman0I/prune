@@ -137,10 +137,33 @@ impl Find {
     }
 }
 
+/// Nothing installed owns the file: Forced uninstall is offered for it.
+pub(super) fn offers_forced(d: &Find) -> bool {
+    matches!(&d.phase, Phase::Answered(Outcome::Unmatched { .. }))
+}
+
+/// The answer, and whether it is a failure.
+pub(super) fn words(d: &Find, ctx: &Ctx) -> (String, bool) {
+    let t = |k: &str| ctx.catalog.t(k, &[]);
+    let ta = |k: &str, a: &str| ctx.catalog.t(k, &[("a", FluentValue::from(a))]);
+    let Phase::Answered(outcome) = &d.phase else { return (t("explorerV3.find.looking"), false) };
+    match outcome {
+        Outcome::Unmatched { name, .. } => {
+            let shown = if name.trim().is_empty() { name_without_extension(&d.path) } else { name.clone() };
+            (ta("explorerV3.find.unmatched", &shown), false)
+        }
+        Outcome::Windows => (t("explorerV3.find.windows"), false),
+        Outcome::Missing => (t("explorerV3.find.missing"), false),
+        Outcome::NoTarget => (t("explorerV3.find.noTarget"), false),
+        Outcome::Failed(why) => (ta("explorerV3.find.failed", why), true),
+        // Handled before the dialog changes phase.
+        Outcome::Matched { .. } => (String::new(), false),
+    }
+}
+
 pub fn view<'a>(d: &'a Find, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let p = ctx.palette;
     let t = |k: &str| ctx.catalog.t(k, &[]);
-    let ta = |k: &str, a: &str| ctx.catalog.t(k, &[("a", FluentValue::from(a))]);
 
     let file_card = container(
         column![
@@ -157,29 +180,16 @@ pub fn view<'a>(d: &'a Find, ctx: Ctx<'a>) -> Element<'a, Msg> {
         ..container::Style::default()
     });
 
-    let mut body = column![file_card].spacing(14);
-    let mut forced = false;
-    match &d.phase {
-        Phase::Looking => body = body.push(label(t("explorerV3.find.looking"), 13.0, p.text_secondary)),
-        Phase::Answered(outcome) => {
-            let (message, danger) = match outcome {
-                Outcome::Unmatched { name, .. } => {
-                    forced = true;
-                    let shown = if name.trim().is_empty() { name_without_extension(&d.path) } else { name.clone() };
-                    (ta("explorerV3.find.unmatched", &shown), false)
-                }
-                Outcome::Windows => (t("explorerV3.find.windows"), false),
-                Outcome::Missing => (t("explorerV3.find.missing"), false),
-                Outcome::NoTarget => (t("explorerV3.find.noTarget"), false),
-                Outcome::Failed(why) => (ta("explorerV3.find.failed", why), true),
-                // Handled before the dialog changes phase.
-                Outcome::Matched { .. } => (String::new(), false),
-            };
-            body = body.push(label(message, 13.0, if danger { p.danger } else { p.text_primary }));
-            if forced {
-                body = body.push(label(t("explorerV3.find.unmatchedHint"), 12.5, p.text_secondary));
-            }
-        }
+    let (said, failed) = words(d, &ctx);
+    let ink = match d.phase {
+        Phase::Looking => p.text_secondary,
+        _ if failed => p.danger,
+        _ => p.text_primary,
+    };
+    let forced = offers_forced(d);
+    let mut body = column![file_card, label(said, 13.0, ink)].spacing(14);
+    if forced {
+        body = body.push(label(t("explorerV3.find.unmatchedHint"), 12.5, p.text_secondary));
     }
 
     let mut actions = row![Space::new().width(Length::Fill)].spacing(8).align_y(Alignment::Center);

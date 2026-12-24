@@ -133,6 +133,18 @@ impl App {
             }
             // The file is written from what the screen knows now.
             Effect::Remember(_) => self.save_disk_memory(),
+            Effect::Exclude { folders, path } => {
+                self.settings.set_rest("excludeFolders", folders.into());
+                self.save_settings().then(move |saved| {
+                    let said = match &saved {
+                        Message::Settings(crate::settings::Msg::Saved(error)) => {
+                            Task::done(Message::DiskMap(Msg::Excluded(path.clone(), error.is_none())))
+                        }
+                        _ => Task::none(),
+                    };
+                    Task::batch([Task::done(saved), said])
+                })
+            }
             Effect::Set(key, value) => {
                 self.settings.set_rest(key, value);
                 self.save_settings()

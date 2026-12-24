@@ -275,7 +275,19 @@ pub fn walk<'a>(s: &'a DiskMap, w: &'a Walk, c: Ctx<'a>, width: f32) -> Element<
     let note = if done.is_some() { "diskMapV3.crawl.note" } else { "diskMap.scanProgress.noTotalNote" };
     body = body.push(centred(c.t(note), 12.0, p.text_secondary)).push(space().height(16));
     let word = c.t(if w.stopping { "diskMap.scanProgress.stopping" } else { "deepClean.stop" });
-    card(body.push(ghost(word, 12.5, true, (!w.stopping).then_some(Msg::StopWalk), p)), p)
+    let mut ways = row![ghost(word, 12.5, true, (!w.stopping).then_some(Msg::StopWalk), p)].spacing(10);
+    if let Some((word, can)) = index_instead(s, &c) {
+        ways = ways.push(ghost(word, 12.5, true, can.then_some(Msg::Fast), p));
+    }
+    card(body.push(ways.wrap().vertical_spacing(8)), p)
+}
+
+/// The quicker way, beside a walk of a drive that has an index: its word, and
+/// whether it can be pressed.
+pub fn index_instead(s: &DiskMap, c: &Ctx) -> Option<(String, bool)> {
+    s.drive().filter(|d| d.ntfs)?;
+    let busy = s.scanning.is_some();
+    Some((c.t(if busy { "diskMap.readingDrive" } else { "diskMap.loading.indexButton" }), !busy))
 }
 
 /* ------------------------------------------------------------- the ends */

@@ -145,10 +145,11 @@ pub fn wipe(w: &Wipe, c: &DialogCtx) -> Vec<Item<wipe_dialog::Msg>> {
     let t = |key: &str| c.catalog.t(key, &[]);
     let mut out = vec![Item::text(t("deepCleanV3.wipe.body")), Item::text(t("deepClean.wipe.ssdWarning"))];
     if w.drives.len() > 1 {
-        out.extend(w.drives.iter().map(|d| {
+        let drives = w.drives.iter().map(|d| {
             let on = w.selected() == Some(d.drive.as_str());
             Item::radio(wipe_dialog::drive_words(d, c), on, Some(Msg::Drive(d.drive.clone())))
-        }));
+        });
+        out.push(Item::group(t("deepCleanV3.wipe.driveLabel"), drives.collect()));
     }
     out.extend(passes(c.catalog, w.passes, |n| Some(Msg::Passes(n))));
     out.push(Item::live(wipe_dialog::facts(w, c).join(" ")));
@@ -171,6 +172,10 @@ pub fn shred(s: &Shred, c: &DialogCtx) -> Vec<Item<shred_dialog::Msg>> {
             }
             out.push(Item::button(t("deepCleanV3.shred.chooseFiles"), free.then_some(Msg::ChooseFiles)));
             out.push(Item::button(t("deepCleanV3.shred.chooseFolders"), free.then_some(Msg::ChooseFolders)));
+            let typed = s.typed();
+            let add = free && !typed.trim().is_empty();
+            out.push(Item::field(t("deepCleanV3.shred.typeLabel"), typed, free.then(|| Msg::Write(String::new()))));
+            out.push(Item::button(t("deepCleanV3.shred.add"), add.then_some(Msg::AddTyped)));
             if s.paths.is_empty() {
                 out.push(Item::text(t("deepCleanV3.shred.empty")));
             }
@@ -244,12 +249,19 @@ pub fn junk(j: &Junk, c: &DialogCtx) -> Vec<Item<junk_dialog::Msg>> {
         let name = format!("{} {}", d.disk.drive, d.disk.label);
         places.push(Item::check(name.trim_end(), on, press).about(c.catalog.t("diskMapV3.drives.usage", &usage)));
     }
+    let mut folders: Vec<Item<Msg>> = Vec::new();
     for folder in &j.folders {
         let path = [("path", FluentValue::from(folder.as_str()))];
-        places.push(Item::text(folder.clone()));
+        folders.push(Item::text(folder.clone()));
         let words = c.catalog.t("junkFiles.removeFolder", &path);
-        places.push(Item::button(words, free.then(|| Msg::RemoveFolder(folder.clone()))));
+        folders.push(Item::button(words, free.then(|| Msg::RemoveFolder(folder.clone()))));
     }
+    if !folders.is_empty() {
+        places.push(Item::group(t("junkFiles.foldersLabel"), folders));
+    }
+    places.push(Item::field(t("junkFiles.folderAria"), j.typed.clone(), free.then(|| Msg::Typed(String::new()))));
+    let add = free && !j.typed.trim().is_empty();
+    places.push(Item::button(t("junkFiles.addFolder"), add.then_some(Msg::AddTyped)));
     places.push(Item::button(t("uninstallerV3.forced.browse"), free.then_some(Msg::Browse)));
     out.push(Item::group(t("junkFiles.where"), places));
     let patterns: Vec<&str> = j.enabled_patterns().map(|p| p.pattern.as_str()).collect();

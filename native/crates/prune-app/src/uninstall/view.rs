@@ -89,8 +89,9 @@ pub fn danger<'a, M: Clone + 'a>(
     SoftButton::new(word, look).padding(padding).on_press_maybe(on_press).into()
 }
 
-fn mode_word(m: ScanMode) -> &'static str {
-    super::dialog::scan_mode_word(m)
+/// The catalog key of a depth's name; its sentence is the same with `Hint` after it.
+pub(super) fn scan_mode_key(m: ScanMode) -> String {
+    format!("uninstallerV3.scanMode.{}", super::dialog::scan_mode_word(m))
 }
 
 /// The three-way choice of how deep to look (3.x `ScanModePicker`).
@@ -99,31 +100,28 @@ fn scan_mode_picker<'a>(mode: ScanMode, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let t = |k: String| ctx.catalog.t(&k, &[]);
     let pills = [ScanMode::Safe, ScanMode::Moderate, ScanMode::Advanced].map(|m| {
         let on = m == mode;
-        button(plain(t(format!("uninstallerV3.scanMode.{}", mode_word(m))), 12.5).color(if on {
-            p.text_primary
-        } else {
-            p.text_muted
-        }))
-        .padding([6.0, 12.0])
-        .on_press(Msg::ChooseScanMode(m))
-        .style(move |_, status| button::Style {
-            background: (on || matches!(status, button::Status::Hovered)).then_some(Background::Color(p.surface_hover)),
-            border: Border { radius: 8.0.into(), ..Border::default() },
-            ..button::Style::default()
-        })
-        .into()
+        button(plain(t(scan_mode_key(m)), 12.5).color(if on { p.text_primary } else { p.text_muted }))
+            .padding([6.0, 12.0])
+            .on_press(Msg::ChooseScanMode(m))
+            .style(move |_, status| button::Style {
+                background: (on || matches!(status, button::Status::Hovered))
+                    .then_some(Background::Color(p.surface_hover)),
+                border: Border { radius: 8.0.into(), ..Border::default() },
+                ..button::Style::default()
+            })
+            .into()
     });
     column![
         label(t("uninstallerV3.scanMode.label".into()), 11.0, p.text_muted),
         row(pills).spacing(4),
-        label(t(format!("uninstallerV3.scanMode.{}Hint", mode_word(mode))), 12.0, p.text_muted),
+        label(t(format!("{}Hint", scan_mode_key(mode))), 12.0, p.text_muted),
     ]
     .spacing(6)
     .into()
 }
 
 /// What the wizard automation is doing, or why it handed back (3.x `WizardNote`).
-pub(crate) fn wizard_note<'a, M: 'a>(event: &Option<WizardEvent>, ctx: Ctx<'a>) -> Option<Element<'a, M>> {
+pub(crate) fn wizard_words(event: &Option<WizardEvent>, ctx: &Ctx) -> Option<(String, Color)> {
     let p = ctx.palette;
     match event.as_ref()? {
         WizardEvent::Handover { reason, .. } => {
@@ -136,7 +134,7 @@ pub(crate) fn wizard_note<'a, M: 'a>(event: &Option<WizardEvent>, ctx: Ctx<'a>) 
                 Handover::Elevated => "elevated",
                 Handover::TooMany => "tooMany",
             };
-            Some(label(ctx.catalog.t(&format!("wizardV5.handover.{word}"), &[]), 12.5, p.warning).into())
+            Some((ctx.catalog.t(&format!("wizardV5.handover.{word}"), &[]), p.warning))
         }
         WizardEvent::Answered { act, label: l, .. } if !l.is_empty() => {
             let verb = match act.as_str() {
@@ -146,10 +144,74 @@ pub(crate) fn wizard_note<'a, M: 'a>(event: &Option<WizardEvent>, ctx: Ctx<'a>) 
             };
             let words =
                 ctx.catalog.t(&format!("wizardV5.answered.{verb}"), &[("label", FluentValue::from(l.as_str()))]);
-            Some(label(words, 12.0, p.text_secondary).into())
+            Some((words, p.text_secondary))
         }
         WizardEvent::Answered { .. } => None,
     }
+}
+
+pub(crate) fn wizard_note<'a, M: 'a>(event: &Option<WizardEvent>, ctx: Ctx<'a>) -> Option<Element<'a, M>> {
+    let size = if matches!(event, Some(WizardEvent::Handover { .. })) { 12.5 } else { 12.0 };
+    wizard_words(event, &ctx).map(|(words, ink)| label(words, size, ink).into())
+}
+
+/// The command that runs, or that there is none.
+pub(super) fn command_words(d: &Uninstall, ctx: &Ctx) -> String {
+    if d.broken {
+        return ctx.catalog.t("uninstallModal.noWorkingUninstaller", &[]);
+    }
+    let command = d.program.uninstall_string.clone().filter(|_| d.has_command());
+    command.unwrap_or_else(|| ctx.catalog.t("uninstallModal.noUninstallCommand", &[]))
+}
+
+/// Who signed the program, once that is known.
+pub(super) fn signature_words(d: &Uninstall, ctx: &Ctx) -> Option<(String, Color)> {
+    use prune_core::programs::model::SigStatus;
+    let (p, sig) = (ctx.palette, d.program.signature.as_ref()?);
+    Some(match sig.status {
+        SigStatus::Valid => {
+            let by = sig.signer.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| d.program.publisher.clone());
+            (ctx.catalog.t("sigV6.dialog.signedBy", &[("name", FluentValue::from(by))]), p.text_secondary)
+        }
+        SigStatus::Broken => (ctx.catalog.t("sigV6.dialog.broken", &[]), p.danger),
+        SigStatus::Unsigned => (ctx.catalog.t("sigV6.dialog.unsigned", &[]), p.text_secondary),
+    })
+}
+
+impl Uninstall {
+    pub(super) fn has_command(&self) -> bool {
+        self.program.uninstall_string.as_deref().is_some_and(|u| !u.trim().is_empty())
+    }
+
+    /// What the scan found, as the review shows it.
+    pub(super) fn review(&self) -> Option<super::review::Review<'_, Msg>> {
+        Some(super::review::Review {
+            scan: self.scan.as_ref()?,
+            selected: &self.selected,
+            open_groups: &self.open_groups,
+            destination: self.destination(),
+            on: super::review::On {
+                toggle: Msg::Toggle,
+                bulk: Msg::BulkSelect,
+                group: Msg::ToggleGroup,
+                confirm: Msg::Confirm,
+                skip: Msg::Close,
+            },
+        })
+    }
+}
+
+/// The dialog's title: an ordinary uninstall, a broken one, or one of what is
+/// not in the list.
+pub fn title(d: &Uninstall, catalog: &Catalog) -> String {
+    let key = match (d.standalone, d.broken) {
+        (true, _) => {
+            return catalog.t("uninstallerV3.forced.modalTitle", &[("n", FluentValue::from(d.program.name.clone()))]);
+        }
+        (_, true) => "uninstallModal.titleForce",
+        _ => "uninstallModal.titleNormal",
+    };
+    catalog.t(key, &name_arg(d))
 }
 
 /// A step that is working: its title and the command or note under it.
@@ -222,23 +284,8 @@ fn confirm<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
         return c.push(search_block(d, ctx, !d.standalone)).into();
     }
     c = c.push(label(ctx.catalog.t("uninstallModal.normalIntro", &name_arg(d)), 13.0, p.text_secondary));
-    let command = d
-        .program
-        .uninstall_string
-        .clone()
-        .filter(|u| !u.trim().is_empty())
-        .unwrap_or_else(|| t("uninstallModal.noUninstallCommand"));
-    c = c.push(mono_label(command, 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph));
-    if let Some(sig) = &d.program.signature {
-        use prune_core::programs::model::SigStatus;
-        let (words, colour) = match sig.status {
-            SigStatus::Valid => {
-                let by = sig.signer.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| d.program.publisher.clone());
-                (ctx.catalog.t("sigV6.dialog.signedBy", &[("name", FluentValue::from(by))]), p.text_secondary)
-            }
-            SigStatus::Broken => (t("sigV6.dialog.broken"), p.danger),
-            SigStatus::Unsigned => (t("sigV6.dialog.unsigned"), p.text_secondary),
-        };
+    c = c.push(mono_label(command_words(d, &ctx), 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph));
+    if let Some((words, colour)) = signature_words(d, &ctx) {
         c = c.push(label(words, 12.0, colour));
     }
     if let Some(e) = error_line("uninstallModal.uninstallFailed", &d.error, ctx) {
@@ -254,29 +301,17 @@ fn confirm<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
             .align_y(Alignment::Center),
         );
     }
-    let has_command = d.program.uninstall_string.as_deref().is_some_and(|u| !u.trim().is_empty());
-    c.push(primary(t("uninstallModal.startButton"), has_command.then_some(Msg::Start), p)).into()
+    c.push(primary(t("uninstallModal.startButton"), d.has_command().then_some(Msg::Start), p)).into()
 }
 
 fn body<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let p = ctx.palette;
     let t = |k: &str| ctx.catalog.t(k, &[]);
-    let command = || {
-        if d.broken {
-            t("uninstallModal.noWorkingUninstaller")
-        } else {
-            d.program
-                .uninstall_string
-                .clone()
-                .filter(|u| !u.trim().is_empty())
-                .unwrap_or_else(|| t("uninstallModal.noUninstallCommand"))
-        }
-    };
     match d.step {
         Step::Confirm => confirm(d, ctx),
         Step::Uninstalling => {
             let title = d.progress_title.map(t).unwrap_or_else(|| t("uninstallModal.progress.runningNative"));
-            let mut c = column![progress(title, command(), p)].spacing(12);
+            let mut c = column![progress(title, command_words(d, &ctx), p)].spacing(12);
             if let Some(note) = wizard_note(&d.wizard, ctx) {
                 c = c.push(note);
             }
@@ -336,25 +371,12 @@ fn body<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
         ]
         .spacing(14)
         .into(),
-        Step::Review => match &d.scan {
-            Some(scan) => {
+        Step::Review => match d.review() {
+            Some(review) => {
                 let mut c = column![].spacing(10).height(Length::Fill);
                 if let Some(e) = error_line("uninstallModal.removalFailed", &d.error, ctx) {
                     c = c.push(e);
                 }
-                let review = super::review::Review {
-                    scan,
-                    selected: &d.selected,
-                    open_groups: &d.open_groups,
-                    destination: d.destination(),
-                    on: super::review::On {
-                        toggle: Msg::Toggle,
-                        bulk: Msg::BulkSelect,
-                        group: Msg::ToggleGroup,
-                        confirm: Msg::Confirm,
-                        skip: Msg::Close,
-                    },
-                };
                 c.push(super::review::view(review, ctx)).into()
             }
             None => Space::new().into(),
@@ -369,13 +391,7 @@ fn body<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
 /// The panel: at most 680 px wide, its body scrolling under the header.
 pub fn view<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let p = ctx.palette;
-    let title = if d.standalone {
-        ctx.catalog.t("uninstallerV3.forced.modalTitle", &[("n", FluentValue::from(d.program.name.clone()))])
-    } else if d.broken {
-        ctx.catalog.t("uninstallModal.titleForce", &name_arg(d))
-    } else {
-        ctx.catalog.t("uninstallModal.titleNormal", &name_arg(d))
-    };
+    let title = title(d, ctx.catalog);
     let close = ghost(ctx.catalog.t("uninstallModal.close", &[]), 12.0, true, (!d.busy()).then_some(Msg::Close), p);
     let header = container(
         row![plain(title, 15.0).color(p.text_primary).wrapping(text::Wrapping::None).width(Length::Fill), close]

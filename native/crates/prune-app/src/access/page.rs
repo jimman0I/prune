@@ -21,6 +21,8 @@ pub fn is_laid(id: NodeId) -> bool {
 pub struct Item<M> {
     role: Role,
     words: String,
+    /// Which one it is, where its words do not tell.
+    key: Option<String>,
     /// More about it, read after its name.
     about: String,
     toggled: Option<Toggled>,
@@ -36,6 +38,7 @@ impl<M> Item<M> {
         Item {
             role,
             words: words.into(),
+            key: None,
             about: String::new(),
             toggled: None,
             open: None,
@@ -84,6 +87,13 @@ impl<M> Item<M> {
         self
     }
 
+    /// Which one it is, for things whose words can be the same or change: two
+    /// programs with one name, the notices that come and go.
+    pub fn keyed(mut self, key: impl Into<String>) -> Item<M> {
+        self.key = Some(key.into());
+        self
+    }
+
     /// It shows or hides something: whether that is showing.
     pub fn open(mut self, open: bool) -> Item<M> {
         self.open = Some(open);
@@ -94,6 +104,7 @@ impl<M> Item<M> {
         Item {
             role: self.role,
             words: self.words,
+            key: self.key,
             about: self.about,
             toggled: self.toggled,
             open: self.open,
@@ -175,7 +186,11 @@ fn place<M>(items: Vec<Item<M>>, parent: u64, out: &mut Laid<M>) -> Vec<NodeId> 
     for mut item in items {
         let mut hasher = DefaultHasher::new();
         // What plain text says changes; the text is still the same one.
-        let name = if matches!(item.role, Role::Label | Role::Status) { "" } else { item.words.as_str() };
+        let name = match &item.key {
+            Some(key) => key.as_str(),
+            None if matches!(item.role, Role::Label | Role::Status) => "",
+            None => item.words.as_str(),
+        };
         (parent, item.role as u8, name).hash(&mut hasher);
         let nth = seen.entry(hasher.finish()).or_default();
         nth.hash(&mut hasher);

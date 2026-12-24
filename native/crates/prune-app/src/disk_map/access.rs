@@ -65,6 +65,7 @@ pub fn page(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
     if let Some(walk) = s.walking() {
         let word = t(if walk.stopping { "diskMap.scanProgress.stopping" } else { "deepClean.stop" });
         out.push(Item::button(word, (!walk.stopping).then_some(Msg::StopWalk)));
+        out.extend(scan::index_instead(s, c).map(|(word, can)| Item::button(word, can.then_some(Msg::Fast))));
     }
     if s.choosing() {
         out.extend(chooser(s, c));

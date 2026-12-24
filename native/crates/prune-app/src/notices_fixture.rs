@@ -17,19 +17,21 @@ pub enum Shot {
     ReportDiscard,
     ReportOpened,
     WhatsNew,
+    Shortcuts,
     UpdateOffered,
     UpdateDownloading,
     UpdateReady,
     UpdateFailed,
 }
 
-pub const SHOTS: [Shot; 10] = [
+pub const SHOTS: [Shot; 11] = [
     Shot::ReportEmpty,
     Shot::ReportWritten,
     Shot::ReportFailed,
     Shot::ReportDiscard,
     Shot::ReportOpened,
     Shot::WhatsNew,
+    Shot::Shortcuts,
     Shot::UpdateOffered,
     Shot::UpdateDownloading,
     Shot::UpdateReady,
@@ -45,6 +47,7 @@ impl Shot {
             Shot::ReportDiscard => "report-discard",
             Shot::ReportOpened => "report-opened",
             Shot::WhatsNew => "whats-new",
+            Shot::Shortcuts => "shortcuts",
             Shot::UpdateOffered => "update-offered",
             Shot::UpdateDownloading => "update-downloading",
             Shot::UpdateReady => "update-ready",
@@ -83,6 +86,7 @@ pub fn modal(shot: Shot) -> Option<Modal> {
         Shot::ReportDiscard => after(vec![Msg::Close]),
         Shot::ReportOpened => after(vec![Msg::Open, Msg::Opened(number, Ok(()))]),
         Shot::WhatsNew => Modal::WhatsNew(WhatsNew { entry: &ENTRIES[0], unasked: true }),
+        Shot::Shortcuts => Modal::Shortcuts,
         Shot::UpdateOffered | Shot::UpdateDownloading | Shot::UpdateReady | Shot::UpdateFailed => return None,
     })
 }

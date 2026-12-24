@@ -13,6 +13,7 @@ use super::flow::{item_total, removal_counts_of, split_size};
 use super::view::label;
 use super::view::{Ctx, primary};
 use crate::applications::widgets::{icon, mono_label, plain};
+use crate::theme::Palette;
 
 const CHECK: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>"##;
 
@@ -84,6 +85,67 @@ pub fn view<'a>(removal: &RemovalOutcome, ctx: &Ctx) -> Element<'a, Msg> {
     .into()
 }
 
+/// How a line about a removal is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ink {
+    Plain,
+    Muted,
+    Warning,
+    /// A path or a name, and why it stayed.
+    Path,
+}
+
+impl Ink {
+    fn line<'a, M: 'a>(self, words: String, path_size: f32, p: &'static Palette) -> Element<'a, M> {
+        match self {
+            Ink::Plain => label(words, 12.0, p.text_secondary).into(),
+            Ink::Muted => label(words, 12.0, p.text_muted).into(),
+            Ink::Warning => label(words, 12.0, p.warning).into(),
+            Ink::Path => mono_label(words, path_size, p.text_muted).wrapping(text::Wrapping::WordOrGlyph).into(),
+        }
+    }
+}
+
+/// The lines one under another, what a heading names close below it.
+pub(super) fn lines<'a, M: 'a>(words: Vec<(String, Ink)>, path_size: f32, p: &'static Palette) -> Vec<Element<'a, M>> {
+    let mut groups: Vec<Vec<Element<'a, M>>> = Vec::new();
+    for (words, ink) in words {
+        match groups.last_mut().filter(|_| ink == Ink::Path) {
+            Some(group) => group.push(ink.line(words, path_size, p)),
+            None => groups.push(vec![ink.line(words, path_size, p)]),
+        }
+    }
+    groups.into_iter().map(|group| column(group).spacing(4).into()).collect()
+}
+
+/// What happened to the scheduled tasks (3.x `TaskRemovalNotice`).
+pub(super) fn task_words(removal: &RemovalOutcome, ctx: &Ctx) -> Vec<(String, Ink)> {
+    let Some(tasks) = &removal.scheduled_tasks else { return Vec::new() };
+    let said = |key: &str, n: usize| ctx.catalog.t(key, &[("n", count(n))]);
+    let mut out = Vec::new();
+    if !tasks.removed.is_empty() {
+        out.push((said("uninstallerV3.tasks.removed", tasks.removed.len()), Ink::Plain));
+    }
+    if !tasks.failed.is_empty() {
+        out.push((said("uninstallerV3.tasks.failedHeading", tasks.failed.len()), Ink::Warning));
+        out.extend(tasks.failed.iter().map(|f| (format!("{}{} \u{2014} {}", f.path, f.name, f.reason), Ink::Path)));
+    }
+    out
+}
+
+/// That there is no restore point, and why.
+pub(super) fn restore_words(removal: &RemovalOutcome, ctx: &Ctx) -> Option<String> {
+    if removal.restore_point.created {
+        return None;
+    }
+    let reason = removal.restore_point.reason.clone().unwrap_or_default();
+    let words = ctx.catalog.t("uninstallModal.noRestorePoint", &[("reason", FluentValue::from(reason))]);
+    if removal.destination != Destination::Quarantine {
+        return Some(words);
+    }
+    Some(format!("{words} {}", ctx.catalog.t("uninstallModal.quarantineStillWorks", &[])))
+}
+
 /// The done step: the figures, then each failure by name, the tasks, a
 /// missing restore point, and Done.
 pub fn done<'a>(removal: &'a RemovalOutcome, ctx: Ctx<'a>) -> Element<'a, Msg> {
@@ -122,33 +184,8 @@ pub fn done<'a>(removal: &'a RemovalOutcome, ctx: Ctx<'a>) -> Element<'a, Msg> {
             .spacing(4),
         );
     }
-    if let Some(tasks) = &removal.scheduled_tasks {
-        if !tasks.removed.is_empty() {
-            c = c.push(label(
-                ctx.catalog.t("uninstallerV3.tasks.removed", &[("n", count(tasks.removed.len()))]),
-                12.0,
-                p.text_secondary,
-            ));
-        }
-        if !tasks.failed.is_empty() {
-            let mut list = column![label(
-                ctx.catalog.t("uninstallerV3.tasks.failedHeading", &[("n", count(tasks.failed.len()))]),
-                12.0,
-                p.warning
-            )]
-            .spacing(4);
-            for f in &tasks.failed {
-                list = list.push(mono_label(format!("{}{} \u{2014} {}", f.path, f.name, f.reason), 11.0, p.text_muted));
-            }
-            c = c.push(list);
-        }
-    }
-    if !removal.restore_point.created {
-        let reason = removal.restore_point.reason.clone().unwrap_or_default();
-        let mut words = ctx.catalog.t("uninstallModal.noRestorePoint", &[("reason", FluentValue::from(reason))]);
-        if removal.destination == Destination::Quarantine {
-            words = format!("{words} {}", ctx.catalog.t("uninstallModal.quarantineStillWorks", &[]));
-        }
+    c = c.extend(lines(task_words(removal, &ctx), 11.0, p));
+    if let Some(words) = restore_words(removal, &ctx) {
         c = c.push(label(words, 12.0, p.text_muted));
     }
     c.push(primary(ctx.catalog.t("uninstallModal.done", &[]), Some(Msg::Close), p)).into()

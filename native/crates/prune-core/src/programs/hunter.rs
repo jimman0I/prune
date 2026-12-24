@@ -160,16 +160,19 @@ fn is_under(path: &str, dir: &str) -> bool {
     p == d || p.starts_with(&format!("{d}\\"))
 }
 
-/// A startup entry that launches an executable (Startup, Phase 5, fills this
-/// in; Hunter only needs these fields).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A startup entry that launches an executable: what Hunter needs of one.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct StartupEntry {
     pub id: String,
     pub name: String,
     pub executable: Option<String>,
     pub enabled: bool,
-    pub scope: Option<String>,
-    pub toggle_blocked_reason: Option<String>,
+}
+
+impl From<crate::startup::model::Item> for StartupEntry {
+    fn from(item: crate::startup::model::Item) -> Self {
+        StartupEntry { id: item.id, name: item.name, executable: item.executable, enabled: item.enabled }
+    }
 }
 
 /// Which installed program a window's executable belongs to, and which

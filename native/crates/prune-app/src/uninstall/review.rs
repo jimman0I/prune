@@ -18,10 +18,10 @@ use crate::applications::widgets::{checkbox, ghost, icon, mono_label, plain};
 
 /// The groups that can be removed; services are listed but never removed.
 pub const REMOVABLE: [&str; 3] = ["files", "registryKeys", "scheduledTasks"];
-const TIERS: [Confidence; 3] = [Confidence::Certain, Confidence::Likely, Confidence::Possible];
+pub(super) const TIERS: [Confidence; 3] = [Confidence::Certain, Confidence::Likely, Confidence::Possible];
 
 /// `(group, index, tier)` of every row in a group that ran and found something.
-fn rows(scan: &ScanResult) -> Vec<(&'static str, usize, Confidence)> {
+pub(super) fn rows(scan: &ScanResult) -> Vec<(&'static str, usize, Confidence)> {
     let mut out = Vec::new();
     let mut push = |group: &'static str, ok: bool, tiers: Vec<Option<Confidence>>| {
         if ok {
@@ -102,7 +102,7 @@ pub fn item_note(item: &RegistryItem) -> Option<Note> {
     item.is_uninstall_entry.then_some(Note::UninstallEntry)
 }
 
-fn group_label_key(group: &str) -> &'static str {
+pub(super) fn group_label_key(group: &str) -> &'static str {
     match group {
         "files" => "leftoverReview.groups.files",
         "registryKeys" => "leftoverReview.groups.registryKeys",
@@ -111,7 +111,7 @@ fn group_label_key(group: &str) -> &'static str {
     }
 }
 
-fn tier_word(t: Confidence) -> &'static str {
+pub(super) fn tier_word(t: Confidence) -> &'static str {
     match t {
         Confidence::Certain => "certain",
         Confidence::Likely => "likely",
@@ -120,7 +120,7 @@ fn tier_word(t: Confidence) -> &'static str {
 }
 
 /// One row's text: its path (or name) and any note.
-fn row_text(scan: &ScanResult, group: &str, i: usize, ctx: &Ctx) -> (String, Option<String>, Option<u64>) {
+pub(super) fn row_text(scan: &ScanResult, group: &str, i: usize, ctx: &Ctx) -> (String, Option<String>, Option<u64>) {
     match group {
         "files" => {
             let f = &scan.files.items[i];

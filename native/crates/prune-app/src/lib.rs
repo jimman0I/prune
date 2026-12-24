@@ -33,6 +33,7 @@ pub mod schedule;
 pub mod screen;
 pub mod settings;
 pub mod shortcut;
+pub mod shortcuts;
 pub mod single_instance;
 pub mod soft;
 pub mod startup;

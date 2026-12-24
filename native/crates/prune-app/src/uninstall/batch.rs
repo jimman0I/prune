@@ -25,6 +25,7 @@ use super::dialog::{ScanJob, group_key};
 use super::flow::{
     anchors_for, batch_dir_of, derive_search_term, merge_leftovers, preselect_keys, selection_to_removal,
 };
+use super::result::Ink;
 use super::view::label;
 use super::view::{Ctx, primary, warning};
 use crate::applications::widgets::{ghost, mono_label, plain};
@@ -309,7 +310,7 @@ impl Batch {
         self.count(|s| *s == Status::Done)
     }
 
-    fn running_id(&self) -> Option<&str> {
+    pub(super) fn running_id(&self) -> Option<&str> {
         self.programs.iter().find(|p| self.statuses.get(&p.id) == Some(&Status::Running)).map(|p| p.id.as_str())
     }
 
@@ -508,7 +509,7 @@ impl Batch {
 
 // ----------------------------------------------------------------- view
 
-fn status_word(s: &Status, ctx: &Ctx) -> String {
+pub(super) fn status_word(s: &Status, ctx: &Ctx) -> String {
     let key = match s {
         Status::Pending => "batchUninstallModal.status.waiting",
         Status::Running => "batchUninstallModal.status.uninstalling",
@@ -517,6 +518,108 @@ fn status_word(s: &Status, ctx: &Ctx) -> String {
         Status::Skipped => "batchUninstallModal.statusSkipped",
     };
     ctx.catalog.t(key, &[])
+}
+
+/// The words of each step, for the page and for a screen reader.
+impl Batch {
+    /// Everything about the Store apps in it is the warning's.
+    pub(super) fn intro_words(&self, ctx: &Ctx) -> Vec<String> {
+        let t = |k: &str| ctx.catalog.t(k, &[]);
+        let stores = self.store_count();
+        if stores == self.programs.len() {
+            return vec![t("batchUninstallModal.registryOnlyIntro")];
+        }
+        if let [one] = self.programs.as_slice() {
+            let name = FluentValue::from(one.name.as_str());
+            return vec![ctx.catalog.t("uninstallModal.normalIntro", &[("name", name)])];
+        }
+        let has_store = if stores > 0 { "true" } else { "false" };
+        let mixed = ctx.catalog.t("batchUninstallModal.mixedIntro", &[("hasStore", FluentValue::from(has_store))]);
+        vec![mixed, t("batchUninstallModal.oneAtATime")]
+    }
+
+    pub(super) fn store_words(&self, ctx: &Ctx) -> Option<String> {
+        let stores = self.store_count();
+        (stores > 0).then(|| ctx.catalog.t("batchUninstallModal.storeWarning", &[("count", count(stores))]))
+    }
+
+    pub(super) fn size_words(&self, ctx: &Ctx) -> String {
+        let refs: Vec<&Program> = self.programs.iter().collect();
+        let (_, total, unknown) = batch_summary(&refs);
+        let bytes = FluentValue::from(format_bytes(Some(total), ctx.units));
+        let mut size = ctx.catalog.t("batchUninstallModal.reported", &[("bytes", bytes)]);
+        if unknown > 0 {
+            size.push_str(&ctx.catalog.t("batchUninstallModal.unknownSizeSuffix", &[("n", count(unknown))]));
+        }
+        size
+    }
+
+    pub(super) fn uninstalled_words(&self, ctx: &Ctx) -> String {
+        let of = [("removed", count(self.removed_count())), ("total", count(self.programs.len()))];
+        ctx.catalog.t("batchUninstallModal.uninstalledOf", &of)
+    }
+
+    /// The programs still here, and why.
+    pub(super) fn failed(&self) -> Vec<(&Program, &str)> {
+        let why = |p: &Program| match self.statuses.get(&p.id) {
+            Some(Status::Failed(why)) => Some(why.as_str()),
+            _ => None,
+        };
+        self.programs.iter().filter_map(|p| Some((p, why(p)?))).collect()
+    }
+
+    pub(super) fn no_scan_key(&self) -> &'static str {
+        if self.opts.scan_after { "batchUninstallModal.noScanStore" } else { "batchUninstallModal.noScanSettingsOff" }
+    }
+
+    pub(super) fn review(&self) -> Option<super::review::Review<'_, Msg>> {
+        Some(super::review::Review {
+            scan: self.leftovers.as_ref().filter(|_| self.scan_count > 0)?,
+            selected: &self.selected,
+            open_groups: &self.open_groups,
+            destination: self.opts.destination,
+            on: super::review::On {
+                toggle: Msg::Toggle,
+                bulk: Msg::BulkSelect,
+                group: Msg::ToggleGroup,
+                confirm: Msg::Confirm,
+                skip: Msg::Close,
+            },
+        })
+    }
+
+    pub(super) fn summary_words(&self, removal: &RemovalOutcome, ctx: &Ctx) -> String {
+        let part = |key: &str, n: usize| FluentValue::from(ctx.catalog.t(key, &[("n", count(n))]));
+        let args = [
+            ("programs", part("batchUninstallModal.summary.programs", self.removed_count())),
+            ("items", part("batchUninstallModal.summary.items", removal.files.len())),
+            ("freed", FluentValue::from(format_bytes(Some(removal.total_size_bytes), ctx.units))),
+        ];
+        let w = super::result::destination_word(removal.destination);
+        ctx.catalog.t(&format!("batchUninstallModal.summary.{w}"), &args)
+    }
+
+    /// What the summary leaves out: no restore point, keys that stayed, the tasks.
+    pub(super) fn done_notes(&self, removal: &RemovalOutcome, ctx: &Ctx) -> Vec<(String, Ink)> {
+        let t = |k: &str| ctx.catalog.t(k, &[]);
+        let mut out = Vec::new();
+        if !removal.restore_point.created {
+            let reason = removal.restore_point.reason.clone().filter(|r| !r.trim().is_empty());
+            let reason = reason.unwrap_or_else(|| t("batchUninstallModal.restorePointFallback"));
+            let mut words =
+                ctx.catalog.t("batchUninstallModal.noRestorePoint", &[("reason", FluentValue::from(reason))]);
+            if removal.destination == Destination::Quarantine {
+                words = format!("{words} {}", t("batchUninstallModal.quarantineNote"));
+            }
+            out.push((words, Ink::Muted));
+        }
+        if !removal.failed_registry_keys.is_empty() {
+            let n = count(removal.failed_registry_keys.len());
+            out.push((ctx.catalog.t("batchUninstallModal.failedRegistryKeys", &[("n", n)]), Ink::Warning));
+        }
+        out.extend(super::result::task_words(removal, ctx));
+        out
+    }
 }
 
 fn program_list<'a>(b: &'a Batch, ctx: Ctx<'a>, with_status: bool) -> Element<'a, Msg> {
@@ -559,39 +662,15 @@ fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
     match b.phase {
         Phase::Confirm => {
             let mut c = column![].spacing(14);
-            let stores = b.store_count();
-            if stores == b.programs.len() {
-                c = c.push(label(t("batchUninstallModal.registryOnlyIntro"), 13.0, p.text_secondary));
-            } else if b.programs.len() == 1 {
-                c = c.push(label(
-                    ctx.catalog
-                        .t("uninstallModal.normalIntro", &[("name", FluentValue::from(b.programs[0].name.as_str()))]),
-                    13.0,
-                    p.text_secondary,
-                ));
-            } else {
-                let has_store = if stores > 0 { "true" } else { "false" };
-                c = c.push(label(
-                    ctx.catalog.t("batchUninstallModal.mixedIntro", &[("hasStore", FluentValue::from(has_store))]),
-                    13.0,
-                    p.text_secondary,
-                ));
-                c = c.push(label(t("batchUninstallModal.oneAtATime"), 12.0, p.text_muted));
+            for (i, words) in b.intro_words(&ctx).into_iter().enumerate() {
+                let (size, ink) = if i == 0 { (13.0, p.text_secondary) } else { (12.0, p.text_muted) };
+                c = c.push(label(words, size, ink));
             }
-            if stores > 0 {
-                c = c.push(warning(ctx.catalog.t("batchUninstallModal.storeWarning", &[("count", count(stores))]), p));
+            if let Some(words) = b.store_words(&ctx) {
+                c = c.push(warning(words, p));
             }
             c = c.push(program_list(b, ctx, false));
-            let refs: Vec<&Program> = b.programs.iter().collect();
-            let (_, total, unknown) = batch_summary(&refs);
-            let mut size = ctx.catalog.t(
-                "batchUninstallModal.reported",
-                &[("bytes", FluentValue::from(format_bytes(Some(total), ctx.units)))],
-            );
-            if unknown > 0 {
-                size.push_str(&ctx.catalog.t("batchUninstallModal.unknownSizeSuffix", &[("n", count(unknown))]));
-            }
-            c.push(label(size, 12.0, p.text_muted))
+            c.push(label(b.size_words(&ctx), 12.0, p.text_muted))
                 .push(
                     row![
                         ghost(t("batchUninstallModal.cancel"), 13.0, true, Some(Msg::Close), p),
@@ -654,16 +733,7 @@ fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
             .into()
         }
         Phase::Review => {
-            let removed = b.removed_count();
-            let mut c = column![label(
-                ctx.catalog.t(
-                    "batchUninstallModal.uninstalledOf",
-                    &[("removed", count(removed)), ("total", count(b.programs.len()))]
-                ),
-                13.0,
-                p.text_primary
-            )]
-            .spacing(12);
+            let mut c = column![label(b.uninstalled_words(&ctx), 13.0, p.text_primary)].spacing(12);
             let skipped = b.count(|s| *s == Status::Skipped);
             if skipped > 0 {
                 c = c.push(label(
@@ -672,14 +742,7 @@ fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
                     p.text_muted,
                 ));
             }
-            let failed: Vec<(&Program, &String)> = b
-                .programs
-                .iter()
-                .filter_map(|pr| match b.statuses.get(&pr.id) {
-                    Some(Status::Failed(m)) => Some((pr, m)),
-                    _ => None,
-                })
-                .collect();
+            let failed = b.failed();
             if !failed.is_empty() {
                 let mut list = column![label(
                     ctx.catalog.t("batchUninstallModal.failedHeading", &[("n", count(failed.len()))]),
@@ -703,77 +766,19 @@ fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
                     p.danger,
                 ));
             }
-            match &b.leftovers {
-                Some(scan) if b.scan_count > 0 => {
-                    let review = super::review::Review {
-                        scan,
-                        selected: &b.selected,
-                        open_groups: &b.open_groups,
-                        destination: b.opts.destination,
-                        on: super::review::On {
-                            toggle: Msg::Toggle,
-                            bulk: Msg::BulkSelect,
-                            group: Msg::ToggleGroup,
-                            confirm: Msg::Confirm,
-                            skip: Msg::Close,
-                        },
-                    };
-                    c.push(super::review::view(review, ctx)).into()
-                }
-                _ => {
-                    let why = if !b.opts.scan_after {
-                        t("batchUninstallModal.noScanSettingsOff")
-                    } else {
-                        t("batchUninstallModal.noScanStore")
-                    };
-                    c.push(label(why, 12.0, p.text_muted))
-                        .push(primary(t("batchUninstallModal.done"), Some(Msg::Close), p))
-                        .into()
-                }
+            match b.review() {
+                Some(review) => c.push(super::review::view(review, ctx)).into(),
+                None => c
+                    .push(label(t(b.no_scan_key()), 12.0, p.text_muted))
+                    .push(primary(t("batchUninstallModal.done"), Some(Msg::Close), p))
+                    .into(),
             }
         }
         Phase::Done => {
             let mut c = column![].spacing(12);
             if let Some(removal) = &b.removal {
-                let w = super::result::destination_word(removal.destination);
-                let programs =
-                    ctx.catalog.t("batchUninstallModal.summary.programs", &[("n", count(b.removed_count()))]);
-                let items = ctx.catalog.t("batchUninstallModal.summary.items", &[("n", count(removal.files.len()))]);
-                let freed = format_bytes(Some(removal.total_size_bytes), ctx.units);
-                let args = [
-                    ("programs", FluentValue::from(programs)),
-                    ("items", FluentValue::from(items)),
-                    ("freed", FluentValue::from(freed)),
-                ];
-                c = c.push(label(
-                    ctx.catalog.t(&format!("batchUninstallModal.summary.{w}"), &args),
-                    13.0,
-                    p.text_primary,
-                ));
-                if !removal.restore_point.created {
-                    let reason = removal
-                        .restore_point
-                        .reason
-                        .clone()
-                        .filter(|r| !r.trim().is_empty())
-                        .unwrap_or_else(|| t("batchUninstallModal.restorePointFallback"));
-                    let mut words =
-                        ctx.catalog.t("batchUninstallModal.noRestorePoint", &[("reason", FluentValue::from(reason))]);
-                    if removal.destination == Destination::Quarantine {
-                        words = format!("{words} {}", t("batchUninstallModal.quarantineNote"));
-                    }
-                    c = c.push(label(words, 12.0, p.text_muted));
-                }
-                if !removal.failed_registry_keys.is_empty() {
-                    c = c.push(label(
-                        ctx.catalog.t(
-                            "batchUninstallModal.failedRegistryKeys",
-                            &[("n", count(removal.failed_registry_keys.len()))],
-                        ),
-                        12.0,
-                        p.warning,
-                    ));
-                }
+                c = c.push(label(b.summary_words(removal, &ctx), 13.0, p.text_primary));
+                c = c.extend(super::result::lines(b.done_notes(removal, &ctx), 11.0, p));
             }
             c.push(primary(t("batchUninstallModal.done"), Some(Msg::Close), p)).into()
         }

@@ -95,3 +95,10 @@ pub fn said(state: &AdminRestart, catalog: &Catalog) -> Option<String> {
         }
     })
 }
+
+/// The same for a screen reader: how the last try went, then the button.
+pub fn access<M: Clone>(state: &AdminRestart, catalog: &Catalog, on_press: M) -> Vec<crate::access::Item<M>> {
+    use crate::access::Item;
+    let press = (!state.restarting).then_some(on_press);
+    vec![Item::live(said(state, catalog).unwrap_or_default()), Item::button(word(state, catalog), press)]
+}

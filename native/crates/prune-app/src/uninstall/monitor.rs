@@ -349,7 +349,7 @@ fn small<'a>(word: String, on_press: Option<Msg>, p: &'static Palette) -> Elemen
 
 /// The sentence for a file problem: the code picks the wording, a free-form
 /// one is shown as it came.
-fn file_error_words(raw: &str, ctx: Ctx) -> String {
+pub(super) fn file_error_words(raw: &str, ctx: Ctx) -> String {
     let t = |k: &str, args: &[(&str, FluentValue)]| ctx.catalog.t(k, args);
     match raw.split_once(':') {
         Some((code @ ("tooLarge" | "notJson" | "notTraceFile" | "newerVersion" | "tooMany"), _)) => {
@@ -362,12 +362,60 @@ fn file_error_words(raw: &str, ctx: Ctx) -> String {
 }
 
 /// A start or file-dialog problem in words.
-fn error_words(raw: &str, ctx: Ctx) -> String {
+pub(super) fn error_words(raw: &str, ctx: Ctx) -> String {
     match raw.split_once(':') {
         Some(("pick", why)) => ctx.catalog.t("uninstallerV3.monitor.pickFailed", &[("m", FluentValue::from(why))]),
         Some(("start", why)) => ctx.catalog.t("uninstallerV3.monitor.startFailed", &[("m", FluentValue::from(why))]),
         _ => raw.to_owned(),
     }
+}
+
+/// What the monitor is doing, or how the last install went.
+fn state_lines(d: &MonitorDialog, ctx: Ctx) -> Vec<String> {
+    let t = |k: &str| ctx.catalog.t(k, &[]);
+    if d.starting {
+        return vec![t("uninstallerV3.monitor.starting")];
+    }
+    match d.status.state {
+        Some(State::Analyzing) => vec![t("uninstallerV3.monitor.analyzing")],
+        Some(State::Installing) => vec![t("uninstallerV3.monitor.installing")],
+        Some(State::Exited) => vec![t("uninstallerV3.monitor.exited")],
+        Some(State::Failed) => {
+            let why = FluentValue::from(d.status.error.clone().unwrap_or_default());
+            vec![ctx.catalog.t("uninstallerV3.monitor.failed", &[("m", why)])]
+        }
+        Some(State::Done) => {
+            let Some(info) = &d.status.trace else { return Vec::new() };
+            let linked = info.program_name.as_deref().map(|n| [("n", FluentValue::from(n.to_owned()))]);
+            let counts = [
+                ("f", count(info.file_count)),
+                ("k", count(info.registry_count)),
+                ("t", count(info.task_count)),
+                ("s", count(info.service_count)),
+            ];
+            let mut out = vec![
+                match linked {
+                    Some(name) => ctx.catalog.t("uninstallerV3.monitor.doneLinked", &name),
+                    None => t("uninstallerV3.monitor.doneUnlinked"),
+                },
+                ctx.catalog.t("uninstallerV3.monitor.doneCounts", &counts),
+            ];
+            if info.partial {
+                out.push(t("uninstallerV3.monitor.partialNote"));
+            }
+            out
+        }
+        _ => Vec::new(),
+    }
+}
+
+pub(super) fn state_words(d: &MonitorDialog, ctx: Ctx) -> String {
+    state_lines(d, ctx).join(" ")
+}
+
+pub(super) fn trace_counts(trace: &Summary, ctx: Ctx) -> String {
+    let counts = [("f", count(trace.file_count)), ("k", count(trace.registry_count))];
+    ctx.catalog.t("uninstallerV3.monitor.traceCounts", &counts)
 }
 
 fn traces_section<'a>(d: &'a MonitorDialog, ctx: Ctx<'a>) -> Element<'a, Msg> {
@@ -412,10 +460,7 @@ fn traces_section<'a>(d: &'a MonitorDialog, ctx: Ctx<'a>) -> Element<'a, Msg> {
                     }),
             );
         }
-        let counts = ctx.catalog.t(
-            "uninstallerV3.monitor.traceCounts",
-            &[("f", count(trace.file_count)), ("k", count(trace.registry_count))],
-        );
+        let counts = trace_counts(trace, ctx);
         list = list.push(
             container(
                 row![
@@ -473,10 +518,8 @@ fn body<'a>(d: &'a MonitorDialog, ctx: Ctx<'a>) -> Element<'a, Msg> {
         if let Some(path) = &d.status.installer_path {
             c = c.push(mono_label(path.clone(), 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph));
         }
-        match state {
-            Some(State::Installing) => c = c.push(label(t("uninstallerV3.monitor.installing"), 13.0, p.text_secondary)),
-            Some(State::Exited) => c = c.push(label(t("uninstallerV3.monitor.exited"), 13.0, p.text_secondary)),
-            _ => {}
+        if state != Some(State::Analyzing) {
+            c = c.extend(state_lines(d, ctx).into_iter().map(|w| label(w, 13.0, p.text_secondary).into()));
         }
         if let Some(e) = &d.error {
             c = c.push(label(error_words(e, ctx), 12.5, p.danger));
@@ -496,49 +539,16 @@ fn body<'a>(d: &'a MonitorDialog, ctx: Ctx<'a>) -> Element<'a, Msg> {
     }
 
     let mut c = column![label(t("uninstallerV3.monitor.intro"), 13.0, p.text_secondary)].spacing(20);
-    if d.status.state == Some(State::Done)
-        && let Some(info) = &d.status.trace
-    {
-        let mut words = column![label(
-            match &info.program_name {
-                Some(n) => ctx.catalog.t("uninstallerV3.monitor.doneLinked", &[("n", FluentValue::from(n.as_str()))]),
-                None => t("uninstallerV3.monitor.doneUnlinked"),
-            },
-            12.5,
-            p.success,
-        )]
-        .spacing(4);
-        words = words.push(label(
-            ctx.catalog.t(
-                "uninstallerV3.monitor.doneCounts",
-                &[
-                    ("f", count(info.file_count)),
-                    ("k", count(info.registry_count)),
-                    ("t", count(info.task_count)),
-                    ("s", count(info.service_count)),
-                ],
-            ),
-            12.5,
-            p.success,
-        ));
-        if info.partial {
-            words = words.push(label(t("uninstallerV3.monitor.partialNote"), 12.5, p.success));
-        }
+    let ended = state_lines(d, ctx);
+    if d.status.state == Some(State::Failed) {
+        c = c.extend(ended.into_iter().map(|w| label(w, 12.5, p.danger).into()));
+    } else if !ended.is_empty() {
+        let words = column(ended.into_iter().map(|w| label(w, 12.5, p.success).into())).spacing(4);
         c = c.push(container(words).padding([12.0, 14.0]).width(Length::Fill).style(move |_| container::Style {
             background: Some(Background::Color(p.success_soft)),
             border: Border { color: iced::Color { a: 0.25, ..p.success }, width: 1.0, radius: 12.0.into() },
             ..container::Style::default()
         }));
-    }
-    if d.status.state == Some(State::Failed) {
-        c = c.push(label(
-            ctx.catalog.t(
-                "uninstallerV3.monitor.failed",
-                &[("m", FluentValue::from(d.status.error.clone().unwrap_or_default()))],
-            ),
-            12.5,
-            p.danger,
-        ));
     }
     c = c.push(
         column![

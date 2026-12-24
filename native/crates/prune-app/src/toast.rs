@@ -341,3 +341,20 @@ pub fn view<'a>(toasts: &'a Toasts, now: u64, p: &'static Palette, glass: contai
         .padding(Padding::ZERO.bottom(BOTTOM).right(RIGHT))
         .into()
 }
+
+/// The same for a screen reader, newest first: each is read out as it comes, and
+/// its button and its close can be reached.
+pub fn access(toasts: &Toasts, dismiss: &str) -> Vec<crate::access::Item<Msg>> {
+    use crate::access::Item;
+    let one = |t: &Toast| {
+        let times = (t.count > 1).then(|| format!("\u{00D7}{}", t.count));
+        let words = [Some(t.message.clone()), times, t.detail.clone()].into_iter().flatten();
+        let mut has = vec![Item::live(words.chain(t.paths.iter().cloned()).collect::<Vec<_>>().join(" "))];
+        if let Some((word, _)) = &t.action {
+            has.push(Item::button(word.clone(), Some(Msg::Press(t.id.clone()))).about(t.message.clone()));
+        }
+        has.push(Item::button(dismiss, Some(Msg::Dismiss(t.id.clone()))).about(t.message.clone()));
+        Item::group("", has).keyed(t.id.clone())
+    };
+    toasts.list.iter().map(one).collect()
+}

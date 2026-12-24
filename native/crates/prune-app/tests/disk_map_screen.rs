@@ -260,6 +260,31 @@ fn a_walk_says_how_long_is_left_once_it_can_tell() {
 }
 
 #[test]
+fn a_walk_can_be_left_for_the_index_and_ends_when_that_has_been_read() {
+    let mut s = Alone::opened();
+    let effects = s.send(Msg::Crawl);
+    let walk = effects.iter().find_map(|e| if let Effect::StartWalk { cancel, .. } = e { Some(cancel) } else { None });
+    let walk = walk.expect("a walk").clone();
+    let effects = s.send(Msg::Fast);
+    assert_eq!(kinds(&effects), ["Remember", "StartFast", "SecondLater"]);
+    assert!(s.map.walking().is_some() && !walk.is_cancelled(), "it goes on until there is something better");
+    let n = s.map.scanning.as_ref().unwrap().number;
+    s.send(Msg::FastDone(n, Arc::new(FastAnswer::Drives(vec![fast('C')]))));
+    assert!(walk.is_cancelled() && s.map.walking().is_none());
+    assert!(s.map.stats().is_some(), "the index's picture");
+}
+
+#[test]
+fn a_walk_past_what_the_drive_holds_says_no_time_left() {
+    let mut s = Alone::opened();
+    s.send(Msg::Crawl);
+    let n = walk_number(&s);
+    s.now_ms += 10_000;
+    s.send(Msg::Walking(n, Step { files: 9, bytes: u64::MAX / 2, picture: None }));
+    assert_eq!(s.map.walking().unwrap().left_ms, None);
+}
+
+#[test]
 fn a_folder_that_cannot_be_read_says_so_and_can_be_tried_again() {
     let mut s = Alone::opened();
     s.send(Msg::Go(r"C:\Locked".into()));
@@ -396,8 +421,14 @@ fn a_folder_is_left_out_of_scans_once() {
     let mut s = Alone::scanned();
     s.settings.set_rest("excludeFolders", json!([r"d:\other"]));
     let effects = choose(&mut s, r"C:\Games", Action::Exclude);
-    let Effect::Set("excludeFolders", value) = &effects[0] else { panic!("{effects:?}") };
-    assert_eq!(value, &json!([r"d:\other", r"C:\Games"]));
+    let [Effect::Exclude { folders, path }] = effects.as_slice() else { panic!("{effects:?}") };
+    assert_eq!(folders, &[r"d:\other", r"C:\Games"]);
+    // Said once it is known whether it was saved.
+    for (saved, tone) in [(true, Tone::Success), (false, Tone::Danger)] {
+        let said = s.send(Msg::Excluded(path.clone(), saved));
+        let [Effect::Say(said)] = said.as_slice() else { panic!("{said:?}") };
+        assert_eq!((said.tone, said.words.contains(r"C:\Games")), (tone, saved), "{}", said.words);
+    }
     s.settings.set_rest("excludeFolders", json!([r"c:\games\"]));
     assert_eq!(kinds(&choose(&mut s, r"C:\Games", Action::Exclude)), ["Say"], "it is in the list already");
 }

@@ -244,6 +244,19 @@ const ARROW: &str = r#"<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 
 
 pub const TROUBLE_WIDTH: f32 = 320.0;
 
+impl UpdateButton {
+    /// The panel's words for a screen reader. Its other button, Try again, is
+    /// the rail's.
+    pub fn access(&self, catalog: &Catalog) -> Vec<crate::access::Item<Message>> {
+        use crate::access::Item;
+        let Phase::Failed(why) = &self.phase else { return Vec::new() };
+        let version = self.found.as_ref().map(Found::version).unwrap_or_default();
+        let title = catalog.t("updateButton.couldNotUpdate", &[("version", FluentValue::from(version))]);
+        let page = catalog.t("updateButton.openDownloadPage", &[]);
+        vec![Item::live(format!("{title}. {why}")), Item::button(page, Some(Message::Update(Msg::OpenPage)))]
+    }
+}
+
 /// Why it could not be done, beside the row, with what can be done about it.
 pub fn trouble<'a>(state: &'a UpdateButton, catalog: &'a Catalog, p: &'static Palette) -> Option<Element<'a, Message>> {
     let Phase::Failed(why) = &state.phase else { return None };

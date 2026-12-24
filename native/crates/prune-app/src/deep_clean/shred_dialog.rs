@@ -30,6 +30,8 @@ pub enum Msg {
     /// The chooser closed: what was picked, nothing if cancelled.
     Picked(u64, Result<Vec<String>, String>),
     Typed(text_editor::Action),
+    /// All of it at once, from a screen reader.
+    Write(String),
     AddTyped,
     Drag(bool),
     Dropped(String),
@@ -109,6 +111,11 @@ impl Shred {
     }
 
     /// Destroying files, or with Windows' chooser open.
+    /// What is in the box and not on the list yet.
+    pub fn typed(&self) -> String {
+        self.typed.text()
+    }
+
     pub fn busy(&self) -> bool {
         self.stage == Stage::Running || self.picking
     }
@@ -163,6 +170,10 @@ impl Shred {
             }
             Msg::Typed(action) if choosing => {
                 self.typed.perform(action);
+                vec![]
+            }
+            Msg::Write(text) if choosing => {
+                self.typed = text_editor::Content::with_text(&text);
                 vec![]
             }
             Msg::AddTyped if choosing => {

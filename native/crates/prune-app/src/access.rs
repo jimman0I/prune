@@ -7,11 +7,9 @@
 //! and flags, turned into an AccessKit tree, which AccessKit's Windows adapter
 //! hands to UI Automation when (and only when) an assistive tool asks.
 //!
-//! In it: the window, the navigation rail, on the Applications screen its
-//! heading, search box, filter chips and the table of programs, and all of the
-//! Deep Clean screen and its dialogs (see [`page`]). Not yet: bounding
-//! rectangles (so no highlight following), the rest of Applications and its
-//! dialogs, and the other screens.
+//! In it: the window, the navigation rail, the open screen's heading, and all
+//! of what the screen or the dialog over it says (see [`page`]), then the
+//! toasts. Not yet: bounding rectangles (so no highlight following).
 //!
 //! The snapshot is rebuilt after every update, so the first time a screen
 //! reader connects the current tree is already there to give it.
@@ -22,23 +20,6 @@ pub mod page;
 
 pub use page::{Item, Laid, lay};
 
-/// One program in the table.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RowSnap {
-    pub name: String,
-    pub size: String,
-    pub publisher: String,
-    pub ticked: bool,
-}
-
-/// The column words, in the table's order.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Columns {
-    pub name: String,
-    pub size: String,
-    pub publisher: String,
-}
-
 /// Everything the tree is made from.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Snapshot {
@@ -48,22 +29,15 @@ pub struct Snapshot {
     pub heading: String,
     /// The line under the heading ("239 installed applications, 357 GB").
     pub summary: String,
-    pub search_label: String,
-    pub search_text: String,
-    /// Filter chips: the word (with its count) and whether it is chosen.
-    pub filters: Vec<(String, bool)>,
-    pub columns: Columns,
-    pub rows: Vec<RowSnap>,
-    /// The list is still loading: say so instead of showing an empty table.
-    pub loading: Option<String>,
-    /// Which nav item (index) is open, for the focus.
-    pub applications_open: bool,
-    /// What a screen that describes itself has under its heading, or what the
-    /// open dialog has: the nodes, and which of them are its own children.
+    /// What the screen has under its heading, or what the open dialog has: the
+    /// nodes, and which of them are its own children.
     pub page: Vec<(NodeId, Node)>,
     pub page_top: Vec<NodeId>,
     /// The open dialog's title. Nothing behind it is told of or can be pressed.
     pub dialog: Option<String>,
+    /// The notices over everything, a dialog too.
+    pub notices: Vec<(NodeId, Node)>,
+    pub notices_top: Vec<NodeId>,
 }
 
 const ROOT: NodeId = NodeId(1);
@@ -71,17 +45,11 @@ const NAV: NodeId = NodeId(2);
 const MAIN: NodeId = NodeId(3);
 const HEADING: NodeId = NodeId(4);
 const SUMMARY: NodeId = NodeId(5);
-const SEARCH: NodeId = NodeId(6);
-const FILTERS: NodeId = NodeId(7);
-const TABLE: NodeId = NodeId(8);
-const HEADER_ROW: NodeId = NodeId(9);
-const LOADING: NodeId = NodeId(10);
 const DIALOG: NodeId = NodeId(11);
+const NOTICES: NodeId = NodeId(12);
 const NAV_BASE: u64 = 100;
-const FILTER_BASE: u64 = 200;
-const HEADER_CELL_BASE: u64 = 300;
-/// Row `i` is `ROW_BASE + i * 4`, its three cells the next three ids.
-const ROW_BASE: u64 = 1000;
+/// One past the last rail item.
+const NAV_END: u64 = 200;
 
 /// Subscriptions the app always has running because of screen-reader support:
 /// the channel a screen reader's presses arrive on. It has no timer and does no
@@ -94,8 +62,6 @@ pub const RESIDENT_SUBSCRIPTIONS: usize = if cfg!(windows) { 1 } else { 0 };
 pub enum Command {
     /// Open the Nth rail item.
     Nav(usize),
-    /// Choose the Nth filter chip.
-    Filter(usize),
     /// Press this thing of the page (or the dialog).
     Press(NodeId),
     /// Put this text in this field of the page.
@@ -106,8 +72,7 @@ pub enum Command {
 pub fn decode(id: NodeId) -> Option<Command> {
     match id.0 {
         _ if page::is_laid(id) => Some(Command::Press(id)),
-        n if (NAV_BASE..FILTER_BASE).contains(&n) => Some(Command::Nav((n - NAV_BASE) as usize)),
-        n if (FILTER_BASE..HEADER_CELL_BASE).contains(&n) => Some(Command::Filter((n - FILTER_BASE) as usize)),
+        n if (NAV_BASE..NAV_END).contains(&n) => Some(Command::Nav((n - NAV_BASE) as usize)),
         _ => None,
     }
 }
@@ -135,7 +100,7 @@ fn node(role: Role, label: impl Into<String>) -> Node {
 /// The tree for `snap`: always complete, so it can be both the first tree a
 /// screen reader is given and every update after it.
 pub fn tree(snap: &Snapshot) -> TreeUpdate {
-    let mut nodes: Vec<(NodeId, Node)> = snap.page.clone();
+    let mut nodes: Vec<(NodeId, Node)> = snap.page.iter().chain(&snap.notices).cloned().collect();
     if let Some(title) = &snap.dialog {
         let mut dialog = node(Role::Dialog, title.clone());
         dialog.set_modal();
@@ -172,68 +137,6 @@ pub fn tree(snap: &Snapshot) -> TreeUpdate {
         main_children.push(SUMMARY);
     }
 
-    if snap.applications_open {
-        let mut search = node(Role::SearchInput, snap.search_label.clone());
-        search.set_value(snap.search_text.clone());
-        nodes.push((SEARCH, search));
-        main_children.push(SEARCH);
-
-        let mut chips = Vec::new();
-        for (i, (word, on)) in snap.filters.iter().enumerate() {
-            let id = NodeId(FILTER_BASE + i as u64);
-            let mut chip = node(Role::Button, word.clone());
-            chip.add_action(Action::Click);
-            chip.set_toggled(accesskit::Toggled::from(*on));
-            nodes.push((id, chip));
-            chips.push(id);
-        }
-        let mut group = node(Role::Group, "");
-        group.set_children(chips);
-        nodes.push((FILTERS, group));
-        main_children.push(FILTERS);
-
-        if let Some(words) = &snap.loading {
-            nodes.push((LOADING, text(words.clone())));
-            main_children.push(LOADING);
-        } else {
-            let shown = &snap.rows[..snap.rows.len().min(MAX_ROWS)];
-            let mut table = node(Role::Table, "");
-            table.set_row_count(shown.len() + 1);
-            table.set_column_count(3);
-            let mut table_children = vec![HEADER_ROW];
-
-            let header_ids: Vec<NodeId> = (0..3).map(|c| NodeId(HEADER_CELL_BASE + c)).collect();
-            for (id, word) in header_ids.iter().zip([&snap.columns.name, &snap.columns.size, &snap.columns.publisher]) {
-                nodes.push((*id, node(Role::ColumnHeader, word.clone())));
-            }
-            let mut header = node(Role::Row, "");
-            header.set_children(header_ids);
-            nodes.push((HEADER_ROW, header));
-
-            for (i, row) in shown.iter().enumerate() {
-                let base = ROW_BASE + i as u64 * 4;
-                let row_id = NodeId(base);
-                let cells = [(row.name.as_str(), 1u64), (row.size.as_str(), 2), (row.publisher.as_str(), 3)];
-                let mut cell_ids = Vec::new();
-                for (text, k) in cells {
-                    let id = NodeId(base + k);
-                    nodes.push((id, node(Role::Cell, text)));
-                    cell_ids.push(id);
-                }
-                let mut r = node(Role::Row, row.name.clone());
-                r.set_children(cell_ids);
-                if row.ticked {
-                    r.set_selected(true);
-                }
-                nodes.push((row_id, r));
-                table_children.push(row_id);
-            }
-            table.set_children(table_children);
-            nodes.push((TABLE, table));
-            main_children.push(TABLE);
-        }
-    }
-
     main_children.extend(&snap.page_top);
 
     let mut main = node(Role::Main, "");
@@ -242,7 +145,13 @@ pub fn tree(snap: &Snapshot) -> TreeUpdate {
     whole(snap, nodes, vec![NAV, MAIN], ROOT)
 }
 
-fn whole(snap: &Snapshot, mut nodes: Vec<(NodeId, Node)>, children: Vec<NodeId>, focus: NodeId) -> TreeUpdate {
+fn whole(snap: &Snapshot, mut nodes: Vec<(NodeId, Node)>, mut children: Vec<NodeId>, focus: NodeId) -> TreeUpdate {
+    if !snap.notices_top.is_empty() {
+        let mut notices = node(Role::Group, "");
+        notices.set_children(snap.notices_top.clone());
+        nodes.push((NOTICES, notices));
+        children.push(NOTICES);
+    }
     let mut root = node(Role::Window, snap.title.clone());
     root.set_children(children);
     nodes.push((ROOT, root));

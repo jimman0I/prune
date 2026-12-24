@@ -46,8 +46,6 @@ fn startup() -> Vec<StartupEntry> {
         name: name.into(),
         executable: Some(exe.into()),
         enabled,
-        scope: None,
-        toggle_blocked_reason: None,
     };
     vec![
         s("run:user:k:steam", "Steam", r"C:\Program Files (x86)\Steam\steam.exe", true),

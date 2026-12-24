@@ -31,4 +31,4 @@ registry outside a throwaway key, a real service, a real task, or raises a Windo
 - [x] 7. What's new, Report a bug
 - [x] 8. Windows entry points
 - [x] 9. Command line
-- [ ] 10. Every message reviewed in 40 languages; pictures against 3.x; the gate
+- [x] 10. Every message reviewed in 40 languages; pictures against 3.x; the gate

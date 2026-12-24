@@ -15,6 +15,7 @@ use prune_core::programs::hunter::{Hunt, Picked, SelfInfo, StartupEntry, end_pro
 use prune_core::programs::model::Program;
 use prune_core::programs::protection::Env;
 use prune_core::relaunch::RestartOutcome;
+use prune_core::uninstall::elevate::Elevation;
 
 use super::view::{Ctx, label, primary};
 use crate::admin_restart::{self, AdminRestart};
@@ -48,6 +49,21 @@ impl Found {
     /// The folder the executable sits in.
     pub fn folder(&self) -> &str {
         self.exe_path.rsplit_once(['\\', '/']).map_or("", |(dir, _)| dir)
+    }
+
+    /// An entry with this id starts it with Windows.
+    fn starts_with(&self, id: &str) -> bool {
+        self.startup.iter().any(|e| e.enabled && e.id == id)
+    }
+
+    /// The window's title, or the program file's name where it has none.
+    pub(super) fn shown(&self) -> String {
+        let name = || self.name.clone().unwrap_or_else(|| "\u{2014}".into());
+        if self.title.is_empty() { name() } else { self.title.clone() }
+    }
+
+    pub(super) fn path(&self) -> String {
+        if self.exe_path.is_empty() { self.name.clone().unwrap_or_default() } else { self.exe_path.clone() }
     }
 }
 
@@ -116,6 +132,9 @@ pub enum Msg {
     AskEnd,
     KeepRunning,
     EndNow,
+    /// Stop this startup entry (its id) from starting with Windows.
+    DisableStartup(String),
+    StartupDisabled(u64, String, Result<(), Elevation>),
     Ended(u64, Result<(), String>),
     OpenFolder,
     Properties,
@@ -153,6 +172,10 @@ pub enum Effect {
         pid: u32,
         exe: String,
     },
+    DisableStartup {
+        generation: u64,
+        id: String,
+    },
     Reveal(String),
     Properties {
         generation: u64,
@@ -168,12 +191,53 @@ pub enum Effect {
     Close,
 }
 
+/// What went well.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// This process was ended.
+    Ended(String),
+    /// This entry no longer starts with Windows.
+    StartupOff(String),
+}
+
+impl Notice {
+    pub(super) fn words(&self, ctx: &Ctx) -> String {
+        let (key, name) = match self {
+            Notice::Ended(name) => ("uninstallerV3.hunter.ended", name),
+            Notice::StartupOff(name) => ("uninstallerV3.hunter.startupDisabled", name),
+        };
+        ctx.catalog.t(key, &[("n", FluentValue::from(name.as_str()))])
+    }
+}
+
+/// What did not, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Trouble {
+    /// The crosshair did not open.
+    Hunt(String),
+    End(String),
+    Startup(String),
+    Properties(String),
+}
+
+impl Trouble {
+    pub(super) fn words(&self, ctx: &Ctx) -> String {
+        let (key, arg, why) = match self {
+            Trouble::Hunt(why) => ("uninstallerV3.hunter.failed", "m", why),
+            Trouble::End(why) => ("uninstallerV3.hunter.endFailed", "m", why),
+            Trouble::Startup(why) => ("uninstallerV3.hunter.startupFailed", "m", why),
+            Trouble::Properties(why) => ("propertiesV1.failed", "reason", why),
+        };
+        ctx.catalog.t(key, &[(arg, FluentValue::from(why.as_str()))])
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Hunter {
     pub phase: Phase,
     pub outcome: Option<Outcome>,
-    pub notice: Option<String>,
-    pub error: Option<String>,
+    pub notice: Option<Notice>,
+    pub error: Option<Trouble>,
     pub confirm_end: bool,
     pub opening_properties: bool,
     /// Whether Prune already runs as administrator: the restart is offered only
@@ -213,6 +277,12 @@ impl Hunter {
         }
     }
 
+    /// A window that could not be read, by a Prune that is not elevated: only
+    /// that one can be restarted as administrator.
+    pub(super) fn offers_restart(&self) -> bool {
+        !self.elevated && self.outcome == Some(Outcome::Unreadable)
+    }
+
     fn finish(&mut self, outcome: Outcome) {
         self.outcome = Some(outcome);
         self.phase = Phase::Result;
@@ -243,7 +313,7 @@ impl Hunter {
             }
             Msg::WidgetFailed(g) if g == self.hunt && self.phase == Phase::Hunting => {
                 self.phase = Phase::Intro;
-                self.error = Some("The crosshair could not open.".into());
+                self.error = Some(Trouble::Hunt("The crosshair could not open.".into()));
                 vec![Effect::Restore]
             }
             Msg::Looked(g, outcome) if g == self.hunt && self.phase == Phase::Hunting => {
@@ -272,8 +342,27 @@ impl Hunter {
             Msg::Ended(g, result) if g == self.hunt => {
                 let name = self.found().and_then(|f| f.name.clone()).unwrap_or_default();
                 match result {
-                    Ok(()) => self.notice = Some(name),
-                    Err(e) => self.error = Some(e),
+                    Ok(()) => self.notice = Some(Notice::Ended(name)),
+                    Err(e) => self.error = Some(Trouble::End(e)),
+                }
+                vec![]
+            }
+            Msg::DisableStartup(id) if self.found().is_some_and(|f| f.starts_with(&id)) => {
+                self.error = None;
+                self.notice = None;
+                vec![Effect::DisableStartup { generation: self.hunt, id }]
+            }
+            Msg::StartupDisabled(g, id, result) if g == self.hunt => {
+                let Some(Outcome::Picked(found)) = &mut self.outcome else { return vec![] };
+                let Some(entry) = found.startup.iter_mut().find(|e| e.id == id) else { return vec![] };
+                match result {
+                    Ok(()) => {
+                        entry.enabled = false;
+                        self.notice = Some(Notice::StartupOff(entry.name.clone()));
+                    }
+                    // A declined Windows prompt is an answer: nothing changed.
+                    Err(Elevation::Cancelled) => {}
+                    Err(Elevation::Failed(why)) => self.error = Some(Trouble::Startup(why)),
                 }
                 vec![]
             }
@@ -293,7 +382,7 @@ impl Hunter {
             Msg::PropertiesDone(g, result) if g == self.hunt && self.opening_properties => {
                 self.opening_properties = false;
                 if let Err(e) = result {
-                    self.error = Some(e);
+                    self.error = Some(Trouble::Properties(e));
                 }
                 vec![]
             }
@@ -329,100 +418,108 @@ impl Hunter {
 
 // ----------------------------------------------------------------------- view
 
-fn danger_button<'a>(word: String, on_press: Msg, p: &'static Palette) -> Element<'a, Msg> {
-    super::view::danger(word, 12.0, [6.0, 12.0], Some(on_press), p)
-}
-
 fn small<'a>(word: String, on_press: Option<Msg>, p: &'static Palette) -> Element<'a, Msg> {
     ghost(word, 12.0, true, on_press, p)
+}
+
+/// What the hunt came to, in a sentence.
+pub(super) fn outcome_words(h: &Hunter, ctx: &Ctx) -> String {
+    let t = |k: &str| ctx.catalog.t(k, &[]);
+    match &h.outcome {
+        Some(Outcome::Picked(f)) if f.is_prune => t("uninstallerV3.hunter.isPrune"),
+        Some(Outcome::Picked(f)) => match &f.owner {
+            Some(o) => ctx.catalog.t("uninstallerV3.hunter.belongsTo", &[("n", FluentValue::from(o.name.as_str()))]),
+            None => t("uninstallerV3.hunter.notInstalled"),
+        },
+        Some(Outcome::Unreadable) => t("uninstallerV3.hunter.unreadable"),
+        Some(Outcome::Nothing) => t("uninstallerV3.hunter.nothing"),
+        Some(Outcome::Cancelled) => t("uninstallerV3.hunter.cancelled"),
+        Some(Outcome::NoWindow) | None => t("uninstallerV3.hunter.noWindow"),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Look {
+    Remove,
+    Plain,
+    /// The answer to "Unsaved work in it will be lost."
+    Danger,
+}
+
+/// What can be done with the program, in order.
+pub(super) fn actions(h: &Hunter, ctx: &Ctx) -> Vec<(String, Option<Msg>, Look)> {
+    let t = |k: &str| ctx.catalog.t(k, &[]);
+    let Some(f) = h.found().filter(|f| !f.is_prune) else { return Vec::new() };
+    let mut out = Vec::new();
+    if f.owner.is_some() {
+        out.push((t("applications.uninstall"), Some(Msg::Uninstall), Look::Remove));
+    }
+    if !f.folder().is_empty() {
+        out.push((t("uninstallerV3.forced.button"), Some(Msg::Forced), Look::Plain));
+    }
+    for entry in f.startup.iter().filter(|e| e.enabled) {
+        let name = FluentValue::from(entry.name.as_str());
+        let words = ctx.catalog.t("uninstallerV3.hunter.disableStartup", &[("n", name)]);
+        out.push((words, Some(Msg::DisableStartup(entry.id.clone())), Look::Plain));
+    }
+    if !f.exe_path.is_empty() {
+        out.push((t("applications.openFolder"), Some(Msg::OpenFolder), Look::Plain));
+        let word = if h.opening_properties { "propertiesV1.opening" } else { "propertiesV1.button" };
+        out.push((t(word), (!h.opening_properties).then_some(Msg::Properties), Look::Plain));
+    }
+    if f.end_refusal.is_none() {
+        if h.confirm_end {
+            out.push((t("uninstallerV3.hunter.endNow"), Some(Msg::EndNow), Look::Danger));
+            out.push((t("uninstallerV3.hunter.keep"), Some(Msg::KeepRunning), Look::Plain));
+        } else {
+            out.push((t("uninstallerV3.hunter.endProcess"), Some(Msg::AskEnd), Look::Plain));
+        }
+    }
+    out
 }
 
 fn result_body<'a>(h: &'a Hunter, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let p = ctx.palette;
     let t = |k: &str| ctx.catalog.t(k, &[]);
     let mut c = column![].spacing(16);
-    match &h.outcome {
-        Some(Outcome::Picked(f)) => {
-            let shown =
-                if f.title.is_empty() { f.name.clone().unwrap_or_else(|| "\u{2014}".into()) } else { f.title.clone() };
-            let path = if f.exe_path.is_empty() { f.name.clone().unwrap_or_default() } else { f.exe_path.clone() };
-            c = c.push(
-                container(
-                    column![
-                        plain(shown, 13.0).color(p.text_primary),
-                        mono_label(path, 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph),
-                    ]
-                    .spacing(3),
-                )
-                .padding([12.0, 16.0])
-                .width(Length::Fill)
-                .style(move |_| container::Style {
-                    background: Some(Background::Color(p.bg_panel)),
-                    border: Border { color: p.border_subtle, width: 1.0, radius: 12.0.into() },
-                    ..container::Style::default()
-                }),
-            );
-            let words = if f.is_prune {
-                t("uninstallerV3.hunter.isPrune")
-            } else if let Some(o) = &f.owner {
-                ctx.catalog.t("uninstallerV3.hunter.belongsTo", &[("n", FluentValue::from(o.name.as_str()))])
-            } else {
-                t("uninstallerV3.hunter.notInstalled")
+    if let Some(f) = h.found() {
+        c = c.push(
+            container(
+                column![
+                    plain(f.shown(), 13.0).color(p.text_primary),
+                    mono_label(f.path(), 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph),
+                ]
+                .spacing(3),
+            )
+            .padding([12.0, 16.0])
+            .width(Length::Fill)
+            .style(move |_| container::Style {
+                background: Some(Background::Color(p.bg_panel)),
+                border: Border { color: p.border_subtle, width: 1.0, radius: 12.0.into() },
+                ..container::Style::default()
+            }),
+        );
+    }
+    let ink = if h.found().is_some() { p.text_primary } else { p.text_secondary };
+    c = c.push(label(outcome_words(h, &ctx), 13.0, ink));
+    c = c.push(h.notice.as_ref().map(|n| label(n.words(&ctx), 12.5, p.success)));
+    c = c.push(h.error.as_ref().map(|e| label(e.words(&ctx), 12.5, p.danger)));
+    let actions = actions(h, &ctx);
+    if !actions.is_empty() {
+        let mut buttons = row![].spacing(8).align_y(Alignment::Center);
+        for (words, press, look) in actions {
+            buttons = match (look, press) {
+                (Look::Remove, Some(press)) => buttons.push(crate::applications::widgets::remove(words, press, p)),
+                (Look::Danger, press) => buttons
+                    .push(label(t("uninstallerV3.hunter.endConfirm"), 12.0, p.danger))
+                    .push(super::view::danger(words, 12.0, [6.0, 12.0], press, p)),
+                (_, press) => buttons.push(small(words, press, p)),
             };
-            c = c.push(label(words, 13.0, p.text_primary));
-            if let Some(n) = &h.notice {
-                c = c.push(label(
-                    ctx.catalog.t("uninstallerV3.hunter.ended", &[("n", FluentValue::from(n.as_str()))]),
-                    12.5,
-                    p.success,
-                ));
-            }
-            if let Some(e) = &h.error {
-                c = c.push(label(
-                    ctx.catalog.t("uninstallerV3.hunter.endFailed", &[("m", FluentValue::from(e.as_str()))]),
-                    12.5,
-                    p.danger,
-                ));
-            }
-            if !f.is_prune {
-                let mut actions = row![].spacing(8).align_y(Alignment::Center);
-                if f.owner.is_some() {
-                    actions = actions.push(crate::applications::widgets::remove(
-                        t("applications.uninstall"),
-                        Msg::Uninstall,
-                        p,
-                    ));
-                }
-                if !f.folder().is_empty() {
-                    actions = actions.push(small(t("uninstallerV3.forced.button"), Some(Msg::Forced), p));
-                }
-                if !f.exe_path.is_empty() {
-                    actions = actions.push(small(t("applications.openFolder"), Some(Msg::OpenFolder), p));
-                    let word = if h.opening_properties { t("propertiesV1.opening") } else { t("propertiesV1.button") };
-                    actions = actions.push(small(word, (!h.opening_properties).then_some(Msg::Properties), p));
-                }
-                if f.end_refusal.is_none() {
-                    if h.confirm_end {
-                        actions = actions.push(label(t("uninstallerV3.hunter.endConfirm"), 12.0, p.danger));
-                        actions = actions.push(danger_button(t("uninstallerV3.hunter.endNow"), Msg::EndNow, p));
-                        actions = actions.push(small(t("uninstallerV3.hunter.keep"), Some(Msg::KeepRunning), p));
-                    } else {
-                        actions = actions.push(small(t("uninstallerV3.hunter.endProcess"), Some(Msg::AskEnd), p));
-                    }
-                }
-                c = c.push(actions.wrap());
-            }
         }
-        Some(Outcome::Unreadable) => {
-            c = c.push(label(t("uninstallerV3.hunter.unreadable"), 13.0, p.text_secondary));
-            // Only a Prune that is not already elevated can be restarted as administrator.
-            if !h.elevated {
-                c = c.push(admin_restart::view(&h.admin, ctx.catalog, p, Msg::RestartAdmin));
-            }
-        }
-        Some(Outcome::Nothing) => c = c.push(label(t("uninstallerV3.hunter.nothing"), 13.0, p.text_secondary)),
-        Some(Outcome::Cancelled) => c = c.push(label(t("uninstallerV3.hunter.cancelled"), 13.0, p.text_secondary)),
-        Some(Outcome::NoWindow) | None => c = c.push(label(t("uninstallerV3.hunter.noWindow"), 13.0, p.text_secondary)),
+        c = c.push(buttons.wrap().vertical_spacing(8));
+    }
+    if h.offers_restart() {
+        c = c.push(admin_restart::view(&h.admin, ctx.catalog, p, Msg::RestartAdmin));
     }
     c.push(small(t("uninstallerV3.hunter.again"), Some(Msg::Start), p)).into()
 }
@@ -433,13 +530,7 @@ fn body<'a>(h: &'a Hunter, ctx: Ctx<'a>) -> Element<'a, Msg> {
     match h.phase {
         Phase::Intro => {
             let mut c = column![label(t("uninstallerV3.hunter.intro"), 13.0, p.text_secondary)].spacing(20);
-            if let Some(e) = &h.error {
-                c = c.push(label(
-                    ctx.catalog.t("uninstallerV3.hunter.failed", &[("m", FluentValue::from(e.as_str()))]),
-                    12.5,
-                    p.danger,
-                ));
-            }
+            c = c.push(h.error.as_ref().map(|e| label(e.words(&ctx), 12.5, p.danger)));
             c.push(primary(t("uninstallerV3.hunter.start"), Some(Msg::Start), p)).into()
         }
         Phase::Hunting => container(

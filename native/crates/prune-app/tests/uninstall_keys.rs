@@ -7,7 +7,10 @@ use std::collections::BTreeSet;
 
 use prune_core::i18n::{Catalog, FluentValue, LANGUAGES};
 
-const SOURCES: [&str; 12] = [
+const SOURCES: [&str; 15] = [
+    include_str!("../src/uninstall/access.rs"),
+    include_str!("../src/uninstall/find.rs"),
+    include_str!("../src/shortcuts.rs"),
     include_str!("../src/uninstall/batch.rs"),
     include_str!("../src/uninstall/source.rs"),
     include_str!("../src/uninstall/view.rs"),
@@ -22,7 +25,8 @@ const SOURCES: [&str; 12] = [
     include_str!("../src/app.rs"),
     include_str!("../src/modal.rs"),
 ];
-const PREFIXES: [&str; 14] = [
+const PREFIXES: [&str; 15] = [
+    "shortcutsModal.",
     "uninstallModal.",
     "leftoverReview.",
     "uninstallerV3.",
@@ -44,7 +48,17 @@ const PREFIXES: [&str; 14] = [
 
 fn variants(name: &str) -> &'static [&'static str] {
     match name {
-        "dest" | "dest_word" | "destination" | "w" => &["quarantine", "recycle", "permanent"],
+        "action" => &[
+            "focusSearch",
+            "openSettings",
+            "goToScreen",
+            "showThisList",
+            "zoomInOut",
+            "zoomReset",
+            "closeDialog",
+            "moveBetweenControls",
+        ],
+        "" | "dest" | "dest_word" | "destination" | "w" => &["quarantine", "recycle", "permanent"],
         _ => &[],
     }
 }

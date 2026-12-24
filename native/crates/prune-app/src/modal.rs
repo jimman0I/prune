@@ -10,7 +10,7 @@ use iced::futures::SinkExt;
 use iced::futures::channel::mpsc::Sender;
 use iced::{Element, Task};
 use prune_core::clean::guards::CleanGuards;
-use prune_core::i18n::{Catalog, FluentValue, count};
+use prune_core::i18n::{Catalog, count};
 use prune_core::leftovers::exclusions::without_excluded;
 use prune_core::leftovers::forced::scan_forced_uninstall;
 use prune_core::leftovers::scan::{ScanRequest, ScanSources};
@@ -30,6 +30,7 @@ use crate::dashboard::tools;
 use crate::deep_clean::{junk_dialog, shred_dialog, wipe_dialog};
 use crate::disk_map::dialogs as disk;
 use crate::duplicates::confirm;
+use crate::shortcuts;
 use crate::startup::add;
 use crate::uninstall::dialog::{ForcedJob, ScanJob, Uninstall};
 use crate::uninstall::source::{Kind, SourceRemove};
@@ -55,6 +56,7 @@ pub enum Modal {
     Tools(Box<tools::Tools>),
     BugReport(Box<bug_report::BugReport>),
     WhatsNew(whats_new::WhatsNew),
+    Shortcuts,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -76,6 +78,7 @@ pub enum ModalMsg {
     Tools(tools::Msg),
     BugReport(bug_report::Msg),
     WhatsNew(whats_new::Msg),
+    Shortcuts(shortcuts::Msg),
 }
 
 impl Modal {
@@ -94,7 +97,8 @@ impl Modal {
             Modal::Shred(s) => s.busy(),
             Modal::AddStartup(a) => a.busy,
             Modal::BugReport(b) => b.busy(),
-            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) | Modal::Tools(_) | Modal::WhatsNew(_) => false,
+            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) => false,
+            Modal::Tools(_) | Modal::WhatsNew(_) | Modal::Shortcuts => false,
         }
     }
 
@@ -117,22 +121,21 @@ impl Modal {
             Modal::Tools(_) => ModalMsg::Tools(tools::Msg::Close),
             Modal::BugReport(_) => ModalMsg::BugReport(bug_report::Msg::Close),
             Modal::WhatsNew(_) => ModalMsg::WhatsNew(whats_new::Msg::Close),
+            Modal::Shortcuts => ModalMsg::Shortcuts(shortcuts::Msg::Close),
         }
     }
 
     /// A click beside it closes it: nothing is asked and nothing would be lost.
     pub fn closes_beside(&self) -> bool {
-        matches!(self, Modal::Tools(_) | Modal::WhatsNew(_))
+        matches!(self, Modal::Tools(_) | Modal::WhatsNew(_) | Modal::Shortcuts)
     }
 
     /// The dialog's name, as its title reads.
     pub fn label(&self, catalog: &Catalog) -> String {
         match self {
-            Modal::Uninstall(d) => {
-                catalog.t("uninstallModal.titleNormal", &[("name", FluentValue::from(d.program.name.as_str()))])
-            }
+            Modal::Uninstall(d) => crate::uninstall::view::title(d, catalog),
             Modal::Batch(b) => catalog.t("batchUninstallModal.title", &[("n", count(b.programs.len()))]),
-            Modal::Source(s) => s.program.name.clone(),
+            Modal::Source(s) => source::title(s, catalog),
             Modal::Forced(_) => catalog.t("uninstallerV3.forced.title", &[]),
             Modal::Hunter(_) => catalog.t("uninstallerV3.hunter.title", &[]),
             Modal::Monitor(_) => catalog.t("uninstallerV3.monitor.title", &[]),
@@ -147,19 +150,26 @@ impl Modal {
             Modal::Tools(_) => catalog.t("windowsToolsV1.title", &[]),
             Modal::BugReport(_) => catalog.t("bugReport.title", &[]),
             Modal::WhatsNew(w) => w.title(catalog),
+            Modal::Shortcuts => shortcuts::title(catalog),
         }
     }
 
-    /// What it says to a screen reader; `None` for a dialog that cannot yet.
-    pub fn access(&self, ctx: &Ctx) -> Option<Vec<crate::access::Item<ModalMsg>>> {
+    /// What it says to a screen reader.
+    pub fn access(&self, ctx: &Ctx) -> Vec<crate::access::Item<ModalMsg>> {
         use crate::deep_clean::access;
-        fn all<M>(
-            items: Vec<crate::access::Item<M>>,
-            f: fn(M) -> ModalMsg,
-        ) -> Option<Vec<crate::access::Item<ModalMsg>>> {
-            Some(items.into_iter().map(|i| i.map(&f)).collect())
+        use crate::uninstall::access as removal;
+        fn all<M>(items: Vec<crate::access::Item<M>>, f: fn(M) -> ModalMsg) -> Vec<crate::access::Item<ModalMsg>> {
+            items.into_iter().map(|i| i.map(&f)).collect()
         }
         match self {
+            Modal::Uninstall(d) => all(removal::single(d, ctx), ModalMsg::Uninstall),
+            Modal::Batch(b) => all(removal::several(b, ctx), ModalMsg::Batch),
+            Modal::Source(s) => all(removal::source(s, ctx), ModalMsg::Source),
+            Modal::Forced(f) => all(removal::forced(f, ctx), ModalMsg::Forced),
+            Modal::Hunter(h) => all(removal::hunter(h, ctx), ModalMsg::Hunter),
+            Modal::Monitor(m) => all(removal::monitor(m, ctx), ModalMsg::Monitor),
+            Modal::Accounts(a) => all(removal::accounts(a, ctx), ModalMsg::Accounts),
+            Modal::Find(f) => all(removal::find(f, ctx), ModalMsg::Find),
             Modal::Junk(j) => all(access::junk(j, ctx), ModalMsg::Junk),
             Modal::Shred(s) => all(access::shred(s, ctx), ModalMsg::Shred),
             Modal::Wipe(w) => all(access::wipe(w, ctx), ModalMsg::Wipe),
@@ -169,7 +179,7 @@ impl Modal {
             Modal::Tools(d) => all(tools::access(d, ctx), ModalMsg::Tools),
             Modal::BugReport(d) => all(bug_report::access(d, ctx), ModalMsg::BugReport),
             Modal::WhatsNew(d) => all(whats_new::access(d, ctx), ModalMsg::WhatsNew),
-            _ => None,
+            Modal::Shortcuts => all(shortcuts::access(ctx), ModalMsg::Shortcuts),
         }
     }
 
@@ -192,6 +202,7 @@ impl Modal {
             Modal::Tools(d) => tools::view(d, ctx).map(ModalMsg::Tools),
             Modal::BugReport(d) => bug_report::view(d, ctx).map(ModalMsg::BugReport),
             Modal::WhatsNew(d) => whats_new::view(d, ctx).map(ModalMsg::WhatsNew),
+            Modal::Shortcuts => shortcuts::view(ctx).map(ModalMsg::Shortcuts),
         }
     }
 }
@@ -642,15 +653,36 @@ pub fn hunt_widget(handle: crate::hunter_widget::Handle, hunt: u64, hint: String
 /// What is at the point, once the crosshair has had time to leave the screen
 /// (3.x waited 120 ms), and which installed program that is.
 pub fn hunt_lookup(hunt: u64, x: i32, y: i32, programs: Vec<Program>) -> Task<Message> {
-    use prune_core::programs::hunter::{SelfInfo, hunt_at_point};
+    use prune_core::programs::hunter::{Hunt, SelfInfo, hunt_at_point};
     use prune_core::programs::protection::Env;
     worker_or(
         move |send| {
             std::thread::sleep(std::time::Duration::from_millis(120));
-            let outcome = hunter::describe(hunt_at_point(x, y), &programs, &[], &SelfInfo::current(), &Env::from_env());
+            let hunt_answer = hunt_at_point(x, y);
+            // Read only when there is a program to look for in it.
+            let startup: Vec<_> = match &hunt_answer {
+                Hunt::Picked(_) => prune_core::startup::read::list().into_iter().map(Into::into).collect(),
+                _ => Vec::new(),
+            };
+            let (me, env) = (SelfInfo::current(), Env::from_env());
+            let outcome = hunter::describe(hunt_answer, &programs, &startup, &me, &env);
             send(hunter_msg(hunter::Msg::Looked(hunt, outcome)));
         },
         Some(hunter_msg(hunter::Msg::Looked(hunt, hunter::Outcome::NoWindow))),
+    )
+}
+
+/// One startup entry off, for Hunter. An entry for everyone needs administrator
+/// rights, so it can ask Windows for them.
+pub fn hunt_startup_off(hunt: u64, id: String) -> Task<Message> {
+    let answer = move |id, result| hunter_msg(hunter::Msg::StartupDisabled(hunt, id, result));
+    let panicked = answer(id.clone(), Err(prune_core::uninstall::elevate::Elevation::Failed(PANICKED.into())));
+    worker_or(
+        move |send| {
+            let result = prune_core::startup::change::switch(&id, false);
+            send(answer(id, result));
+        },
+        Some(panicked),
     )
 }
 

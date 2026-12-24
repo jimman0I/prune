@@ -400,7 +400,7 @@ fn batch_dialog(shot: Shot, settings: &Settings, label: String) -> Batch {
 }
 
 /// The app with this state shown over the Applications screen.
-fn app_for(shot: Shot, o: &Options) -> App {
+pub fn dialog_app(shot: Shot, o: &Options) -> App {
     let destination = match shot {
         Shot::DoneRecycle => "recycle",
         Shot::DonePermanent => "permanent",
@@ -488,7 +488,7 @@ pub fn file_name(shot: Shot, o: &Options) -> String {
 }
 
 pub fn render_shot(shot: Shot, o: &Options) -> Image {
-    draw(&app_for(shot, o), o)
+    draw(&dialog_app(shot, o), o)
 }
 
 pub fn render_dialogs(dir: &Path, o: &Options) -> io::Result<Vec<PathBuf>> {
@@ -519,6 +519,7 @@ pub fn index() -> BTreeMap<usize, &'static str> {
 /// `update`: a hunt, a drop, and the answer.
 fn hunter_dialog(shot: Shot) -> crate::uninstall::hunter::Hunter {
     use crate::uninstall::hunter::{Found, Hunter, Msg, Outcome, Owner};
+    use prune_core::programs::hunter::StartupEntry;
     let mut h = Hunter::new(G);
     h.elevated = false;
     if shot == Shot::HunterIntro {
@@ -540,7 +541,12 @@ fn hunter_dialog(shot: Shot) -> crate::uninstall::hunter::Hunter {
         }),
         is_prune: false,
         end_refusal: None,
-        startup: vec![],
+        startup: vec![StartupEntry {
+            id: "run:steam".into(),
+            name: "Steam".into(),
+            executable: Some(r"C:\Program Files (x86)\Steam\steam.exe".into()),
+            enabled: owner,
+        }],
     };
     let outcome = match shot {
         Shot::HunterUnreadable => Outcome::Unreadable,

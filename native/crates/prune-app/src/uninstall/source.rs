@@ -4,7 +4,7 @@
 //! no restore point could be made).
 use iced::widget::{column, container, row, text};
 use iced::{Border, Element, Length};
-use prune_core::i18n::FluentValue;
+use prune_core::i18n::{Catalog, FluentValue};
 use prune_core::programs::model::{Program, Source};
 use prune_core::uninstall::sources::SourceOutcome;
 use serde_json::{Value, json};
@@ -162,74 +162,104 @@ impl SourceRemove {
     }
 }
 
+impl Kind {
+    /// The question's heading, what it means, and the button that says yes.
+    fn keys(self) -> [&'static str; 3] {
+        match self {
+            Kind::Store => [
+                "applications.storeRemoveDialog.heading",
+                "applications.storeRemoveDialog.body",
+                "applications.storeRemoveDialog.removeApp",
+            ],
+            Kind::Feature => {
+                ["sourcesV4.dialog.featureHeading", "sourcesV4.dialog.featureBody", "sourcesV4.dialog.confirmFeature"]
+            }
+            Kind::Update => {
+                ["sourcesV4.dialog.updateHeading", "sourcesV4.dialog.updateBody", "sourcesV4.dialog.confirmUpdate"]
+            }
+            Kind::Chocolatey => {
+                ["sourcesV4.dialog.chocoHeading", "sourcesV4.dialog.chocoBody", "sourcesV4.dialog.confirmChoco"]
+            }
+        }
+    }
+}
+
+/// The dialog's name, as its heading reads.
+pub fn title(d: &SourceRemove, catalog: &Catalog) -> String {
+    catalog.t(d.kind.keys()[0], &[("name", FluentValue::from(d.program.name.as_str()))])
+}
+
+/// What it means to go on, while that is still the question.
+pub(super) fn body(d: &SourceRemove, ctx: &Ctx) -> Vec<String> {
+    let mut out = vec![ctx.catalog.t(d.kind.keys()[1], &[])];
+    if d.kind != Kind::Store {
+        out.push(ctx.catalog.t("sourcesV4.dialog.adminNote", &[]));
+    }
+    out
+}
+
+/// What takes the body's place: that it is done, or that no restore point could
+/// be made (`true`). A Store app's dialog keeps its body.
+pub(super) fn news(d: &SourceRemove, ctx: &Ctx) -> Option<(String, bool)> {
+    let t = |k: &str| ctx.catalog.t(k, &[]);
+    match d.state {
+        _ if d.kind == Kind::Store => None,
+        State::Done if d.restart_needed => Some((t("sourcesV4.dialog.doneRestart"), false)),
+        State::Done => Some((t("sourcesV4.dialog.done"), false)),
+        State::Consent => {
+            let why = FluentValue::from(d.consent_reason.as_str());
+            let reason = ctx.catalog.t("sourcesV4.dialog.noRestorePoint", &[("reason", why)]);
+            Some((format!("{reason} {}", t("sourcesV4.dialog.noRestorePointAsk")), true))
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn confirm_words(d: &SourceRemove, ctx: &Ctx) -> String {
+    let key = match (d.busy(), d.kind, d.state) {
+        (true, Kind::Store, _) => "applications.storeRemoveDialog.removing",
+        (true, ..) => "sourcesV4.dialog.working",
+        (_, _, State::Consent) => "sourcesV4.dialog.continueWithout",
+        _ => d.kind.keys()[2],
+    };
+    ctx.catalog.t(key, &[])
+}
+
+pub(super) fn close_words(d: &SourceRemove, ctx: &Ctx) -> String {
+    let key = match (d.kind == Kind::Store, d.state == State::Done) {
+        (true, true) => "applications.storeRemoveDialog.close",
+        (true, false) => "applications.storeRemoveDialog.cancel",
+        (false, true) => "sourcesV4.dialog.close",
+        (false, false) => "sourcesV4.dialog.cancel",
+    };
+    ctx.catalog.t(key, &[])
+}
+
 pub fn view<'a>(d: &'a SourceRemove, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let p = ctx.palette;
     let t = |k: &str| ctx.catalog.t(k, &[]);
-    let name = [("name", FluentValue::from(d.program.name.as_str()))];
-    let mut c = column![].spacing(12);
-    let (cancel, close, confirm) = if d.kind == Kind::Store {
-        c = c.push(plain(ctx.catalog.t("applications.storeRemoveDialog.heading", &name), 15.0).color(p.text_primary));
-        c = c.push(label(t("applications.storeRemoveDialog.body"), 13.0, p.text_secondary));
-        if let Some(full) = &d.program.package_full_name {
-            c = c.push(mono_label(full.as_str(), 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph));
-        }
-        let confirm = if d.busy() {
-            t("applications.storeRemoveDialog.removing")
-        } else {
-            t("applications.storeRemoveDialog.removeApp")
-        };
-        (t("applications.storeRemoveDialog.cancel"), t("applications.storeRemoveDialog.close"), confirm)
-    } else {
-        let (heading, body, confirm) = match d.kind {
-            Kind::Feature => {
-                ("sourcesV4.dialog.featureHeading", "sourcesV4.dialog.featureBody", "sourcesV4.dialog.confirmFeature")
-            }
-            Kind::Update => {
-                ("sourcesV4.dialog.updateHeading", "sourcesV4.dialog.updateBody", "sourcesV4.dialog.confirmUpdate")
-            }
-            _ => ("sourcesV4.dialog.chocoHeading", "sourcesV4.dialog.chocoBody", "sourcesV4.dialog.confirmChoco"),
-        };
-        c = c.push(plain(ctx.catalog.t(heading, &name), 15.0).color(p.text_primary));
-        match d.state {
-            State::Done => {
-                let done =
-                    if d.restart_needed { t("sourcesV4.dialog.doneRestart") } else { t("sourcesV4.dialog.done") };
-                c = c.push(label(done, 13.0, p.success));
-            }
-            State::Consent => {
-                let reason = ctx
-                    .catalog
-                    .t("sourcesV4.dialog.noRestorePoint", &[("reason", FluentValue::from(d.consent_reason.as_str()))]);
-                c = c.push(super::view::warning(format!("{reason} {}", t("sourcesV4.dialog.noRestorePointAsk")), p));
-            }
-            _ => {
-                c = c.push(label(t(body), 13.0, p.text_secondary));
-                c = c.push(label(t("sourcesV4.dialog.adminNote"), 12.0, p.text_muted));
+    let mut c = column![plain(title(d, ctx.catalog), 15.0).color(p.text_primary)].spacing(12);
+    match news(d, &ctx) {
+        Some((words, true)) => c = c.push(super::view::warning(words, p)),
+        Some((words, false)) => c = c.push(label(words, 13.0, p.success)),
+        None => {
+            for (i, words) in body(d, &ctx).into_iter().enumerate() {
+                let (size, ink) = if i == 0 { (13.0, p.text_secondary) } else { (12.0, p.text_muted) };
+                c = c.push(label(words, size, ink));
             }
         }
-        let confirm = if d.busy() {
-            t("sourcesV4.dialog.working")
-        } else if d.state == State::Consent {
-            t("sourcesV4.dialog.continueWithout")
-        } else {
-            t(confirm)
-        };
-        (t("sourcesV4.dialog.cancel"), t("sourcesV4.dialog.close"), confirm)
-    };
+    }
+    if let Some(full) = d.program.package_full_name.as_deref().filter(|_| d.kind == Kind::Store) {
+        c = c.push(mono_label(full, 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph));
+    }
     if let Some(note) = d.note {
         c = c.push(label(t(note), 12.0, p.text_secondary));
     }
     if let Some(e) = &d.error {
         c = c.push(label(e.as_str(), 12.0, p.danger));
     }
-    let mut buttons = row![ghost(
-        if d.state == State::Done { close } else { cancel },
-        13.0,
-        true,
-        (!d.busy()).then_some(Msg::Close),
-        p
-    )]
-    .spacing(10);
+    let confirm = confirm_words(d, &ctx);
+    let mut buttons = row![ghost(close_words(d, &ctx), 13.0, true, (!d.busy()).then_some(Msg::Close), p)].spacing(10);
     if d.state != State::Done {
         let action = (!d.busy()).then_some(Msg::Confirm);
         buttons = buttons.push(if d.kind == Kind::Store || d.state == State::Consent {
