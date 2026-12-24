@@ -7,9 +7,10 @@
 use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_NO_MORE_ITEMS, FILETIME};
 use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
 use windows::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, REG_BINARY, REG_DWORD,
-    REG_EXPAND_SZ, REG_MULTI_SZ, REG_QWORD, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW, RegEnumValueW,
-    RegLoadAppKeyW, RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE, REG_BINARY,
+    REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_OPTION_NON_VOLATILE, REG_QWORD, REG_SZ, REG_VALUE_TYPE, RegCloseKey,
+    RegCreateKeyExW, RegEnumKeyExW, RegEnumValueW, RegLoadAppKeyW, RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW,
+    RegSetValueExW,
 };
 use windows::core::{HSTRING, PWSTR};
 
@@ -105,6 +106,46 @@ impl Key {
         // SAFETY: `handle` outlives the call; the path is a valid wide string.
         let status = unsafe { RegLoadAppKeyW(&HSTRING::from(path), &mut handle, KEY_READ.0, 0, None) };
         status.is_ok().then_some(Key(handle))
+    }
+
+    /// Opens `path` for writing, made if it is not there.
+    pub fn create(root: Root, path: &str) -> Result<Key, String> {
+        let base = match root {
+            Root::LocalMachine => HKEY_LOCAL_MACHINE,
+            Root::CurrentUser => HKEY_CURRENT_USER,
+            Root::Users => HKEY_USERS,
+        };
+        let mut handle = HKEY::default();
+        // SAFETY: `handle` outlives the call; the path is a valid wide string.
+        let status = unsafe {
+            RegCreateKeyExW(
+                base,
+                &HSTRING::from(path),
+                None,
+                None,
+                REG_OPTION_NON_VOLATILE,
+                KEY_READ | KEY_WRITE | KEY_WOW64_64KEY,
+                None,
+                &mut handle,
+                None,
+            )
+        };
+        status.ok().map_err(|e| e.message())?;
+        Ok(Key(handle))
+    }
+
+    fn set(&self, name: &str, kind: REG_VALUE_TYPE, data: &[u8]) -> Result<(), String> {
+        // SAFETY: the data slice is valid for the call.
+        unsafe { RegSetValueExW(self.0, &HSTRING::from(name), None, kind, Some(data)) }.ok().map_err(|e| e.message())
+    }
+
+    pub fn set_string(&self, name: &str, text: &str) -> Result<(), String> {
+        let wide: Vec<u8> = text.encode_utf16().chain(std::iter::once(0)).flat_map(u16::to_le_bytes).collect();
+        self.set(name, REG_SZ, &wide)
+    }
+
+    pub fn set_binary(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
+        self.set(name, REG_BINARY, bytes)
     }
 
     pub fn open_sub(&self, path: &str) -> Option<Key> {
@@ -215,9 +256,7 @@ impl Key {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::System::Registry::{
-        HKEY_CURRENT_USER, KEY_WRITE, REG_OPTION_NON_VOLATILE, RegCreateKeyExW, RegDeleteKeyW, RegSetValueExW,
-    };
+    use windows::Win32::System::Registry::RegDeleteKeyW;
 
     /// A scratch key under HKCU, removed when dropped.
     struct Scratch(String);

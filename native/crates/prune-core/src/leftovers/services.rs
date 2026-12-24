@@ -12,6 +12,8 @@ pub struct ServiceRecord {
     pub name: String,
     pub display_name: String,
     pub path_name: String,
+    /// Whether Windows starts it by itself.
+    pub automatic: bool,
 }
 
 pub fn scan_services(
@@ -62,7 +64,7 @@ pub fn list_services() -> Option<Vec<ServiceRecord>> {
     use windows::Win32::System::Services::{
         CloseServiceHandle, ENUM_SERVICE_STATUS_PROCESSW, EnumServicesStatusExW, OpenSCManagerW, OpenServiceW,
         QUERY_SERVICE_CONFIGW, QueryServiceConfigW, SC_ENUM_PROCESS_INFO, SC_MANAGER_ENUMERATE_SERVICE,
-        SERVICE_QUERY_CONFIG, SERVICE_STATE_ALL, SERVICE_WIN32,
+        SERVICE_AUTO_START, SERVICE_QUERY_CONFIG, SERVICE_STATE_ALL, SERVICE_WIN32,
     };
     use windows::core::PCWSTR;
 
@@ -112,7 +114,7 @@ pub fn list_services() -> Option<Vec<ServiceRecord>> {
             for e in entries {
                 let name = e.lpServiceName.to_string().unwrap_or_default();
                 let display_name = e.lpDisplayName.to_string().unwrap_or_default();
-                let mut path_name = String::new();
+                let (mut path_name, mut automatic) = (String::new(), false);
                 if let Ok(svc) = OpenServiceW(scm, PCWSTR(e.lpServiceName.0), SERVICE_QUERY_CONFIG) {
                     let mut size = 0u32;
                     let _ = QueryServiceConfigW(svc, None, 0, &mut size);
@@ -120,10 +122,11 @@ pub fn list_services() -> Option<Vec<ServiceRecord>> {
                     let ptr = cfg.as_mut_ptr().cast::<QUERY_SERVICE_CONFIGW>();
                     if QueryServiceConfigW(svc, Some(ptr), (cfg.len() * 8) as u32, &mut size).is_ok() {
                         path_name = (*ptr).lpBinaryPathName.to_string().unwrap_or_default();
+                        automatic = (*ptr).dwStartType == SERVICE_AUTO_START;
                     }
                     let _ = CloseServiceHandle(svc);
                 }
-                out.push(ServiceRecord { name, display_name, path_name });
+                out.push(ServiceRecord { name, display_name, path_name, automatic });
             }
         }
         let _ = CloseServiceHandle(scm);

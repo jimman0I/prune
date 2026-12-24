@@ -178,7 +178,7 @@ fn services_drivers_and_run_values_are_anchored_to_their_top_folder() {
 }
 
 fn proc(name: &str, path: &str) -> ProcessInfo {
-    ProcessInfo { name: name.into(), path: path.into() }
+    ProcessInfo { name: name.into(), path: path.into(), id: 0 }
 }
 
 #[test]

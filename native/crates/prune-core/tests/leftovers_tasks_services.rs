@@ -5,10 +5,10 @@ use prune_core::leftovers::services::{ServiceRecord, list_services, scan_service
 use prune_core::leftovers::tasks::{TaskRecord, list_tasks, scan_scheduled_tasks};
 
 fn task(name: &str, path: &str, actions: &str) -> TaskRecord {
-    TaskRecord { name: name.into(), path: path.into(), actions: actions.into() }
+    TaskRecord { name: name.into(), path: path.into(), actions: actions.into(), ..TaskRecord::default() }
 }
 fn service(name: &str, display: &str, path: &str) -> ServiceRecord {
-    ServiceRecord { name: name.into(), display_name: display.into(), path_name: path.into() }
+    ServiceRecord { name: name.into(), display_name: display.into(), path_name: path.into(), automatic: true }
 }
 fn s(v: &[&str]) -> Vec<String> {
     v.iter().map(|x| (*x).to_owned()).collect()

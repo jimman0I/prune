@@ -75,6 +75,12 @@ pub fn imported_cleaners_dir() -> PathBuf {
     beside_settings("imported-cleaners")
 }
 
+/// The services Prune itself set to start manually, so they stay on the
+/// Startup list to be switched back on (`startupSystemToggle.servicesOffPath`).
+pub fn startup_services_off_file() -> PathBuf {
+    beside_settings("startup-services-off.json")
+}
+
 /// Where the free-space wipe's filler lives on the profile's own drive, beside
 /// `settings.json` (`wipeFreeSpace.wipeDir`), so nothing is created at the root
 /// of C:.

@@ -17,6 +17,7 @@ pub struct ProcessInfo {
     /// The image name without `.exe`, as `Get-Process` shows it.
     pub name: String,
     pub path: String,
+    pub id: u32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -28,8 +29,15 @@ pub struct Running {
 
 /// Every process whose image path can be read. A process the account may not
 /// open (most system services) has no path and is left out, as in 3.x.
-#[cfg(windows)]
 pub fn list_process_paths() -> Vec<ProcessInfo> {
+    let mut all = list_processes();
+    all.retain(|p| !p.path.is_empty());
+    all
+}
+
+/// Every process, with an empty path where it cannot be read.
+#[cfg(windows)]
+pub fn list_processes() -> Vec<ProcessInfo> {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
@@ -47,21 +55,20 @@ pub fn list_process_paths() -> Vec<ProcessInfo> {
         let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
         while more {
+            let end = entry.szExeFile.iter().position(|c| *c == 0).unwrap_or(entry.szExeFile.len());
+            let name = process_name(&String::from_utf16_lossy(&entry.szExeFile[..end]));
+            let mut path = String::new();
             if let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, entry.th32ProcessID) {
                 let mut buf = vec![0u16; 32768];
                 let mut len = buf.len() as u32;
                 if QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok()
                     && len > 0
                 {
-                    let end = entry.szExeFile.iter().position(|c| *c == 0).unwrap_or(entry.szExeFile.len());
-                    let exe = String::from_utf16_lossy(&entry.szExeFile[..end]);
-                    found.push(ProcessInfo {
-                        name: process_name(&exe),
-                        path: String::from_utf16_lossy(&buf[..len as usize]),
-                    });
+                    path = String::from_utf16_lossy(&buf[..len as usize]);
                 }
                 let _ = CloseHandle(process);
             }
+            found.push(ProcessInfo { name, path, id: entry.th32ProcessID });
             more = Process32NextW(snapshot, &mut entry).is_ok();
         }
         let _ = CloseHandle(snapshot);
@@ -80,7 +87,7 @@ pub fn process_name(image: &str) -> String {
 }
 
 #[cfg(not(windows))]
-pub fn list_process_paths() -> Vec<ProcessInfo> {
+pub fn list_processes() -> Vec<ProcessInfo> {
     Vec::new()
 }
 

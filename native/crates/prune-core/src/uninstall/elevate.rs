@@ -67,6 +67,10 @@ pub enum ElevatedRequest {
         exclude_folders: Vec<String>,
         exclude_extensions: Vec<String>,
     },
+    /// A service, a task or a machine-wide entry of the Startup screen.
+    Startup {
+        change: crate::startup::change::Change,
+    },
     /// Deep Clean rules only an administrator can look into. Ids and guards
     /// travel; the rules are built again on this side (`clean::jobs`).
     #[serde(rename_all = "camelCase")]
@@ -110,6 +114,7 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
             serde_json::to_value(run_items(&work, mode)).map_err(|e| e.to_string())
         }
         ElevatedRequest::CopyAccounts { sids, copy_dir } => copy_accounts(sids, copy_dir),
+        ElevatedRequest::Startup { change } => change.apply().map(|done| json!(done)).map_err(|e| e.words),
         ElevatedRequest::ScanDrives { letters, out_dir, exclude_folders, exclude_extensions } => {
             let dir = Path::new(out_dir);
             if !dir.is_dir() || is_reparse_point(dir) {

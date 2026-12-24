@@ -15,6 +15,9 @@ pub struct TaskRecord {
     pub name: String,
     pub path: String,
     pub actions: String,
+    /// The first action that runs a program: what the Startup list shows.
+    pub command: String,
+    pub disabled: bool,
 }
 
 /// The program's folders as the scripts compared them: lower case, one
@@ -62,7 +65,7 @@ pub fn list_tasks() -> Option<Vec<TaskRecord>> {
         CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
     };
     use windows::Win32::System::TaskScheduler::{
-        IExecAction, ITaskFolder, ITaskService, TASK_ENUM_HIDDEN, TaskScheduler,
+        IExecAction, ITaskFolder, ITaskService, TASK_ENUM_HIDDEN, TASK_STATE_DISABLED, TaskScheduler,
     };
     use windows::Win32::System::Variant::VARIANT;
     use windows::core::{BSTR, Interface};
@@ -78,7 +81,7 @@ pub fn list_tasks() -> Option<Vec<TaskRecord>> {
                 for i in 1..=tasks.Count().unwrap_or(0) {
                     let Ok(task) = tasks.get_Item(&VARIANT::from(i)) else { continue };
                     let name = task.Name().map(|n| n.to_string()).unwrap_or_default();
-                    let mut parts: Vec<String> = Vec::new();
+                    let (mut parts, mut command) = (Vec::<String>::new(), String::new());
                     if let Ok(actions) = task.Definition().and_then(|d| d.Actions()) {
                         let mut count = 0;
                         if actions.Count(&mut count).is_ok() {
@@ -89,7 +92,11 @@ pub fn list_tasks() -> Option<Vec<TaskRecord>> {
                                         let (mut path, mut args) = (BSTR::new(), BSTR::new());
                                         let _ = exec.Path(&mut path);
                                         let _ = exec.Arguments(&mut args);
-                                        format!("{path} {args}").trim().to_owned()
+                                        let line = format!("{path} {args}").trim().to_owned();
+                                        if command.is_empty() && !path.is_empty() {
+                                            command.clone_from(&line);
+                                        }
+                                        line
                                     }
                                     // A COM handler or e-mail action has no Execute.
                                     Err(_) => String::new(),
@@ -98,7 +105,13 @@ pub fn list_tasks() -> Option<Vec<TaskRecord>> {
                             }
                         }
                     }
-                    out.push(TaskRecord { name, path: folder_path.clone(), actions: parts.join(" | ") });
+                    out.push(TaskRecord {
+                        name,
+                        path: folder_path.clone(),
+                        actions: parts.join(" | "),
+                        command,
+                        disabled: task.State().is_ok_and(|s| s == TASK_STATE_DISABLED),
+                    });
                 }
             }
             if let Ok(subs) = folder.GetFolders(0) {

@@ -417,6 +417,7 @@ fn returns_files_registry_keys_and_scheduled_tasks_from_independent_scans() {
         name: "OldAppUpdater".into(),
         path: r"\OldApp\".into(),
         actions: String::new(),
+        ..TaskRecord::default()
     }]);
     let out = scan_for_leftovers(&req("OldApp", "Old Inc", ScanMode::Moderate), &[], &src);
     assert_eq!(out.mode, ScanMode::Moderate);
@@ -438,7 +439,7 @@ fn degrades_one_failing_sub_scan_to_ok_false_without_failing_the_others() {
 #[test]
 fn returns_empty_results_for_a_program_with_no_name_or_publisher() {
     let mut src = quiet(env());
-    src.tasks = Feed::Fixed(vec![TaskRecord { name: "Anything".into(), path: r"\".into(), actions: String::new() }]);
+    src.tasks = Feed::Fixed(vec![TaskRecord { name: "Anything".into(), path: r"\".into(), ..TaskRecord::default() }]);
     let out = scan_for_leftovers(&req("", "", ScanMode::Moderate), &[], &src);
     assert!(out.files.items.is_empty() && out.registry_keys.items.is_empty() && out.scheduled_tasks.items.is_empty());
 }
@@ -466,6 +467,7 @@ fn advanced_also_reports_services() {
         name: "AcmeSvc".into(),
         display_name: "Acme Service".into(),
         path_name: r"C:\Acme\svc.exe".into(),
+        ..ServiceRecord::default()
     }]);
     let out = scan_for_leftovers(&req("Acme", "", ScanMode::Advanced), &[], &src);
     let services = out.services.expect("Advanced lists services");

@@ -221,8 +221,13 @@ pub fn accept_table(file: Option<String>, product: Option<String>) -> Option<(St
 /// `(FileVersion, ProductVersion)` from a file's version resource, the same
 /// place Windows' Properties dialog reads. Both are returned and the caller
 /// decides: where they differ one is often empty.
-#[cfg(windows)]
 pub fn read_version_strings(path: &str) -> Option<(String, String)> {
+    read_version_fields(path, ["FileVersion", "ProductVersion"]).map(|[file, product]| (file, product))
+}
+
+/// Any fields of a file's version resource, each empty where it has none.
+#[cfg(windows)]
+pub fn read_version_fields<const N: usize>(path: &str, fields: [&str; N]) -> Option<[String; N]> {
     use std::ffi::c_void;
     use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
     use windows::core::HSTRING;
@@ -262,9 +267,8 @@ pub fn read_version_strings(path: &str) -> Option<(String, String)> {
         languages.extend(["040904b0", "040904e4", "04090000"].map(String::from));
         for lang in languages {
             let file = query(&format!(r"\StringFileInfo\{lang}\FileVersion"));
-            let product = query(&format!(r"\StringFileInfo\{lang}\ProductVersion"));
-            if let Some(found) = accept_table(file, product) {
-                return Some(found);
+            if accept_table(file, None).is_some() {
+                return Some(fields.map(|f| query(&format!(r"\StringFileInfo\{lang}\{f}")).unwrap_or_default()));
             }
         }
         None
@@ -272,7 +276,7 @@ pub fn read_version_strings(path: &str) -> Option<(String, String)> {
 }
 
 #[cfg(not(windows))]
-pub fn read_version_strings(_: &str) -> Option<(String, String)> {
+pub fn read_version_fields<const N: usize>(_: &str, _: [&str; N]) -> Option<[String; N]> {
     None
 }
 

@@ -13,6 +13,7 @@ pub mod relative_time;
 pub mod relaunch;
 pub mod removal;
 pub mod settings;
+pub mod startup;
 pub mod stats;
 pub mod system;
 pub mod uninstall;
