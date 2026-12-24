@@ -565,16 +565,25 @@ deepClean-resultRecycled = U zhvendosën { $formatted } në Koshin e Riciklimit.
 deepClean-openQuarantine = Hap Karantinën
 deepClean-resultWiped = U shkruan { $size } zero mbi hapësirën e lirë, pastaj u fshinë. Nuk u lirua hapësirë.
 deepClean-resultWipeStopped = U ndal pasi u shkruan { $size } zero mbi hapësirën e lirë. Skedari mbushës u fshi.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— u anashkaluan { $count } skedarë të kyçur
-# needs-review
-deepClean-needsAdminBanner = { $count } elemente kërkojnë qasje si administrator për t'u matur dhe pastruar.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— u anashkalua { $count } skedar i kyçur
+       *[other] {" "}— u anashkaluan { $count } skedarë të kyçur
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } element kërkon qasje si administrator për t'u matur dhe pastruar.
+       *[other] { $count } elemente kërkojnë qasje si administrator për t'u matur dhe pastruar.
+    }
 deepClean-cleanAsAdmin = Pastro si administrator
 deepClean-before-body = Prune mat vërtet çdo kategori në disk në vend që ta vlerësojë, gjë që zgjat rreth gjysmë minute.
 deepClean-before-scanning = Duke skanuar…
 deepClean-before-preview = Pamje paraprake
-# needs-review
-deepClean-hiddenNote = { $count } pastrues të fshehur sepse softueri nuk është i instaluar. Cilësimet › Pastrimi për t'i shfaqur.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } pastrues i fshehur sepse softueri nuk është i instaluar. Cilësimet › Pastrimi për ta shfaqur.
+       *[other] { $count } pastrues të fshehur sepse softueri nuk është i instaluar. Cilësimet › Pastrimi për t'i shfaqur.
+    }
 deepClean-footer-totalLabel = Hapësira totale për t'u liruar:
 deepClean-footer-notMeasuredYet = ende e pamatur
 deepClean-footer-previewFirst = Shiko fillimisht Pamjen paraprake për të parë çfarë do të lirohet.
@@ -585,15 +594,42 @@ deepClean-footer-modeDelete = Fshin menjëherë.
 deepClean-footer-selectEverything = Zgjidh gjithçka
 deepClean-footer-clear = Pastro
 deepClean-footer-selectedCount = { $count } të zgjedhura
-# needs-review
-deepClean-confirm-prompt = Të lëvizen { $count } artikuj ({ $formatted }) në Karantinë?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Të lëvizet { $count } artikull ({ $formatted }) në Karantinë?
+           *[other] Të lëvizen { $count } artikuj ({ $formatted }) në Karantinë?
+        }
+       *[false] { $count ->
+            [one] Të lëvizet { $count } artikull (madhësia e pamatur) në Karantinë?
+           *[other] Të lëvizen { $count } artikuj (madhësia e pamatur) në Karantinë?
+        }
+    }
 deepClean-confirm-cancel = Anulo
 deepClean-confirm-confirmButton = Zhvendos në Karantinë
-# needs-review
-deepClean-confirm-promptDelete = Të fshihen { $count } artikuj ({ $formatted })? Kjo nuk mund të zhbëhet.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Të fshihet { $count } artikull ({ $formatted })? Kjo nuk mund të zhbëhet.
+           *[other] Të fshihen { $count } artikuj ({ $formatted })? Kjo nuk mund të zhbëhet.
+        }
+       *[false] { $count ->
+            [one] Të fshihet { $count } artikull (madhësia e pamatur)? Kjo nuk mund të zhbëhet.
+           *[other] Të fshihen { $count } artikuj (madhësia e pamatur)? Kjo nuk mund të zhbëhet.
+        }
+    }
 deepClean-confirm-deleteButton = Fshi
-# needs-review
-deepClean-confirm-promptRecycle = Të zhvendosen { $count } artikuj ({ $formatted }) në Koshin e Riciklimit?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Të zhvendoset { $count } artikull ({ $formatted }) në Koshin e Riciklimit?
+           *[other] Të zhvendosen { $count } artikuj ({ $formatted }) në Koshin e Riciklimit?
+        }
+       *[false] { $count ->
+            [one] Të zhvendoset { $count } artikull (madhësia e pamatur) në Koshin e Riciklimit?
+           *[other] Të zhvendosen { $count } artikuj (madhësia e pamatur) në Koshin e Riciklimit?
+        }
+    }
 deepClean-confirm-recycleButton = Zhvendos në Koshin e Riciklimit
 deepClean-confirm-wipeNote = Përfshin mbishkrimin e hapësirës së lirë të diskut, që mund të zgjasë orë të tëra.
 deepClean-confirm-cleaning = Duke pastruar…
@@ -603,8 +639,11 @@ deepClean-wipe-ssdWarning = Në një SSD me TRIM kjo nuk bën asgjë të dobishm
 deepClean-wipe-driveLine = Disku: { $drive }
 deepClean-wipe-writeLine = Do të shkruhen rreth { $size }.
 deepClean-wipe-timeLine = Afërsisht { $duration }, bazuar në një provë shkrimi një-sekondëshe me { $speed }. Disku ngadalësohet ndërsa mbushet, ndaj mund të zgjasë më shumë.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } orë { $minutes } min
+    }
 deepClean-wipe-reserveLine = Gjithmonë lihen të lira { $size }, që Windows të vazhdojë të funksionojë.
 deepClean-wipe-stopNote = Ndalo e përfundon menjëherë dhe fshin skedarin mbushës.
 deepClean-wipe-measuring = Po matet disku…
@@ -648,8 +687,11 @@ deepClean-log-execute-skipped = Të anashkaluara: { $n }
 deepClean-log-execute-alreadyEmpty = tashmë bosh
 deepClean-log-execute-locked = Të kyçura: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, të kyçura: { $n }
-# needs-review
-deepClean-locked-message = U anashkaluan { $count } skedarë të kyçur.
+deepClean-locked-message =
+    { $count ->
+        [one] U anashkalua { $count } skedar i kyçur.
+       *[other] U anashkaluan { $count } skedarë të kyçur.
+    }
 deepClean-locked-detail = Mbylli aplikacionet që i përdorin dhe pastro përsëri.
 leftoverReview-groups-files = Skedarë dhe dosje
 leftoverReview-groups-registryKeys = Çelësa regjistri
@@ -986,8 +1028,11 @@ deepCleanV3-wipe-resultRandom = U shkruan { $a } të dhëna të rastësishme mbi
 deepCleanV3-wipe-resultRandomStopped = U ndal pasi u shkruan { $a } të dhëna të rastësishme mbi hapësirën e lirë. Skedari mbushës u fshi.
 deepCleanV3-locked-scheduled = Skedarë të bllokuar që do të fshihen në rinisjen tjetër: { $a }.
 deepCleanV3-locked-needsAdmin = Disa skedarë të bllokuar nuk mund të planifikoheshin për fshirje gjatë rinisjes, sepse kjo kërkon të drejta administratori.
-# needs-review
-deepCleanV3-protected-banner = { $a } elemente mbrohen nga Windows dhe nuk mund të maten ose të pastrohen, madje as si administrator.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } element mbrohet nga Windows dhe nuk mund të matet ose të pastrohet, madje as si administrator.
+       *[other] { $a } elemente mbrohen nga Windows dhe nuk mund të maten ose të pastrohen, madje as si administrator.
+    }
 deepCleanV3-protected-item = i mbrojtur
 deepCleanV3-files-show = Shfaq skedarët në { $a }
 deepCleanV3-files-hide = Fshih skedarët në { $a }

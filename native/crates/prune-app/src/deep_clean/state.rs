@@ -219,6 +219,8 @@ pub enum Msg {
     StopClean,
     /// The warning's "Enable anyway", and whether to stop asking about it.
     WarningYes(bool),
+    /// Its "Remember my choice" was ticked or cleared.
+    WarningRemember(bool),
     WarningNo,
     CleanElevated,
     ElevatedDone(u64, ElevatedClean),
@@ -325,6 +327,9 @@ pub struct DeepClean {
     delete_now: bool,
     /// Rules waiting to be asked about, one dialog at a time.
     pub warnings: VecDeque<String>,
+    /// "Remember my choice" on the open one. Each opens with it clear: a tick
+    /// carried over would silence a warning nobody read.
+    pub remember: bool,
     pub result: Option<CleanResult>,
     pub elevating: bool,
     pub elevated_error: Option<String>,
@@ -467,8 +472,12 @@ impl DeepClean {
 
     pub fn update(&mut self, msg: Msg, env: &Env) -> Vec<Effect> {
         let before = self.selected.clone();
+        let asked = self.warnings.front().cloned();
         let mut out = Vec::new();
         self.apply(msg, env, &mut out);
+        if self.warnings.front() != asked.as_ref() {
+            self.remember = false;
+        }
         if self.selected != before {
             self.save_selection(env, &mut out);
         }
@@ -589,6 +598,7 @@ impl DeepClean {
                 }
                 self.selected.insert(id);
             }
+            Msg::WarningRemember(yes) => self.remember = yes,
             Msg::WarningNo => {
                 self.warnings.pop_front();
             }

@@ -584,16 +584,25 @@ deepClean-resultRecycled = Spostati { $formatted } nel Cestino. Lo spazio torna 
 deepClean-openQuarantine = Apri Quarantena
 deepClean-resultWiped = Scritti { $size } di zeri sullo spazio libero, poi eliminati. Non è stato liberato spazio.
 deepClean-resultWipeStopped = Interrotto dopo aver scritto { $size } di zeri sullo spazio libero. Il file di riempimento è stato eliminato.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— saltati { $count } file bloccati
-# needs-review
-deepClean-needsAdminBanner = { $count } elementi richiedono accesso come amministratore per essere misurati e puliti.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— saltato { $count } file bloccato
+       *[other] {" "}— saltati { $count } file bloccati
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } elemento richiede accesso come amministratore per essere misurato e pulito.
+       *[other] { $count } elementi richiedono accesso come amministratore per essere misurati e puliti.
+    }
 deepClean-cleanAsAdmin = Pulisci come amministratore
 deepClean-before-body = Prune misura davvero ogni categoria sul disco anziché stimarla, il che richiede circa mezzo minuto.
 deepClean-before-scanning = Scansione…
 deepClean-before-preview = Anteprima
-# needs-review
-deepClean-hiddenNote = { $count } strumenti di pulizia nascosti perché il software non è installato. Impostazioni › Pulizia per mostrarli.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } strumento di pulizia nascosto perché il software non è installato. Impostazioni › Pulizia per mostrarlo.
+       *[other] { $count } strumenti di pulizia nascosti perché il software non è installato. Impostazioni › Pulizia per mostrarli.
+    }
 deepClean-footer-totalLabel = Spazio totale da liberare:
 deepClean-footer-notMeasuredYet = non ancora misurato
 deepClean-footer-previewFirst = Guarda prima l'anteprima per vedere cosa verrà liberato.
@@ -603,17 +612,47 @@ deepClean-footer-modeRecycle = Sposta nel Cestino.
 deepClean-footer-modeDelete = Elimina subito.
 deepClean-footer-selectEverything = Seleziona tutto
 deepClean-footer-clear = Deseleziona
-# needs-review
-deepClean-footer-selectedCount = { $count } selezionati
-# needs-review
-deepClean-confirm-prompt = Spostare { $count } elementi ({ $formatted }) in quarantena?
+deepClean-footer-selectedCount =
+    { $count ->
+        [one] { $count } selezionato
+       *[other] { $count } selezionati
+    }
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Spostare { $count } elemento ({ $formatted }) in quarantena?
+           *[other] Spostare { $count } elementi ({ $formatted }) in quarantena?
+        }
+       *[false] { $count ->
+            [one] Spostare { $count } elemento (dimensione non misurata) in quarantena?
+           *[other] Spostare { $count } elementi (dimensione non misurata) in quarantena?
+        }
+    }
 deepClean-confirm-cancel = Annulla
 deepClean-confirm-confirmButton = Sposta in quarantena
-# needs-review
-deepClean-confirm-promptDelete = Eliminare subito { $count } elementi ({ $formatted })? Non si può annullare.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Eliminare subito { $count } elemento ({ $formatted })? Non si può annullare.
+           *[other] Eliminare subito { $count } elementi ({ $formatted })? Non si può annullare.
+        }
+       *[false] { $count ->
+            [one] Eliminare subito { $count } elemento (dimensione non misurata)? Non si può annullare.
+           *[other] Eliminare subito { $count } elementi (dimensione non misurata)? Non si può annullare.
+        }
+    }
 deepClean-confirm-deleteButton = Elimina subito
-# needs-review
-deepClean-confirm-promptRecycle = Spostare { $count } elementi ({ $formatted }) nel Cestino?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Spostare { $count } elemento ({ $formatted }) nel Cestino?
+           *[other] Spostare { $count } elementi ({ $formatted }) nel Cestino?
+        }
+       *[false] { $count ->
+            [one] Spostare { $count } elemento (dimensione non misurata) nel Cestino?
+           *[other] Spostare { $count } elementi (dimensione non misurata) nel Cestino?
+        }
+    }
 deepClean-confirm-recycleButton = Sposta nel Cestino
 deepClean-confirm-wipeNote = Include la sovrascrittura dello spazio libero sul disco, che può richiedere ore.
 deepClean-confirm-cleaning = Pulizia…
@@ -623,8 +662,11 @@ deepClean-wipe-ssdWarning = Su un SSD con TRIM non serve a nulla e aggiunge usur
 deepClean-wipe-driveLine = Unità: { $drive }
 deepClean-wipe-writeLine = Verranno scritti circa { $size }.
 deepClean-wipe-timeLine = Circa { $duration }, in base a un test di scrittura di un secondo a { $speed }. L'unità rallenta man mano che si riempie, quindi può richiedere di più.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } restano sempre liberi, così Windows continua a funzionare.
 deepClean-wipe-stopNote = Interrompi la ferma subito ed elimina il file di riempimento.
 deepClean-wipe-measuring = Misurazione dell'unità…
@@ -668,8 +710,11 @@ deepClean-log-execute-skipped = Saltati: { $n }
 deepClean-log-execute-alreadyEmpty = già vuoto
 deepClean-log-execute-locked = Bloccati: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, bloccati: { $n }
-# needs-review
-deepClean-locked-message = Saltati { $count } file bloccati.
+deepClean-locked-message =
+    { $count ->
+        [one] Saltato { $count } file bloccato.
+       *[other] Saltati { $count } file bloccati.
+    }
 deepClean-locked-detail = Chiudi le app che li usano e pulisci di nuovo.
 leftoverReview-groups-files = File e cartelle
 leftoverReview-groups-registryKeys = Chiavi di registro
@@ -1014,8 +1059,11 @@ deepCleanV3-wipe-resultRandom = Scritti { $a } di dati casuali sullo spazio libe
 deepCleanV3-wipe-resultRandomStopped = Interrotto dopo aver scritto { $a } di dati casuali sullo spazio libero. Il file di riempimento è stato eliminato.
 deepCleanV3-locked-scheduled = File bloccati che verranno eliminati al prossimo riavvio: { $a }.
 deepCleanV3-locked-needsAdmin = Alcuni file bloccati non hanno potuto essere programmati per l'eliminazione al riavvio, perché servono i diritti di amministratore.
-# needs-review
-deepCleanV3-protected-banner = { $a } elementi sono protetti da Windows e non possono essere misurati né puliti, nemmeno come amministratore.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } elemento è protetto da Windows e non può essere misurato né pulito, nemmeno come amministratore.
+       *[other] { $a } elementi sono protetti da Windows e non possono essere misurati né puliti, nemmeno come amministratore.
+    }
 deepCleanV3-protected-item = protetto
 deepCleanV3-files-show = Mostra i file di { $a }
 deepCleanV3-files-hide = Nascondi i file di { $a }

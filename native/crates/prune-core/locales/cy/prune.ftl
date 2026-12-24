@@ -573,15 +573,24 @@ deepClean-footer-modeDelete = Yn dileu ar unwaith.
 deepClean-footer-selectEverything = Dewis popeth
 deepClean-footer-clear = Clirio
 deepClean-footer-selectedCount = { $count } wedi'u dewis
-# needs-review
-deepClean-confirm-prompt = Symud { $count } eitem ({ $formatted }) i'r Cwarantin?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Symud { $count } eitem ({ $formatted }) i'r Cwarantin?
+       *[false] Symud { $count } eitem (maint heb ei fesur) i'r Cwarantin?
+    }
 deepClean-confirm-cancel = Diddymu
 deepClean-confirm-confirmButton = Symud i'r Cwarantin
-# needs-review
-deepClean-confirm-promptDelete = Dileu { $count } eitem ({ $formatted })? Ni ellir dadwneud hyn.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] Dileu { $count } eitem ({ $formatted })? Ni ellir dadwneud hyn.
+       *[false] Dileu { $count } eitem (maint heb ei fesur)? Ni ellir dadwneud hyn.
+    }
 deepClean-confirm-deleteButton = Dileu
-# needs-review
-deepClean-confirm-promptRecycle = Symud { $count } eitem ({ $formatted }) i'r Bin Ailgylchu?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] Symud { $count } eitem ({ $formatted }) i'r Bin Ailgylchu?
+       *[false] Symud { $count } eitem (maint heb ei fesur) i'r Bin Ailgylchu?
+    }
 deepClean-confirm-recycleButton = Symud i'r Bin Ailgylchu
 deepClean-confirm-wipeNote = Yn cynnwys trosysgrifo lle rhydd ar y ddisg, a all gymryd oriau.
 deepClean-confirm-cleaning = Glanhau…
@@ -591,8 +600,11 @@ deepClean-wipe-ssdWarning = Ar SSD gyda TRIM nid yw hyn yn gwneud dim defnyddiol
 deepClean-wipe-driveLine = Gyriant: { $drive }
 deepClean-wipe-writeLine = Caiff tua { $size } ei ysgrifennu.
 deepClean-wipe-timeLine = Tua { $duration }, yn seiliedig ar brawf ysgrifennu un eiliad ar { $speed }. Mae'r gyriant yn arafu wrth iddo lenwi, felly gall gymryd yn hirach.
-# needs-review
-deepClean-wipe-duration = { $minutes } mun
+deepClean-wipe-duration =
+    { $hours ->
+        [zero] { $minutes } mun
+       *[other] { $hours } awr { $minutes } mun
+    }
 deepClean-wipe-reserveLine = Mae { $size } bob amser yn aros yn rhydd fel bod Windows yn dal i weithio.
 deepClean-wipe-stopNote = Mae Stopio yn ei ddiweddu ar unwaith ac yn dileu'r ffeil llenwi.
 deepClean-wipe-measuring = Mesur y gyriant…
@@ -940,8 +952,11 @@ deepCleanV3-wipe-resultRandom = Ysgrifennwyd { $a } o ddata ar hap dros y lle rh
 deepCleanV3-wipe-resultRandomStopped = Stopiwyd ar ôl ysgrifennu { $a } o ddata ar hap dros y lle rhydd. Dilëwyd y ffeil llenwi.
 deepCleanV3-locked-scheduled = Ffeiliau wedi'u cloi i'w dileu adeg yr ailgychwyn nesaf: { $a }.
 deepCleanV3-locked-needsAdmin = Ni ellid trefnu rhai ffeiliau wedi'u cloi i'w dileu adeg ailgychwyn, oherwydd bod angen hawliau gweinyddwr.
-# needs-review
-deepCleanV3-protected-banner = Mae { $a } eitem wedi'u diogelu gan Windows ac ni ellir eu mesur na'u glanhau, hyd yn oed fel gweinyddwr.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] Mae { $a } eitem wedi'i diogelu gan Windows ac ni ellir ei mesur na'i glanhau, hyd yn oed fel gweinyddwr.
+       *[other] Mae { $a } eitem wedi'u diogelu gan Windows ac ni ellir eu mesur na'u glanhau, hyd yn oed fel gweinyddwr.
+    }
 deepCleanV3-protected-item = wedi'i ddiogelu
 deepCleanV3-files-show = Dangos ffeiliau yn { $a }
 deepCleanV3-files-hide = Cuddio ffeiliau yn { $a }

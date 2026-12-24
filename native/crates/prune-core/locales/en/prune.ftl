@@ -568,16 +568,25 @@ deepClean-resultRecycled = Moved { $formatted } to the Recycle Bin. The space co
 deepClean-openQuarantine = Open Quarantine
 deepClean-resultWiped = Wrote { $size } of zeros over the free space, then deleted it. No space was freed.
 deepClean-resultWipeStopped = Stopped after writing { $size } of zeros over the free space. The filler was deleted.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— skipped { $count } locked files
-# needs-review
-deepClean-needsAdminBanner = { $count } items need administrator access to measure and clean.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— skipped { $count } locked file
+       *[other] {" "}— skipped { $count } locked files
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } item needs administrator access to measure and clean.
+       *[other] { $count } items need administrator access to measure and clean.
+    }
 deepClean-cleanAsAdmin = Clean as administrator
 deepClean-before-body = Prune measures every category on disk for real rather than estimating, which takes about half a minute.
 deepClean-before-scanning = Scanning…
 deepClean-before-preview = Preview
-# needs-review
-deepClean-hiddenNote = { $count } cleaners hidden because the software isn't installed. Settings › Cleanup to show them.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } cleaner hidden because the software isn't installed. Settings › Cleanup to show them.
+       *[other] { $count } cleaners hidden because the software isn't installed. Settings › Cleanup to show them.
+    }
 deepClean-footer-totalLabel = Total space to free:
 deepClean-footer-notMeasuredYet = not measured yet
 deepClean-footer-previewFirst = Preview first to see what will be freed.
@@ -588,15 +597,42 @@ deepClean-footer-modeDelete = Deletes immediately.
 deepClean-footer-selectEverything = Select everything
 deepClean-footer-clear = Clear
 deepClean-footer-selectedCount = { $count } selected
-# needs-review
-deepClean-confirm-prompt = Move { $count } items ({ $formatted }) to Quarantine?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Move { $count } item ({ $formatted }) to Quarantine?
+           *[other] Move { $count } items ({ $formatted }) to Quarantine?
+        }
+       *[false] { $count ->
+            [one] Move { $count } item (size not measured) to Quarantine?
+           *[other] Move { $count } items (size not measured) to Quarantine?
+        }
+    }
 deepClean-confirm-cancel = Cancel
 deepClean-confirm-confirmButton = Move to Quarantine
-# needs-review
-deepClean-confirm-promptDelete = Delete { $count } items ({ $formatted })? This can't be undone.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Delete { $count } item ({ $formatted })? This can't be undone.
+           *[other] Delete { $count } items ({ $formatted })? This can't be undone.
+        }
+       *[false] { $count ->
+            [one] Delete { $count } item (size not measured)? This can't be undone.
+           *[other] Delete { $count } items (size not measured)? This can't be undone.
+        }
+    }
 deepClean-confirm-deleteButton = Delete
-# needs-review
-deepClean-confirm-promptRecycle = Move { $count } items ({ $formatted }) to the Recycle Bin?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Move { $count } item ({ $formatted }) to the Recycle Bin?
+           *[other] Move { $count } items ({ $formatted }) to the Recycle Bin?
+        }
+       *[false] { $count ->
+            [one] Move { $count } item (size not measured) to the Recycle Bin?
+           *[other] Move { $count } items (size not measured) to the Recycle Bin?
+        }
+    }
 deepClean-confirm-recycleButton = Move to Recycle Bin
 deepClean-confirm-wipeNote = Includes wiping free disk space, which can take hours.
 deepClean-confirm-cleaning = Cleaning…
@@ -606,8 +642,11 @@ deepClean-wipe-ssdWarning = On an SSD with TRIM this does nothing useful and add
 deepClean-wipe-driveLine = Drive: { $drive }
 deepClean-wipe-writeLine = About { $size } will be written.
 deepClean-wipe-timeLine = Roughly { $duration }, from a one-second write test at { $speed }. The drive slows as it fills, so it can take longer.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } always stays free so Windows keeps working.
 deepClean-wipe-stopNote = Stop ends it at once and deletes the filler.
 deepClean-wipe-measuring = Measuring the drive…
@@ -645,15 +684,21 @@ deepClean-log-execute-recycle = Recycle { $name }
 deepClean-log-execute-clear = Clear { $name }
 deepClean-log-execute-compact = Compact { $name }
 deepClean-log-execute-trim = Trim { $name }
-# needs-review
-deepClean-log-execute-registryEntries = { $n } registry entries
+deepClean-log-execute-registryEntries =
+    { $n ->
+        [one] { $n } registry entry
+       *[other] { $n } registry entries
+    }
 deepClean-log-execute-alreadyAbsent = already absent
 deepClean-log-execute-skipped = { $n } skipped
 deepClean-log-execute-alreadyEmpty = already empty
 deepClean-log-execute-locked = { $n } locked
 deepClean-log-execute-lockedAfterSize = { $size }, { $n } locked
-# needs-review
-deepClean-locked-message = Skipped { $count } locked files.
+deepClean-locked-message =
+    { $count ->
+        [one] Skipped { $count } locked file.
+       *[other] Skipped { $count } locked files.
+    }
 deepClean-locked-detail = Close the apps using them and clean again.
 leftoverReview-groups-files = Files & folders
 leftoverReview-groups-registryKeys = Registry keys
@@ -998,8 +1043,11 @@ deepCleanV3-wipe-resultRandom = Wrote { $a } of random data over the free space 
 deepCleanV3-wipe-resultRandomStopped = Stopped after writing { $a } of random data over the free space. The filler was deleted.
 deepCleanV3-locked-scheduled = Locked files to be deleted at the next restart: { $a }.
 deepCleanV3-locked-needsAdmin = Some locked files could not be scheduled for deletion at restart, because that needs administrator rights.
-# needs-review
-deepCleanV3-protected-banner = { $a } items are protected by Windows and can't be measured or cleaned, even as administrator.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } item is protected by Windows and can't be measured or cleaned, even as administrator.
+       *[other] { $a } items are protected by Windows and can't be measured or cleaned, even as administrator.
+    }
 deepCleanV3-protected-item = protected
 deepCleanV3-files-show = Show files in { $a }
 deepCleanV3-files-hide = Hide files in { $a }

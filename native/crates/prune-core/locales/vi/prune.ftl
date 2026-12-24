@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = Xóa ngay lập tức.
 deepClean-footer-selectEverything = Chọn tất cả
 deepClean-footer-clear = Xóa
 deepClean-footer-selectedCount = { $count } đã chọn
-# needs-review
-deepClean-confirm-prompt = Chuyển { $count } mục ({ $formatted }) vào khu cách ly?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Chuyển { $count } mục ({ $formatted }) vào khu cách ly?
+       *[false] Chuyển { $count } mục (chưa đo kích thước) vào khu cách ly?
+    }
 deepClean-confirm-cancel = Hủy
 deepClean-confirm-confirmButton = Chuyển vào khu cách ly
-# needs-review
-deepClean-confirm-promptDelete = Xóa { $count } mục ({ $formatted })? Không thể hoàn tác.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] Xóa { $count } mục ({ $formatted })? Không thể hoàn tác.
+       *[false] Xóa { $count } mục (chưa đo kích thước)? Không thể hoàn tác.
+    }
 deepClean-confirm-deleteButton = Xóa
-# needs-review
-deepClean-confirm-promptRecycle = Chuyển { $count } mục ({ $formatted }) vào Thùng rác?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] Chuyển { $count } mục ({ $formatted }) vào Thùng rác?
+       *[false] Chuyển { $count } mục (chưa đo kích thước) vào Thùng rác?
+    }
 deepClean-confirm-recycleButton = Chuyển vào Thùng rác
 deepClean-confirm-wipeNote = Bao gồm xóa sạch dung lượng đĩa trống, có thể mất hàng giờ.
 deepClean-confirm-cleaning = Đang dọn dẹp…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = Trên SSD có TRIM, việc này không có tác dụ
 deepClean-wipe-driveLine = Ổ đĩa: { $drive }
 deepClean-wipe-writeLine = Sẽ ghi khoảng { $size }.
 deepClean-wipe-timeLine = Khoảng { $duration }, dựa trên bài kiểm tra ghi trong một giây ở tốc độ { $speed }. Ổ đĩa chậm dần khi đầy nên có thể lâu hơn.
-# needs-review
-deepClean-wipe-duration = { $minutes } phút
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } phút
+       *[other] { $hours } giờ { $minutes } phút
+    }
 deepClean-wipe-reserveLine = Luôn để trống { $size } để Windows tiếp tục hoạt động.
 deepClean-wipe-stopNote = Nhấn Dừng sẽ kết thúc ngay và xóa tệp đệm.
 deepClean-wipe-measuring = Đang đo ổ đĩa…

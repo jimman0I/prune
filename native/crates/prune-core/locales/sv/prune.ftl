@@ -565,36 +565,57 @@ deepClean-resultRecycled = Flyttade { $formatted } till papperskorgen. Utrymmet 
 deepClean-openQuarantine = Öppna karantän
 deepClean-resultWiped = Skrev { $size } nollor över det lediga utrymmet och raderade sedan fyllnadsfilen. Inget utrymme frigjordes.
 deepClean-resultWipeStopped = Stoppade efter att ha skrivit { $size } nollor över det lediga utrymmet. Fyllnadsfilen raderades.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— hoppade över { $count } låsta filer
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— hoppade över { $count } låst fil
+       *[other] {" "}— hoppade över { $count } låsta filer
+    }
 deepClean-needsAdminBanner = { $count } objekt behöver administratörsbehörighet för att mätas och rensas.
 deepClean-cleanAsAdmin = Rensa som administratör
 deepClean-before-body = Prune mäter faktiskt varje kategori på disken i stället för att uppskatta, vilket tar ungefär en halv minut.
 deepClean-before-scanning = Skannar…
 deepClean-before-preview = Förhandsgranska
-# needs-review
-deepClean-hiddenNote = { $count } rensare är dolda eftersom programvaran inte är installerad. Inställningar › Rensning för att visa dem.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } rensare är dold eftersom programvaran inte är installerad. Inställningar › Rensning för att visa den.
+       *[other] { $count } rensare är dolda eftersom programvaran inte är installerad. Inställningar › Rensning för att visa dem.
+    }
 deepClean-footer-totalLabel = Totalt utrymme att frigöra:
 deepClean-footer-notMeasuredYet = inte mätt än
 deepClean-footer-previewFirst = Förhandsgranska först för att se vad som frigörs.
-# needs-review
-deepClean-footer-unmeasuredSuffix = {" "}· { $count } ej mätta
+deepClean-footer-unmeasuredSuffix =
+    { $count ->
+        [one] {" "}· { $count } ej mätt
+       *[other] {" "}· { $count } ej mätta
+    }
 deepClean-footer-modeQuarantine = Flyttas till karantän.
 deepClean-footer-modeRecycle = Flyttas till papperskorgen.
 deepClean-footer-modeDelete = Raderas direkt.
 deepClean-footer-selectEverything = Markera allt
 deepClean-footer-clear = Rensa
-# needs-review
-deepClean-footer-selectedCount = { $count } valda
-# needs-review
-deepClean-confirm-prompt = Flytta { $count } objekt ({ $formatted }) till karantän?
+deepClean-footer-selectedCount =
+    { $count ->
+        [one] { $count } vald
+       *[other] { $count } valda
+    }
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Flytta { $count } objekt ({ $formatted }) till karantän?
+       *[false] Flytta { $count } objekt (storlek ej mätt) till karantän?
+    }
 deepClean-confirm-cancel = Avbryt
 deepClean-confirm-confirmButton = Flytta till Karantän
-# needs-review
-deepClean-confirm-promptDelete = Radera { $count } objekt ({ $formatted })? Det kan inte ångras.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] Radera { $count } objekt ({ $formatted })? Det kan inte ångras.
+       *[false] Radera { $count } objekt (storlek ej mätt)? Det kan inte ångras.
+    }
 deepClean-confirm-deleteButton = Radera
-# needs-review
-deepClean-confirm-promptRecycle = Flytta { $count } objekt ({ $formatted }) till papperskorgen?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] Flytta { $count } objekt ({ $formatted }) till papperskorgen?
+       *[false] Flytta { $count } objekt (storlek ej mätt) till papperskorgen?
+    }
 deepClean-confirm-recycleButton = Flytta till papperskorgen
 deepClean-confirm-wipeNote = Inkluderar överskrivning av ledigt diskutrymme, vilket kan ta timmar.
 deepClean-confirm-cleaning = Rensar…
@@ -604,8 +625,11 @@ deepClean-wipe-ssdWarning = På en SSD med TRIM gör detta ingen nytta och ger b
 deepClean-wipe-driveLine = Enhet: { $drive }
 deepClean-wipe-writeLine = Ungefär { $size } kommer att skrivas.
 deepClean-wipe-timeLine = Ungefär { $duration }, utifrån ett skrivtest på en sekund med { $speed }. Enheten blir långsammare när den fylls, så det kan ta längre tid.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } förblir alltid ledigt så att Windows fortsätter fungera.
 deepClean-wipe-stopNote = Stopp avslutar det direkt och raderar fyllnadsfilen.
 deepClean-wipe-measuring = Mäter enheten…
@@ -649,8 +673,11 @@ deepClean-log-execute-skipped = Överhoppade: { $n }
 deepClean-log-execute-alreadyEmpty = redan tom
 deepClean-log-execute-locked = Låsta: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, låsta: { $n }
-# needs-review
-deepClean-locked-message = Hoppade över { $count } låsta filer.
+deepClean-locked-message =
+    { $count ->
+        [one] Hoppade över { $count } låst fil.
+       *[other] Hoppade över { $count } låsta filer.
+    }
 deepClean-locked-detail = Stäng apparna som använder dem och rensa igen.
 leftoverReview-groups-files = Filer och mappar
 leftoverReview-groups-registryKeys = Registernycklar

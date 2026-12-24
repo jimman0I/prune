@@ -49,6 +49,7 @@ static BUNDLES: LazyLock<Box<[OnceLock<Bundle>]>> = LazyLock::new(|| SOURCES.ite
 /// language has every key.
 #[derive(Clone, Copy)]
 pub struct Catalog {
+    code: &'static str,
     bundle: &'static Bundle,
 }
 
@@ -61,7 +62,7 @@ impl Catalog {
             .position(|(code, ..)| *code == lang)
             .or_else(|| SOURCES.iter().position(|(code, ..)| *code == "en"))
             .expect("the en locale is embedded");
-        Catalog { bundle: BUNDLES[index].get_or_init(|| parse(SOURCES[index])) }
+        Catalog { code: SOURCES[index].0, bundle: BUNDLES[index].get_or_init(|| parse(SOURCES[index])) }
     }
 }
 
@@ -88,6 +89,11 @@ fn parse((code, prune, cleaners): (&str, &str, &str)) -> Bundle {
 }
 
 impl Catalog {
+    /// The language's 3.x code, such as `"pt-BR"`.
+    pub fn code(&self) -> &'static str {
+        self.code
+    }
+
     /// The text for `key`, a 3.x dotted path, with `args` put in its
     /// placeables. An unknown key gives the key itself back.
     pub fn t(&self, key: &str, args: &[(&str, FluentValue)]) -> String {

@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = Langsung dihapus.
 deepClean-footer-selectEverything = Pilih semua
 deepClean-footer-clear = Hapus pilihan
 deepClean-footer-selectedCount = { $count } dipilih
-# needs-review
-deepClean-confirm-prompt = Pindahkan { $count } item ({ $formatted }) ke Karantina?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Pindahkan { $count } item ({ $formatted }) ke Karantina?
+       *[false] Pindahkan { $count } item (ukuran tidak terukur) ke Karantina?
+    }
 deepClean-confirm-cancel = Batal
 deepClean-confirm-confirmButton = Pindahkan ke Karantina
-# needs-review
-deepClean-confirm-promptDelete = Hapus { $count } item ({ $formatted })? Tindakan ini tidak bisa dibatalkan.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] Hapus { $count } item ({ $formatted })? Tindakan ini tidak bisa dibatalkan.
+       *[false] Hapus { $count } item (ukuran tidak terukur)? Tindakan ini tidak bisa dibatalkan.
+    }
 deepClean-confirm-deleteButton = Hapus
-# needs-review
-deepClean-confirm-promptRecycle = Pindahkan { $count } item ({ $formatted }) ke Recycle Bin?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] Pindahkan { $count } item ({ $formatted }) ke Recycle Bin?
+       *[false] Pindahkan { $count } item (ukuran tidak terukur) ke Recycle Bin?
+    }
 deepClean-confirm-recycleButton = Pindahkan ke Recycle Bin
 deepClean-confirm-wipeNote = Termasuk menimpa ruang disk kosong, yang bisa memakan waktu berjam-jam.
 deepClean-confirm-cleaning = Membersihkan…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = Pada SSD dengan TRIM, ini tidak berguna dan menambah
 deepClean-wipe-driveLine = Drive: { $drive }
 deepClean-wipe-writeLine = Sekitar { $size } akan ditulis.
 deepClean-wipe-timeLine = Kira-kira { $duration }, berdasarkan uji tulis satu detik pada { $speed }. Drive melambat saat terisi, jadi bisa lebih lama.
-# needs-review
-deepClean-wipe-duration = { $minutes } mnt
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } mnt
+       *[other] { $hours } jam { $minutes } mnt
+    }
 deepClean-wipe-reserveLine = { $size } selalu dibiarkan kosong agar Windows tetap berjalan.
 deepClean-wipe-stopNote = Berhenti mengakhirinya seketika dan menghapus file pengisi.
 deepClean-wipe-measuring = Mengukur drive…

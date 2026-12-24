@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = すぐに削除します。
 deepClean-footer-selectEverything = すべて選択
 deepClean-footer-clear = クリア
 deepClean-footer-selectedCount = { $count } 件選択中
-# needs-review
-deepClean-confirm-prompt = { $count } 件の項目（{ $formatted }）を隔離に移動しますか?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count } 件の項目（{ $formatted }）を隔離に移動しますか?
+       *[false] { $count } 件の項目（サイズ未測定）を隔離に移動しますか?
+    }
 deepClean-confirm-cancel = キャンセル
 deepClean-confirm-confirmButton = 隔離に移動
-# needs-review
-deepClean-confirm-promptDelete = { $count } 件の項目（{ $formatted }）を削除しますか? 元に戻せません。
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count } 件の項目（{ $formatted }）を削除しますか? 元に戻せません。
+       *[false] { $count } 件の項目（サイズ未測定）を削除しますか? 元に戻せません。
+    }
 deepClean-confirm-deleteButton = 削除
-# needs-review
-deepClean-confirm-promptRecycle = { $count } 件の項目（{ $formatted }）をごみ箱に移動しますか?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count } 件の項目（{ $formatted }）をごみ箱に移動しますか?
+       *[false] { $count } 件の項目（サイズ未測定）をごみ箱に移動しますか?
+    }
 deepClean-confirm-recycleButton = ごみ箱に移動
 deepClean-confirm-wipeNote = 空きディスク領域の消去を含みます。数時間かかることがあります。
 deepClean-confirm-cleaning = クリーン中…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = TRIM が有効な SSD では、これは意味がな
 deepClean-wipe-driveLine = ドライブ: { $drive }
 deepClean-wipe-writeLine = 約 { $size } が書き込まれます。
 deepClean-wipe-timeLine = 約 { $duration }（1 秒間の書き込みテストで { $speed } を計測）。ドライブは埋まるにつれて遅くなるため、さらに時間がかかることがあります。
-# needs-review
-deepClean-wipe-duration = { $minutes } 分
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } 分
+       *[other] { $hours } 時間 { $minutes } 分
+    }
 deepClean-wipe-reserveLine = Windows が動作し続けるよう、常に { $size } を空けておきます。
 deepClean-wipe-stopNote = 「停止」を押すとすぐに終了し、書き込みに使った一時ファイルを削除します。
 deepClean-wipe-measuring = ドライブを測定中…

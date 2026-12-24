@@ -32,6 +32,9 @@
 //     registers), with the numbers below 100 that differ as exact variants
 //     around it.
 //   - A second numeric parameter (`days`) is a select nested in each variant.
+//   - A true/false parameter (FLAGS) is a select around all of that, on the
+//     string "true" or "false", as fix-flags.mjs writes for a message with
+//     nothing to count.
 //
 // Every result is then rendered here for every combination in SAMPLE and
 // compared with 3.x's function; any difference is an error and nothing is
@@ -57,7 +60,12 @@ if (keys.length === 0) {
 
 /** Parameters 4.0 passes as numbers (`i18n::count`). Every other parameter
  * is a string (a size, a name), passed and printed as is. */
-const NUMERIC = new Set(['count', 'days', 'n', 'removed', 'total']);
+const NUMERIC = new Set(['count', 'days', 'hours', 'minutes', 'n', 'removed', 'total']);
+/** Counts whose parameter has only a letter for a name. */
+const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'] };
+const numericIn = (key) => (name) => NUMERIC.has(name) || (NUMERIC_IN[key] ?? []).includes(name);
+/** True/false parameters. */
+const FLAGS = new Set(['sizeKnown']);
 /** Values each numeric parameter is classified over and checked at. */
 const SAMPLE = [
   ...Array.from({ length: 3001 }, (_, n) => n),
@@ -123,7 +131,13 @@ const occurrences = (text, value) => (text.match(new RegExp(`(?<![0-9])${value}(
 
 /** The message as a tree: `{ text }` (with sentinels for placeables) or
  * `{ name, mod, variants: [{ key, node }] }`, the last variant the default. */
-function derive(lang, fn, names) {
+function derive(lang, fn, names, isNumeric) {
+  const flag = names.find((n) => FLAGS.has(n));
+  if (flag) {
+    const [yes, no] = [true, false].map((value) =>
+      derive(lang, (...rest) => fn(...names.map((n) => (n === flag ? value : rest.shift()))), names.filter((n) => n !== flag), isNumeric));
+    return { name: flag, mod: null, variants: [{ key: 'true', node: yes }, { key: 'false', node: no }] };
+  }
   const rules = rulesFor(lang);
   const call = (values) => String(fn(...names.map((n) => (n in values ? values[n] : sentinel(n)))));
 
@@ -177,7 +191,7 @@ function derive(lang, fn, names) {
     return { text };
   }
 
-  return build(names.filter((n) => NUMERIC.has(n)), {});
+  return build(names.filter(isNumeric), {});
 }
 
 /** `formOf` (number -> words) as a select: plural categories, each with the
@@ -256,6 +270,7 @@ function render(node, values, rules) {
     return node.text.replace(/\u{E000}([A-Za-z0-9_]+)\u{E001}/gu, (_, name) => String(values[name]));
   }
   let selector = values[node.name];
+  if (typeof selector === 'boolean') return render(node.variants.find((v) => v.key === String(selector)).node, values, rules);
   if (node.mod) selector %= node.mod;
   const category = rules.select(selector);
   const chosen = node.variants.find((v) => (typeof v.key === 'number' ? v.key === selector : v.key === category)) ?? node.variants.at(-1);
@@ -326,13 +341,15 @@ for (const lang of Object.keys(review)) {
     }
     const names = parameters(fn);
     if (names.join() !== enNames[key].join()) fail(`${lang} ${key}: parameters (${names}) are not en's (${enNames[key]})`);
-    const tree = derive(lang, fn, names);
+    const isNumeric = numericIn(key);
+    const tree = derive(lang, fn, names, isNumeric);
     // The proof that the select is 3.x's function: every combination of
     // SAMPLE values (the second numeric parameter over a shorter range).
     const rules = rulesFor(lang);
-    const numeric = names.filter((n) => NUMERIC.has(n));
+    const numeric = names.filter(isNumeric);
+    const flag = names.find((n) => FLAGS.has(n));
     const grids = numeric.map((_, i) => (i === 0 ? SAMPLE : SAMPLE.filter((n) => n <= 250 || n % 1000 === 0 || n % 100 === 1)));
-    const strings = Object.fromEntries(names.filter((n) => !NUMERIC.has(n)).map((n) => [n, `<${n}>`]));
+    const strings = Object.fromEntries(names.filter((n) => !isNumeric(n)).map((n) => [n, `<${n}>`]));
     const visit = (i, values) => {
       if (i === numeric.length) {
         const expected = String(fn(...names.map((n) => values[n])));
@@ -343,7 +360,7 @@ for (const lang of Object.keys(review)) {
       }
       for (const n of grids[i]) visit(i + 1, { ...values, [numeric[i]]: n });
     };
-    visit(0, strings);
+    for (const value of flag ? [true, false] : [null]) visit(0, flag ? { ...strings, [flag]: value } : strings);
     let end = at + 1;
     while (end < fileLines.length && /^\s+\S/.test(fileLines[end])) end += 1;
     const from = fileLines[at - 1]?.trim() === '# needs-review' ? at - 1 : at;

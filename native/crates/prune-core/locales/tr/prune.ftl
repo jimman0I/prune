@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = Hemen silinir.
 deepClean-footer-selectEverything = Tümünü seç
 deepClean-footer-clear = Temizle
 deepClean-footer-selectedCount = { $count } seçildi
-# needs-review
-deepClean-confirm-prompt = { $count } öğe ({ $formatted }) karantinaya taşınsın mı?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count } öğe ({ $formatted }) karantinaya taşınsın mı?
+       *[false] { $count } öğe (boyut ölçülmedi) karantinaya taşınsın mı?
+    }
 deepClean-confirm-cancel = İptal
 deepClean-confirm-confirmButton = Karantinaya taşı
-# needs-review
-deepClean-confirm-promptDelete = { $count } öğe ({ $formatted }) silinsin mi? Bu işlem geri alınamaz.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count } öğe ({ $formatted }) silinsin mi? Bu işlem geri alınamaz.
+       *[false] { $count } öğe (boyut ölçülmedi) silinsin mi? Bu işlem geri alınamaz.
+    }
 deepClean-confirm-deleteButton = Sil
-# needs-review
-deepClean-confirm-promptRecycle = { $count } öğe ({ $formatted }) Geri Dönüşüm Kutusuna taşınsın mı?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count } öğe ({ $formatted }) Geri Dönüşüm Kutusuna taşınsın mı?
+       *[false] { $count } öğe (boyut ölçülmedi) Geri Dönüşüm Kutusuna taşınsın mı?
+    }
 deepClean-confirm-recycleButton = Geri Dönüşüm Kutusuna taşı
 deepClean-confirm-wipeNote = Boş disk alanının üzerine yazmayı da içerir; bu saatler sürebilir.
 deepClean-confirm-cleaning = Temizleniyor…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = TRIM'li bir SSD'de bu işe yaramaz ve yazma aşınma
 deepClean-wipe-driveLine = Sürücü: { $drive }
 deepClean-wipe-writeLine = Yaklaşık { $size } yazılacak.
 deepClean-wipe-timeLine = { $speed } hızındaki bir saniyelik yazma testine göre yaklaşık { $duration }. Sürücü doldukça yavaşlar, bu yüzden daha uzun sürebilir.
-# needs-review
-deepClean-wipe-duration = { $minutes } dk
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } dk
+       *[other] { $hours } sa { $minutes } dk
+    }
 deepClean-wipe-reserveLine = Windows çalışmaya devam etsin diye her zaman { $size } boş kalır.
 deepClean-wipe-stopNote = Durdur, işlemi hemen sonlandırır ve dolgu dosyasını siler.
 deepClean-wipe-measuring = Sürücü ölçülüyor…

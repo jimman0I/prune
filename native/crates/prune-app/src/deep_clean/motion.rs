@@ -1,11 +1,12 @@
-//! The tree's two small motions, each asking for frames only while it has
+//! The screen's small motions, each asking for frames only while it has
 //! something to show: a result arriving (3.x `log-line-in`: 200 ms, up 3 px and
 //! in), and the wash of colour across the row being read or cleaned
-//! (`row-processing`). With Windows' "Animation effects" off, both stand still.
+//! (`row-processing`), and the ring that turns while something runs. With Windows' "Animation effects" off, all of them stand still.
 use std::time::{Duration, Instant};
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer::{self, Quad};
+use iced::advanced::svg::{Handle, Renderer as _, Svg};
 use iced::advanced::widget::{Operation, Tree, tree};
 use iced::advanced::{Clipboard, Renderer as _, Shell, Widget};
 use iced::gradient::Linear;
@@ -88,6 +89,74 @@ pub fn arrive<'a, M: 'a>(content: impl Into<Element<'a, M>>, ink: Color) -> Elem
 /// `content` with the wash passing behind it.
 pub fn wash<'a, M: 'a>(content: impl Into<Element<'a, M>>, colour: Color) -> Element<'a, M> {
     Element::new(Moving { content: content.into(), kind: Kind::Wash(colour) })
+}
+
+/// A ring with a quarter missing, once round a second (3.x `animate-spin`).
+pub fn spinner<'a, M: 'a>(size: f32, colour: Color) -> Element<'a, M> {
+    Element::new(Spinner { size, colour })
+}
+
+const RING: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M19.07 4.93 A10 10 0 1 1 4.93 4.93"/></svg>"##;
+
+struct Spinner {
+    size: f32,
+    colour: Color,
+}
+
+struct SpinClock(Clock);
+
+impl<M> Widget<M, iced::Theme, iced::Renderer> for Spinner {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::of::<SpinClock>()
+    }
+
+    fn state(&self) -> tree::State {
+        tree::State::new(SpinClock(Clock::default()))
+    }
+
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fixed(self.size), Length::Fixed(self.size))
+    }
+
+    fn layout(&mut self, _: &mut Tree, _: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
+        layout::atomic(limits, self.size, self.size)
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        _: mouse::Cursor,
+        _: &iced::Renderer,
+        _: &mut dyn Clipboard,
+        shell: &mut Shell<'_, M>,
+        viewport: &Rectangle,
+    ) {
+        if let Event::Window(window::Event::RedrawRequested(now)) = event {
+            let clock = &mut tree.state.downcast_mut::<SpinClock>().0;
+            clock.tick(*now);
+            if !clock.still && layout.bounds().intersects(viewport) {
+                shell.request_redraw_at(*now + FRAME);
+            }
+        }
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut iced::Renderer,
+        _: &iced::Theme,
+        _: &renderer::Style,
+        layout: Layout<'_>,
+        _: mouse::Cursor,
+        _: &Rectangle,
+    ) {
+        let elapsed = tree.state.downcast_ref::<SpinClock>().0.elapsed();
+        let turn = elapsed.map_or(0.0, |e| e.as_secs_f32().fract()) * std::f32::consts::TAU;
+        let ring = Svg::new(Handle::from_memory(RING.as_bytes())).color(self.colour).rotation(turn);
+        renderer.draw_svg(ring, layout.bounds(), layout.bounds());
+    }
 }
 
 struct ArriveClock(Clock);

@@ -599,8 +599,16 @@ deepClean-title = Curățare profundă
 deepClean-subtitle = Fiecare cache, jurnal, dump și rest pe care Prune știe să-l găsească, măsurat pe acest calculator în loc să fie estimat. Nimic nu este șters direct — tot ce ia Curățarea merge mai întâi în Carantină, de unde îl poți restaura.
 deepClean-subtitleDelete = Fiecare cache, jurnal, dump și rest pe care Prune știe să-l găsească, măsurat pe acest calculator în loc să fie estimat. Curățarea șterge imediat ce bifezi și eliberează spațiul. Nu se poate anula.
 deepClean-scanLog-header = Rezultatul scanării
-# needs-review
-deepClean-scanLog-scanningAnnounce = Se scanează { $total } de locații.
+deepClean-scanLog-scanningAnnounce =
+    { $total ->
+        [1] Se scanează o locație.
+       *[other] { MOD($total, 100) ->
+            [0] Se scanează { $total } de locații.
+            [one] Se scanează { $total } locații.
+            [few] Se scanează { $total } locații.
+           *[other] Se scanează { $total } de locații.
+        }
+    }
 deepClean-scanLog-finishedAnnounce = Scanare finalizată. { $scanned } din { $total } locații măsurate.
 deepClean-scanLog-searching = Se caută în profilul tău… { $items } elemente verificate
 deepClean-scanLog-wiping = Se scriu zerouri… { $written } din { $total }
@@ -617,37 +625,124 @@ deepClean-resultRecycled = S-au mutat { $formatted } în Coșul de reciclare. Sp
 deepClean-openQuarantine = Deschide Carantina
 deepClean-resultWiped = S-au scris { $size } de zerouri peste spațiul liber, apoi fișierul de umplere a fost șters. Nu s-a eliberat spațiu.
 deepClean-resultWipeStopped = Oprit după ce s-au scris { $size } de zerouri peste spațiul liber. Fișierul de umplere a fost șters.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— s-au omis { $count } de fișiere blocate
-# needs-review
-deepClean-needsAdminBanner = { $count } de elemente necesită acces de administrator pentru a fi măsurate și curățate.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [1] {" "}— s-a omis { $count } fișier blocat
+       *[other] { MOD($count, 100) ->
+            [0] {" "}— s-au omis { $count } de fișiere blocate
+            [one] {" "}— s-au omis { $count } fișiere blocate
+            [few] {" "}— s-au omis { $count } fișiere blocate
+           *[other] {" "}— s-au omis { $count } de fișiere blocate
+        }
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [1] { $count } element necesită acces de administrator pentru a fi măsurat și curățat.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de elemente necesită acces de administrator pentru a fi măsurate și curățate.
+            [one] { $count } elemente necesită acces de administrator pentru a fi măsurate și curățate.
+            [few] { $count } elemente necesită acces de administrator pentru a fi măsurate și curățate.
+           *[other] { $count } de elemente necesită acces de administrator pentru a fi măsurate și curățate.
+        }
+    }
 deepClean-cleanAsAdmin = Curăță ca administrator
 deepClean-before-body = Prune măsoară efectiv fiecare categorie de pe disc în loc să o estimeze, ceea ce durează aproximativ jumătate de minut.
 deepClean-before-scanning = Se scanează…
 deepClean-before-preview = Previzualizare
-# needs-review
-deepClean-hiddenNote = { $count } de curățătoare ascunse deoarece software-ul nu este instalat. Setări › Curățare pentru a le afișa.
+deepClean-hiddenNote =
+    { $count ->
+        [1] { $count } curățător ascuns deoarece software-ul nu este instalat. Setări › Curățare pentru a-l afișa.
+       *[other] { MOD($count, 100) ->
+            [0] { $count } de curățătoare ascunse deoarece software-ul nu este instalat. Setări › Curățare pentru a le afișa.
+            [one] { $count } curățătoare ascunse deoarece software-ul nu este instalat. Setări › Curățare pentru a le afișa.
+            [few] { $count } curățătoare ascunse deoarece software-ul nu este instalat. Setări › Curățare pentru a le afișa.
+           *[other] { $count } de curățătoare ascunse deoarece software-ul nu este instalat. Setări › Curățare pentru a le afișa.
+        }
+    }
 deepClean-footer-totalLabel = Spațiu total de eliberat:
 deepClean-footer-notMeasuredYet = încă nemăsurat
 deepClean-footer-previewFirst = Previzualizează mai întâi ca să vezi ce va fi eliberat.
-# needs-review
-deepClean-footer-unmeasuredSuffix = {" "}· { $count } nemăsurate
+deepClean-footer-unmeasuredSuffix =
+    { $count ->
+        [one] {" "}· { $count } nemăsurat
+       *[other] {" "}· { $count } nemăsurate
+    }
 deepClean-footer-modeQuarantine = Se mută în Carantină.
 deepClean-footer-modeRecycle = Se mută în Coșul de reciclare.
 deepClean-footer-modeDelete = Se șterge imediat.
 deepClean-footer-selectEverything = Selectează tot
 deepClean-footer-clear = Golește
-# needs-review
-deepClean-footer-selectedCount = { $count } selectate
-# needs-review
-deepClean-confirm-prompt = Muți { $count } de elemente ({ $formatted }) în carantină?
+deepClean-footer-selectedCount =
+    { $count ->
+        [one] { $count } selectat
+       *[other] { $count } selectate
+    }
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [1] Muți un element ({ $formatted }) în carantină?
+           *[other] { MOD($count, 100) ->
+                [0] Muți { $count } de elemente ({ $formatted }) în carantină?
+                [one] Muți { $count } elemente ({ $formatted }) în carantină?
+                [few] Muți { $count } elemente ({ $formatted }) în carantină?
+               *[other] Muți { $count } de elemente ({ $formatted }) în carantină?
+            }
+        }
+       *[false] { $count ->
+            [1] Muți un element (dimensiune nemăsurată) în carantină?
+           *[other] { MOD($count, 100) ->
+                [0] Muți { $count } de elemente (dimensiune nemăsurată) în carantină?
+                [one] Muți { $count } elemente (dimensiune nemăsurată) în carantină?
+                [few] Muți { $count } elemente (dimensiune nemăsurată) în carantină?
+               *[other] Muți { $count } de elemente (dimensiune nemăsurată) în carantină?
+            }
+        }
+    }
 deepClean-confirm-cancel = Anulează
 deepClean-confirm-confirmButton = Mută în carantină
-# needs-review
-deepClean-confirm-promptDelete = Ștergi { $count } de elemente ({ $formatted })? Nu se poate anula.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [1] Ștergi un element ({ $formatted })? Nu se poate anula.
+           *[other] { MOD($count, 100) ->
+                [0] Ștergi { $count } de elemente ({ $formatted })? Nu se poate anula.
+                [one] Ștergi { $count } elemente ({ $formatted })? Nu se poate anula.
+                [few] Ștergi { $count } elemente ({ $formatted })? Nu se poate anula.
+               *[other] Ștergi { $count } de elemente ({ $formatted })? Nu se poate anula.
+            }
+        }
+       *[false] { $count ->
+            [1] Ștergi un element (dimensiune nemăsurată)? Nu se poate anula.
+           *[other] { MOD($count, 100) ->
+                [0] Ștergi { $count } de elemente (dimensiune nemăsurată)? Nu se poate anula.
+                [one] Ștergi { $count } elemente (dimensiune nemăsurată)? Nu se poate anula.
+                [few] Ștergi { $count } elemente (dimensiune nemăsurată)? Nu se poate anula.
+               *[other] Ștergi { $count } de elemente (dimensiune nemăsurată)? Nu se poate anula.
+            }
+        }
+    }
 deepClean-confirm-deleteButton = Șterge
-# needs-review
-deepClean-confirm-promptRecycle = Muți { $count } de elemente ({ $formatted }) în Coșul de reciclare?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [1] Muți un element ({ $formatted }) în Coșul de reciclare?
+           *[other] { MOD($count, 100) ->
+                [0] Muți { $count } de elemente ({ $formatted }) în Coșul de reciclare?
+                [one] Muți { $count } elemente ({ $formatted }) în Coșul de reciclare?
+                [few] Muți { $count } elemente ({ $formatted }) în Coșul de reciclare?
+               *[other] Muți { $count } de elemente ({ $formatted }) în Coșul de reciclare?
+            }
+        }
+       *[false] { $count ->
+            [1] Muți un element (dimensiune nemăsurată) în Coșul de reciclare?
+           *[other] { MOD($count, 100) ->
+                [0] Muți { $count } de elemente (dimensiune nemăsurată) în Coșul de reciclare?
+                [one] Muți { $count } elemente (dimensiune nemăsurată) în Coșul de reciclare?
+                [few] Muți { $count } elemente (dimensiune nemăsurată) în Coșul de reciclare?
+               *[other] Muți { $count } de elemente (dimensiune nemăsurată) în Coșul de reciclare?
+            }
+        }
+    }
 deepClean-confirm-recycleButton = Mută în Coșul de reciclare
 deepClean-confirm-wipeNote = Include suprascrierea spațiului liber pe disc, ceea ce poate dura ore.
 deepClean-confirm-cleaning = Se curăță…
@@ -657,8 +752,11 @@ deepClean-wipe-ssdWarning = Pe un SSD cu TRIM nu ajută la nimic și adaugă uzu
 deepClean-wipe-driveLine = Unitate: { $drive }
 deepClean-wipe-writeLine = Se vor scrie aproximativ { $size }.
 deepClean-wipe-timeLine = Aproximativ { $duration }, după un test de scriere de o secundă la { $speed }. Unitatea încetinește pe măsură ce se umple, deci poate dura mai mult.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = Mereu rămân libere { $size }, ca Windows să continue să funcționeze.
 deepClean-wipe-stopNote = Oprește încheie imediat operația și șterge fișierul de umplere.
 deepClean-wipe-measuring = Se măsoară unitatea…
@@ -702,8 +800,16 @@ deepClean-log-execute-skipped = Omise: { $n }
 deepClean-log-execute-alreadyEmpty = deja gol
 deepClean-log-execute-locked = Blocate: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, blocate: { $n }
-# needs-review
-deepClean-locked-message = S-au omis { $count } de fișiere blocate.
+deepClean-locked-message =
+    { $count ->
+        [1] S-a omis { $count } fișier blocat.
+       *[other] { MOD($count, 100) ->
+            [0] S-au omis { $count } de fișiere blocate.
+            [one] S-au omis { $count } fișiere blocate.
+            [few] S-au omis { $count } fișiere blocate.
+           *[other] S-au omis { $count } de fișiere blocate.
+        }
+    }
 deepClean-locked-detail = Închide aplicațiile care le folosesc și curăță din nou.
 leftoverReview-groups-files = Fișiere și foldere
 leftoverReview-groups-registryKeys = Chei de registru
@@ -1130,8 +1236,16 @@ deepCleanV3-wipe-resultRandom = S-au scris { $a } de date aleatorii peste spați
 deepCleanV3-wipe-resultRandomStopped = Oprit după ce s-au scris { $a } de date aleatorii peste spațiul liber. Fișierul de umplere a fost șters.
 deepCleanV3-locked-scheduled = Fișiere blocate care vor fi șterse la următoarea repornire: { $a }.
 deepCleanV3-locked-needsAdmin = Unele fișiere blocate nu au putut fi programate pentru ștergere la repornire, deoarece aceasta necesită drepturi de administrator.
-# needs-review
-deepCleanV3-protected-banner = { $a } de elemente sunt protejate de Windows și nu pot fi măsurate sau curățate, nici măcar ca administrator.
+deepCleanV3-protected-banner =
+    { $a ->
+        [1] { $a } element este protejat de Windows și nu poate fi măsurat sau curățat, nici măcar ca administrator.
+       *[other] { MOD($a, 100) ->
+            [0] { $a } de elemente sunt protejate de Windows și nu pot fi măsurate sau curățate, nici măcar ca administrator.
+            [one] { $a } elemente sunt protejate de Windows și nu pot fi măsurate sau curățate, nici măcar ca administrator.
+            [few] { $a } elemente sunt protejate de Windows și nu pot fi măsurate sau curățate, nici măcar ca administrator.
+           *[other] { $a } de elemente sunt protejate de Windows și nu pot fi măsurate sau curățate, nici măcar ca administrator.
+        }
+    }
 deepCleanV3-protected-item = protejat
 deepCleanV3-files-show = Afișează fișierele din { $a }
 deepCleanV3-files-hide = Ascunde fișierele din { $a }

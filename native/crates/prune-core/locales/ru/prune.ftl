@@ -568,15 +568,24 @@ deepClean-footer-modeDelete = Удаляет сразу.
 deepClean-footer-selectEverything = Выбрать всё
 deepClean-footer-clear = Очистить
 deepClean-footer-selectedCount = Выбрано: { $count }
-# needs-review
-deepClean-confirm-prompt = Переместить элементов: { $count } ({ $formatted }) в карантин?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Переместить элементов: { $count } ({ $formatted }) в карантин?
+       *[false] Переместить элементов: { $count } (размер не измерен) в карантин?
+    }
 deepClean-confirm-cancel = Отмена
 deepClean-confirm-confirmButton = Переместить в карантин
-# needs-review
-deepClean-confirm-promptDelete = Удалить элементов: { $count } ({ $formatted })? Отменить это нельзя.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] Удалить элементов: { $count } ({ $formatted })? Отменить это нельзя.
+       *[false] Удалить элементов: { $count } (размер не измерен)? Отменить это нельзя.
+    }
 deepClean-confirm-deleteButton = Удалить
-# needs-review
-deepClean-confirm-promptRecycle = Переместить элементов: { $count } ({ $formatted }) в Корзину?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] Переместить элементов: { $count } ({ $formatted }) в Корзину?
+       *[false] Переместить элементов: { $count } (размер не измерен) в Корзину?
+    }
 deepClean-confirm-recycleButton = Переместить в Корзину
 deepClean-confirm-wipeNote = Включает затирание свободного места на диске, которое может занять несколько часов.
 deepClean-confirm-cleaning = Очистка…
@@ -586,8 +595,11 @@ deepClean-wipe-ssdWarning = На SSD с TRIM это бесполезно и ли
 deepClean-wipe-driveLine = Диск: { $drive }
 deepClean-wipe-writeLine = Будет записано около { $size }.
 deepClean-wipe-timeLine = Примерно { $duration } — по результату односекундного теста записи ({ $speed }). По мере заполнения диск замедляется, поэтому может занять больше времени.
-# needs-review
-deepClean-wipe-duration = { $minutes } мин
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } мин
+       *[other] { $hours } ч { $minutes } мин
+    }
 deepClean-wipe-reserveLine = Свободным всегда остаётся { $size }, чтобы Windows продолжала работать.
 deepClean-wipe-stopNote = «Остановить» немедленно прерывает процесс и удаляет файл-заполнитель.
 deepClean-wipe-measuring = Измерение диска…

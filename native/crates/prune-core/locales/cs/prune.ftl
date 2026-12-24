@@ -561,10 +561,18 @@ deepClean-resultRecycled = Přesunuto do koše: { $formatted }. Místo se uvoln�
 deepClean-openQuarantine = Otevřít karanténu
 deepClean-resultWiped = Volné místo bylo přepsáno nulami ({ $size }) a vyplňovací soubor byl smazán. Žádné místo se neuvolnilo.
 deepClean-resultWipeStopped = Zastaveno po zapsání nul ({ $size }) do volného místa. Vyplňovací soubor byl smazán.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— přeskočeno { $count } uzamčených souborů
-# needs-review
-deepClean-needsAdminBanner = { $count } položek vyžaduje oprávnění správce k změření a vyčištění.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— přeskočeno { $count } uzamčený soubor
+        [few] {" "}— přeskočeno { $count } uzamčené soubory
+       *[other] {" "}— přeskočeno { $count } uzamčených souborů
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } položka vyžaduje oprávnění správce k změření a vyčištění.
+        [few] { $count } položky vyžadují oprávnění správce k změření a vyčištění.
+       *[other] { $count } položek vyžaduje oprávnění správce k změření a vyčištění.
+    }
 deepClean-cleanAsAdmin = Vyčistit jako správce
 deepClean-before-body = Prune měří každou kategorii na disku skutečně, místo aby ji odhadoval, což trvá zhruba půl minuty.
 deepClean-before-scanning = Skenování…
@@ -580,15 +588,48 @@ deepClean-footer-modeDelete = Maže hned.
 deepClean-footer-selectEverything = Vybrat vše
 deepClean-footer-clear = Vymazat
 deepClean-footer-selectedCount = Vybráno: { $count }
-# needs-review
-deepClean-confirm-prompt = Přesunout { $count } položek ({ $formatted }) do karantény?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Přesunout { $count } položku ({ $formatted }) do karantény?
+            [few] Přesunout { $count } položky ({ $formatted }) do karantény?
+           *[other] Přesunout { $count } položek ({ $formatted }) do karantény?
+        }
+       *[false] { $count ->
+            [one] Přesunout { $count } položku (velikost nezměřena) do karantény?
+            [few] Přesunout { $count } položky (velikost nezměřena) do karantény?
+           *[other] Přesunout { $count } položek (velikost nezměřena) do karantény?
+        }
+    }
 deepClean-confirm-cancel = Zrušit
 deepClean-confirm-confirmButton = Přesunout do karantény
-# needs-review
-deepClean-confirm-promptDelete = Smazat { $count } položek ({ $formatted })? Nelze to vrátit zpět.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Smazat { $count } položku ({ $formatted })? Nelze to vrátit zpět.
+            [few] Smazat { $count } položky ({ $formatted })? Nelze to vrátit zpět.
+           *[other] Smazat { $count } položek ({ $formatted })? Nelze to vrátit zpět.
+        }
+       *[false] { $count ->
+            [one] Smazat { $count } položku (velikost nezměřena)? Nelze to vrátit zpět.
+            [few] Smazat { $count } položky (velikost nezměřena)? Nelze to vrátit zpět.
+           *[other] Smazat { $count } položek (velikost nezměřena)? Nelze to vrátit zpět.
+        }
+    }
 deepClean-confirm-deleteButton = Smazat
-# needs-review
-deepClean-confirm-promptRecycle = Přesunout { $count } položek ({ $formatted }) do koše?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Přesunout { $count } položku ({ $formatted }) do koše?
+            [few] Přesunout { $count } položky ({ $formatted }) do koše?
+           *[other] Přesunout { $count } položek ({ $formatted }) do koše?
+        }
+       *[false] { $count ->
+            [one] Přesunout { $count } položku (velikost nezměřena) do koše?
+            [few] Přesunout { $count } položky (velikost nezměřena) do koše?
+           *[other] Přesunout { $count } položek (velikost nezměřena) do koše?
+        }
+    }
 deepClean-confirm-recycleButton = Přesunout do koše
 deepClean-confirm-wipeNote = Zahrnuje přepsání volného místa na disku, které může trvat hodiny.
 deepClean-confirm-cleaning = Čištění…
@@ -598,8 +639,11 @@ deepClean-wipe-ssdWarning = Na SSD s TRIM to nemá žádný užitek a zvyšuje o
 deepClean-wipe-driveLine = Jednotka: { $drive }
 deepClean-wipe-writeLine = Zapíše se přibližně { $size }.
 deepClean-wipe-timeLine = Zhruba { $duration } podle jednosekundového testu zápisu ({ $speed }). S plněním se disk zpomaluje, takže to může trvat déle.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = Vždy zůstane volných { $size }, aby Windows fungoval dál.
 deepClean-wipe-stopNote = Zastavit to ukončí okamžitě a smaže vyplňovací soubor.
 deepClean-wipe-measuring = Měření jednotky…
@@ -643,8 +687,12 @@ deepClean-log-execute-skipped = Přeskočeno: { $n }
 deepClean-log-execute-alreadyEmpty = již prázdné
 deepClean-log-execute-locked = Uzamčeno: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, uzamčeno: { $n }
-# needs-review
-deepClean-locked-message = Přeskočeno: { $count } uzamčených souborů.
+deepClean-locked-message =
+    { $count ->
+        [one] Přeskočeno: { $count } uzamčený soubor.
+        [few] Přeskočeno: { $count } uzamčené soubory.
+       *[other] Přeskočeno: { $count } uzamčených souborů.
+    }
 deepClean-locked-detail = Zavřete aplikace, které je používají, a vyčistěte znovu.
 leftoverReview-groups-files = Soubory a složky
 leftoverReview-groups-registryKeys = Klíče registru
@@ -981,8 +1029,12 @@ deepCleanV3-wipe-resultRandom = Volné místo bylo přepsáno náhodnými daty (
 deepCleanV3-wipe-resultRandomStopped = Zastaveno po zapsání náhodných dat ({ $a }) do volného místa. Vyplňovací soubor byl smazán.
 deepCleanV3-locked-scheduled = Uzamčené soubory, které se odstraní při příštím restartu: { $a }.
 deepCleanV3-locked-needsAdmin = Některé uzamčené soubory se nepodařilo naplánovat k odstranění při restartu, protože to vyžaduje práva správce.
-# needs-review
-deepCleanV3-protected-banner = { $a } položek je chráněno systémem Windows a nelze změřit ani vyčistit, a to ani se správcovskými oprávněními.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } položka je chráněna systémem Windows a nelze změřit ani vyčistit, a to ani se správcovskými oprávněními.
+        [few] { $a } položky jsou chráněny systémem Windows a nelze změřit ani vyčistit, a to ani se správcovskými oprávněními.
+       *[other] { $a } položek je chráněno systémem Windows a nelze změřit ani vyčistit, a to ani se správcovskými oprávněními.
+    }
 deepCleanV3-protected-item = chráněno
 deepCleanV3-files-show = Zobrazit soubory v { $a }
 deepCleanV3-files-hide = Skrýt soubory v { $a }

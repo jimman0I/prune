@@ -582,16 +582,25 @@ deepClean-resultRecycled = Μετακινήθηκαν { $formatted } στον Κ
 deepClean-openQuarantine = Άνοιγμα Καραντίνας
 deepClean-resultWiped = Γράφτηκαν μηδενικά συνολικού μεγέθους { $size } πάνω από τον ελεύθερο χώρο και στη συνέχεια διαγράφηκαν. Δεν ελευθερώθηκε χώρος.
 deepClean-resultWipeStopped = Διακόπηκε μετά την εγγραφή μηδενικών συνολικού μεγέθους { $size } πάνω από τον ελεύθερο χώρο. Το αρχείο πλήρωσης διαγράφηκε.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— παραλείφθηκαν { $count } κλειδωμένα αρχεία
-# needs-review
-deepClean-needsAdminBanner = { $count } στοιχεία χρειάζονται δικαιώματα διαχειριστή για μέτρηση και καθαρισμό.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— παραλείφθηκε { $count } κλειδωμένο αρχείο
+       *[other] {" "}— παραλείφθηκαν { $count } κλειδωμένα αρχεία
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } στοιχείο χρειάζεται δικαιώματα διαχειριστή για μέτρηση και καθαρισμό.
+       *[other] { $count } στοιχεία χρειάζονται δικαιώματα διαχειριστή για μέτρηση και καθαρισμό.
+    }
 deepClean-cleanAsAdmin = Καθαρισμός ως διαχειριστής
 deepClean-before-body = Το Prune μετρά κάθε κατηγορία πραγματικά στον δίσκο αντί να εκτιμά, κάτι που διαρκεί περίπου μισό λεπτό.
 deepClean-before-scanning = Σάρωση…
 deepClean-before-preview = Προεπισκόπηση
-# needs-review
-deepClean-hiddenNote = { $count } καθαριστές κρυμμένοι επειδή το λογισμικό δεν είναι εγκατεστημένο. Ρυθμίσεις › Καθαρισμός για να τους εμφανίσετε.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } καθαριστής κρυμμένος επειδή το λογισμικό δεν είναι εγκατεστημένο. Ρυθμίσεις › Καθαρισμός για να τον εμφανίσετε.
+       *[other] { $count } καθαριστές κρυμμένοι επειδή το λογισμικό δεν είναι εγκατεστημένο. Ρυθμίσεις › Καθαρισμός για να τους εμφανίσετε.
+    }
 deepClean-footer-totalLabel = Συνολικός χώρος προς απελευθέρωση:
 deepClean-footer-notMeasuredYet = δεν έχει μετρηθεί ακόμα
 deepClean-footer-previewFirst = Κάντε πρώτα προεπισκόπηση για να δείτε τι θα ελευθερωθεί.
@@ -601,17 +610,47 @@ deepClean-footer-modeRecycle = Μετακινεί στον Κάδο Ανακύκ
 deepClean-footer-modeDelete = Διαγράφει αμέσως.
 deepClean-footer-selectEverything = Επιλογή όλων
 deepClean-footer-clear = Απαλοιφή
-# needs-review
-deepClean-footer-selectedCount = { $count } επιλέχθηκαν
-# needs-review
-deepClean-confirm-prompt = Μετακίνηση { $count } στοιχείων ({ $formatted }) σε καραντίνα;
+deepClean-footer-selectedCount =
+    { $count ->
+        [one] { $count } επιλέχθηκε
+       *[other] { $count } επιλέχθηκαν
+    }
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Μετακίνηση { $count } στοιχείου ({ $formatted }) σε καραντίνα;
+           *[other] Μετακίνηση { $count } στοιχείων ({ $formatted }) σε καραντίνα;
+        }
+       *[false] { $count ->
+            [one] Μετακίνηση { $count } στοιχείου (το μέγεθος δεν μετρήθηκε) σε καραντίνα;
+           *[other] Μετακίνηση { $count } στοιχείων (το μέγεθος δεν μετρήθηκε) σε καραντίνα;
+        }
+    }
 deepClean-confirm-cancel = Ακύρωση
 deepClean-confirm-confirmButton = Μετακίνηση σε καραντίνα
-# needs-review
-deepClean-confirm-promptDelete = Διαγραφή { $count } στοιχείων ({ $formatted }); Η ενέργεια δεν αναιρείται.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Διαγραφή { $count } στοιχείου ({ $formatted }); Η ενέργεια δεν αναιρείται.
+           *[other] Διαγραφή { $count } στοιχείων ({ $formatted }); Η ενέργεια δεν αναιρείται.
+        }
+       *[false] { $count ->
+            [one] Διαγραφή { $count } στοιχείου (το μέγεθος δεν μετρήθηκε); Η ενέργεια δεν αναιρείται.
+           *[other] Διαγραφή { $count } στοιχείων (το μέγεθος δεν μετρήθηκε); Η ενέργεια δεν αναιρείται.
+        }
+    }
 deepClean-confirm-deleteButton = Διαγραφή τώρα
-# needs-review
-deepClean-confirm-promptRecycle = Μετακίνηση { $count } στοιχείων ({ $formatted }) στον Κάδο Ανακύκλωσης;
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Μετακίνηση { $count } στοιχείου ({ $formatted }) στον Κάδο Ανακύκλωσης;
+           *[other] Μετακίνηση { $count } στοιχείων ({ $formatted }) στον Κάδο Ανακύκλωσης;
+        }
+       *[false] { $count ->
+            [one] Μετακίνηση { $count } στοιχείου (το μέγεθος δεν μετρήθηκε) στον Κάδο Ανακύκλωσης;
+           *[other] Μετακίνηση { $count } στοιχείων (το μέγεθος δεν μετρήθηκε) στον Κάδο Ανακύκλωσης;
+        }
+    }
 deepClean-confirm-recycleButton = Μετακίνηση στον Κάδο Ανακύκλωσης
 deepClean-confirm-wipeNote = Περιλαμβάνει την αντικατάσταση του ελεύθερου χώρου δίσκου με μηδενικά, που μπορεί να διαρκέσει ώρες.
 deepClean-confirm-cleaning = Καθαρισμός…
@@ -621,8 +660,11 @@ deepClean-wipe-ssdWarning = Σε SSD με TRIM αυτό δεν προσφέρε�
 deepClean-wipe-driveLine = Μονάδα: { $drive }
 deepClean-wipe-writeLine = Θα γραφτούν περίπου { $size }.
 deepClean-wipe-timeLine = Περίπου { $duration }, με βάση δοκιμή εγγραφής ενός δευτερολέπτου στα { $speed }. Ο δίσκος επιβραδύνεται όσο γεμίζει, οπότε μπορεί να πάρει περισσότερο.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = Πάντα μένουν ελεύθερα { $size }, ώστε να συνεχίσουν να λειτουργούν τα Windows.
 deepClean-wipe-stopNote = Η Διακοπή τερματίζει τη διαδικασία αμέσως και διαγράφει το αρχείο πλήρωσης.
 deepClean-wipe-measuring = Μέτρηση του δίσκου…
@@ -666,8 +708,11 @@ deepClean-log-execute-skipped = Παραλείφθηκαν: { $n }
 deepClean-log-execute-alreadyEmpty = ήδη κενό
 deepClean-log-execute-locked = Κλειδωμένα: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, κλειδωμένα: { $n }
-# needs-review
-deepClean-locked-message = Παραλείφθηκαν { $count } κλειδωμένα αρχεία.
+deepClean-locked-message =
+    { $count ->
+        [one] Παραλείφθηκε { $count } κλειδωμένο αρχείο.
+       *[other] Παραλείφθηκαν { $count } κλειδωμένα αρχεία.
+    }
 deepClean-locked-detail = Κλείστε τις εφαρμογές που τα χρησιμοποιούν και καθαρίστε ξανά.
 leftoverReview-groups-files = Αρχεία & φάκελοι
 leftoverReview-groups-registryKeys = Κλειδιά μητρώου
@@ -1013,8 +1058,11 @@ deepCleanV3-wipe-resultRandom = Γράφτηκαν τυχαία δεδομένα
 deepCleanV3-wipe-resultRandomStopped = Διακόπηκε μετά την εγγραφή τυχαίων δεδομένων συνολικού μεγέθους { $a } πάνω από τον ελεύθερο χώρο. Το αρχείο πλήρωσης διαγράφηκε.
 deepCleanV3-locked-scheduled = Κλειδωμένα αρχεία που θα διαγραφούν στην επόμενη επανεκκίνηση: { $a }.
 deepCleanV3-locked-needsAdmin = Ορισμένα κλειδωμένα αρχεία δεν μπόρεσαν να προγραμματιστούν για διαγραφή στην επανεκκίνηση, επειδή απαιτούνται δικαιώματα διαχειριστή.
-# needs-review
-deepCleanV3-protected-banner = { $a } στοιχεία προστατεύονται από τα Windows και δεν μπορούν να μετρηθούν ή να καθαριστούν, ακόμη και ως διαχειριστής.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } στοιχείο προστατεύεται από τα Windows και δεν μπορεί να μετρηθεί ή να καθαριστεί, ακόμη και ως διαχειριστής.
+       *[other] { $a } στοιχεία προστατεύονται από τα Windows και δεν μπορούν να μετρηθούν ή να καθαριστούν, ακόμη και ως διαχειριστής.
+    }
 deepCleanV3-protected-item = προστατευμένο
 deepCleanV3-files-show = Εμφάνιση αρχείων στο { $a }
 deepCleanV3-files-hide = Απόκρυψη αρχείων στο { $a }

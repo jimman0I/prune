@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = 즉시 삭제합니다.
 deepClean-footer-selectEverything = 모두 선택
 deepClean-footer-clear = 지우기
 deepClean-footer-selectedCount = { $count }개 선택됨
-# needs-review
-deepClean-confirm-prompt = { $count }개 항목({ $formatted })을 격리로 이동하시겠습니까?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count }개 항목({ $formatted })을 격리로 이동하시겠습니까?
+       *[false] { $count }개 항목(크기 측정되지 않음)을 격리로 이동하시겠습니까?
+    }
 deepClean-confirm-cancel = 취소
 deepClean-confirm-confirmButton = 격리로 이동
-# needs-review
-deepClean-confirm-promptDelete = { $count }개 항목({ $formatted })을 삭제하시겠습니까? 되돌릴 수 없습니다.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count }개 항목({ $formatted })을 삭제하시겠습니까? 되돌릴 수 없습니다.
+       *[false] { $count }개 항목(크기 측정되지 않음)을 삭제하시겠습니까? 되돌릴 수 없습니다.
+    }
 deepClean-confirm-deleteButton = 삭제
-# needs-review
-deepClean-confirm-promptRecycle = { $count }개 항목({ $formatted })을 휴지통으로 이동하시겠습니까?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count }개 항목({ $formatted })을 휴지통으로 이동하시겠습니까?
+       *[false] { $count }개 항목(크기 측정되지 않음)을 휴지통으로 이동하시겠습니까?
+    }
 deepClean-confirm-recycleButton = 휴지통으로 이동
 deepClean-confirm-wipeNote = 빈 디스크 공간 지우기가 포함되며, 몇 시간이 걸릴 수 있습니다.
 deepClean-confirm-cleaning = 정리 중…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = TRIM이 있는 SSD에서는 아무 소용이 없고 
 deepClean-wipe-driveLine = 드라이브: { $drive }
 deepClean-wipe-writeLine = 기록량: 약 { $size }
 deepClean-wipe-timeLine = 약 { $duration } 소요 (1초간 쓰기 테스트 결과 { $speed } 기준). 드라이브는 찰수록 느려지므로 더 오래 걸릴 수 있습니다.
-# needs-review
-deepClean-wipe-duration = { $minutes }분
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes }분
+       *[other] { $hours }시간 { $minutes }분
+    }
 deepClean-wipe-reserveLine = Windows가 계속 작동하도록 항상 { $size }의 여유 공간을 남겨 둡니다.
 deepClean-wipe-stopNote = 중지를 누르면 즉시 끝나고 채우기용 파일이 삭제됩니다.
 deepClean-wipe-measuring = 드라이브를 측정하는 중…

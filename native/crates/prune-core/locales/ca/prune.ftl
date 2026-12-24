@@ -570,16 +570,25 @@ deepClean-resultRecycled = S'han mogut { $formatted } a la Paperera. L'espai es 
 deepClean-openQuarantine = Obre la Quarantena
 deepClean-resultWiped = S'han escrit { $size } de zeros sobre l'espai lliure i després s'han eliminat. No s'ha alliberat cap espai.
 deepClean-resultWipeStopped = Aturat després d'escriure { $size } de zeros sobre l'espai lliure. El fitxer de farciment s'ha eliminat.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— { $count } fitxers bloquejats omesos
-# needs-review
-deepClean-needsAdminBanner = { $count } elements necessiten accés d'administrador per mesurar-lo i netejar-lo.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— { $count } fitxer bloquejat omès
+       *[other] {" "}— { $count } fitxers bloquejats omesos
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } element necessita accés d'administrador per mesurar-lo i netejar-lo.
+       *[other] { $count } elements necessiten accés d'administrador per mesurar-lo i netejar-lo.
+    }
 deepClean-cleanAsAdmin = Neteja com a administrador
 deepClean-before-body = El Prune mesura cada categoria al disc de veritat en lloc d'estimar-la, cosa que triga uns trenta segons.
 deepClean-before-scanning = Escanejant…
 deepClean-before-preview = Previsualitza
-# needs-review
-deepClean-hiddenNote = { $count } netejadors amagats perquè el programari no està instal·lat. Configuració › Neteja per mostrar-los.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } netejador amagat perquè el programari no està instal·lat. Configuració › Neteja per mostrar-lo.
+       *[other] { $count } netejadors amagats perquè el programari no està instal·lat. Configuració › Neteja per mostrar-los.
+    }
 deepClean-footer-totalLabel = Espai total a alliberar:
 deepClean-footer-notMeasuredYet = encara no mesurat
 deepClean-footer-previewFirst = Previsualitza primer per veure què s'alliberarà.
@@ -590,15 +599,42 @@ deepClean-footer-modeDelete = S'elimina immediatament.
 deepClean-footer-selectEverything = Selecciona-ho tot
 deepClean-footer-clear = Neteja
 deepClean-footer-selectedCount = { $count } seleccionats
-# needs-review
-deepClean-confirm-prompt = Vols moure { $count } elements ({ $formatted }) a la Quarantena?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Vols moure { $count } element ({ $formatted }) a la Quarantena?
+           *[other] Vols moure { $count } elements ({ $formatted }) a la Quarantena?
+        }
+       *[false] { $count ->
+            [one] Vols moure { $count } element (mida no mesurada) a la Quarantena?
+           *[other] Vols moure { $count } elements (mida no mesurada) a la Quarantena?
+        }
+    }
 deepClean-confirm-cancel = Cancel·la
 deepClean-confirm-confirmButton = Mou a la Quarantena
-# needs-review
-deepClean-confirm-promptDelete = Vols eliminar { $count } elements ({ $formatted })? Això no es pot desfer.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Vols eliminar { $count } element ({ $formatted })? Això no es pot desfer.
+           *[other] Vols eliminar { $count } elements ({ $formatted })? Això no es pot desfer.
+        }
+       *[false] { $count ->
+            [one] Vols eliminar { $count } element (mida no mesurada)? Això no es pot desfer.
+           *[other] Vols eliminar { $count } elements (mida no mesurada)? Això no es pot desfer.
+        }
+    }
 deepClean-confirm-deleteButton = Elimina
-# needs-review
-deepClean-confirm-promptRecycle = Vols moure { $count } elements ({ $formatted }) a la Paperera?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Vols moure { $count } element ({ $formatted }) a la Paperera?
+           *[other] Vols moure { $count } elements ({ $formatted }) a la Paperera?
+        }
+       *[false] { $count ->
+            [one] Vols moure { $count } element (mida no mesurada) a la Paperera?
+           *[other] Vols moure { $count } elements (mida no mesurada) a la Paperera?
+        }
+    }
 deepClean-confirm-recycleButton = Mou a la Paperera
 deepClean-confirm-wipeNote = Inclou sobreescriure l'espai lliure del disc, cosa que pot trigar hores.
 deepClean-confirm-cleaning = Netejant…
@@ -608,8 +644,11 @@ deepClean-wipe-ssdWarning = En un SSD amb TRIM no serveix de res i augmenta el d
 deepClean-wipe-driveLine = Unitat: { $drive }
 deepClean-wipe-writeLine = S'escriuran uns { $size }.
 deepClean-wipe-timeLine = Aproximadament { $duration }, segons una prova d'escriptura d'un segon a { $speed }. La unitat va més lenta a mesura que s'omple, així que pot trigar més.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = Sempre es deixen lliures { $size } perquè Windows continuï funcionant.
 deepClean-wipe-stopNote = Atura ho interromp a l'instant i elimina el fitxer de farciment.
 deepClean-wipe-measuring = Mesurant la unitat…
@@ -653,8 +692,11 @@ deepClean-log-execute-skipped = Omesos: { $n }
 deepClean-log-execute-alreadyEmpty = ja és buit
 deepClean-log-execute-locked = Bloquejats: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, bloquejats: { $n }
-# needs-review
-deepClean-locked-message = { $count } fitxers bloquejats omesos.
+deepClean-locked-message =
+    { $count ->
+        [one] { $count } fitxer bloquejat omès.
+       *[other] { $count } fitxers bloquejats omesos.
+    }
 deepClean-locked-detail = Tanca les aplicacions que els fan servir i neteja de nou.
 leftoverReview-groups-files = Fitxers i carpetes
 leftoverReview-groups-registryKeys = Claus del registre
@@ -1000,8 +1042,11 @@ deepCleanV3-wipe-resultRandom = S'han escrit { $a } de dades aleatòries sobre l
 deepCleanV3-wipe-resultRandomStopped = Aturat després d'escriure { $a } de dades aleatòries sobre l'espai lliure. El fitxer de farciment s'ha eliminat.
 deepCleanV3-locked-scheduled = Fitxers bloquejats que se suprimiran en el següent reinici: { $a }.
 deepCleanV3-locked-needsAdmin = Alguns fitxers bloquejats no s'han pogut programar per suprimir-se en el reinici, perquè cal tenir permisos d'administrador.
-# needs-review
-deepCleanV3-protected-banner = { $a } elements estan protegits per Windows i no es poden mesurar ni netejar, ni tan sols com a administrador.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } element està protegit per Windows i no es pot mesurar ni netejar, ni tan sols com a administrador.
+       *[other] { $a } elements estan protegits per Windows i no es poden mesurar ni netejar, ni tan sols com a administrador.
+    }
 deepCleanV3-protected-item = protegit
 deepCleanV3-files-show = Mostra els fitxers de { $a }
 deepCleanV3-files-hide = Amaga els fitxers de { $a }

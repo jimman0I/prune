@@ -170,6 +170,15 @@ pub fn ghost<'a, M: Clone + 'a>(
     p: &'static Palette,
 ) -> Element<'a, M> {
     let weight = if medium { font::Weight::Medium } else { font::Weight::Normal };
+    ghost_box(plain(word.into(), size).font(geist(weight)), on_press, p)
+}
+
+/// [`ghost`] around anything whose colour is left to the button.
+pub fn ghost_box<'a, M: Clone + 'a>(
+    content: impl Into<Element<'a, M>>,
+    on_press: Option<M>,
+    p: &'static Palette,
+) -> Element<'a, M> {
     // 8 px by 16 inside a 1 px border (CSS adds the border outside the
     // padding; iced draws it inside): 42 px tall at the page's 16 px.
     let face = |fill: Color, border: Color| Face { fill, border, ink: p.text_primary };
@@ -181,10 +190,7 @@ pub fn ghost<'a, M: Clone + 'a>(
         border_width: 1.0,
         radius: 12.0,
     };
-    SoftButton::new(plain(word.into(), size).font(geist(weight)), look)
-        .padding([9.0, 17.0])
-        .on_press_maybe(on_press)
-        .into()
+    SoftButton::new(content, look).padding([9.0, 17.0]).on_press_maybe(on_press).into()
 }
 
 /// `.btn-remove`: neutral and outlined, turning to the danger colours only

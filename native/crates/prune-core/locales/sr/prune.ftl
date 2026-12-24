@@ -594,15 +594,48 @@ deepClean-footer-modeDelete = Брише се одмах.
 deepClean-footer-selectEverything = Изабери све
 deepClean-footer-clear = Обриши
 deepClean-footer-selectedCount = { $count } изабрано
-# needs-review
-deepClean-confirm-prompt = Преместити { $count } ставки ({ $formatted }) у карантин?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Преместити { $count } ставку ({ $formatted }) у карантин?
+            [few] Преместити { $count } ставке ({ $formatted }) у карантин?
+           *[other] Преместити { $count } ставки ({ $formatted }) у карантин?
+        }
+       *[false] { $count ->
+            [one] Преместити { $count } ставку (величина није измерена) у карантин?
+            [few] Преместити { $count } ставке (величина није измерена) у карантин?
+           *[other] Преместити { $count } ставки (величина није измерена) у карантин?
+        }
+    }
 deepClean-confirm-cancel = Откажи
 deepClean-confirm-confirmButton = Премести у карантин
-# needs-review
-deepClean-confirm-promptDelete = Обрисати { $count } ставки ({ $formatted })? Ово не може да се опозове.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Обрисати { $count } ставку ({ $formatted })? Ово не може да се опозове.
+            [few] Обрисати { $count } ставке ({ $formatted })? Ово не може да се опозове.
+           *[other] Обрисати { $count } ставки ({ $formatted })? Ово не може да се опозове.
+        }
+       *[false] { $count ->
+            [one] Обрисати { $count } ставку (величина није измерена)? Ово не може да се опозове.
+            [few] Обрисати { $count } ставке (величина није измерена)? Ово не може да се опозове.
+           *[other] Обрисати { $count } ставки (величина није измерена)? Ово не може да се опозове.
+        }
+    }
 deepClean-confirm-deleteButton = Обриши
-# needs-review
-deepClean-confirm-promptRecycle = Преместити { $count } ставки ({ $formatted }) у корпу за отпатке?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Преместити { $count } ставку ({ $formatted }) у корпу за отпатке?
+            [few] Преместити { $count } ставке ({ $formatted }) у корпу за отпатке?
+           *[other] Преместити { $count } ставки ({ $formatted }) у корпу за отпатке?
+        }
+       *[false] { $count ->
+            [one] Преместити { $count } ставку (величина није измерена) у корпу за отпатке?
+            [few] Преместити { $count } ставке (величина није измерена) у корпу за отпатке?
+           *[other] Преместити { $count } ставки (величина није измерена) у корпу за отпатке?
+        }
+    }
 deepClean-confirm-recycleButton = Премести у корпу за отпатке
 deepClean-confirm-wipeNote = Укључује преписивање слободног простора на диску, што може трајати сатима.
 deepClean-confirm-cleaning = Чишћење…
@@ -612,8 +645,11 @@ deepClean-wipe-ssdWarning = На SSD-у са TRIM-ом ово није ни од
 deepClean-wipe-driveLine = Диск: { $drive }
 deepClean-wipe-writeLine = Биће уписано око { $size }.
 deepClean-wipe-timeLine = Отприлике { $duration }, према једносекундном тесту писања при { $speed }. Диск успорава како се пуни, па може трајати дуже.
-# needs-review
-deepClean-wipe-duration = { $minutes } мин
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } мин
+       *[other] { $hours } ч { $minutes } мин
+    }
 deepClean-wipe-reserveLine = Увек остаје слободно { $size } да би Windows наставио да ради.
 deepClean-wipe-stopNote = Заустави одмах прекида поступак и брише датотеку за попуну.
 deepClean-wipe-measuring = Мери се диск…

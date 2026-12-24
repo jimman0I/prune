@@ -580,8 +580,12 @@ deepClean-title = ניקוי מעמיק
 deepClean-subtitle = כל מטמון, יומן, קובץ dump ושארית ש-Prune יודע למצוא, נמדד במכשיר הזה במקום להיות מוערך. שום דבר לא נמחק לצמיתות — כל מה שהניקוי לוקח עובר קודם להסגר, שם ניתן לשחזר אותו.
 deepClean-subtitleDelete = כל מטמון, יומן, קובץ dump ושארית ש-Prune יודע למצוא, נמדד במכשיר הזה במקום להיות מוערך. הניקוי מוחק מיד את מה שסימנת ומשחרר את המקום. אי אפשר לבטל את זה.
 deepClean-scanLog-header = פלט הסריקה
-# needs-review
-deepClean-scanLog-scanningAnnounce = סורק { $total } מיקומים.
+deepClean-scanLog-scanningAnnounce =
+    { $total ->
+        [one] סורק מיקום אחד.
+        [two] סורק שני מיקומים.
+       *[other] סורק { $total } מיקומים.
+    }
 deepClean-scanLog-finishedAnnounce = הסריקה הסתיימה. נמדדו { $scanned } מתוך { $total } מיקומים.
 deepClean-scanLog-searching = מחפש בפרופיל שלך… נבדקו { $items } פריטים
 deepClean-scanLog-wiping = כותב אפסים… { $written } מתוך { $total }
@@ -598,16 +602,27 @@ deepClean-resultRecycled = הועבר לסל המיחזור: { $formatted }. ה�
 deepClean-openQuarantine = פתח את ההסגר
 deepClean-resultWiped = נכתבו אפסים בנפח { $size } על השטח הפנוי, ואז נמחקו. לא שוחרר מקום.
 deepClean-resultWipeStopped = נעצר אחרי שנכתבו אפסים בנפח { $size } על השטח הפנוי. קובץ המילוי נמחק.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— דולגו { $count } קבצים נעולים
-# needs-review
-deepClean-needsAdminBanner = { $count } פריטים דורשים הרשאות מנהל כדי למדוד ולנקות אותם.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— דולג קובץ נעול אחד
+        [two] {" "}— דולגו שני קבצים נעולים
+       *[other] {" "}— דולגו { $count } קבצים נעולים
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] פריט אחד דורש הרשאות מנהל כדי למדוד ולנקות אותו.
+       *[other] { $count } פריטים דורשים הרשאות מנהל כדי למדוד ולנקות אותם.
+    }
 deepClean-cleanAsAdmin = נקה כמנהל
 deepClean-before-body = Prune מודד כל קטגוריה על הדיסק בפועל במקום להעריך, מה שלוקח כחצי דקה.
 deepClean-before-scanning = סורק…
 deepClean-before-preview = תצוגה מקדימה
-# needs-review
-deepClean-hiddenNote = { $count } כלי ניקוי הוסתרו כי התוכנה אינה מותקנת. הגדרות › ניקוי כדי להציגם.
+deepClean-hiddenNote =
+    { $count ->
+        [one] כלי ניקוי אחד הוסתר כי התוכנה אינה מותקנת. הגדרות › ניקוי כדי להציגם.
+        [two] שני כלי ניקוי הוסתרו כי התוכנה אינה מותקנת. הגדרות › ניקוי כדי להציגם.
+       *[other] { $count } כלי ניקוי הוסתרו כי התוכנה אינה מותקנת. הגדרות › ניקוי כדי להציגם.
+    }
 deepClean-footer-totalLabel = סה"כ שטח לפינוי:
 deepClean-footer-notMeasuredYet = טרם נמדד
 deepClean-footer-previewFirst = לחץ קודם על ״תצוגה מקדימה״ כדי לראות מה יפונה.
@@ -617,17 +632,53 @@ deepClean-footer-modeRecycle = עובר לסל המיחזור.
 deepClean-footer-modeDelete = נמחק מיד.
 deepClean-footer-selectEverything = בחר הכל
 deepClean-footer-clear = נקה
-# needs-review
-deepClean-footer-selectedCount = { $count } נבחרו
-# needs-review
-deepClean-confirm-prompt = להעביר { $count } פריטים ({ $formatted }) להסגר?
+deepClean-footer-selectedCount =
+    { $count ->
+        [one] { $count } נבחר
+       *[other] { $count } נבחרו
+    }
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] להעביר פריט אחד ({ $formatted }) להסגר?
+            [two] להעביר שני פריטים ({ $formatted }) להסגר?
+           *[other] להעביר { $count } פריטים ({ $formatted }) להסגר?
+        }
+       *[false] { $count ->
+            [one] להעביר פריט אחד (הגודל לא נמדד) להסגר?
+            [two] להעביר שני פריטים (הגודל לא נמדד) להסגר?
+           *[other] להעביר { $count } פריטים (הגודל לא נמדד) להסגר?
+        }
+    }
 deepClean-confirm-cancel = ביטול
 deepClean-confirm-confirmButton = העברה להסגר
-# needs-review
-deepClean-confirm-promptDelete = למחוק { $count } פריטים ({ $formatted })? אי אפשר לבטל את הפעולה.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] למחוק פריט אחד ({ $formatted })? אי אפשר לבטל את הפעולה.
+            [two] למחוק שני פריטים ({ $formatted })? אי אפשר לבטל את הפעולה.
+           *[other] למחוק { $count } פריטים ({ $formatted })? אי אפשר לבטל את הפעולה.
+        }
+       *[false] { $count ->
+            [one] למחוק פריט אחד (הגודל לא נמדד)? אי אפשר לבטל את הפעולה.
+            [two] למחוק שני פריטים (הגודל לא נמדד)? אי אפשר לבטל את הפעולה.
+           *[other] למחוק { $count } פריטים (הגודל לא נמדד)? אי אפשר לבטל את הפעולה.
+        }
+    }
 deepClean-confirm-deleteButton = מחק
-# needs-review
-deepClean-confirm-promptRecycle = להעביר { $count } פריטים ({ $formatted }) לסל המיחזור?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] להעביר פריט אחד ({ $formatted }) לסל המיחזור?
+            [two] להעביר שני פריטים ({ $formatted }) לסל המיחזור?
+           *[other] להעביר { $count } פריטים ({ $formatted }) לסל המיחזור?
+        }
+       *[false] { $count ->
+            [one] להעביר פריט אחד (הגודל לא נמדד) לסל המיחזור?
+            [two] להעביר שני פריטים (הגודל לא נמדד) לסל המיחזור?
+           *[other] להעביר { $count } פריטים (הגודל לא נמדד) לסל המיחזור?
+        }
+    }
 deepClean-confirm-recycleButton = העברה לסל המיחזור
 deepClean-confirm-wipeNote = כולל דריסת השטח הפנוי בכונן, שעשויה להימשך שעות.
 deepClean-confirm-cleaning = מנקה…
@@ -637,8 +688,11 @@ deepClean-wipe-ssdWarning = בכונן SSD עם TRIM אין בכך שום תוע
 deepClean-wipe-driveLine = כונן: { $drive }
 deepClean-wipe-writeLine = יכתבו בערך { $size }.
 deepClean-wipe-timeLine = בערך { $duration }, לפי בדיקת כתיבה של שנייה אחת ב-{ $speed }. הכונן מאט ככל שהוא מתמלא, ולכן זה עשוי להימשך יותר.
-# needs-review
-deepClean-wipe-duration = { $minutes } דק׳
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } דק׳
+       *[other] { $hours } שע׳ { $minutes } דק׳
+    }
 deepClean-wipe-reserveLine = תמיד נשאר פנוי מקום של { $size } כדי ש-Windows ימשיך לעבוד.
 deepClean-wipe-stopNote = עצירה מסיימת את הפעולה מיד ומוחקת את קובץ המילוי.
 deepClean-wipe-measuring = מודד את הכונן…
@@ -682,8 +736,12 @@ deepClean-log-execute-skipped = דולגו: { $n }
 deepClean-log-execute-alreadyEmpty = כבר ריק
 deepClean-log-execute-locked = נעולים: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, נעולים: { $n }
-# needs-review
-deepClean-locked-message = דולגו { $count } קבצים נעולים.
+deepClean-locked-message =
+    { $count ->
+        [one] דולג קובץ נעול אחד.
+        [two] דולגו שני קבצים נעולים.
+       *[other] דולגו { $count } קבצים נעולים.
+    }
 deepClean-locked-detail = סגור את האפליקציות המשתמשות בהם ונקה שוב.
 leftoverReview-groups-files = קבצים ותיקיות
 leftoverReview-groups-registryKeys = מפתחות רישום
@@ -1030,8 +1088,11 @@ deepCleanV3-wipe-resultRandom = נכתבו נתונים אקראיים בנפח 
 deepCleanV3-wipe-resultRandomStopped = נעצר אחרי שנכתבו נתונים אקראיים בנפח { $a } על השטח הפנוי. קובץ המילוי נמחק.
 deepCleanV3-locked-scheduled = קבצים נעולים שיימחקו בהפעלה מחדש הבאה: { $a }.
 deepCleanV3-locked-needsAdmin = לא ניתן היה לתזמן חלק מהקבצים הנעולים למחיקה בהפעלה מחדש, כי הדבר דורש הרשאות מנהל.
-# needs-review
-deepCleanV3-protected-banner = { $a } פריטים מוגנים על ידי Windows ואי אפשר למדוד או לנקות אותם, גם לא כמנהל.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] פריט אחד מוגן על ידי Windows ואי אפשר למדוד או לנקות אותו, גם לא כמנהל.
+       *[other] { $a } פריטים מוגנים על ידי Windows ואי אפשר למדוד או לנקות אותם, גם לא כמנהל.
+    }
 deepCleanV3-protected-item = מוגן
 deepCleanV3-files-show = הצג קבצים ב-{ $a }
 deepCleanV3-files-hide = הסתר קבצים ב-{ $a }

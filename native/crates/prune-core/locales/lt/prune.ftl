@@ -610,8 +610,11 @@ deepClean-openQuarantine = Atidaryti karantiną
 deepClean-resultWiped = Laisva vieta perrašyta nuliais ({ $size }), po to užpildymo failas ištrintas. Vieta neatlaisvinta.
 deepClean-resultWipeStopped = Sustabdyta po to, kai laisva vieta perrašyta nuliais ({ $size }). Užpildymo failas ištrintas.
 deepClean-resultLockedSuffix = {" "}— praleista užrakintų failų: { $count }
-# needs-review
-deepClean-needsAdminBanner = { $count } elementams reikia administratoriaus teisių, kad būtų galima išmatuoti ir išvalyti.
+deepClean-needsAdminBanner =
+    { $count ->
+        [1] { $count } elementui reikia administratoriaus teisių, kad būtų galima išmatuoti ir išvalyti.
+       *[other] { $count } elementams reikia administratoriaus teisių, kad būtų galima išmatuoti ir išvalyti.
+    }
 deepClean-cleanAsAdmin = Valyti administratoriaus teisėmis
 deepClean-before-body = „Prune“ realiai matuoja kiekvieną kategoriją diske, o ne apskaičiuoja, o tai užtrunka apie pusę minutės.
 deepClean-before-scanning = Nuskaitoma…
@@ -627,15 +630,156 @@ deepClean-footer-modeDelete = Ištrinama iškart.
 deepClean-footer-selectEverything = Pasirinkti viską
 deepClean-footer-clear = Išvalyti
 deepClean-footer-selectedCount = { $count } pasirinkta
-# needs-review
-deepClean-confirm-prompt = Perkelti { $count } elementus ({ $formatted }) į karantiną?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { MOD($count, 100) ->
+            [0] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [10] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [11] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [12] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [13] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [14] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [15] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [16] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [17] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [18] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [19] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [20] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [30] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [40] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [50] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [60] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [70] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [80] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [90] Perkelti { $count } elementų ({ $formatted }) į karantiną?
+            [one] Perkelti { $count } elementą ({ $formatted }) į karantiną?
+           *[other] Perkelti { $count } elementus ({ $formatted }) į karantiną?
+        }
+       *[false] { MOD($count, 100) ->
+            [0] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [10] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [11] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [12] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [13] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [14] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [15] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [16] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [17] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [18] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [19] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [20] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [30] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [40] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [50] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [60] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [70] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [80] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [90] Perkelti { $count } elementų (dydis neišmatuotas) į karantiną?
+            [one] Perkelti { $count } elementą (dydis neišmatuotas) į karantiną?
+           *[other] Perkelti { $count } elementus (dydis neišmatuotas) į karantiną?
+        }
+    }
 deepClean-confirm-cancel = Atšaukti
 deepClean-confirm-confirmButton = Perkelti į karantiną
-# needs-review
-deepClean-confirm-promptDelete = Ištrinti { $count } elementus ({ $formatted })? To atšaukti nebus galima.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { MOD($count, 100) ->
+            [0] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [10] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [11] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [12] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [13] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [14] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [15] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [16] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [17] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [18] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [19] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [20] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [30] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [40] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [50] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [60] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [70] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [80] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [90] Ištrinti { $count } elementų ({ $formatted })? To atšaukti nebus galima.
+            [one] Ištrinti { $count } elementą ({ $formatted })? To atšaukti nebus galima.
+           *[other] Ištrinti { $count } elementus ({ $formatted })? To atšaukti nebus galima.
+        }
+       *[false] { MOD($count, 100) ->
+            [0] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [10] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [11] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [12] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [13] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [14] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [15] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [16] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [17] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [18] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [19] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [20] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [30] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [40] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [50] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [60] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [70] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [80] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [90] Ištrinti { $count } elementų (dydis neišmatuotas)? To atšaukti nebus galima.
+            [one] Ištrinti { $count } elementą (dydis neišmatuotas)? To atšaukti nebus galima.
+           *[other] Ištrinti { $count } elementus (dydis neišmatuotas)? To atšaukti nebus galima.
+        }
+    }
 deepClean-confirm-deleteButton = Ištrinti
-# needs-review
-deepClean-confirm-promptRecycle = Perkelti { $count } elementus ({ $formatted }) į šiukšlinę?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { MOD($count, 100) ->
+            [0] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [10] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [11] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [12] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [13] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [14] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [15] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [16] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [17] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [18] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [19] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [20] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [30] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [40] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [50] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [60] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [70] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [80] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [90] Perkelti { $count } elementų ({ $formatted }) į šiukšlinę?
+            [one] Perkelti { $count } elementą ({ $formatted }) į šiukšlinę?
+           *[other] Perkelti { $count } elementus ({ $formatted }) į šiukšlinę?
+        }
+       *[false] { MOD($count, 100) ->
+            [0] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [10] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [11] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [12] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [13] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [14] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [15] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [16] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [17] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [18] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [19] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [20] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [30] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [40] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [50] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [60] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [70] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [80] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [90] Perkelti { $count } elementų (dydis neišmatuotas) į šiukšlinę?
+            [one] Perkelti { $count } elementą (dydis neišmatuotas) į šiukšlinę?
+           *[other] Perkelti { $count } elementus (dydis neišmatuotas) į šiukšlinę?
+        }
+    }
 deepClean-confirm-recycleButton = Perkelti į šiukšlinę
 deepClean-confirm-wipeNote = Apima laisvos disko vietos perrašymą, kuris gali užtrukti kelias valandas.
 deepClean-confirm-cleaning = Valoma…
@@ -645,8 +789,11 @@ deepClean-wipe-ssdWarning = SSD diske su TRIM tai nieko naudingo nedaro ir didin
 deepClean-wipe-driveLine = Diskas: { $drive }
 deepClean-wipe-writeLine = Bus įrašyta maždaug { $size }.
 deepClean-wipe-timeLine = Maždaug { $duration }, remiantis vienos sekundės rašymo testu ({ $speed }). Diskui pildantis jis lėtėja, todėl gali užtrukti ilgiau.
-# needs-review
-deepClean-wipe-duration = { $minutes } min.
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min.
+       *[other] { $hours } val. { $minutes } min.
+    }
 deepClean-wipe-reserveLine = Visada lieka laisva { $size }, kad „Windows“ toliau veiktų.
 deepClean-wipe-stopNote = Stabdyti iškart nutraukia procesą ir ištrina užpildymo failą.
 deepClean-wipe-measuring = Matuojamas diskas…

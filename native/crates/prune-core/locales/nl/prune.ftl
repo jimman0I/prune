@@ -576,16 +576,25 @@ deepClean-resultRecycled = { $formatted } naar de Prullenbak verplaatst. De ruim
 deepClean-openQuarantine = Quarantaine openen
 deepClean-resultWiped = { $size } aan nullen over de vrije ruimte geschreven en daarna het opvulbestand verwijderd. Er is geen ruimte vrijgemaakt.
 deepClean-resultWipeStopped = Gestopt na het schrijven van { $size } aan nullen over de vrije ruimte. Het opvulbestand is verwijderd.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— { $count } vergrendelde bestanden overgeslagen
-# needs-review
-deepClean-needsAdminBanner = { $count } items hebben beheerderstoegang nodig om gemeten en opgeschoond te worden.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— { $count } vergrendeld bestand overgeslagen
+       *[other] {" "}— { $count } vergrendelde bestanden overgeslagen
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } item heeft beheerderstoegang nodig om gemeten en opgeschoond te worden.
+       *[other] { $count } items hebben beheerderstoegang nodig om gemeten en opgeschoond te worden.
+    }
 deepClean-cleanAsAdmin = Opschonen als beheerder
 deepClean-before-body = Prune meet elke categorie daadwerkelijk op de schijf in plaats van te schatten, wat ongeveer een halve minuut duurt.
 deepClean-before-scanning = Bezig met scannen…
 deepClean-before-preview = Voorbeeld
-# needs-review
-deepClean-hiddenNote = { $count } opschoners verborgen omdat de software niet is geïnstalleerd. Instellingen › Opschonen om ze te tonen.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } opschoner verborgen omdat de software niet is geïnstalleerd. Instellingen › Opschonen om die te tonen.
+       *[other] { $count } opschoners verborgen omdat de software niet is geïnstalleerd. Instellingen › Opschonen om ze te tonen.
+    }
 deepClean-footer-totalLabel = Totale vrij te maken ruimte:
 deepClean-footer-notMeasuredYet = nog niet gemeten
 deepClean-footer-previewFirst = Bekijk eerst het voorbeeld om te zien wat er wordt vrijgemaakt.
@@ -596,15 +605,42 @@ deepClean-footer-modeDelete = Verwijdert direct.
 deepClean-footer-selectEverything = Alles selecteren
 deepClean-footer-clear = Wissen
 deepClean-footer-selectedCount = { $count } geselecteerd
-# needs-review
-deepClean-confirm-prompt = { $count } items ({ $formatted }) naar Quarantaine verplaatsen?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } item ({ $formatted }) naar Quarantaine verplaatsen?
+           *[other] { $count } items ({ $formatted }) naar Quarantaine verplaatsen?
+        }
+       *[false] { $count ->
+            [one] { $count } item (grootte niet gemeten) naar Quarantaine verplaatsen?
+           *[other] { $count } items (grootte niet gemeten) naar Quarantaine verplaatsen?
+        }
+    }
 deepClean-confirm-cancel = Annuleren
 deepClean-confirm-confirmButton = Naar Quarantaine verplaatsen
-# needs-review
-deepClean-confirm-promptDelete = { $count } items ({ $formatted }) verwijderen? Dit kan niet ongedaan worden gemaakt.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } item ({ $formatted }) verwijderen? Dit kan niet ongedaan worden gemaakt.
+           *[other] { $count } items ({ $formatted }) verwijderen? Dit kan niet ongedaan worden gemaakt.
+        }
+       *[false] { $count ->
+            [one] { $count } item (grootte niet gemeten) verwijderen? Dit kan niet ongedaan worden gemaakt.
+           *[other] { $count } items (grootte niet gemeten) verwijderen? Dit kan niet ongedaan worden gemaakt.
+        }
+    }
 deepClean-confirm-deleteButton = Verwijderen
-# needs-review
-deepClean-confirm-promptRecycle = { $count } items ({ $formatted }) naar de Prullenbak verplaatsen?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } item ({ $formatted }) naar de Prullenbak verplaatsen?
+           *[other] { $count } items ({ $formatted }) naar de Prullenbak verplaatsen?
+        }
+       *[false] { $count ->
+            [one] { $count } item (grootte niet gemeten) naar de Prullenbak verplaatsen?
+           *[other] { $count } items (grootte niet gemeten) naar de Prullenbak verplaatsen?
+        }
+    }
 deepClean-confirm-recycleButton = Naar Prullenbak verplaatsen
 deepClean-confirm-wipeNote = Omvat het overschrijven van vrije schijfruimte, wat uren kan duren.
 deepClean-confirm-cleaning = Bezig met opschonen…
@@ -614,8 +650,11 @@ deepClean-wipe-ssdWarning = Op een SSD met TRIM heeft dit geen nut en zorgt het 
 deepClean-wipe-driveLine = Schijf: { $drive }
 deepClean-wipe-writeLine = Er wordt ongeveer { $size } geschreven.
 deepClean-wipe-timeLine = Ongeveer { $duration }, op basis van een schrijftest van één seconde met { $speed }. De schijf wordt trager naarmate hij vol raakt, dus het kan langer duren.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } u { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } blijft altijd vrij, zodat Windows blijft werken.
 deepClean-wipe-stopNote = Stoppen beëindigt het meteen en verwijdert het opvulbestand.
 deepClean-wipe-measuring = De schijf wordt gemeten…
@@ -659,8 +698,11 @@ deepClean-log-execute-skipped = { $n } overgeslagen
 deepClean-log-execute-alreadyEmpty = al leeg
 deepClean-log-execute-locked = { $n } vergrendeld
 deepClean-log-execute-lockedAfterSize = { $size }, { $n } vergrendeld
-# needs-review
-deepClean-locked-message = { $count } vergrendelde bestanden overgeslagen.
+deepClean-locked-message =
+    { $count ->
+        [one] { $count } vergrendeld bestand overgeslagen.
+       *[other] { $count } vergrendelde bestanden overgeslagen.
+    }
 deepClean-locked-detail = Sluit de apps die ze gebruiken en schoon opnieuw op.
 leftoverReview-groups-files = Bestanden en mappen
 leftoverReview-groups-registryKeys = Registersleutels
@@ -1005,8 +1047,11 @@ deepCleanV3-wipe-resultRandom = { $a } aan willekeurige gegevens in { $b } ronde
 deepCleanV3-wipe-resultRandomStopped = Gestopt na het schrijven van { $a } aan willekeurige gegevens over de vrije ruimte. Het opvulbestand is verwijderd.
 deepCleanV3-locked-scheduled = Vergrendelde bestanden die bij de volgende herstart worden verwijderd: { $a }.
 deepCleanV3-locked-needsAdmin = Sommige vergrendelde bestanden konden niet worden gepland voor verwijdering bij het herstarten, omdat daarvoor beheerdersrechten nodig zijn.
-# needs-review
-deepCleanV3-protected-banner = { $a } items worden beschermd door Windows en kunnen niet worden gemeten of opgeschoond, zelfs niet als beheerder.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } item wordt beschermd door Windows en kan niet worden gemeten of opgeschoond, zelfs niet als beheerder.
+       *[other] { $a } items worden beschermd door Windows en kunnen niet worden gemeten of opgeschoond, zelfs niet als beheerder.
+    }
 deepCleanV3-protected-item = beveiligd
 deepCleanV3-files-show = Bestanden in { $a } tonen
 deepCleanV3-files-hide = Bestanden in { $a } verbergen

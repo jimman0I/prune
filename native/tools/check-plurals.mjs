@@ -37,10 +37,13 @@ const KEYS = [
   'applications.footer.selected',
   'applications.footer.uninstallCount',
 ];
-const NUMERIC = new Set(['count', 'days', 'n', 'removed', 'total']);
+const NUMERIC = new Set(['count', 'days', 'hours', 'minutes', 'n', 'removed', 'total']);
+/** Counts whose parameter has only a letter for a name. */
+const NUMERIC_IN = { 'deepCleanV3.protected.banner': ['a'] };
+const isNumeric = (key, name) => NUMERIC.has(name) || (NUMERIC_IN[key] ?? []).includes(name);
 /** True/false parameters (fix-flags.mjs): 3.x is called with a boolean, 4.0
  * with the string "true" or "false"; both values are checked. */
-const FLAGS = new Set(['more', 'hasStore']);
+const FLAGS = new Set(['more', 'hasStore', 'sizeKnown']);
 const COUNTS = [...Array.from({ length: 121 }, (_, n) => n), 1000, 1001, 1234, 100000];
 const DAYS_AT = [0, 1, 2, 5, 101];
 const SIZE = '1.5 GB';
@@ -76,7 +79,7 @@ const cases = [];
 for (const key of keys) {
   const names = parameters(resolve(CATALOG.en, key));
   const argsFor = (count, days, flag = 'true') =>
-    Object.fromEntries(names.map((n) => [n, n === 'days' ? days : NUMERIC.has(n) ? count : FLAGS.has(n) ? flag : SIZE]));
+    Object.fromEntries(names.map((n) => [n, n === 'days' ? days : isNumeric(key, n) ? count : FLAGS.has(n) ? flag : SIZE]));
   const flagValues = names.some((n) => FLAGS.has(n)) ? ['true', 'false'] : ['true'];
   for (const lang of codes) {
     for (const flag of flagValues) {
@@ -88,7 +91,7 @@ for (const key of keys) {
   }
 }
 for (const c of cases) c.expected = String(t(c.lang, c.key, ...Object.entries(c.args).map(([n, v]) => (FLAGS.has(n) ? v === 'true' : v))));
-for (const c of cases) for (const [name, value] of Object.entries(c.args)) if (NUMERIC.has(name) !== (typeof value === 'number')) throw new Error(`${name} is ${typeof value}`);
+for (const c of cases) for (const [name, value] of Object.entries(c.args)) if (isNumeric(c.key, name) !== (typeof value === 'number')) throw new Error(`${name} is ${typeof value}`);
 
 const dir = mkdtempSync(join(tmpdir(), 'prune-plurals-'));
 const file = join(dir, 'cases.json');

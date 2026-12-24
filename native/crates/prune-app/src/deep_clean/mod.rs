@@ -18,10 +18,15 @@ use prune_core::clean::ui_memory::Memory;
 use prune_core::clean::user_rules::load_user_rules;
 use prune_core::settings::Settings;
 
+pub mod banners;
+pub mod ends;
+pub mod footer;
+pub mod log;
 pub mod motion;
 pub mod sections;
 pub mod state;
 pub mod tree;
+pub mod warning;
 pub mod words;
 
 pub use state::{DeepClean, Effect, Env, Msg};

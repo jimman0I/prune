@@ -588,16 +588,28 @@ deepClean-resultRecycled = { $formatted } déplacés vers la Corbeille. L'espace
 deepClean-openQuarantine = Ouvrir la Quarantaine
 deepClean-resultWiped = { $size } de zéros écrits sur l'espace libre, puis supprimés. Aucun espace n'a été libéré.
 deepClean-resultWipeStopped = Arrêté après l'écriture de { $size } de zéros sur l'espace libre. Le fichier de remplissage a été supprimé.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— { $count } fichiers verrouillés ignorés
-# needs-review
-deepClean-needsAdminBanner = { $count } éléments nécessitent un accès administrateur pour être mesurés et nettoyés.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [0] {" "}— { $count } fichiers verrouillés ignorés
+        [one] {" "}— { $count } fichier verrouillé ignoré
+       *[other] {" "}— { $count } fichiers verrouillés ignorés
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [0] { $count } éléments nécessitent un accès administrateur pour être mesurés et nettoyés.
+        [one] { $count } élément nécessite un accès administrateur pour être mesuré et nettoyé.
+       *[other] { $count } éléments nécessitent un accès administrateur pour être mesurés et nettoyés.
+    }
 deepClean-cleanAsAdmin = Nettoyer en tant qu'administrateur
 deepClean-before-body = Prune mesure réellement chaque catégorie sur le disque plutôt que de l'estimer, ce qui prend environ une demi-minute.
 deepClean-before-scanning = Analyse en cours…
 deepClean-before-preview = Aperçu
-# needs-review
-deepClean-hiddenNote = { $count } nettoyeurs masqués car le logiciel n'est pas installé. Paramètres › Nettoyage pour les afficher.
+deepClean-hiddenNote =
+    { $count ->
+        [0] { $count } nettoyeurs masqués car le logiciel n'est pas installé. Paramètres › Nettoyage pour les afficher.
+        [one] { $count } nettoyeur masqué car le logiciel n'est pas installé. Paramètres › Nettoyage pour l'afficher.
+       *[other] { $count } nettoyeurs masqués car le logiciel n'est pas installé. Paramètres › Nettoyage pour les afficher.
+    }
 deepClean-footer-totalLabel = Espace total à libérer :
 deepClean-footer-notMeasuredYet = pas encore mesuré
 deepClean-footer-previewFirst = Faites d'abord un aperçu pour voir ce qui sera libéré.
@@ -607,17 +619,54 @@ deepClean-footer-modeRecycle = Déplace vers la Corbeille.
 deepClean-footer-modeDelete = Supprime immédiatement.
 deepClean-footer-selectEverything = Tout sélectionner
 deepClean-footer-clear = Désélectionner
-# needs-review
-deepClean-footer-selectedCount = { $count } sélectionnés
-# needs-review
-deepClean-confirm-prompt = Déplacer { $count } éléments ({ $formatted }) vers la quarantaine ?
+deepClean-footer-selectedCount =
+    { $count ->
+        [0] { $count } sélectionnés
+        [one] { $count } sélectionné
+       *[other] { $count } sélectionnés
+    }
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [0] Déplacer { $count } éléments ({ $formatted }) vers la quarantaine ?
+            [one] Déplacer { $count } élément ({ $formatted }) vers la quarantaine ?
+           *[other] Déplacer { $count } éléments ({ $formatted }) vers la quarantaine ?
+        }
+       *[false] { $count ->
+            [0] Déplacer { $count } éléments (taille non mesurée) vers la quarantaine ?
+            [one] Déplacer { $count } élément (taille non mesurée) vers la quarantaine ?
+           *[other] Déplacer { $count } éléments (taille non mesurée) vers la quarantaine ?
+        }
+    }
 deepClean-confirm-cancel = Annuler
 deepClean-confirm-confirmButton = Déplacer vers la quarantaine
-# needs-review
-deepClean-confirm-promptDelete = Supprimer { $count } éléments ({ $formatted }) ? C'est irréversible.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [0] Supprimer { $count } éléments ({ $formatted }) ? C'est irréversible.
+            [one] Supprimer { $count } élément ({ $formatted }) ? C'est irréversible.
+           *[other] Supprimer { $count } éléments ({ $formatted }) ? C'est irréversible.
+        }
+       *[false] { $count ->
+            [0] Supprimer { $count } éléments (taille non mesurée) ? C'est irréversible.
+            [one] Supprimer { $count } élément (taille non mesurée) ? C'est irréversible.
+           *[other] Supprimer { $count } éléments (taille non mesurée) ? C'est irréversible.
+        }
+    }
 deepClean-confirm-deleteButton = Supprimer maintenant
-# needs-review
-deepClean-confirm-promptRecycle = Déplacer { $count } éléments ({ $formatted }) vers la Corbeille ?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [0] Déplacer { $count } éléments ({ $formatted }) vers la Corbeille ?
+            [one] Déplacer { $count } élément ({ $formatted }) vers la Corbeille ?
+           *[other] Déplacer { $count } éléments ({ $formatted }) vers la Corbeille ?
+        }
+       *[false] { $count ->
+            [0] Déplacer { $count } éléments (taille non mesurée) vers la Corbeille ?
+            [one] Déplacer { $count } élément (taille non mesurée) vers la Corbeille ?
+           *[other] Déplacer { $count } éléments (taille non mesurée) vers la Corbeille ?
+        }
+    }
 deepClean-confirm-recycleButton = Déplacer vers la Corbeille
 deepClean-confirm-wipeNote = Comprend l'écrasement de l'espace disque libre, qui peut prendre des heures.
 deepClean-confirm-cleaning = Nettoyage…
@@ -627,8 +676,11 @@ deepClean-wipe-ssdWarning = Sur un SSD avec TRIM, cela ne sert à rien et ajoute
 deepClean-wipe-driveLine = Lecteur : { $drive }
 deepClean-wipe-writeLine = Environ { $size } seront écrits.
 deepClean-wipe-timeLine = Environ { $duration }, d'après un test d'écriture d'une seconde à { $speed }. Le lecteur ralentit en se remplissant, cela peut donc durer plus longtemps.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } restent toujours libres pour que Windows continue de fonctionner.
 deepClean-wipe-stopNote = Arrêter y met fin immédiatement et supprime le fichier de remplissage.
 deepClean-wipe-measuring = Mesure du lecteur…
@@ -672,8 +724,12 @@ deepClean-log-execute-skipped = Ignorés : { $n }
 deepClean-log-execute-alreadyEmpty = déjà vide
 deepClean-log-execute-locked = Verrouillés : { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, verrouillés : { $n }
-# needs-review
-deepClean-locked-message = { $count } fichiers verrouillés ignorés.
+deepClean-locked-message =
+    { $count ->
+        [0] { $count } fichiers verrouillés ignorés.
+        [one] { $count } fichier verrouillé ignoré.
+       *[other] { $count } fichiers verrouillés ignorés.
+    }
 deepClean-locked-detail = Fermez les applications qui les utilisent et nettoyez à nouveau.
 leftoverReview-groups-files = Fichiers et dossiers
 leftoverReview-groups-registryKeys = Clés de registre
@@ -1038,8 +1094,12 @@ deepCleanV3-wipe-resultRandom = { $a } de données aléatoires écrits sur l’e
 deepCleanV3-wipe-resultRandomStopped = Arrêté après l’écriture de { $a } de données aléatoires sur l’espace libre. Le fichier de remplissage a été supprimé.
 deepCleanV3-locked-scheduled = Fichiers verrouillés qui seront supprimés au prochain redémarrage : { $a }.
 deepCleanV3-locked-needsAdmin = Certains fichiers verrouillés n'ont pas pu être programmés pour suppression au redémarrage, car cela exige des droits d'administrateur.
-# needs-review
-deepCleanV3-protected-banner = { $a } éléments sont protégés par Windows et ne peuvent être ni mesurés ni nettoyés, même en tant qu'administrateur.
+deepCleanV3-protected-banner =
+    { $a ->
+        [0] { $a } éléments sont protégés par Windows et ne peuvent être ni mesurés ni nettoyés, même en tant qu'administrateur.
+        [one] { $a } élément est protégé par Windows et ne peut être ni mesuré ni nettoyé, même en tant qu'administrateur.
+       *[other] { $a } éléments sont protégés par Windows et ne peuvent être ni mesurés ni nettoyés, même en tant qu'administrateur.
+    }
 deepCleanV3-protected-item = protégé
 deepCleanV3-files-show = Afficher les fichiers de { $a }
 deepCleanV3-files-hide = Masquer les fichiers de { $a }

@@ -591,37 +591,90 @@ deepClean-resultRecycled = Enviado para a Reciclagem: { $formatted }. O espaço 
 deepClean-openQuarantine = Abrir Quarentena
 deepClean-resultWiped = Foram escritos { $size } de zeros sobre o espaço livre e o ficheiro de preenchimento foi eliminado a seguir. Não foi libertado espaço.
 deepClean-resultWipeStopped = Interrompido depois de escrever { $size } de zeros sobre o espaço livre. O ficheiro de preenchimento foi eliminado.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— { $count } ficheiros bloqueados ignorados
-# needs-review
-deepClean-needsAdminBanner = { $count } itens precisam de acesso de administrador para serem medidos e limpos.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [0] {" "}— { $count } ficheiros bloqueados ignorados
+        [one] {" "}— { $count } ficheiro bloqueado ignorado
+       *[other] {" "}— { $count } ficheiros bloqueados ignorados
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [0] { $count } itens precisam de acesso de administrador para serem medidos e limpos.
+        [one] { $count } item precisa de acesso de administrador para serem medidos e limpos.
+       *[other] { $count } itens precisam de acesso de administrador para serem medidos e limpos.
+    }
 deepClean-cleanAsAdmin = Limpar como administrador
 deepClean-before-body = O Prune mede de facto cada categoria no disco em vez de a estimar, o que demora cerca de meio minuto.
 deepClean-before-scanning = A analisar…
 deepClean-before-preview = Pré-visualização
-# needs-review
-deepClean-hiddenNote = { $count } limpadores ocultos porque o software não está instalado. Definições › Limpeza para os mostrar.
+deepClean-hiddenNote =
+    { $count ->
+        [0] { $count } limpadores ocultos porque o software não está instalado. Definições › Limpeza para os mostrar.
+        [one] { $count } limpador oculto porque o software não está instalado. Definições › Limpeza para os mostrar.
+       *[other] { $count } limpadores ocultos porque o software não está instalado. Definições › Limpeza para os mostrar.
+    }
 deepClean-footer-totalLabel = Espaço total a libertar:
 deepClean-footer-notMeasuredYet = ainda não medido
 deepClean-footer-previewFirst = Faça primeiro a pré-visualização para ver o que será libertado.
-# needs-review
-deepClean-footer-unmeasuredSuffix = {" "}· { $count } não medidos
+deepClean-footer-unmeasuredSuffix =
+    { $count ->
+        [0] {" "}· { $count } não medidos
+        [one] {" "}· { $count } não medido
+       *[other] {" "}· { $count } não medidos
+    }
 deepClean-footer-modeQuarantine = Move para a Quarentena.
 deepClean-footer-modeRecycle = Envia para a Reciclagem.
 deepClean-footer-modeDelete = Elimina de imediato.
 deepClean-footer-selectEverything = Selecionar tudo
 deepClean-footer-clear = Limpar
-# needs-review
-deepClean-footer-selectedCount = { $count } selecionados
-# needs-review
-deepClean-confirm-prompt = Mover { $count } itens ({ $formatted }) para a Quarentena?
+deepClean-footer-selectedCount =
+    { $count ->
+        [0] { $count } selecionados
+        [one] { $count } selecionado
+       *[other] { $count } selecionados
+    }
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [0] Mover { $count } itens ({ $formatted }) para a Quarentena?
+            [one] Mover { $count } item ({ $formatted }) para a Quarentena?
+           *[other] Mover { $count } itens ({ $formatted }) para a Quarentena?
+        }
+       *[false] { $count ->
+            [0] Mover { $count } itens (tamanho não medido) para a Quarentena?
+            [one] Mover { $count } item (tamanho não medido) para a Quarentena?
+           *[other] Mover { $count } itens (tamanho não medido) para a Quarentena?
+        }
+    }
 deepClean-confirm-cancel = Cancelar
 deepClean-confirm-confirmButton = Mover para a Quarentena
-# needs-review
-deepClean-confirm-promptDelete = Eliminar { $count } itens ({ $formatted })? Isto não pode ser desfeito.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [0] Eliminar { $count } itens ({ $formatted })? Isto não pode ser desfeito.
+            [one] Eliminar { $count } item ({ $formatted })? Isto não pode ser desfeito.
+           *[other] Eliminar { $count } itens ({ $formatted })? Isto não pode ser desfeito.
+        }
+       *[false] { $count ->
+            [0] Eliminar { $count } itens (tamanho não medido)? Isto não pode ser desfeito.
+            [one] Eliminar { $count } item (tamanho não medido)? Isto não pode ser desfeito.
+           *[other] Eliminar { $count } itens (tamanho não medido)? Isto não pode ser desfeito.
+        }
+    }
 deepClean-confirm-deleteButton = Eliminar
-# needs-review
-deepClean-confirm-promptRecycle = Enviar { $count } itens ({ $formatted }) para a Reciclagem?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [0] Enviar { $count } itens ({ $formatted }) para a Reciclagem?
+            [one] Enviar { $count } item ({ $formatted }) para a Reciclagem?
+           *[other] Enviar { $count } itens ({ $formatted }) para a Reciclagem?
+        }
+       *[false] { $count ->
+            [0] Enviar { $count } itens (tamanho não medido) para a Reciclagem?
+            [one] Enviar { $count } item (tamanho não medido) para a Reciclagem?
+           *[other] Enviar { $count } itens (tamanho não medido) para a Reciclagem?
+        }
+    }
 deepClean-confirm-recycleButton = Enviar para a Reciclagem
 deepClean-confirm-wipeNote = Inclui sobrescrever o espaço livre do disco, o que pode demorar horas.
 deepClean-confirm-cleaning = A limpar…
@@ -631,8 +684,11 @@ deepClean-wipe-ssdWarning = Num SSD com TRIM, isto não serve de nada e aumenta 
 deepClean-wipe-driveLine = Unidade: { $drive }
 deepClean-wipe-writeLine = Serão escritos cerca de { $size }.
 deepClean-wipe-timeLine = Cerca de { $duration }, com base num teste de escrita de um segundo a { $speed }. A unidade fica mais lenta à medida que enche, pelo que pode demorar mais.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } ficam sempre livres para que o Windows continue a funcionar.
 deepClean-wipe-stopNote = Parar termina de imediato e elimina o ficheiro de preenchimento.
 deepClean-wipe-measuring = A medir a unidade…
@@ -676,8 +732,12 @@ deepClean-log-execute-skipped = Ignorados: { $n }
 deepClean-log-execute-alreadyEmpty = já vazio
 deepClean-log-execute-locked = Bloqueados: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, bloqueados: { $n }
-# needs-review
-deepClean-locked-message = { $count } ficheiros bloqueados ignorados.
+deepClean-locked-message =
+    { $count ->
+        [0] { $count } ficheiros bloqueados ignorados.
+        [one] { $count } ficheiro bloqueado ignorado.
+       *[other] { $count } ficheiros bloqueados ignorados.
+    }
 deepClean-locked-detail = Feche as aplicações que os utilizam e limpe novamente.
 leftoverReview-groups-files = Ficheiros e pastas
 leftoverReview-groups-registryKeys = Chaves de registo
@@ -1035,8 +1095,12 @@ deepCleanV3-wipe-resultRandom = Foram escritos { $a } de dados aleatórios sobre
 deepCleanV3-wipe-resultRandomStopped = Interrompido depois de escrever { $a } de dados aleatórios sobre o espaço livre. O ficheiro de preenchimento foi eliminado.
 deepCleanV3-locked-scheduled = Ficheiros bloqueados que serão eliminados no próximo reinício: { $a }.
 deepCleanV3-locked-needsAdmin = Não foi possível agendar alguns ficheiros bloqueados para eliminação no reinício, porque isso exige direitos de administrador.
-# needs-review
-deepCleanV3-protected-banner = { $a } itens estão protegidos pelo Windows e não podem ser medidos nem limpos, nem mesmo como administrador.
+deepCleanV3-protected-banner =
+    { $a ->
+        [0] { $a } itens estão protegidos pelo Windows e não podem ser medidos nem limpos, nem mesmo como administrador.
+        [one] { $a } item está protegido pelo Windows e não pode ser medido nem limpo, nem mesmo como administrador.
+       *[other] { $a } itens estão protegidos pelo Windows e não podem ser medidos nem limpos, nem mesmo como administrador.
+    }
 deepCleanV3-protected-item = protegido
 deepCleanV3-files-show = Mostrar ficheiros em { $a }
 deepCleanV3-files-hide = Ocultar ficheiros em { $a }

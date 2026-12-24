@@ -571,16 +571,25 @@ deepClean-resultRecycled = { $formatted } in den Papierkorb verschoben. Der Spei
 deepClean-openQuarantine = Quarantäne öffnen
 deepClean-resultWiped = { $size } an Nullen über den freien Speicherplatz geschrieben und anschließend gelöscht. Es wurde kein Speicherplatz freigegeben.
 deepClean-resultWipeStopped = Abgebrochen, nachdem { $size } an Nullen in den freien Speicherplatz geschrieben wurden. Die Fülldatei wurde gelöscht.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— { $count } gesperrte Dateien übersprungen
-# needs-review
-deepClean-needsAdminBanner = { $count } Elemente benötigen Administratorrechte zum Messen und Bereinigen.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— { $count } gesperrte Datei übersprungen
+       *[other] {" "}— { $count } gesperrte Dateien übersprungen
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } Element benötigt Administratorrechte zum Messen und Bereinigen.
+       *[other] { $count } Elemente benötigen Administratorrechte zum Messen und Bereinigen.
+    }
 deepClean-cleanAsAdmin = Als Administrator bereinigen
 deepClean-before-body = Prune misst jede Kategorie tatsächlich auf der Festplatte, statt zu schätzen. Das dauert etwa eine halbe Minute.
 deepClean-before-scanning = Wird gescannt…
 deepClean-before-preview = Vorschau
-# needs-review
-deepClean-hiddenNote = { $count } Reiniger ausgeblendet, weil die Software nicht installiert ist. Einstellungen › Bereinigung, um sie anzuzeigen.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } Reiniger ausgeblendet, weil die Software nicht installiert ist. Einstellungen › Bereinigung, um ihn anzuzeigen.
+       *[other] { $count } Reiniger ausgeblendet, weil die Software nicht installiert ist. Einstellungen › Bereinigung, um sie anzuzeigen.
+    }
 deepClean-footer-totalLabel = Gesamt freizugebender Speicherplatz:
 deepClean-footer-notMeasuredYet = noch nicht gemessen
 deepClean-footer-previewFirst = Sieh dir zuerst die Vorschau an, was freigegeben wird.
@@ -591,15 +600,42 @@ deepClean-footer-modeDelete = Löscht sofort.
 deepClean-footer-selectEverything = Alles auswählen
 deepClean-footer-clear = Abwählen
 deepClean-footer-selectedCount = { $count } ausgewählt
-# needs-review
-deepClean-confirm-prompt = { $count } Elemente ({ $formatted }) in Quarantäne verschieben?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } Element ({ $formatted }) in Quarantäne verschieben?
+           *[other] { $count } Elemente ({ $formatted }) in Quarantäne verschieben?
+        }
+       *[false] { $count ->
+            [one] { $count } Element (Größe nicht gemessen) in Quarantäne verschieben?
+           *[other] { $count } Elemente (Größe nicht gemessen) in Quarantäne verschieben?
+        }
+    }
 deepClean-confirm-cancel = Abbrechen
 deepClean-confirm-confirmButton = In Quarantäne verschieben
-# needs-review
-deepClean-confirm-promptDelete = { $count } Elemente ({ $formatted }) sofort löschen? Das lässt sich nicht rückgängig machen.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } Element ({ $formatted }) sofort löschen? Das lässt sich nicht rückgängig machen.
+           *[other] { $count } Elemente ({ $formatted }) sofort löschen? Das lässt sich nicht rückgängig machen.
+        }
+       *[false] { $count ->
+            [one] { $count } Element (Größe nicht gemessen) sofort löschen? Das lässt sich nicht rückgängig machen.
+           *[other] { $count } Elemente (Größe nicht gemessen) sofort löschen? Das lässt sich nicht rückgängig machen.
+        }
+    }
 deepClean-confirm-deleteButton = Sofort löschen
-# needs-review
-deepClean-confirm-promptRecycle = { $count } Elemente ({ $formatted }) in den Papierkorb verschieben?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } Element ({ $formatted }) in den Papierkorb verschieben?
+           *[other] { $count } Elemente ({ $formatted }) in den Papierkorb verschieben?
+        }
+       *[false] { $count ->
+            [one] { $count } Element (Größe nicht gemessen) in den Papierkorb verschieben?
+           *[other] { $count } Elemente (Größe nicht gemessen) in den Papierkorb verschieben?
+        }
+    }
 deepClean-confirm-recycleButton = In den Papierkorb verschieben
 deepClean-confirm-wipeNote = Enthält das Überschreiben des freien Speicherplatzes, was Stunden dauern kann.
 deepClean-confirm-cleaning = Wird bereinigt…
@@ -609,8 +645,11 @@ deepClean-wipe-ssdWarning = Auf einer SSD mit TRIM bringt das nichts und erhöht
 deepClean-wipe-driveLine = Laufwerk: { $drive }
 deepClean-wipe-writeLine = Es werden etwa { $size } geschrieben.
 deepClean-wipe-timeLine = Etwa { $duration }, hochgerechnet aus einem Schreibtest von einer Sekunde mit { $speed }. Das Laufwerk wird langsamer, je voller es wird, daher kann es länger dauern.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } bleiben immer frei, damit Windows weiter funktioniert.
 deepClean-wipe-stopNote = Stopp beendet den Vorgang sofort und löscht die Fülldatei.
 deepClean-wipe-measuring = Laufwerk wird gemessen…
@@ -654,8 +693,11 @@ deepClean-log-execute-skipped = { $n } übersprungen
 deepClean-log-execute-alreadyEmpty = bereits leer
 deepClean-log-execute-locked = { $n } gesperrt
 deepClean-log-execute-lockedAfterSize = { $size }, { $n } gesperrt
-# needs-review
-deepClean-locked-message = { $count } gesperrte Dateien übersprungen.
+deepClean-locked-message =
+    { $count ->
+        [one] { $count } gesperrte Datei übersprungen.
+       *[other] { $count } gesperrte Dateien übersprungen.
+    }
 deepClean-locked-detail = Schließe die Apps, die sie verwenden, und bereinige erneut.
 leftoverReview-groups-files = Dateien und Ordner
 leftoverReview-groups-registryKeys = Registrierungsschlüssel
@@ -999,8 +1041,11 @@ deepCleanV3-wipe-resultRandom = { $a } an Zufallsdaten in { $b } Durchgängen ü
 deepCleanV3-wipe-resultRandomStopped = Abgebrochen, nachdem { $a } an Zufallsdaten in den freien Speicherplatz geschrieben wurden. Die Fülldatei wurde gelöscht.
 deepCleanV3-locked-scheduled = Gesperrte Dateien, die beim nächsten Neustart gelöscht werden: { $a }.
 deepCleanV3-locked-needsAdmin = Einige gesperrte Dateien ließen sich nicht für das Löschen beim Neustart vormerken, da dafür Administratorrechte nötig sind.
-# needs-review
-deepCleanV3-protected-banner = { $a } Elemente sind durch Windows geschützt und können auch als Administrator nicht gemessen oder bereinigt werden.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } Element ist durch Windows geschützt und kann auch als Administrator nicht gemessen oder bereinigt werden.
+       *[other] { $a } Elemente sind durch Windows geschützt und können auch als Administrator nicht gemessen oder bereinigt werden.
+    }
 deepCleanV3-protected-item = geschützt
 deepCleanV3-files-show = Dateien in { $a } anzeigen
 deepCleanV3-files-hide = Dateien in { $a } ausblenden

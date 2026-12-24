@@ -62,6 +62,33 @@ pub fn primary<'a, M: Clone + 'a>(word: String, on_press: Option<M>, p: &'static
     SoftButton::new(plain(word, 13.0), look).padding([9.0, 18.0]).on_press_maybe(on_press).into()
 }
 
+/// The button for what cannot be undone (`.btn-danger`).
+pub fn danger<'a, M: Clone + 'a>(
+    word: String,
+    size: f32,
+    padding: impl Into<Padding>,
+    on_press: Option<M>,
+    p: &'static Palette,
+) -> Element<'a, M> {
+    let face = |fill: Color| Face { fill, border: p.danger_edge, ink: p.danger_ink };
+    let dim = |c: Color| Color { a: c.a * 0.5, ..c };
+    let rest = if on_press.is_some() {
+        face(p.danger_soft)
+    } else {
+        Face { fill: dim(p.danger_soft), border: dim(p.danger_edge), ink: dim(p.danger_ink) }
+    };
+    let look = Look {
+        rest,
+        hover: face(p.danger_soft_hover),
+        press: face(p.danger_soft_hover),
+        selected: None,
+        border_width: 1.0,
+        radius: 8.0,
+    };
+    let word = plain(word, size).font(crate::screen::geist(iced::font::Weight::Medium));
+    SoftButton::new(word, look).padding(padding).on_press_maybe(on_press).into()
+}
+
 fn mode_word(m: ScanMode) -> &'static str {
     super::dialog::scan_mode_word(m)
 }

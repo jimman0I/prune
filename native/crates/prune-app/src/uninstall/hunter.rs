@@ -9,7 +9,7 @@
 //! hunting for a program cannot press that program's buttons. The dialog only
 //! starts, waits and shows; the crosshair and the lookup are the app's.
 use iced::widget::{Space, column, container, row, scrollable, text};
-use iced::{Alignment, Background, Border, Color, Element, Length, Padding};
+use iced::{Alignment, Background, Border, Element, Length, Padding};
 use prune_core::i18n::FluentValue;
 use prune_core::programs::hunter::{Hunt, Picked, SelfInfo, StartupEntry, end_process_refusal, match_hunted};
 use prune_core::programs::model::Program;
@@ -19,7 +19,6 @@ use prune_core::relaunch::RestartOutcome;
 use super::view::{Ctx, label, primary};
 use crate::admin_restart::{self, AdminRestart};
 use crate::applications::widgets::{ghost, mono_label, plain};
-use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 
 /// The installed program a window belongs to.
@@ -331,16 +330,7 @@ impl Hunter {
 // ----------------------------------------------------------------------- view
 
 fn danger_button<'a>(word: String, on_press: Msg, p: &'static Palette) -> Element<'a, Msg> {
-    let face = |fill: Color| Face { fill, border: p.danger_edge, ink: p.danger_ink };
-    let look = Look {
-        rest: face(p.danger_soft),
-        hover: face(p.danger_soft_hover),
-        press: face(p.danger_soft_hover),
-        selected: None,
-        border_width: 1.0,
-        radius: 8.0,
-    };
-    SoftButton::new(plain(word, 12.0), look).padding([6.0, 12.0]).on_press(on_press).into()
+    super::view::danger(word, 12.0, [6.0, 12.0], Some(on_press), p)
 }
 
 fn small<'a>(word: String, on_press: Option<Msg>, p: &'static Palette) -> Element<'a, Msg> {

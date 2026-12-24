@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = Azonnal törlődik.
 deepClean-footer-selectEverything = Összes kijelölése
 deepClean-footer-clear = Törlés
 deepClean-footer-selectedCount = { $count } kijelölve
-# needs-review
-deepClean-confirm-prompt = Áthelyezed { $count } elemet ({ $formatted }) a karanténba?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Áthelyezed { $count } elemet ({ $formatted }) a karanténba?
+       *[false] Áthelyezed { $count } elemet (a méret nincs megmérve) a karanténba?
+    }
 deepClean-confirm-cancel = Mégse
 deepClean-confirm-confirmButton = Áthelyezés a karanténba
-# needs-review
-deepClean-confirm-promptDelete = Törlöd { $count } elemet ({ $formatted })? Ez nem vonható vissza.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] Törlöd { $count } elemet ({ $formatted })? Ez nem vonható vissza.
+       *[false] Törlöd { $count } elemet (a méret nincs megmérve)? Ez nem vonható vissza.
+    }
 deepClean-confirm-deleteButton = Törlés
-# needs-review
-deepClean-confirm-promptRecycle = Áthelyezed { $count } elemet ({ $formatted }) a Lomtárba?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] Áthelyezed { $count } elemet ({ $formatted }) a Lomtárba?
+       *[false] Áthelyezed { $count } elemet (a méret nincs megmérve) a Lomtárba?
+    }
 deepClean-confirm-recycleButton = Áthelyezés a Lomtárba
 deepClean-confirm-wipeNote = A szabad lemezterület felülírását is tartalmazza, ami órákig tarthat.
 deepClean-confirm-cleaning = Tisztítás…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = TRIM-mel rendelkező SSD-n ennek nincs értelme, és
 deepClean-wipe-driveLine = Meghajtó: { $drive }
 deepClean-wipe-writeLine = Nagyjából { $size } lesz kiírva.
 deepClean-wipe-timeLine = Nagyjából { $duration }, egy egymásodperces, { $speed } sebességű írási teszt alapján. A meghajtó a telítődéssel lassul, ezért tovább is tarthat.
-# needs-review
-deepClean-wipe-duration = { $minutes } perc
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } perc
+       *[other] { $hours } ó { $minutes } perc
+    }
 deepClean-wipe-reserveLine = Mindig marad { $size } szabadon, hogy a Windows tovább működjön.
 deepClean-wipe-stopNote = A Leállítás azonnal befejezi a műveletet, és törli a kitöltőfájlt.
 deepClean-wipe-measuring = A meghajtó mérése…

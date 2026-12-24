@@ -576,8 +576,11 @@ deepClean-openQuarantine = فتح الحجر الصحي
 deepClean-resultWiped = تمت كتابة { $size } من الأصفار فوق المساحة الفارغة ثم حُذفت. لم تتحرر أي مساحة.
 deepClean-resultWipeStopped = توقفت العملية بعد كتابة { $size } من الأصفار فوق المساحة الفارغة. وقد حُذف ملف التعبئة.
 deepClean-resultLockedSuffix = {" "}— تم تخطي { $count } ملف مقفل
-# needs-review
-deepClean-needsAdminBanner = يحتاج { $count } عناصر إلى صلاحيات المسؤول للقياس والتنظيف.
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] يحتاج { $count } عنصر إلى صلاحيات المسؤول للقياس والتنظيف.
+       *[other] يحتاج { $count } عناصر إلى صلاحيات المسؤول للقياس والتنظيف.
+    }
 deepClean-cleanAsAdmin = التنظيف كمسؤول
 deepClean-before-body = يقيس Prune كل فئة على القرص فعليًا بدلاً من التقدير، وهو ما يستغرق حوالي نصف دقيقة.
 deepClean-before-scanning = جارٍ الفحص…
@@ -593,15 +596,52 @@ deepClean-footer-modeDelete = تُحذف فورًا.
 deepClean-footer-selectEverything = تحديد الكل
 deepClean-footer-clear = مسح
 deepClean-footer-selectedCount = تم تحديد { $count }
-# needs-review
-deepClean-confirm-prompt = نقل { $count } عنصر ({ $formatted }) إلى الحجر الصحي؟
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] نقل { $count } عنصر ({ $formatted }) إلى الحجر الصحي؟
+       *[false] نقل { $count } عنصر (الحجم غير مقاس) إلى الحجر الصحي؟
+    }
 deepClean-confirm-cancel = إلغاء
 deepClean-confirm-confirmButton = نقل إلى الحجر الصحي
-# needs-review
-deepClean-confirm-promptDelete = حذف { $count } عنصرًا ({ $formatted })؟ لا يمكن التراجع عن ذلك.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [1] حذف عنصر واحد ({ $formatted })؟ لا يمكن التراجع عن ذلك.
+            [2] حذف عنصرين ({ $formatted })؟ لا يمكن التراجع عن ذلك.
+           *[other] { MOD($count, 100) ->
+                [few] حذف { $count } عناصر ({ $formatted })؟ لا يمكن التراجع عن ذلك.
+               *[other] حذف { $count } عنصرًا ({ $formatted })؟ لا يمكن التراجع عن ذلك.
+            }
+        }
+       *[false] { $count ->
+            [1] حذف عنصر واحد (الحجم غير مقاس)؟ لا يمكن التراجع عن ذلك.
+            [2] حذف عنصرين (الحجم غير مقاس)؟ لا يمكن التراجع عن ذلك.
+           *[other] { MOD($count, 100) ->
+                [few] حذف { $count } عناصر (الحجم غير مقاس)؟ لا يمكن التراجع عن ذلك.
+               *[other] حذف { $count } عنصرًا (الحجم غير مقاس)؟ لا يمكن التراجع عن ذلك.
+            }
+        }
+    }
 deepClean-confirm-deleteButton = حذف
-# needs-review
-deepClean-confirm-promptRecycle = نقل { $count } عنصرًا ({ $formatted }) إلى سلة المحذوفات؟
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [1] نقل عنصر واحد ({ $formatted }) إلى سلة المحذوفات؟
+            [2] نقل عنصرين ({ $formatted }) إلى سلة المحذوفات؟
+           *[other] { MOD($count, 100) ->
+                [few] نقل { $count } عناصر ({ $formatted }) إلى سلة المحذوفات؟
+               *[other] نقل { $count } عنصرًا ({ $formatted }) إلى سلة المحذوفات؟
+            }
+        }
+       *[false] { $count ->
+            [1] نقل عنصر واحد (الحجم غير مقاس) إلى سلة المحذوفات؟
+            [2] نقل عنصرين (الحجم غير مقاس) إلى سلة المحذوفات؟
+           *[other] { MOD($count, 100) ->
+                [few] نقل { $count } عناصر (الحجم غير مقاس) إلى سلة المحذوفات؟
+               *[other] نقل { $count } عنصرًا (الحجم غير مقاس) إلى سلة المحذوفات؟
+            }
+        }
+    }
 deepClean-confirm-recycleButton = نقل إلى سلة المحذوفات
 deepClean-confirm-wipeNote = يتضمن مسح المساحة الفارغة على القرص، وقد يستغرق ساعات.
 deepClean-confirm-cleaning = جارٍ التنظيف…
@@ -611,8 +651,11 @@ deepClean-wipe-ssdWarning = على قرص SSD يدعم TRIM لا يفيد هذا
 deepClean-wipe-driveLine = القرص: { $drive }
 deepClean-wipe-writeLine = ستُكتب نحو { $size }.
 deepClean-wipe-timeLine = نحو { $duration }، استنادًا إلى اختبار كتابة مدته ثانية واحدة بسرعة { $speed }. يتباطأ القرص كلما امتلأ، فقد يستغرق الأمر وقتًا أطول.
-# needs-review
-deepClean-wipe-duration = { $minutes } د
+deepClean-wipe-duration =
+    { $hours ->
+        [zero] { $minutes } د
+       *[other] { $hours } س { $minutes } د
+    }
 deepClean-wipe-reserveLine = تبقى { $size } فارغة دائمًا ليواصل Windows عمله.
 deepClean-wipe-stopNote = يُنهي الإيقاف العملية فورًا ويحذف ملف التعبئة.
 deepClean-wipe-measuring = جارٍ قياس القرص…
@@ -980,8 +1023,11 @@ deepCleanV3-wipe-resultRandom = تمت كتابة { $a } من البيانات �
 deepCleanV3-wipe-resultRandomStopped = توقفت العملية بعد كتابة { $a } من البيانات العشوائية فوق المساحة الفارغة. وقد حُذف ملف التعبئة.
 deepCleanV3-locked-scheduled = الملفات المقفلة التي ستُحذف عند إعادة التشغيل التالية: { $a }.
 deepCleanV3-locked-needsAdmin = تعذّرت جدولة بعض الملفات المقفلة للحذف عند إعادة التشغيل لأن ذلك يتطلب صلاحيات المسؤول.
-# needs-review
-deepCleanV3-protected-banner = { $a } عناصر محمية بواسطة Windows ولا يمكن قياسها أو تنظيفها حتى بصلاحيات المسؤول.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] عنصر واحد محمي بواسطة Windows ولا يمكن قياسه أو تنظيفه حتى بصلاحيات المسؤول.
+       *[other] { $a } عناصر محمية بواسطة Windows ولا يمكن قياسها أو تنظيفها حتى بصلاحيات المسؤول.
+    }
 deepCleanV3-protected-item = محمي
 deepCleanV3-files-show = عرض الملفات في { $a }
 deepCleanV3-files-hide = إخفاء الملفات في { $a }

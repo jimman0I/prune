@@ -79,6 +79,9 @@ Frontend: `components/DeepClean.jsx`, `DeepCleanTree.jsx`, `JunkFilesDialog.jsx`
 32. **The scheduled runner reads the settings again before it records a run**, so a setting changed while a clean was running is not written over (3.x saves the copy it read before the run).
 33. **A file this account may not even look at makes its rule say "needs administrator".** Node asks Windows for such a file's size by name, which newer Windows answers, so 3.x lists a Defender log it can neither open nor move. Seen on two rules, `defender_history` and `defender_logs`, in a run without administrator rights.
 34. **Where a line has no room, a rule's size goes under its name and its description is left out.** That is the narrow list a clean shows beside its log. 3.x squeezes the description to a word a line there.
+35. **A stopped clean's banner says "Cleanup stopped." and is amber.** 3.x says it only on the toast, and the banner that stays reads as a finished clean.
+36. **Stop on a clean reads "Stopping after this one…" until the rule it is on is finished.** 3.x's Stop looks as if nothing was pressed.
+37. **"Last measured" uses 3.x's own wording from a table** (`locales/relative-time.json`, written by `native/tools/relative-time.mjs`): Windows has no such text of its own.
 
 Add to this list as tasks find more; each entry says what 3.x did and why the fix is obvious.
 
@@ -489,7 +492,8 @@ The 3.x CLI already prints `--json`, so the comparison needs no 3.x change. **Re
 ### Task 21: The log, the confirm bar, the result, administrator and Stop
 
 **Files:**
-- Create: `native/crates/prune-app/src/deep_clean/footer.rs`, `native/crates/prune-app/src/deep_clean/log.rs`, `native/crates/prune-app/src/deep_clean/banners.rs`
+- Create: `native/crates/prune-app/src/deep_clean/footer.rs`, `.../log.rs`, `.../banners.rs`, `.../warning.rs` (the question before a risky tick; its overlay is Task 23's), `.../ends.rs` (two groups at the two ends of a line), `native/crates/prune-core/src/relative_time.rs`, `native/crates/prune-core/locales/relative-time.json`, `native/tools/relative-time.mjs`
+- Modify: `native/tools/fix-plurals.mjs`, `check-plurals.mjs` (true/false choices); the locales (13 messages' plurals)
 - Test: `native/crates/prune-app/tests/deep_clean_footer.rs`
 
 **Interfaces:** the scan log (a quiet running line: "Searching ...", progress for the deep scans and the wipe pass, announced to the accessibility tree when a scan starts and finishes, pinned to the bottom unless the person scrolled); the footer with the selected count, the total (with "unmeasured" and "preview first" wording), **Clear**, **Select everything**, **Preview** (rescan) and **Clean**; the **confirm bar** (what will move, the removal mode with the per-run choice between Quarantine and Delete now, a warning from `CleanWarningDialog` when a ticked rule loses data, the wipe note, a note when a number comes from an earlier scan); the result banner (cleaned N, moved versus freed in separate words, "and N left alone", "locked" and "restart" suffixes, **Open Quarantine**, an error banner, a stopped banner); the **needs-administrator banner** listing the rules a scan marked inaccessible, whose button raises one UAC prompt through `Effect::ElevatedClean` (a declined prompt is a quiet outcome, never an error); **Stop** on a scan (immediate) and on a clean ("Stopping after this rule").

@@ -562,16 +562,25 @@ deepClean-resultRecycled = Teisaldati { $formatted } prügikasti. Ruum vabaneb, 
 deepClean-openQuarantine = Ava karantiin
 deepClean-resultWiped = Vabale ruumile kirjutati { $size } nulle ja need kustutati seejärel. Ruumi ei vabanenud.
 deepClean-resultWipeStopped = Peatati pärast seda, kui vabale ruumile oli kirjutatud { $size } nulle. Täitefail kustutati.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— jäeti vahele { $count } lukustatud faili
-# needs-review
-deepClean-needsAdminBanner = { $count } üksust vajab mõõtmiseks ja puhastamiseks administraatoriõigusi.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— jäeti vahele { $count } lukustatud fail
+       *[other] {" "}— jäeti vahele { $count } lukustatud faili
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } üksus vajab mõõtmiseks ja puhastamiseks administraatoriõigusi.
+       *[other] { $count } üksust vajab mõõtmiseks ja puhastamiseks administraatoriõigusi.
+    }
 deepClean-cleanAsAdmin = Puhasta administraatorina
 deepClean-before-body = Prune mõõdab iga kategooriat kettal tegelikult, mitte ei hinda seda, mis võtab aega umbes pool minutit.
 deepClean-before-scanning = Skannimine…
 deepClean-before-preview = Eelvaade
-# needs-review
-deepClean-hiddenNote = { $count } puhastajat peidetud, kuna tarkvara pole installitud. Seaded › Puhastamine, et neid näidata.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } puhastaja peidetud, kuna tarkvara pole installitud. Seaded › Puhastamine, et seda näidata.
+       *[other] { $count } puhastajat peidetud, kuna tarkvara pole installitud. Seaded › Puhastamine, et neid näidata.
+    }
 deepClean-footer-totalLabel = Vabastatav ruum kokku:
 deepClean-footer-notMeasuredYet = veel mõõtmata
 deepClean-footer-previewFirst = Vaata kõigepealt Eelvaadet, et näha, mis vabaneb.
@@ -582,15 +591,42 @@ deepClean-footer-modeDelete = Kustutab kohe.
 deepClean-footer-selectEverything = Vali kõik
 deepClean-footer-clear = Tühjenda
 deepClean-footer-selectedCount = { $count } valitud
-# needs-review
-deepClean-confirm-prompt = Teisaldada { $count } üksust ({ $formatted }) karantiini?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Teisaldada { $count } üksus ({ $formatted }) karantiini?
+           *[other] Teisaldada { $count } üksust ({ $formatted }) karantiini?
+        }
+       *[false] { $count ->
+            [one] Teisaldada { $count } üksus (suurus mõõtmata) karantiini?
+           *[other] Teisaldada { $count } üksust (suurus mõõtmata) karantiini?
+        }
+    }
 deepClean-confirm-cancel = Tühista
 deepClean-confirm-confirmButton = Teisalda karantiini
-# needs-review
-deepClean-confirm-promptDelete = Kustutada { $count } üksust ({ $formatted })? Seda ei saa tagasi võtta.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Kustutada { $count } üksus ({ $formatted })? Seda ei saa tagasi võtta.
+           *[other] Kustutada { $count } üksust ({ $formatted })? Seda ei saa tagasi võtta.
+        }
+       *[false] { $count ->
+            [one] Kustutada { $count } üksus (suurus mõõtmata)? Seda ei saa tagasi võtta.
+           *[other] Kustutada { $count } üksust (suurus mõõtmata)? Seda ei saa tagasi võtta.
+        }
+    }
 deepClean-confirm-deleteButton = Kustuta
-# needs-review
-deepClean-confirm-promptRecycle = Teisaldada { $count } üksust ({ $formatted }) prügikasti?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Teisaldada { $count } üksus ({ $formatted }) prügikasti?
+           *[other] Teisaldada { $count } üksust ({ $formatted }) prügikasti?
+        }
+       *[false] { $count ->
+            [one] Teisaldada { $count } üksus (suurus mõõtmata) prügikasti?
+           *[other] Teisaldada { $count } üksust (suurus mõõtmata) prügikasti?
+        }
+    }
 deepClean-confirm-recycleButton = Teisalda prügikasti
 deepClean-confirm-wipeNote = Sisaldab vaba kettaruumi ülekirjutamist, mis võib võtta tunde.
 deepClean-confirm-cleaning = Puhastamine…
@@ -600,8 +636,11 @@ deepClean-wipe-ssdWarning = TRIMiga SSD-l pole sellest kasu ja see suurendab kir
 deepClean-wipe-driveLine = Ketas: { $drive }
 deepClean-wipe-writeLine = Kirjutatakse umbes { $size }.
 deepClean-wipe-timeLine = Umbes { $duration }, ühesekundilise kirjutustesti põhjal kiirusel { $speed }. Ketas aeglustub täitudes, nii et see võib kauem võtta.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } jääb alati vabaks, et Windows töötaks edasi.
 deepClean-wipe-stopNote = Peata lõpetab selle kohe ja kustutab täitefaili.
 deepClean-wipe-measuring = Mõõdetakse ketast…
@@ -645,8 +684,11 @@ deepClean-log-execute-skipped = Vahele jäetud: { $n }
 deepClean-log-execute-alreadyEmpty = juba tühi
 deepClean-log-execute-locked = Lukustatud: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, lukustatud: { $n }
-# needs-review
-deepClean-locked-message = Jäeti vahele { $count } lukustatud faili.
+deepClean-locked-message =
+    { $count ->
+        [one] Jäeti vahele { $count } lukustatud fail.
+       *[other] Jäeti vahele { $count } lukustatud faili.
+    }
 deepClean-locked-detail = Sulge rakendused, mis neid kasutavad, ja puhasta uuesti.
 leftoverReview-groups-files = Failid ja kaustad
 leftoverReview-groups-registryKeys = Registrivõtmed
@@ -983,8 +1025,11 @@ deepCleanV3-wipe-resultRandom = Vabale ruumile kirjutati { $b } käiguga { $a } 
 deepCleanV3-wipe-resultRandomStopped = Peatati pärast seda, kui vabale ruumile oli kirjutatud { $a } juhuslikke andmeid. Täitefail kustutati.
 deepCleanV3-locked-scheduled = Lukustatud failid, mis kustutatakse järgmisel taaskäivitusel: { $a }.
 deepCleanV3-locked-needsAdmin = Mõnda lukustatud faili ei saanud taaskäivitusel kustutamiseks ajastada, sest see nõuab administraatoriõigusi.
-# needs-review
-deepCleanV3-protected-banner = { $a } üksust on Windowsi poolt kaitstud ja neid ei saa mõõta ega puhastada, isegi administraatorina.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } üksus on Windowsi poolt kaitstud ja seda ei saa mõõta ega puhastada, isegi administraatorina.
+       *[other] { $a } üksust on Windowsi poolt kaitstud ja neid ei saa mõõta ega puhastada, isegi administraatorina.
+    }
 deepCleanV3-protected-item = kaitstud
 deepCleanV3-files-show = Näita { $a } faile
 deepCleanV3-files-hide = Peida { $a } failid

@@ -565,16 +565,25 @@ deepClean-resultRecycled = Siirrettiin { $formatted } roskakoriin. Tila palautuu
 deepClean-openQuarantine = Avaa karanteeni
 deepClean-resultWiped = Vapaan tilan päälle kirjoitettiin { $size } nollia, minkä jälkeen ne poistettiin. Tilaa ei vapautunut.
 deepClean-resultWipeStopped = Pysäytettiin, kun vapaan tilan päälle oli kirjoitettu { $size } nollia. Täytetiedosto poistettiin.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— ohitettiin { $count } lukittua tiedostoa
-# needs-review
-deepClean-needsAdminBanner = { $count } kohdetta tarvitsee järjestelmänvalvojan oikeudet mittaamista ja puhdistamista varten.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— ohitettiin { $count } lukittu tiedosto
+       *[other] {" "}— ohitettiin { $count } lukittua tiedostoa
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } kohde tarvitsee järjestelmänvalvojan oikeudet mittaamista ja puhdistamista varten.
+       *[other] { $count } kohdetta tarvitsee järjestelmänvalvojan oikeudet mittaamista ja puhdistamista varten.
+    }
 deepClean-cleanAsAdmin = Puhdista järjestelmänvalvojana
 deepClean-before-body = Prune mittaa jokaisen kategorian levyltä oikeasti arvioimisen sijaan. Siihen menee noin puoli minuuttia.
 deepClean-before-scanning = Skannataan…
 deepClean-before-preview = Esikatselu
-# needs-review
-deepClean-hiddenNote = { $count } puhdistinta piilotettu, koska ohjelmistoa ei ole asennettu. Asetukset › Siivous näyttääksesi ne.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } puhdistin piilotettu, koska ohjelmistoa ei ole asennettu. Asetukset › Siivous näyttääksesi ne.
+       *[other] { $count } puhdistinta piilotettu, koska ohjelmistoa ei ole asennettu. Asetukset › Siivous näyttääksesi ne.
+    }
 deepClean-footer-totalLabel = Vapautettava tila yhteensä:
 deepClean-footer-notMeasuredYet = ei vielä mitattu
 deepClean-footer-previewFirst = Esikatsele ensin nähdäksesi, mitä vapautuu.
@@ -585,15 +594,36 @@ deepClean-footer-modeDelete = Poistaa heti.
 deepClean-footer-selectEverything = Valitse kaikki
 deepClean-footer-clear = Tyhjennä
 deepClean-footer-selectedCount = { $count } valittu
-# needs-review
-deepClean-confirm-prompt = Siirretäänkö { $count } kohdetta ({ $formatted }) karanteeniin?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Siirretäänkö { $count } kohdetta ({ $formatted }) karanteeniin?
+       *[false] Siirretäänkö { $count } kohdetta (kokoa ei mitattu) karanteeniin?
+    }
 deepClean-confirm-cancel = Peruuta
 deepClean-confirm-confirmButton = Siirrä karanteeniin
-# needs-review
-deepClean-confirm-promptDelete = Poistetaanko { $count } kohdetta ({ $formatted })? Tätä ei voi peruuttaa.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Poistetaanko { $count } kohde ({ $formatted })? Tätä ei voi peruuttaa.
+           *[other] Poistetaanko { $count } kohdetta ({ $formatted })? Tätä ei voi peruuttaa.
+        }
+       *[false] { $count ->
+            [one] Poistetaanko { $count } kohde (kokoa ei mitattu)? Tätä ei voi peruuttaa.
+           *[other] Poistetaanko { $count } kohdetta (kokoa ei mitattu)? Tätä ei voi peruuttaa.
+        }
+    }
 deepClean-confirm-deleteButton = Poista
-# needs-review
-deepClean-confirm-promptRecycle = Siirretäänkö { $count } kohdetta ({ $formatted }) roskakoriin?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Siirretäänkö { $count } kohde ({ $formatted }) roskakoriin?
+           *[other] Siirretäänkö { $count } kohdetta ({ $formatted }) roskakoriin?
+        }
+       *[false] { $count ->
+            [one] Siirretäänkö { $count } kohde (kokoa ei mitattu) roskakoriin?
+           *[other] Siirretäänkö { $count } kohdetta (kokoa ei mitattu) roskakoriin?
+        }
+    }
 deepClean-confirm-recycleButton = Siirrä roskakoriin
 deepClean-confirm-wipeNote = Sisältää vapaan levytilan pyyhkimisen, mikä voi kestää tunteja.
 deepClean-confirm-cleaning = Puhdistetaan…
@@ -603,8 +633,11 @@ deepClean-wipe-ssdWarning = SSD-levyllä, jossa on TRIM, tästä ei ole hyötyä
 deepClean-wipe-driveLine = Asema: { $drive }
 deepClean-wipe-writeLine = Kirjoitettavaa on noin { $size }.
 deepClean-wipe-timeLine = Suunnilleen { $duration }, yhden sekunnin kirjoitustestin perusteella ({ $speed }). Asema hidastuu täyttyessään, joten se voi kestää kauemmin.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } pysyy aina vapaana, jotta Windows toimii.
 deepClean-wipe-stopNote = Pysäytä lopettaa sen heti ja poistaa täytetiedoston.
 deepClean-wipe-measuring = Mitataan asemaa…
@@ -648,8 +681,11 @@ deepClean-log-execute-skipped = Ohitettu: { $n }
 deepClean-log-execute-alreadyEmpty = jo tyhjä
 deepClean-log-execute-locked = Lukittu: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, lukittu: { $n }
-# needs-review
-deepClean-locked-message = Ohitettiin { $count } lukittua tiedostoa.
+deepClean-locked-message =
+    { $count ->
+        [one] Ohitettiin { $count } lukittu tiedosto.
+       *[other] Ohitettiin { $count } lukittua tiedostoa.
+    }
 deepClean-locked-detail = Sulje niitä käyttävät sovellukset ja puhdista uudelleen.
 leftoverReview-groups-files = Tiedostot ja kansiot
 leftoverReview-groups-registryKeys = Rekisteriavaimet
@@ -970,8 +1006,11 @@ deepCleanV3-wipe-resultRandom = Vapaan tilan päälle kirjoitettiin { $a } satun
 deepCleanV3-wipe-resultRandomStopped = Pysäytettiin, kun vapaan tilan päälle oli kirjoitettu { $a } satunnaisdataa. Täytetiedosto poistettiin.
 deepCleanV3-locked-scheduled = Lukitut tiedostot, jotka poistetaan seuraavassa uudelleenkäynnistyksessä: { $a }.
 deepCleanV3-locked-needsAdmin = Joitakin lukittuja tiedostoja ei voitu ajoittaa poistettavaksi uudelleenkäynnistyksessä, koska se vaatii järjestelmänvalvojan oikeudet.
-# needs-review
-deepCleanV3-protected-banner = Windows suojaa { $a } kohdetta, eikä niitä voi mitata tai puhdistaa edes järjestelmänvalvojana.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] Windows suojaa { $a } kohdetta, eikä sitä voi mitata tai puhdistaa edes järjestelmänvalvojana.
+       *[other] Windows suojaa { $a } kohdetta, eikä niitä voi mitata tai puhdistaa edes järjestelmänvalvojana.
+    }
 deepCleanV3-protected-item = suojattu
 deepCleanV3-files-show = Näytä kohteen { $a } tiedostot
 deepCleanV3-files-hide = Piilota kohteen { $a } tiedostot

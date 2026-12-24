@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = ลบทันที
 deepClean-footer-selectEverything = เลือกทั้งหมด
 deepClean-footer-clear = ล้าง
 deepClean-footer-selectedCount = เลือก { $count } รายการ
-# needs-review
-deepClean-confirm-prompt = ย้าย { $count } รายการ ({ $formatted }) ไปยังกักกันหรือไม่
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] ย้าย { $count } รายการ ({ $formatted }) ไปยังกักกันหรือไม่
+       *[false] ย้าย { $count } รายการ (ไม่ได้วัดขนาด) ไปยังกักกันหรือไม่
+    }
 deepClean-confirm-cancel = ยกเลิก
 deepClean-confirm-confirmButton = ย้ายไปยังกักกัน
-# needs-review
-deepClean-confirm-promptDelete = ลบ { $count } รายการ ({ $formatted }) หรือไม่ ย้อนกลับไม่ได้
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] ลบ { $count } รายการ ({ $formatted }) หรือไม่ ย้อนกลับไม่ได้
+       *[false] ลบ { $count } รายการ (ไม่ได้วัดขนาด) หรือไม่ ย้อนกลับไม่ได้
+    }
 deepClean-confirm-deleteButton = ลบ
-# needs-review
-deepClean-confirm-promptRecycle = ย้าย { $count } รายการ ({ $formatted }) ไปยังถังรีไซเคิลหรือไม่
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] ย้าย { $count } รายการ ({ $formatted }) ไปยังถังรีไซเคิลหรือไม่
+       *[false] ย้าย { $count } รายการ (ไม่ได้วัดขนาด) ไปยังถังรีไซเคิลหรือไม่
+    }
 deepClean-confirm-recycleButton = ย้ายไปยังถังรีไซเคิล
 deepClean-confirm-wipeNote = รวมการเขียนทับพื้นที่ว่างของดิสก์ ซึ่งอาจใช้เวลาหลายชั่วโมง
 deepClean-confirm-cleaning = กำลังล้าง…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = บน SSD ที่มี TRIM สิ่งนี�
 deepClean-wipe-driveLine = ไดรฟ์: { $drive }
 deepClean-wipe-writeLine = จะเขียนประมาณ { $size }
 deepClean-wipe-timeLine = ประมาณ { $duration } จากการทดสอบเขียนหนึ่งวินาทีที่ { $speed } ไดรฟ์จะช้าลงเมื่อเต็มขึ้น จึงอาจใช้เวลานานกว่านี้
-# needs-review
-deepClean-wipe-duration = { $minutes } นาที
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } นาที
+       *[other] { $hours } ชม. { $minutes } นาที
+    }
 deepClean-wipe-reserveLine = จะเหลือพื้นที่ว่างไว้ { $size } เสมอ เพื่อให้ Windows ทำงานต่อได้
 deepClean-wipe-stopNote = การกดหยุดจะสิ้นสุดทันทีและลบไฟล์ที่ใช้เติมพื้นที่
 deepClean-wipe-measuring = กำลังวัดไดรฟ์…

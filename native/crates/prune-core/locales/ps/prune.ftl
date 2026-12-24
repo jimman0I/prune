@@ -575,16 +575,25 @@ deepClean-resultRecycled = { $formatted } ردي بکس ته ولیږدول شو
 deepClean-openQuarantine = قرنطین پرانیستل
 deepClean-resultWiped = په وړیا ځای کې { $size } صفرونه ولیکل شول او بیا ړنګ شول. هیڅ ځای نه دی خلاص شوی.
 deepClean-resultWipeStopped = په وړیا ځای کې د { $size } صفرونو لیکلو وروسته ودرول شو. ډکوونکی فایل ړنګ شو.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— { $count } تړل شوي فایلونه پریښودل شوي
-# needs-review
-deepClean-needsAdminBanner = { $count } توکو ته د اندازه کولو او پاکولو لپاره د مدیر لاسرسی ته اړتیا ده.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— { $count } تړل شوی فایل پریښودل شو
+       *[other] {" "}— { $count } تړل شوي فایلونه پریښودل شوي
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] یو توکي ته د اندازه کولو او پاکولو لپاره د مدیر لاسرسی ته اړتیا ده.
+       *[other] { $count } توکو ته د اندازه کولو او پاکولو لپاره د مدیر لاسرسی ته اړتیا ده.
+    }
 deepClean-cleanAsAdmin = د مدیر په توګه پاکول
 deepClean-before-body = Prune په دیسک کې هره کټګوري واقعیا اندازه کوي نه چې اټکل یې کوي، دا شاوخوا نیم دقیقه وخت نیسي.
 deepClean-before-scanning = سکین کیږي…
 deepClean-before-preview = مخکتنه
-# needs-review
-deepClean-hiddenNote = { $count } پاکوونکي پټ شوي ځکه چې سافټویر نصب شوی نه دی. تنظیمات › پاکول یې ښودلو لپاره.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } پاکوونکی پټ شو ځکه چې سافټویر نصب شوی نه دی. تنظیمات › پاکول یې ښودلو لپاره.
+       *[other] { $count } پاکوونکي پټ شوي ځکه چې سافټویر نصب شوی نه دی. تنظیمات › پاکول یې ښودلو لپاره.
+    }
 deepClean-footer-totalLabel = د خلاصولو ټول ځای:
 deepClean-footer-notMeasuredYet = تراوسه اندازه شوی نه دی
 deepClean-footer-previewFirst = لومړی «مخکتنه» کېکاږئ چې وګورئ څه به خلاص شي.
@@ -595,15 +604,42 @@ deepClean-footer-modeDelete = سملاسي ړنګیږي.
 deepClean-footer-selectEverything = هر څه ټاکل
 deepClean-footer-clear = پاک کول
 deepClean-footer-selectedCount = { $count } ټاکل شوي
-# needs-review
-deepClean-confirm-prompt = { $count } توکي ({ $formatted }) قرنطین ته لیږدول شي؟
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } توکی ({ $formatted }) قرنطین ته لیږدول شي؟
+           *[other] { $count } توکي ({ $formatted }) قرنطین ته لیږدول شي؟
+        }
+       *[false] { $count ->
+            [one] { $count } توکی (اندازه نامعلومه) قرنطین ته لیږدول شي؟
+           *[other] { $count } توکي (اندازه نامعلومه) قرنطین ته لیږدول شي؟
+        }
+    }
 deepClean-confirm-cancel = لغوه کول
 deepClean-confirm-confirmButton = قرنطین ته لیږدول
-# needs-review
-deepClean-confirm-promptDelete = { $count } توکي ({ $formatted }) ړنګ شي؟ دا بیرته نشي راتلی.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } توکی ({ $formatted }) ړنګ شي؟ دا بیرته نشي راتلی.
+           *[other] { $count } توکي ({ $formatted }) ړنګ شي؟ دا بیرته نشي راتلی.
+        }
+       *[false] { $count ->
+            [one] { $count } توکی (اندازه نامعلومه) ړنګ شي؟ دا بیرته نشي راتلی.
+           *[other] { $count } توکي (اندازه نامعلومه) ړنګ شي؟ دا بیرته نشي راتلی.
+        }
+    }
 deepClean-confirm-deleteButton = ړنګول
-# needs-review
-deepClean-confirm-promptRecycle = { $count } توکي ({ $formatted }) ردي بکس ته ولیږدول شي؟
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] { $count } توکی ({ $formatted }) ردي بکس ته ولیږدول شي؟
+           *[other] { $count } توکي ({ $formatted }) ردي بکس ته ولیږدول شي؟
+        }
+       *[false] { $count ->
+            [one] { $count } توکی (اندازه نامعلومه) ردي بکس ته ولیږدول شي؟
+           *[other] { $count } توکي (اندازه نامعلومه) ردي بکس ته ولیږدول شي؟
+        }
+    }
 deepClean-confirm-recycleButton = ردي بکس ته لیږدول
 deepClean-confirm-wipeNote = په کې د وړیا ډیسک ځای بیا لیکل شامل دي، چې ښایي څو ساعته ونیسي.
 deepClean-confirm-cleaning = پاکول کیږي…
@@ -613,8 +649,11 @@ deepClean-wipe-ssdWarning = په SSD کې چې TRIM ولري دا هیڅ ګټو�
 deepClean-wipe-driveLine = ډرایو: { $drive }
 deepClean-wipe-writeLine = شاوخوا { $size } به ولیکل شي.
 deepClean-wipe-timeLine = شاوخوا { $duration }، د یوې ثانیې د لیکلو ازموینې له مخې په { $speed }. ډرایو د ډکیدو سره ورو کیږي، نو ښایي ډیر وخت ونیسي.
-# needs-review
-deepClean-wipe-duration = { $minutes } د
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } د
+       *[other] { $hours } س { $minutes } د
+    }
 deepClean-wipe-reserveLine = { $size } تل وړیا پاتې کیږي څو Windows کار ته دوام ورکړي.
 deepClean-wipe-stopNote = درول سملاسي پای ته رسوي او ډکوونکی فایل ړنګوي.
 deepClean-wipe-measuring = ډرایو اندازه کیږي…
@@ -658,8 +697,11 @@ deepClean-log-execute-skipped = پرېښودل شوي: { $n }
 deepClean-log-execute-alreadyEmpty = دمخه خالي
 deepClean-log-execute-locked = تړل شوي: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }، تړل شوي: { $n }
-# needs-review
-deepClean-locked-message = { $count } تړل شوي فایلونه پریښودل شوي.
+deepClean-locked-message =
+    { $count ->
+        [one] { $count } تړل شوی فایل پریښودل شو.
+       *[other] { $count } تړل شوي فایلونه پریښودل شوي.
+    }
 deepClean-locked-detail = هغه غوښتنلیکونه بند کړئ چې دا کاروي او بیا یې پاک کړئ.
 leftoverReview-groups-files = دوتنې او فولډرونه
 leftoverReview-groups-registryKeys = د راجستر کیلي
@@ -1001,8 +1043,11 @@ deepCleanV3-wipe-resultRandom = په وړیا ځای کې { $a } تصادفي م
 deepCleanV3-wipe-resultRandomStopped = په وړیا ځای کې د { $a } تصادفي معلوماتو لیکلو وروسته ودرول شو. ډکوونکی فایل ړنګ شو.
 deepCleanV3-locked-scheduled = تړل شوي فایلونه چې په راتلونکي بیا پیلولو کې ړنګیږي: { $a }.
 deepCleanV3-locked-needsAdmin = ځینې تړل شوي فایلونه د بیا پیلولو پر مهال د ړنګولو لپاره مهال ویش نشول، ځکه چې دا د مدیر حقونه غواړي.
-# needs-review
-deepCleanV3-protected-banner = { $a } توکي د Windows لخوا خوندي دي او حتی د مدیر په توګه هم نشي اندازه یا پاک کیدی.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] یو توکی د Windows لخوا خوندي دی او حتی د مدیر په توګه هم نشي اندازه یا پاک کیدی.
+       *[other] { $a } توکي د Windows لخوا خوندي دي او حتی د مدیر په توګه هم نشي اندازه یا پاک کیدی.
+    }
 deepCleanV3-protected-item = خوندي
 deepCleanV3-files-show = په { $a } کې فایلونه ښکاره کړئ
 deepCleanV3-files-hide = په { $a } کې فایلونه پټ کړئ

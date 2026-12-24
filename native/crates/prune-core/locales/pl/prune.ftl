@@ -561,10 +561,18 @@ deepClean-resultRecycled = Przeniesiono do Kosza: { $formatted }. Miejsce zwolni
 deepClean-openQuarantine = Otwórz kwarantannę
 deepClean-resultWiped = Wolne miejsce nadpisano zerami ({ $size }), po czym plik wypełniający usunięto. Nie zwolniono miejsca.
 deepClean-resultWipeStopped = Zatrzymano po zapisaniu zer ({ $size }) w wolnym miejscu. Plik wypełniający usunięto.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— pominięto { $count } zablokowanych plików
-# needs-review
-deepClean-needsAdminBanner = { $count } elementów wymaga uprawnień administratora do zmierzenia i wyczyszczenia.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— pominięto { $count } zablokowany plik
+        [few] {" "}— pominięto { $count } zablokowane pliki
+       *[other] {" "}— pominięto { $count } zablokowanych plików
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } element wymaga uprawnień administratora do zmierzenia i wyczyszczenia.
+        [few] { $count } elementy wymagają uprawnień administratora do zmierzenia i wyczyszczenia.
+       *[other] { $count } elementów wymaga uprawnień administratora do zmierzenia i wyczyszczenia.
+    }
 deepClean-cleanAsAdmin = Wyczyść jako administrator
 deepClean-before-body = Prune rzeczywiście mierzy każdą kategorię na dysku zamiast ją szacować, co zajmuje około pół minuty.
 deepClean-before-scanning = Skanowanie…
@@ -580,15 +588,48 @@ deepClean-footer-modeDelete = Usuwa od razu.
 deepClean-footer-selectEverything = Zaznacz wszystko
 deepClean-footer-clear = Wyczyść
 deepClean-footer-selectedCount = Wybrano: { $count }
-# needs-review
-deepClean-confirm-prompt = Przenieść { $count } elementów ({ $formatted }) do kwarantanny?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Przenieść { $count } element ({ $formatted }) do kwarantanny?
+            [few] Przenieść { $count } elementy ({ $formatted }) do kwarantanny?
+           *[other] Przenieść { $count } elementów ({ $formatted }) do kwarantanny?
+        }
+       *[false] { $count ->
+            [one] Przenieść { $count } element (rozmiar niezmierzony) do kwarantanny?
+            [few] Przenieść { $count } elementy (rozmiar niezmierzony) do kwarantanny?
+           *[other] Przenieść { $count } elementów (rozmiar niezmierzony) do kwarantanny?
+        }
+    }
 deepClean-confirm-cancel = Anuluj
 deepClean-confirm-confirmButton = Przenieś do kwarantanny
-# needs-review
-deepClean-confirm-promptDelete = Usunąć { $count } elementów ({ $formatted })? Nie można tego cofnąć.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Usunąć { $count } element ({ $formatted })? Nie można tego cofnąć.
+            [few] Usunąć { $count } elementy ({ $formatted })? Nie można tego cofnąć.
+           *[other] Usunąć { $count } elementów ({ $formatted })? Nie można tego cofnąć.
+        }
+       *[false] { $count ->
+            [one] Usunąć { $count } element (rozmiar niezmierzony)? Nie można tego cofnąć.
+            [few] Usunąć { $count } elementy (rozmiar niezmierzony)? Nie można tego cofnąć.
+           *[other] Usunąć { $count } elementów (rozmiar niezmierzony)? Nie można tego cofnąć.
+        }
+    }
 deepClean-confirm-deleteButton = Usuń
-# needs-review
-deepClean-confirm-promptRecycle = Przenieść { $count } elementów ({ $formatted }) do Kosza?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Przenieść { $count } element ({ $formatted }) do Kosza?
+            [few] Przenieść { $count } elementy ({ $formatted }) do Kosza?
+           *[other] Przenieść { $count } elementów ({ $formatted }) do Kosza?
+        }
+       *[false] { $count ->
+            [one] Przenieść { $count } element (rozmiar niezmierzony) do Kosza?
+            [few] Przenieść { $count } elementy (rozmiar niezmierzony) do Kosza?
+           *[other] Przenieść { $count } elementów (rozmiar niezmierzony) do Kosza?
+        }
+    }
 deepClean-confirm-recycleButton = Przenieś do Kosza
 deepClean-confirm-wipeNote = Obejmuje nadpisanie wolnego miejsca na dysku, co może potrwać kilka godzin.
 deepClean-confirm-cleaning = Czyszczenie…
@@ -598,8 +639,11 @@ deepClean-wipe-ssdWarning = Na dysku SSD z TRIM nie daje to nic pożytecznego, a
 deepClean-wipe-driveLine = Dysk: { $drive }
 deepClean-wipe-writeLine = Zostanie zapisane około { $size }.
 deepClean-wipe-timeLine = Około { $duration }, na podstawie jednosekundowego testu zapisu ({ $speed }). W miarę zapełniania dysk zwalnia, więc może to potrwać dłużej.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } godz. { $minutes } min
+    }
 deepClean-wipe-reserveLine = Zawsze pozostaje wolne { $size }, aby Windows nadal działał.
 deepClean-wipe-stopNote = Zatrzymaj kończy to natychmiast i usuwa plik wypełniający.
 deepClean-wipe-measuring = Mierzenie dysku…
@@ -643,8 +687,12 @@ deepClean-log-execute-skipped = Pominięto: { $n }
 deepClean-log-execute-alreadyEmpty = już puste
 deepClean-log-execute-locked = Zablokowano: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, zablokowano: { $n }
-# needs-review
-deepClean-locked-message = Pominięto { $count } zablokowanych plików.
+deepClean-locked-message =
+    { $count ->
+        [one] Pominięto { $count } zablokowany plik.
+        [few] Pominięto { $count } zablokowane pliki.
+       *[other] Pominięto { $count } zablokowanych plików.
+    }
 deepClean-locked-detail = Zamknij aplikacje, które ich używają, i wyczyść ponownie.
 leftoverReview-groups-files = Pliki i foldery
 leftoverReview-groups-registryKeys = Klucze rejestru
@@ -972,8 +1020,12 @@ deepCleanV3-wipe-resultRandom = Wolne miejsce nadpisano danymi losowymi ({ $a })
 deepCleanV3-wipe-resultRandomStopped = Zatrzymano po zapisaniu danych losowych ({ $a }) w wolnym miejscu. Plik wypełniający usunięto.
 deepCleanV3-locked-scheduled = Zablokowane pliki, które zostaną usunięte przy następnym restarcie: { $a }.
 deepCleanV3-locked-needsAdmin = Nie udało się zaplanować usunięcia niektórych zablokowanych plików przy restarcie, ponieważ wymaga to uprawnień administratora.
-# needs-review
-deepCleanV3-protected-banner = { $a } elementów jest chronionych przez system Windows. Nie można ich zmierzyć ani wyczyścić, nawet jako administrator.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } element jest chroniony przez system Windows. Nie można go zmierzyć ani wyczyścić, nawet jako administrator.
+        [few] { $a } elementy są chronione przez system Windows. Nie można ich zmierzyć ani wyczyścić, nawet jako administrator.
+       *[other] { $a } elementów jest chronionych przez system Windows. Nie można ich zmierzyć ani wyczyścić, nawet jako administrator.
+    }
 deepCleanV3-protected-item = chronione
 deepCleanV3-files-show = Pokaż pliki w: { $a }
 deepCleanV3-files-hide = Ukryj pliki w: { $a }

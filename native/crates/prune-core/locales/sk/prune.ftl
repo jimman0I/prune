@@ -576,15 +576,48 @@ deepClean-footer-modeDelete = Odstráni hneď.
 deepClean-footer-selectEverything = Vybrať všetko
 deepClean-footer-clear = Vymazať
 deepClean-footer-selectedCount = Vybrané: { $count }
-# needs-review
-deepClean-confirm-prompt = Presunúť { $count } položiek ({ $formatted }) do karantény?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Presunúť { $count } položku ({ $formatted }) do karantény?
+            [few] Presunúť { $count } položky ({ $formatted }) do karantény?
+           *[other] Presunúť { $count } položiek ({ $formatted }) do karantény?
+        }
+       *[false] { $count ->
+            [one] Presunúť { $count } položku (veľkosť nezmeraná) do karantény?
+            [few] Presunúť { $count } položky (veľkosť nezmeraná) do karantény?
+           *[other] Presunúť { $count } položiek (veľkosť nezmeraná) do karantény?
+        }
+    }
 deepClean-confirm-cancel = Zrušiť
 deepClean-confirm-confirmButton = Presunúť do karantény
-# needs-review
-deepClean-confirm-promptDelete = Odstrániť { $count } položiek ({ $formatted })? Nemožno to vrátiť.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Odstrániť { $count } položku ({ $formatted })? Nemožno to vrátiť.
+            [few] Odstrániť { $count } položky ({ $formatted })? Nemožno to vrátiť.
+           *[other] Odstrániť { $count } položiek ({ $formatted })? Nemožno to vrátiť.
+        }
+       *[false] { $count ->
+            [one] Odstrániť { $count } položku (veľkosť nezmeraná)? Nemožno to vrátiť.
+            [few] Odstrániť { $count } položky (veľkosť nezmeraná)? Nemožno to vrátiť.
+           *[other] Odstrániť { $count } položiek (veľkosť nezmeraná)? Nemožno to vrátiť.
+        }
+    }
 deepClean-confirm-deleteButton = Odstrániť
-# needs-review
-deepClean-confirm-promptRecycle = Presunúť { $count } položiek ({ $formatted }) do koša?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Presunúť { $count } položku ({ $formatted }) do koša?
+            [few] Presunúť { $count } položky ({ $formatted }) do koša?
+           *[other] Presunúť { $count } položiek ({ $formatted }) do koša?
+        }
+       *[false] { $count ->
+            [one] Presunúť { $count } položku (veľkosť nezmeraná) do koša?
+            [few] Presunúť { $count } položky (veľkosť nezmeraná) do koša?
+           *[other] Presunúť { $count } položiek (veľkosť nezmeraná) do koša?
+        }
+    }
 deepClean-confirm-recycleButton = Presunúť do koša
 deepClean-confirm-wipeNote = Zahŕňa prepísanie voľného miesta na disku, ktoré môže trvať hodiny.
 deepClean-confirm-cleaning = Čistenie…
@@ -594,8 +627,11 @@ deepClean-wipe-ssdWarning = Na SSD s TRIM to nemá žiadny úžitok a zvyšuje o
 deepClean-wipe-driveLine = Jednotka: { $drive }
 deepClean-wipe-writeLine = Zapíše sa približne { $size }.
 deepClean-wipe-timeLine = Zhruba { $duration } podľa jednosekundového testu zápisu ({ $speed }). Pri zapĺňaní sa jednotka spomaľuje, takže to môže trvať dlhšie.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = Vždy zostane voľných { $size }, aby Windows fungoval ďalej.
 deepClean-wipe-stopNote = Zastaviť to ukončí okamžite a odstráni vypĺňací súbor.
 deepClean-wipe-measuring = Meranie jednotky…

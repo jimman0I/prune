@@ -568,16 +568,25 @@ deepClean-resultRecycled = { $formatted } na die Asblik geskuif. Die spasie kom 
 deepClean-openQuarantine = Maak Karantyn oop
 deepClean-resultWiped = { $size } nulle oor die vrye spasie geskryf en dit daarna verwyder. Geen spasie is vrygemaak nie.
 deepClean-resultWipeStopped = Gestop nadat { $size } nulle oor die vrye spasie geskryf is. Die vullêer is verwyder.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— { $count } geslote lêers oorgeslaan
-# needs-review
-deepClean-needsAdminBanner = { $count } items het administrateurtoegang nodig om te meet en skoon te maak.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— { $count } geslote lêer oorgeslaan
+       *[other] {" "}— { $count } geslote lêers oorgeslaan
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } item het administrateurtoegang nodig om te meet en skoon te maak.
+       *[other] { $count } items het administrateurtoegang nodig om te meet en skoon te maak.
+    }
 deepClean-cleanAsAdmin = Skoonmaak as administrateur
 deepClean-before-body = Prune meet elke kategorie regtig op skyf eerder as om te beraam, wat omtrent 'n halwe minuut neem.
 deepClean-before-scanning = Skandeer tans…
 deepClean-before-preview = Voorskou
-# needs-review
-deepClean-hiddenNote = { $count } skoonmakers weggesteek omdat die sagteware nie geïnstalleer is nie. Instellings › Skoonmaak om hulle te wys.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } skoonmaker weggesteek omdat die sagteware nie geïnstalleer is nie. Instellings › Skoonmaak om hulle te wys.
+       *[other] { $count } skoonmakers weggesteek omdat die sagteware nie geïnstalleer is nie. Instellings › Skoonmaak om hulle te wys.
+    }
 deepClean-footer-totalLabel = Totale spasie om vry te maak:
 deepClean-footer-notMeasuredYet = nog nie gemeet nie
 deepClean-footer-previewFirst = Voorskou eers om te sien wat vrygemaak sal word.
@@ -588,15 +597,42 @@ deepClean-footer-modeDelete = Verwyder onmiddellik.
 deepClean-footer-selectEverything = Kies alles
 deepClean-footer-clear = Maak skoon
 deepClean-footer-selectedCount = { $count } gekies
-# needs-review
-deepClean-confirm-prompt = Skuif { $count } items ({ $formatted }) na Karantyn?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Skuif { $count } item ({ $formatted }) na Karantyn?
+           *[other] Skuif { $count } items ({ $formatted }) na Karantyn?
+        }
+       *[false] { $count ->
+            [one] Skuif { $count } item (grootte nie gemeet nie) na Karantyn?
+           *[other] Skuif { $count } items (grootte nie gemeet nie) na Karantyn?
+        }
+    }
 deepClean-confirm-cancel = Kanselleer
 deepClean-confirm-confirmButton = Skuif na Karantyn
-# needs-review
-deepClean-confirm-promptDelete = Verwyder { $count } items ({ $formatted })? Dit kan nie ongedaan gemaak word nie.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Verwyder { $count } item ({ $formatted })? Dit kan nie ongedaan gemaak word nie.
+           *[other] Verwyder { $count } items ({ $formatted })? Dit kan nie ongedaan gemaak word nie.
+        }
+       *[false] { $count ->
+            [one] Verwyder { $count } item (grootte nie gemeet nie)? Dit kan nie ongedaan gemaak word nie.
+           *[other] Verwyder { $count } items (grootte nie gemeet nie)? Dit kan nie ongedaan gemaak word nie.
+        }
+    }
 deepClean-confirm-deleteButton = Verwyder
-# needs-review
-deepClean-confirm-promptRecycle = Skuif { $count } items ({ $formatted }) na die Asblik?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Skuif { $count } item ({ $formatted }) na die Asblik?
+           *[other] Skuif { $count } items ({ $formatted }) na die Asblik?
+        }
+       *[false] { $count ->
+            [one] Skuif { $count } item (grootte nie gemeet nie) na die Asblik?
+           *[other] Skuif { $count } items (grootte nie gemeet nie) na die Asblik?
+        }
+    }
 deepClean-confirm-recycleButton = Skuif na die Asblik
 deepClean-confirm-wipeNote = Sluit die oorskryf van vrye skyfspasie in, wat ure kan neem.
 deepClean-confirm-cleaning = Maak skoon…
@@ -606,8 +642,11 @@ deepClean-wipe-ssdWarning = Op 'n SSD met TRIM doen dit niks nuttigs nie en verh
 deepClean-wipe-driveLine = Aandrywer: { $drive }
 deepClean-wipe-writeLine = Ongeveer { $size } sal geskryf word.
 deepClean-wipe-timeLine = Ongeveer { $duration }, gebaseer op 'n een-sekonde-skryftoets teen { $speed }. Die aandrywer word stadiger namate dit vol raak, so dit kan langer neem.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } h { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } bly altyd vry sodat Windows aanhou werk.
 deepClean-wipe-stopNote = Stop beëindig dit dadelik en verwyder die vullêer.
 deepClean-wipe-measuring = Meet die aandrywer…
@@ -651,8 +690,11 @@ deepClean-log-execute-skipped = Oorgeslaan: { $n }
 deepClean-log-execute-alreadyEmpty = reeds leeg
 deepClean-log-execute-locked = Gesluit: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, gesluit: { $n }
-# needs-review
-deepClean-locked-message = { $count } geslote lêers oorgeslaan.
+deepClean-locked-message =
+    { $count ->
+        [one] { $count } geslote lêer oorgeslaan.
+       *[other] { $count } geslote lêers oorgeslaan.
+    }
 deepClean-locked-detail = Maak die programme wat hulle gebruik toe en maak weer skoon.
 leftoverReview-groups-files = Lêers en vouers
 leftoverReview-groups-registryKeys = Registersleutels
@@ -993,8 +1035,11 @@ deepCleanV3-wipe-resultRandom = { $a } ewekansige data in { $b } deurgange oor d
 deepCleanV3-wipe-resultRandomStopped = Gestop nadat { $a } ewekansige data oor die vrye spasie geskryf is. Die vullêer is verwyder.
 deepCleanV3-locked-scheduled = Gesluite lêers wat by die volgende herbegin verwyder sal word: { $a }.
 deepCleanV3-locked-needsAdmin = Sommige gesluite lêers kon nie vir verwydering by herbegin geskeduleer word nie, omdat dit administrateurregte vereis.
-# needs-review
-deepCleanV3-protected-banner = { $a } items word deur Windows beskerm en kan nie gemeet of skoongemaak word nie, selfs nie as administrateur nie.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } item word deur Windows beskerm en kan nie gemeet of skoongemaak word nie, selfs nie as administrateur nie.
+       *[other] { $a } items word deur Windows beskerm en kan nie gemeet of skoongemaak word nie, selfs nie as administrateur nie.
+    }
 deepCleanV3-protected-item = beskerm
 deepCleanV3-files-show = Wys lêers in { $a }
 deepCleanV3-files-hide = Versteek lêers in { $a }

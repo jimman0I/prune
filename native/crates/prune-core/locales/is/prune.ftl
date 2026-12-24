@@ -561,16 +561,25 @@ deepClean-resultRecycled = Færði { $formatted } í ruslafötuna. Plássið los
 deepClean-openQuarantine = Opna sóttkví
 deepClean-resultWiped = Skrifaði { $size } af núllum yfir laust pláss og eyddi þeim síðan. Ekkert pláss losnaði.
 deepClean-resultWipeStopped = Stöðvað eftir að { $size } af núllum voru skrifuð yfir laust pláss. Fyllingarskránni var eytt.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— sleppti { $count } læstum skrám
-# needs-review
-deepClean-needsAdminBanner = { $count } atriði þurfa stjórnandaaðgang til að mæla og hreinsa.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [1] {" "}— sleppti { $count } læstri skrá
+       *[other] {" "}— sleppti { $count } læstum skrám
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [1] { $count } atriði þarf stjórnandaaðgang til að mæla og hreinsa.
+       *[other] { $count } atriði þurfa stjórnandaaðgang til að mæla og hreinsa.
+    }
 deepClean-cleanAsAdmin = Hreinsa sem stjórnandi
 deepClean-before-body = Prune mælir hvern flokk raunverulega á disknum frekar en að áætla, sem tekur um hálfa mínútu.
 deepClean-before-scanning = Skanna…
 deepClean-before-preview = Forskoðun
-# needs-review
-deepClean-hiddenNote = { $count } hreinsarar faldir vegna þess að hugbúnaðurinn er ekki uppsettur. Stillingar › Hreinsun til að sýna þá.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } hreinsari falinn vegna þess að hugbúnaðurinn er ekki uppsettur. Stillingar › Hreinsun til að sýna þá.
+       *[other] { $count } hreinsarar faldir vegna þess að hugbúnaðurinn er ekki uppsettur. Stillingar › Hreinsun til að sýna þá.
+    }
 deepClean-footer-totalLabel = Heildarrými til að losa:
 deepClean-footer-notMeasuredYet = ekki mælt enn
 deepClean-footer-previewFirst = Skoðaðu forskoðun fyrst til að sjá hvað losnar.
@@ -581,15 +590,30 @@ deepClean-footer-modeDelete = Eyðir strax.
 deepClean-footer-selectEverything = Velja allt
 deepClean-footer-clear = Hreinsa
 deepClean-footer-selectedCount = { $count } valin
-# needs-review
-deepClean-confirm-prompt = Flytja { $count } atriði ({ $formatted }) í sóttkví?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] Flytja { $count } atriði ({ $formatted }) í sóttkví?
+       *[false] Flytja { $count } atriði (stærð ómæld) í sóttkví?
+    }
 deepClean-confirm-cancel = Hætta við
 deepClean-confirm-confirmButton = Færa í sóttkví
-# needs-review
-deepClean-confirm-promptDelete = Eyða { $count } atriðum ({ $formatted })? Ekki er hægt að afturkalla þetta.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Eyða { $count } atriði ({ $formatted })? Ekki er hægt að afturkalla þetta.
+           *[other] Eyða { $count } atriðum ({ $formatted })? Ekki er hægt að afturkalla þetta.
+        }
+       *[false] { $count ->
+            [one] Eyða { $count } atriði (stærð ómæld)? Ekki er hægt að afturkalla þetta.
+           *[other] Eyða { $count } atriðum (stærð ómæld)? Ekki er hægt að afturkalla þetta.
+        }
+    }
 deepClean-confirm-deleteButton = Eyða
-# needs-review
-deepClean-confirm-promptRecycle = Flytja { $count } atriði ({ $formatted }) í ruslafötuna?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] Flytja { $count } atriði ({ $formatted }) í ruslafötuna?
+       *[false] Flytja { $count } atriði (stærð ómæld) í ruslafötuna?
+    }
 deepClean-confirm-recycleButton = Færa í ruslafötuna
 deepClean-confirm-wipeNote = Felur í sér að skrifa yfir laust diskpláss, sem getur tekið klukkustundir.
 deepClean-confirm-cleaning = Hreinsar…
@@ -599,8 +623,11 @@ deepClean-wipe-ssdWarning = Á SSD-drifi með TRIM gagnast þetta ekki og eykur 
 deepClean-wipe-driveLine = Drif: { $drive }
 deepClean-wipe-writeLine = Um það bil { $size } verður skrifað.
 deepClean-wipe-timeLine = Um það bil { $duration }, út frá eins sekúndu skriftarprófi á { $speed }. Drifið hægist eftir því sem það fyllist, þannig að þetta getur tekið lengri tíma.
-# needs-review
-deepClean-wipe-duration = { $minutes } mín.
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } mín.
+       *[other] { $hours } klst. { $minutes } mín.
+    }
 deepClean-wipe-reserveLine = Alltaf er { $size } haldið lausu svo Windows haldi áfram að virka.
 deepClean-wipe-stopNote = Stöðva lýkur þessu strax og eyðir fyllingarskránni.
 deepClean-wipe-measuring = Mæli drifið…
@@ -644,8 +671,11 @@ deepClean-log-execute-skipped = Sleppt: { $n }
 deepClean-log-execute-alreadyEmpty = þegar tómt
 deepClean-log-execute-locked = Læst: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, læst: { $n }
-# needs-review
-deepClean-locked-message = Sleppti { $count } læstum skrám.
+deepClean-locked-message =
+    { $count ->
+        [1] Sleppti { $count } læstri skrá.
+       *[other] Sleppti { $count } læstum skrám.
+    }
 deepClean-locked-detail = Lokaðu forritunum sem nota þær og hreinsaðu aftur.
 leftoverReview-groups-files = Skrár og möppur
 leftoverReview-groups-registryKeys = Skráningarlyklar
@@ -970,8 +1000,11 @@ deepCleanV3-wipe-resultRandom = Skrifaði { $a } af handahófskenndum gögnum yf
 deepCleanV3-wipe-resultRandomStopped = Stöðvað eftir að { $a } af handahófskenndum gögnum voru skrifuð yfir laust pláss. Fyllingarskránni var eytt.
 deepCleanV3-locked-scheduled = Læstar skrár sem verður eytt við næstu endurræsingu: { $a }.
 deepCleanV3-locked-needsAdmin = Ekki tókst að tímasetja eyðingu sumra læstra skráa við endurræsingu því það krefst stjórnandaréttinda.
-# needs-review
-deepCleanV3-protected-banner = { $a } atriði eru vernduð af Windows og ekki er hægt að mæla þau eða hreinsa, jafnvel sem stjórnandi.
+deepCleanV3-protected-banner =
+    { $a ->
+        [1] { $a } atriði er varið af Windows og ekki er hægt að mæla það eða hreinsa, jafnvel sem stjórnandi.
+       *[other] { $a } atriði eru vernduð af Windows og ekki er hægt að mæla þau eða hreinsa, jafnvel sem stjórnandi.
+    }
 deepCleanV3-protected-item = varið
 deepCleanV3-files-show = Sýna skrár í { $a }
 deepCleanV3-files-hide = Fela skrár í { $a }

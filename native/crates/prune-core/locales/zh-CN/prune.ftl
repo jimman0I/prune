@@ -567,15 +567,24 @@ deepClean-footer-modeDelete = 立即删除。
 deepClean-footer-selectEverything = 全选
 deepClean-footer-clear = 清除
 deepClean-footer-selectedCount = 已选 { $count } 项
-# needs-review
-deepClean-confirm-prompt = 要将 { $count } 个项目（{ $formatted }）移至隔离区吗？
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] 要将 { $count } 个项目（{ $formatted }）移至隔离区吗？
+       *[false] 要将 { $count } 个项目（大小未测量）移至隔离区吗？
+    }
 deepClean-confirm-cancel = 取消
 deepClean-confirm-confirmButton = 移至隔离区
-# needs-review
-deepClean-confirm-promptDelete = 要删除 { $count } 个项目（{ $formatted }）吗？此操作无法撤销。
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] 要删除 { $count } 个项目（{ $formatted }）吗？此操作无法撤销。
+       *[false] 要删除 { $count } 个项目（大小未测量）吗？此操作无法撤销。
+    }
 deepClean-confirm-deleteButton = 删除
-# needs-review
-deepClean-confirm-promptRecycle = 要将 { $count } 个项目（{ $formatted }）移至回收站吗？
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] 要将 { $count } 个项目（{ $formatted }）移至回收站吗？
+       *[false] 要将 { $count } 个项目（大小未测量）移至回收站吗？
+    }
 deepClean-confirm-recycleButton = 移至回收站
 deepClean-confirm-wipeNote = 包含擦除可用磁盘空间，可能需要数小时。
 deepClean-confirm-cleaning = 正在清理…
@@ -585,8 +594,11 @@ deepClean-wipe-ssdWarning = 在支持 TRIM 的 SSD 上，这没有实际作用�
 deepClean-wipe-driveLine = 驱动器：{ $drive }
 deepClean-wipe-writeLine = 将写入约 { $size }。
 deepClean-wipe-timeLine = 预计约 { $duration }（根据一秒钟的写入测试，速度为 { $speed }）。驱动器写得越满速度越慢，因此实际可能更久。
-# needs-review
-deepClean-wipe-duration = { $minutes } 分钟
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } 分钟
+       *[other] { $hours } 小时 { $minutes } 分钟
+    }
 deepClean-wipe-reserveLine = 始终保留 { $size } 的可用空间，确保 Windows 正常运行。
 deepClean-wipe-stopNote = 点击“停止”会立即结束，并删除填充文件。
 deepClean-wipe-measuring = 正在测量驱动器…

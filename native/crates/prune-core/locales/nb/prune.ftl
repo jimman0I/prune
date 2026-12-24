@@ -578,16 +578,25 @@ deepClean-resultRecycled = Flyttet { $formatted } til papirkurven. Plassen komme
 deepClean-openQuarantine = Åpne karantene
 deepClean-resultWiped = Skrev { $size } nuller over den ledige plassen og slettet deretter fyllfilen. Ingen plass ble frigjort.
 deepClean-resultWipeStopped = Stoppet etter å ha skrevet { $size } nuller over den ledige plassen. Fyllfilen ble slettet.
-# needs-review
-deepClean-resultLockedSuffix = {" "}— hoppet over { $count } låste filer
-# needs-review
-deepClean-needsAdminBanner = { $count } elementer krever administratortilgang for å bli målt og ryddet opp.
+deepClean-resultLockedSuffix =
+    { $count ->
+        [one] {" "}— hoppet over { $count } låst fil
+       *[other] {" "}— hoppet over { $count } låste filer
+    }
+deepClean-needsAdminBanner =
+    { $count ->
+        [one] { $count } element krever administratortilgang for å bli målt og ryddet opp.
+       *[other] { $count } elementer krever administratortilgang for å bli målt og ryddet opp.
+    }
 deepClean-cleanAsAdmin = Rydd opp som administrator
 deepClean-before-body = Prune måler hver kategori faktisk på disken i stedet for å anslå, noe som tar rundt et halvt minutt.
 deepClean-before-scanning = Skanner…
 deepClean-before-preview = Forhåndsvisning
-# needs-review
-deepClean-hiddenNote = { $count } rensere er skjult fordi programvaren ikke er installert. Innstillinger › Opprydding for å vise dem.
+deepClean-hiddenNote =
+    { $count ->
+        [one] { $count } renser er skjult fordi programvaren ikke er installert. Innstillinger › Opprydding for å vise den.
+       *[other] { $count } rensere er skjult fordi programvaren ikke er installert. Innstillinger › Opprydding for å vise dem.
+    }
 deepClean-footer-totalLabel = Total plass å frigjøre:
 deepClean-footer-notMeasuredYet = ikke målt ennå
 deepClean-footer-previewFirst = Forhåndsvis først for å se hva som frigjøres.
@@ -598,15 +607,42 @@ deepClean-footer-modeDelete = Slettes umiddelbart.
 deepClean-footer-selectEverything = Velg alt
 deepClean-footer-clear = Fjern merking
 deepClean-footer-selectedCount = { $count } valgt
-# needs-review
-deepClean-confirm-prompt = Flytt { $count } elementer ({ $formatted }) til karantene?
+deepClean-confirm-prompt =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Flytt { $count } element ({ $formatted }) til karantene?
+           *[other] Flytt { $count } elementer ({ $formatted }) til karantene?
+        }
+       *[false] { $count ->
+            [one] Flytt { $count } element (størrelse ikke målt) til karantene?
+           *[other] Flytt { $count } elementer (størrelse ikke målt) til karantene?
+        }
+    }
 deepClean-confirm-cancel = Avbryt
 deepClean-confirm-confirmButton = Flytt til Karantene
-# needs-review
-deepClean-confirm-promptDelete = Slett { $count } elementer ({ $formatted })? Dette kan ikke angres.
+deepClean-confirm-promptDelete =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Slett { $count } element ({ $formatted })? Dette kan ikke angres.
+           *[other] Slett { $count } elementer ({ $formatted })? Dette kan ikke angres.
+        }
+       *[false] { $count ->
+            [one] Slett { $count } element (størrelse ikke målt)? Dette kan ikke angres.
+           *[other] Slett { $count } elementer (størrelse ikke målt)? Dette kan ikke angres.
+        }
+    }
 deepClean-confirm-deleteButton = Slett
-# needs-review
-deepClean-confirm-promptRecycle = Flytt { $count } elementer ({ $formatted }) til papirkurven?
+deepClean-confirm-promptRecycle =
+    { $sizeKnown ->
+        [true] { $count ->
+            [one] Flytt { $count } element ({ $formatted }) til papirkurven?
+           *[other] Flytt { $count } elementer ({ $formatted }) til papirkurven?
+        }
+       *[false] { $count ->
+            [one] Flytt { $count } element (størrelse ikke målt) til papirkurven?
+           *[other] Flytt { $count } elementer (størrelse ikke målt) til papirkurven?
+        }
+    }
 deepClean-confirm-recycleButton = Flytt til papirkurven
 deepClean-confirm-wipeNote = Inkluderer overskriving av ledig diskplass, noe som kan ta timer.
 deepClean-confirm-cleaning = Renser…
@@ -616,8 +652,11 @@ deepClean-wipe-ssdWarning = På en SSD med TRIM gjør dette ingen nytte og gir b
 deepClean-wipe-driveLine = Stasjon: { $drive }
 deepClean-wipe-writeLine = Omtrent { $size } blir skrevet.
 deepClean-wipe-timeLine = Omtrent { $duration }, basert på en skrivetest på ett sekund med { $speed }. Stasjonen blir tregere etter hvert som den fylles, så det kan ta lengre tid.
-# needs-review
-deepClean-wipe-duration = { $minutes } min
+deepClean-wipe-duration =
+    { $hours ->
+        [0] { $minutes } min
+       *[other] { $hours } t { $minutes } min
+    }
 deepClean-wipe-reserveLine = { $size } forblir alltid ledig slik at Windows fortsetter å fungere.
 deepClean-wipe-stopNote = Stopp avslutter det umiddelbart og sletter fyllfilen.
 deepClean-wipe-measuring = Måler stasjonen…
@@ -661,8 +700,11 @@ deepClean-log-execute-skipped = Hoppet over: { $n }
 deepClean-log-execute-alreadyEmpty = allerede tom
 deepClean-log-execute-locked = Låst: { $n }
 deepClean-log-execute-lockedAfterSize = { $size }, låst: { $n }
-# needs-review
-deepClean-locked-message = Hoppet over { $count } låste filer.
+deepClean-locked-message =
+    { $count ->
+        [one] Hoppet over { $count } låst fil.
+       *[other] Hoppet over { $count } låste filer.
+    }
 deepClean-locked-detail = Lukk appene som bruker dem, og rens på nytt.
 leftoverReview-groups-files = Filer og mapper
 leftoverReview-groups-registryKeys = Registernøkler
@@ -1003,8 +1045,11 @@ deepCleanV3-wipe-resultRandom = Skrev { $a } tilfeldige data over den ledige pla
 deepCleanV3-wipe-resultRandomStopped = Stoppet etter å ha skrevet { $a } tilfeldige data over den ledige plassen. Fyllfilen ble slettet.
 deepCleanV3-locked-scheduled = Låste filer som slettes ved neste omstart: { $a }.
 deepCleanV3-locked-needsAdmin = Noen låste filer kunne ikke planlegges slettet ved omstart, fordi det krever administratorrettigheter.
-# needs-review
-deepCleanV3-protected-banner = { $a } elementer er beskyttet av Windows og kan ikke måles eller ryddes opp, heller ikke som administrator.
+deepCleanV3-protected-banner =
+    { $a ->
+        [one] { $a } element er beskyttet av Windows og kan ikke måles eller ryddes opp, heller ikke som administrator.
+       *[other] { $a } elementer er beskyttet av Windows og kan ikke måles eller ryddes opp, heller ikke som administrator.
+    }
 deepCleanV3-protected-item = beskyttet
 deepCleanV3-files-show = Vis filer i { $a }
 deepCleanV3-files-hide = Skjul filer i { $a }
