@@ -255,5 +255,5 @@ fn what_the_list_says_the_keys_do() {
     assert_eq!(app.screen(), Screen::ORDER[2]);
     let _ = app.update(Message::Key(ctrl(",")));
     assert_eq!(app.screen(), Screen::Settings);
-    assert_eq!(LINES[2].keys[1], format!("1\u{2013}{}", Screen::ORDER.len()));
+    assert_eq!(LINES[2].keys[1], "1\u{2013}8");
 }

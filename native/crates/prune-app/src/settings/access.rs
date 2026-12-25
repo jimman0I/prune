@@ -65,6 +65,12 @@ fn row(r: &Row, s: &SettingsPage, out: &mut Vec<Item<Msg>>) {
             texts(out);
             out.extend(all.iter().map(button));
         }
+        Some(Control::With(before, then)) => {
+            out.push(button(before).about(r.title.clone()));
+            if let Control::Switch { on, press, .. } = then.as_ref() {
+                out.push(Item::check(r.title.clone(), (*on).into(), press.clone()).about(about));
+            }
+        }
         Some(Control::Chips(all) | Control::Radios(all)) => {
             out.push(Item::group(r.title.clone(), all.iter().map(radio).collect()).about(about));
         }

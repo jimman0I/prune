@@ -88,7 +88,11 @@ fn subfolders_are_read_and_each_file_is_listed_once() {
 fn a_new_target_keeps_the_rest_of_the_shortcut() {
     let t = Temp::new();
     let link = t.0.join("Tool.lnk");
-    let old = Shortcut { target: t.0.join("old.exe").display().to_string(), arguments: "--quiet".into(), ..Shortcut::default() };
+    let old = Shortcut {
+        target: t.0.join("old.exe").display().to_string(),
+        arguments: "--quiet".into(),
+        ..Shortcut::default()
+    };
     shortcut::write(&link, &old).unwrap();
     let new = t.file("new.exe").display().to_string();
 
@@ -105,4 +109,23 @@ fn a_new_target_must_be_a_file_that_is_there() {
     let link = t.0.join("Tool.lnk");
     shortcut::write(&link, &Shortcut { target: r"C:\old.exe".into(), ..Shortcut::default() }).unwrap();
     assert!(retarget(&link, &t.0.join("nothing.exe").display().to_string()).is_err());
+}
+
+#[test]
+fn undo_brings_back_the_shortcut_as_it_was_before_a_new_target() {
+    use prune_core::removal::quarantine::{Edit, Store};
+
+    let t = Temp::new();
+    let store = Store { root: t.0.join("kept"), stats: t.0.join("stats.json") };
+    let link = t.0.join("Tool.lnk");
+    shortcut::write(&link, &Shortcut { target: r"C:\old.exe".into(), ..Shortcut::default() }).unwrap();
+    let before = fs::read(&link).unwrap();
+    let new = t.file("new.exe").display().to_string();
+
+    let mut change = |file: &Path| retarget(file, &new).map_err(std::io::Error::other);
+    let manifest = store.quarantine_file_edit("Broken shortcuts", &link, Edit::Run(&mut change)).unwrap();
+    assert_ne!(fs::read(&link).unwrap(), before);
+
+    store.restore(Path::new(&manifest.batch_dir)).unwrap();
+    assert_eq!(fs::read(&link).unwrap(), before);
 }

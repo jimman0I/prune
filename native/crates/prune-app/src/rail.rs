@@ -92,7 +92,7 @@ pub(crate) fn icon_svg(body: &str) -> String {
 }
 
 /// NavRail.jsx's line icons, path for path, in `Screen::ORDER`.
-const ICON_BODIES: [&str; 8] = [
+const ICON_BODIES: [&str; 9] = [
     // Dashboard: a gauge.
     r#"<path d="M3.6 17a9 9 0 1 1 16.8 0"/><path d="M12 15l4-5"/><path d="M12 15v.01"/>"#,
     // Disk Map: a tiled treemap.
@@ -107,6 +107,8 @@ const ICON_BODIES: [&str; 8] = [
     r#"<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>"#,
     // Deep Clean: a broom.
     r#"<path d="M12 2.5v7.5"/><path d="M8.8 10h6.4l2.8 10.5H6z"/><path d="M7.8 14.2h8.4"/><path d="M12 14.2v6.3"/>"#,
+    // Broken shortcuts: a link that has come apart.
+    r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M11 12h2"/><path d="M8 2v3"/><path d="M16 19v3"/>"#,
     // Settings: a gear.
     r#"<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>"#,
 ];
@@ -124,7 +126,7 @@ pub enum Stop {
 
 impl Stop {
     /// From top to bottom, as Tab goes.
-    pub const ORDER: [Stop; 9] = {
+    pub const ORDER: [Stop; 10] = {
         let s = Screen::ORDER;
         [
             Stop::Screen(s[0]),
@@ -134,15 +136,16 @@ impl Stop {
             Stop::Screen(s[4]),
             Stop::Screen(s[5]),
             Stop::Screen(s[6]),
-            Stop::Report,
             Stop::Screen(s[7]),
+            Stop::Report,
+            Stop::Screen(s[8]),
         ]
     };
 
     /// The same while there is a newer Prune to offer: above the two at the end.
-    pub const WITH_UPDATE: [Stop; 10] = {
+    pub const WITH_UPDATE: [Stop; 11] = {
         let o = Stop::ORDER;
-        [o[0], o[1], o[2], o[3], o[4], o[5], o[6], Stop::Update, o[7], o[8]]
+        [o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], Stop::Update, o[8], o[9]]
     };
 
     /// Simple's rows.
@@ -185,11 +188,11 @@ impl Stop {
 }
 
 /// The icons as SVG documents, in `Screen::ORDER`.
-pub fn icon_sources() -> [String; 8] {
+pub fn icon_sources() -> [String; 9] {
     ICON_BODIES.map(icon_svg)
 }
 
-static ICONS: LazyLock<[svg::Handle; 8]> =
+static ICONS: LazyLock<[svg::Handle; 9]> =
     LazyLock::new(|| icon_sources().map(|s| svg::Handle::from_memory(s.into_bytes())));
 
 static REPORT_ICON: LazyLock<svg::Handle> =
@@ -544,7 +547,10 @@ mod tests {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../frontend/src/components/NavRail.jsx"),
         )
         .expect("NavRail.jsx");
-        let ours = ICON_BODIES.concat() + REPORT_BODY;
+        // NavRail.jsx has no row for what 4.0 added.
+        let added = Screen::BrokenShortcuts.index();
+        let ported = ICON_BODIES.iter().enumerate().filter(|(i, _)| *i != added).map(|(_, body)| *body);
+        let ours = ported.collect::<String>() + REPORT_BODY;
         let end = src.find("function ActionItem").expect("what follows REPORT_ICON");
         let theirs: Vec<String> = src[..end]
             .split('<')

@@ -172,6 +172,8 @@ pub enum Msg {
     WhatsNew,
     ReportBug,
     Show(Tab),
+    /// Look at a module before switching it on.
+    PreviewModule,
     Set(&'static str, Value),
     Theme(ThemeChoice),
     Language(&'static str),
@@ -234,6 +236,7 @@ pub enum Msg {
 pub enum Effect {
     WhatsNew,
     ReportBug,
+    PreviewModule,
     Set(&'static str, Value),
     Theme(ThemeChoice),
     Language(&'static str),
@@ -746,6 +749,7 @@ impl SettingsPage {
             }
             Msg::WhatsNew => return vec![Effect::WhatsNew],
             Msg::ReportBug => return vec![Effect::ReportBug],
+            Msg::PreviewModule => return vec![Effect::PreviewModule],
             Msg::Tested(outcome) => {
                 self.testing = false;
                 self.test = Some(outcome);

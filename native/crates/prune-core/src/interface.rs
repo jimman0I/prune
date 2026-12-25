@@ -57,6 +57,7 @@ pub(crate) fn offer_simple(s: &mut Settings) {
 
 pub const DUPLICATES: &str = "moduleDuplicates";
 pub const QUARANTINE: &str = "moduleQuarantine";
+pub const BROKEN_SHORTCUTS: &str = "moduleBrokenShortcuts";
 
 /// The screens a person switches on. A switch only lists a screen in the side
 /// bar: files are set aside and can be put back either way.
@@ -64,14 +65,17 @@ pub const QUARANTINE: &str = "moduleQuarantine";
 pub struct Modules {
     pub duplicates: bool,
     pub quarantine: bool,
+    pub broken_shortcuts: bool,
 }
 
 impl Modules {
-    pub const ALL: Modules = Modules { duplicates: true, quarantine: true };
+    pub const ALL: Modules = Modules { duplicates: true, quarantine: true, broken_shortcuts: true };
 }
 
-/// On unless switched off, so that someone updating keeps what they had.
+/// Duplicates and Quarantine are on unless switched off, so that someone
+/// updating keeps what they had; what 4.0 adds is off until switched on.
 pub fn modules(s: &Settings) -> Modules {
     let on = |key| s.rest.get(key) != Some(&Value::Bool(false));
-    Modules { duplicates: on(DUPLICATES), quarantine: on(QUARANTINE) }
+    let added = |key| s.rest.get(key) == Some(&Value::Bool(true));
+    Modules { duplicates: on(DUPLICATES), quarantine: on(QUARANTINE), broken_shortcuts: added(BROKEN_SHORTCUTS) }
 }

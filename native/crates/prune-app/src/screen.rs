@@ -1,4 +1,4 @@
-//! The eight screens, in the rail's order, and the two typefaces.
+//! The screens, in the rail's order, and the two typefaces.
 use iced::{Font, font};
 use prune_core::interface::{Mode, Modules};
 
@@ -15,11 +15,12 @@ pub enum Screen {
     Startup,
     Duplicates,
     DeepClean,
+    BrokenShortcuts,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 8] = [
+    pub const ORDER: [Screen; 9] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -27,6 +28,7 @@ impl Screen {
         Screen::Startup,
         Screen::Duplicates,
         Screen::DeepClean,
+        Screen::BrokenShortcuts,
         Screen::Settings,
     ];
 
@@ -48,6 +50,7 @@ impl Screen {
         match self {
             Screen::Duplicates => on.duplicates,
             Screen::Quarantine => on.quarantine,
+            Screen::BrokenShortcuts => on.broken_shortcuts,
             _ => true,
         }
     }
@@ -71,6 +74,7 @@ impl Screen {
             Screen::Startup => "startup",
             Screen::Duplicates => "duplicates",
             Screen::DeepClean => "deepclean",
+            Screen::BrokenShortcuts => "brokenshortcuts",
             Screen::Settings => "settings",
         }
     }
@@ -85,6 +89,7 @@ impl Screen {
             Screen::Startup => "nav.startup",
             Screen::Duplicates => "nav.duplicates",
             Screen::DeepClean => "nav.deepClean",
+            Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Settings => "nav.settings",
         }
     }

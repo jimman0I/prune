@@ -225,6 +225,9 @@ fn draw_control<'a>(control: Control, p: &'static Palette) -> El<'a> {
                 .into()
         }
         Control::Buttons(all) => buttons(all, p),
+        Control::With(before, then) => {
+            row![draw_button(before, p), draw_control(*then, p)].spacing(12).align_y(Alignment::Center).into()
+        }
         Control::Chips(all) => group(all.into_iter().map(|o| chip(o.word, o.on, o.msg, p)).collect(), p),
         Control::Radios(all) => {
             let one = |o: Choice| radio(o.on, plain(o.word, 12.5).color(p.text_primary), Some(o.msg), p);

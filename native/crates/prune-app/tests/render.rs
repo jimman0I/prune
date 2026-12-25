@@ -52,7 +52,7 @@ fn distinct_colours(img: &Image, x: u32, y: u32, w: u32, h: u32) -> usize {
 fn renders_all_screens() {
     let dir = scratch("all");
     let files = render::render_screens(&dir, &opts("en", 1.0)).unwrap();
-    assert_eq!(files.len(), 8);
+    assert_eq!(files.len(), Screen::ORDER.len());
     for (screen, file) in Screen::ORDER.iter().zip(&files) {
         assert_eq!(file.file_name().unwrap().to_str().unwrap(), format!("{}-dark-en-1.png", screen.key()));
         let img = read_png(file);

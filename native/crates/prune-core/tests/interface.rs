@@ -32,3 +32,23 @@ fn a_value_that_is_neither_shows_everything() {
     s.set_rest("interfaceMode", json!("tiny"));
     assert_eq!((chosen(&s), mode(&s)), (Some(Mode::Full), Mode::Full));
 }
+
+#[test]
+fn a_new_module_is_off_until_someone_switches_it_on() {
+    use prune_core::interface::{BROKEN_SHORTCUTS, modules};
+    let mut s = Settings::default();
+    assert!(!modules(&s).broken_shortcuts);
+    s.set_rest(BROKEN_SHORTCUTS, serde_json::json!(true));
+    assert!(modules(&s).broken_shortcuts);
+}
+
+#[test]
+fn the_shortcuts_to_leave_alone_are_kept_in_the_settings() {
+    use prune_core::shortcuts::{ignored, set_ignored};
+    let mut s = Settings::default();
+    assert!(ignored(&s).is_empty());
+    set_ignored(&mut s, &[r"C:\Desk\A.lnk".to_owned()]);
+    assert_eq!(ignored(&s), [r"C:\Desk\A.lnk"]);
+    set_ignored(&mut s, &[]);
+    assert!(ignored(&s).is_empty());
+}

@@ -61,6 +61,7 @@ impl App {
         let automation = |app: &App| app.settings.rest.get("automation").cloned().unwrap_or(Value::Null);
         let language = |app: &App| app.settings.language.clone();
         let work = match effect {
+            Effect::PreviewModule => return self.broken_preview(),
             Effect::Set(key, value) => {
                 self.settings.set_rest(key, value);
                 if key == "lowPowerMode" {

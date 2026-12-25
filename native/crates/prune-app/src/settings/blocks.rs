@@ -68,6 +68,8 @@ pub enum Control {
         width: f32,
     },
     Buttons(Vec<Press>),
+    /// A button, then the control.
+    With(Press, Box<Control>),
     /// Side by side in a frame.
     Chips(Vec<Choice>),
     /// Under each other.

@@ -169,6 +169,12 @@ fn modules(c: &Ctx) -> Panel {
         let control = Some(flips(key, on));
         panel.row(Row { title: c.t(name), size: 13.5, tone: Tone::Plain, about, control });
     }
+    // What 4.0 adds can be looked at before it is switched on.
+    let preview = ghost(c.t("deepClean.before.preview"), Some(Msg::PreviewModule));
+    let flip = flips(interface::BROKEN_SHORTCUTS, on.broken_shortcuts);
+    let about = vec![(c.t("modules.brokenShortcuts"), Tone::Quiet)];
+    let control = Some(Control::With(preview, Box::new(flip)));
+    panel.row(Row { title: c.t("nav.brokenShortcuts"), size: 13.5, tone: Tone::Plain, about, control });
     panel
 }
 

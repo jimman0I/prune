@@ -31,11 +31,21 @@ fn navigate_sets_screen() {
 
 #[test]
 fn screen_order_and_ids_match_3x() {
-    // frontend/src/lib/screenOrder.js
+    // frontend/src/lib/screenOrder.js, with 4.0's modules before Settings.
     let ids: Vec<_> = Screen::ORDER.iter().map(Screen::key).collect();
     assert_eq!(
         ids,
-        ["dashboard", "diskmap", "applications", "quarantine", "startup", "duplicates", "deepclean", "settings"]
+        [
+            "dashboard",
+            "diskmap",
+            "applications",
+            "quarantine",
+            "startup",
+            "duplicates",
+            "deepclean",
+            "brokenshortcuts",
+            "settings"
+        ]
     );
     // NavRail.jsx's NAV_KEYS
     let keys: Vec<_> = Screen::ORDER.iter().map(Screen::nav_key).collect();
@@ -49,6 +59,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.startup",
             "nav.duplicates",
             "nav.deepClean",
+            "nav.brokenShortcuts",
             "nav.settings"
         ]
     );

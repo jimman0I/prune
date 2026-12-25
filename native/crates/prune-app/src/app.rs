@@ -7,6 +7,7 @@
 //! At rest [`App::subscription`] is empty, which is what lets an idle
 //! Prune sit at 0% CPU.
 
+mod broken;
 mod dashboard;
 mod disk;
 mod duplicates;
@@ -221,6 +222,7 @@ pub enum Message {
     DiskMap(crate::disk_map::Msg),
     Duplicates(crate::duplicates::Msg),
     Startup(crate::startup::Msg),
+    BrokenLinks(crate::broken_links::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
     Settings(crate::settings::Msg),
@@ -326,6 +328,7 @@ pub struct App {
     disk_memory_asked: bool,
     duplicates: crate::duplicates::Duplicates,
     startup: crate::startup::Startup,
+    broken: crate::broken_links::BrokenLinks,
     dashboard: crate::dashboard::Dashboard,
     quarantine: crate::quarantine::Quarantine,
     settings_page: crate::settings::SettingsPage,
@@ -450,6 +453,7 @@ impl App {
             disk_memory_asked: false,
             duplicates: Default::default(),
             startup: Default::default(),
+            broken: Default::default(),
             dashboard: Default::default(),
             quarantine: Default::default(),
             settings_page: Default::default(),
@@ -664,6 +668,7 @@ impl App {
             Screen::Duplicates => "duplicates.title",
             Screen::Startup => "startup.title",
             Screen::Quarantine => "quarantine.title",
+            Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
         };
@@ -727,6 +732,7 @@ impl App {
             Screen::Startup => self.startup_access(),
             Screen::Dashboard => (None, self.dashboard_access()),
             Screen::Quarantine => (None, self.quarantine_access()),
+            Screen::BrokenShortcuts => (None, self.broken_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
                 let c = applications::view::Ctx {
@@ -765,7 +771,8 @@ impl App {
             catalog: &self.catalog,
             palette: self.palette(),
             units: self.applications.units,
-            screens: Screen::listed(self.mode(), self.modules()).len(),
+            // Ctrl+digit reaches eight of them.
+            screens: Screen::listed(self.mode(), self.modules()).len().min(8),
             glass: crate::rail::glass(self.palette(), self.dark),
         }
     }
@@ -980,6 +987,7 @@ impl App {
             Message::DiskMap(m) => return self.disk_map_update(m),
             Message::Duplicates(m) => return self.duplicates_update(m),
             Message::Startup(m) => return self.startup_update(m),
+            Message::BrokenLinks(m) => return self.broken_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
             Message::Settings(m) => return self.settings_update(m),
@@ -1127,6 +1135,9 @@ impl App {
         if was == Screen::Settings {
             self.settings_page.left();
         }
+        if was == Screen::BrokenShortcuts {
+            self.broken.left();
+        }
         match screen {
             Screen::Dashboard => self.dashboard_opened(),
             Screen::Applications => self.applications.opened().map(Message::Applications),
@@ -1138,6 +1149,7 @@ impl App {
             Screen::Duplicates => self.load_disk_memory(),
             Screen::Startup => self.startup_opened(),
             Screen::Quarantine => self.quarantine_opened(),
+            Screen::BrokenShortcuts => self.broken_opened(),
             Screen::Settings => self.settings_opened(),
         }
     }
@@ -2420,6 +2432,8 @@ impl App {
             crate::duplicates::page::view(&self.duplicates, self.recent_folders(), ctx).map(Message::Duplicates)
         } else if self.screen == Screen::Startup {
             crate::startup::page::view(&self.startup, self.disk_map_ctx()).map(Message::Startup)
+        } else if self.screen == Screen::BrokenShortcuts {
+            crate::broken_links::page::view(&self.broken, self.disk_map_ctx()).map(Message::BrokenLinks)
         } else if self.screen == Screen::Dashboard {
             crate::dashboard::page::view(&self.dashboard, self.dashboard_data(), self.disk_map_ctx())
                 .map(Message::Dashboard)

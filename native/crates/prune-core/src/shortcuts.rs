@@ -9,7 +9,22 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use serde_json::Value;
+
+use crate::settings::Settings;
 use crate::startup::shortcut;
+
+/// Shortcuts the person wants left alone.
+const IGNORED: &str = "brokenShortcutsIgnored";
+
+pub fn ignored(s: &Settings) -> Vec<String> {
+    let list = s.rest.get(IGNORED).and_then(Value::as_array);
+    list.map(|l| l.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect()).unwrap_or_default()
+}
+
+pub fn set_ignored(s: &mut Settings, paths: &[String]) {
+    s.set_rest(IGNORED, Value::Array(paths.iter().cloned().map(Value::String).collect()));
+}
 
 /// Folders under a root that are followed; the Start menu is not deeper.
 const DEPTH: usize = 6;
@@ -31,12 +46,15 @@ pub struct Broken {
     pub target: String,
 }
 
+/// A question about a path, which may have no answer.
+pub type Ask<'a, T> = Box<dyn Fn(&str) -> Option<T> + 'a>;
+
 /// What a scan asks about the machine, so that a test can answer.
 pub struct Look<'a> {
     /// Where a shortcut points; `None` when it has no path.
-    pub target: Box<dyn Fn(&str) -> Option<String> + 'a>,
+    pub target: Ask<'a, String>,
     /// Whether a path is there; `None` when that cannot be told.
-    pub exists: Box<dyn Fn(&str) -> Option<bool> + 'a>,
+    pub exists: Ask<'a, bool>,
     /// Whether this drive letter is a fixed drive that is present.
     pub fixed: Box<dyn Fn(char) -> bool + 'a>,
 }
@@ -74,14 +92,7 @@ pub fn find(roots: &[(Place, PathBuf)], look: &Look) -> Vec<Broken> {
     found
 }
 
-fn walk(
-    place: Place,
-    folder: &Path,
-    depth: usize,
-    look: &Look,
-    seen: &mut BTreeSet<String>,
-    found: &mut Vec<Broken>,
-) {
+fn walk(place: Place, folder: &Path, depth: usize, look: &Look, seen: &mut BTreeSet<String>, found: &mut Vec<Broken>) {
     let Ok(entries) = fs::read_dir(folder) else { return };
     for entry in entries.flatten() {
         let path = entry.path();

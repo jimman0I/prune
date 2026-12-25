@@ -83,10 +83,12 @@ impl App {
         // And so do the sets of duplicates.
         let copies = self.duplicates_update(crate::duplicates::Msg::Restored(batches()));
         let startup = self.startup_changed();
+        // A shortcut that came back may be broken again.
+        let shortcuts = self.broken_changed();
         let restored = crate::deep_clean::junk_dialog::Msg::Restored(batches());
         let junk = self.modal_update(crate::modal::ModalMsg::Junk(restored));
         // What came back is installed again: the list is read again.
         let programs = self.applications.refresh().map(Message::Applications);
-        Task::batch([rows, map, copies, startup, junk, programs])
+        Task::batch([rows, map, copies, startup, shortcuts, junk, programs])
     }
 }

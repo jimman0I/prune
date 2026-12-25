@@ -146,7 +146,7 @@ Added 2026-12-20, approved by the owner. A module is its own code unit with its 
 
 **The modules, in the order they are built:**
 
-1. **Broken shortcuts.** Find shortcuts whose target is gone; fix, remove or ignore each after review. Storage-adjacent tidying. The shortcut reader already exists (`programs/find.rs`).
+1. **Broken shortcuts.** Find shortcuts whose target is gone; fix, remove or ignore each after review. Storage-adjacent tidying. The shortcut reader already exists (`programs/find.rs`). **Built 2026-12-26** (`native/`): desktops, Start menu and taskbar pins; off until switched on, with a preview. Unproven: the screen has not been used on a real PC (the scan was run read-only once and its five findings were checked by hand).
 2. **Browser data.** Caches and cookies per browser, with review and Undo. Prune never starts a browser.
 3. **Installer (winget).** Reinstall the apps from "Export my apps", or pick from winget. Prune never downloads or runs an installer itself: it calls winget, shows publisher, version and source for every item, and the person ticks what to install.
 4. **Updates.** Show which installed programs have a newer version (read-only winget upgrade list), and update the ticked ones through winget. Pairs with the installer.

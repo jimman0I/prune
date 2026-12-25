@@ -29,11 +29,12 @@ fn names(app: &App) -> Vec<String> {
 #[test]
 fn simple_lists_four_screens_and_the_bug_report() {
     let mut a = app();
-    assert_eq!(a.stops(), Stop::ORDER, "nobody has chosen: everything");
+    let full = Stop::order(Mode::Full, false, a.modules());
+    assert_eq!(a.stops(), full, "nobody has chosen: everything that is on");
     choose(&mut a, "simple");
     assert_eq!(names(&a), ["Dashboard", "Applications", "Free up space", "Report a bug", "Settings"]);
     choose(&mut a, "full");
-    assert_eq!(a.stops(), Stop::ORDER);
+    assert_eq!(a.stops(), full);
 }
 
 #[test]

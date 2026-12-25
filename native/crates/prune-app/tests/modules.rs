@@ -88,3 +88,27 @@ fn past_cleanups_are_one_press_away_from_deep_clean_and_applications() {
         assert!(page.contains("Recently removed"), "{screen:?}: {page}");
     }
 }
+
+#[test]
+fn broken_shortcuts_is_off_for_everyone_until_switched_on() {
+    let mut a = app(Settings::default());
+    assert!(!has(&a, "Broken shortcuts"));
+    set(&mut a, "moduleBrokenShortcuts", true);
+    assert!(has(&a, "Broken shortcuts"), "{:?}", names(&a));
+    let tab = settings_text("full", Tab::Modules);
+    assert!(tab.contains("Broken shortcuts") && tab.contains("Preview"), "{tab}");
+}
+
+#[test]
+fn a_preview_shows_sample_data_and_can_switch_the_module_on() {
+    use prune_app::broken_links::Msg;
+    let mut a = app(Settings::default());
+    let _ = a.update(Message::Navigate(Screen::Settings));
+    let _ = a.update(Message::Settings(Set::PreviewModule));
+    assert_eq!(a.screen(), Screen::BrokenShortcuts);
+    let page = |a: &App| a.access_snapshot().page.iter().map(|n| format!("{n:?}\n")).collect::<String>();
+    assert!(page(&a).contains("Sample data") && page(&a).contains("Old Photo Editor"), "{}", page(&a));
+    assert!(!has(&a, "Broken shortcuts"), "looking does not switch it on");
+    let _ = a.update(Message::BrokenLinks(Msg::SwitchOn));
+    assert!(has(&a, "Broken shortcuts") && !page(&a).contains("Sample data"), "{}", page(&a));
+}
