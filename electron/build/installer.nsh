@@ -44,7 +44,20 @@
 ; (electron/installerQuit.cjs) sees it within a second and quits itself. Waits
 ; up to ten seconds for that, then the stock check carries on exactly as
 ; before for anything still running. Nothing here needs administrator rights.
+; Prune keeps its data in the signed-in person's own folder. In an install for
+; everyone, NSIS makes $APPDATA mean C:\ProgramData, where Prune never looks: these
+; two go around every use of $APPDATA below.
+!macro PruneOwnFolder
+  SetShellVarContext current
+!macroend
+!macro PruneOwnFolderDone
+  ${if} $installMode == "all"
+    SetShellVarContext all
+  ${endIf}
+!macroend
+
 !macro PruneAskAppToQuit
+  !insertmacro PruneOwnFolder
   nsExec::Exec '"$SYSDIR\cmd.exe" /C tasklist /FI "IMAGENAME eq ${APP_EXECUTABLE_FILENAME}" /NH | find /I "${APP_EXECUTABLE_FILENAME}"'
   Pop $R8
   ${if} $R8 == 0
@@ -65,6 +78,41 @@
       ${endIf}
     ; Whatever happened, the flag must not outlive this run.
     Delete "$APPDATA\Prune\installer-quit.flag"
+  ${endIf}
+  !insertmacro PruneOwnFolderDone
+!macroend
+
+; Whether the Prune in this folder is running: 0 in _RETURN when it is. The path
+; goes through the environment, so that no character in it can end the command.
+!macro PruneFindRunning _RETURN
+  StrCpy $R1 "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  System::Call 'kernel32::SetEnvironmentVariable(t "PRUNE_EXE", t R1)'
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -C "if (@(Get-CimInstance Win32_Process | ? { $$_.ExecutablePath -eq $$env:PRUNE_EXE }).Count -gt 0) { exit 0 } else { exit 1 }"'
+  Pop ${_RETURN}
+!macroend
+
+; In place of electron-builder's own check. That one counts the processes in a way
+; that finds two or more and never exactly one, and Prune 4 is exactly one. The
+; questions and their words are electron-builder's, unchanged.
+!macro customCheckAppRunning
+  !insertmacro PruneAskAppToQuit
+  !insertmacro PruneFindRunning $R9
+  ${if} $R9 == 0
+    ${ifNot} ${isUpdated}
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDOK pruneStop
+      Quit
+    ${endIf}
+    pruneStop:
+      DetailPrint "$(appClosing)"
+      nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -C "Get-CimInstance Win32_Process | ? { $$_.ExecutablePath -eq $$env:PRUNE_EXE } | % { Stop-Process -Id $$_.ProcessId -Force }"'
+      Pop $R9
+      ; So that its files are no longer in use.
+      Sleep 1000
+      !insertmacro PruneFindRunning $R9
+      ${if} $R9 == 0
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY pruneStop
+        Quit
+      ${endIf}
   ${endIf}
 !macroend
 
@@ -646,7 +694,10 @@
 
   Function updatesPageCreate
     ; Asked on a fresh install only -- see the top of this file.
-    ${If} ${FileExists} "$APPDATA\Prune\settings.json"
+    !insertmacro PruneOwnFolder
+    StrCpy $0 "$APPDATA\Prune\settings.json"
+    !insertmacro PruneOwnFolderDone
+    ${If} ${FileExists} $0
       Abort
     ${EndIf}
 
@@ -705,6 +756,7 @@
   ; turning off a setting silently, which is a real risk this decoupling
   ; does not touch.
   ${IfNot} ${Silent}
+    !insertmacro PruneOwnFolder
     CreateDirectory "$APPDATA\Prune"
     FileOpen $0 "$APPDATA\Prune\installer-choices.json" w
     ${If} $updatesChoice != ""
@@ -713,6 +765,7 @@
       FileWrite $0 '{"language":"$(appLangCode)"}'
     ${EndIf}
     FileClose $0
+    !insertmacro PruneOwnFolderDone
   ${EndIf}
 !macroend
 

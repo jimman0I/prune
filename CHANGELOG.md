@@ -21,6 +21,11 @@ Prune is now a native Windows app. It was rewritten from the ground up in Rust: 
 - **`prune-cli programs`** lists the installed programs, with their sizes, versions and uninstall commands.
 - **Screen readers can read the whole app.** Every screen and dialog gives Windows' own accessibility interface its names, states and values.
 
+### Fixed
+
+- **An install for everyone on the PC keeps what you chose in the installer.** The language and the daily update check picked there were saved where Prune did not look, so it opened as if nothing had been picked.
+- **Installing or removing Prune while it runs closes it first,** also in an install for everyone on the PC.
+
 ### Updating from 3.x
 
 - **Your data stays.** Settings, Quarantine, backups, saved scans and history are read from the same folder, and the installer replaces 3.x where it is. A scheduled clean, starting with Windows and the File Explorer menu keep working.

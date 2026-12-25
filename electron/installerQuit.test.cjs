@@ -77,6 +77,24 @@ test('installer.nsh asks the running app to quit, for install and uninstall, wit
   assert.match(nsh, /!macro customUnInit[\s\S]*?PruneAskAppToQuit[\s\S]*?!macroend/);
 });
 
+test('installer.nsh reads $APPDATA only as the signed-in person, also in an install for everyone', () => {
+  const nsh = fs.readFileSync(path.join(__dirname, 'build', 'installer.nsh'), 'utf8');
+  let own = false;
+  for (const line of nsh.split(/\r?\n/)) {
+    if (/^\s*;/.test(line)) continue;
+    if (/insertmacro PruneOwnFolder\s*$/.test(line)) own = true;
+    if (/insertmacro PruneOwnFolderDone/.test(line)) own = false;
+    if (line.includes('$APPDATA')) assert.ok(own, line.trim());
+  }
+});
+
+test('installer.nsh finds one running Prune, not only two or more', () => {
+  const nsh = fs.readFileSync(path.join(__dirname, 'build', 'installer.nsh'), 'utf8');
+  assert.match(nsh, /!macro customCheckAppRunning[\s\S]*?PruneAskAppToQuit[\s\S]*?PruneFindRunning[\s\S]*?!macroend/);
+  // PowerShell gives a single process no Count of its own; @() does.
+  assert.match(nsh, /@\(Get-CimInstance Win32_Process[^\n]*\)\.Count/);
+});
+
 test('main.cjs starts the watcher in the packaged app and the builder ships the module', () => {
   const main = fs.readFileSync(path.join(__dirname, 'main.cjs'), 'utf8');
   assert.match(main, /require\('\.\/installerQuit\.cjs'\)/);
