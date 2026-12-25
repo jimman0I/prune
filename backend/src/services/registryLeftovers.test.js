@@ -189,7 +189,7 @@ describe('buildRegistryScript', () => {
     // Roughly half are named for the vendor and half for the executable
     // they launch, so the command line has to be searched too.
     expect(script()).toContain('$data = [string]$key.GetValue($valueName)');
-    expect(script()).toContain('$valueName -match $pattern -or $data -match $pattern');
+    expect(script()).toContain('$valueName -match $pattern -or (Test-Named $data)');
   });
 
   it('descends a second level for software that nests product under vendor', () => {
