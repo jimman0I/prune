@@ -62,9 +62,10 @@ pub enum Shot {
     FindUnmatched,
     FindWindows,
     UndoToast,
+    ModeQuestion,
 }
 
-pub const SHOTS: [Shot; 34] = [
+pub const SHOTS: [Shot; 35] = [
     Shot::Confirm,
     Shot::ConfirmBroken,
     Shot::ConfirmRunning,
@@ -99,6 +100,7 @@ pub const SHOTS: [Shot; 34] = [
     Shot::FindUnmatched,
     Shot::FindWindows,
     Shot::UndoToast,
+    Shot::ModeQuestion,
 ];
 
 pub fn shot_name(s: Shot) -> &'static str {
@@ -137,6 +139,7 @@ pub fn shot_name(s: Shot) -> &'static str {
         Shot::FindUnmatched => "find-unmatched",
         Shot::FindWindows => "find-windows",
         Shot::UndoToast => "undo-toast",
+        Shot::ModeQuestion => "mode-question",
     }
 }
 
@@ -475,6 +478,10 @@ pub fn dialog_app(shot: Shot, o: &Options) -> App {
             Some(Modal::Find(Box::new(d)))
         }
         Shot::UndoToast => None,
+        Shot::ModeQuestion => {
+            let picked = prune_core::interface::Mode::Full;
+            Some(Modal::ModeChoice(crate::mode_choice::ModeChoice { picked }))
+        }
         other => Some(Modal::Uninstall(Box::new(single(other, &settings)))),
     };
     if let Some(m) = modal {

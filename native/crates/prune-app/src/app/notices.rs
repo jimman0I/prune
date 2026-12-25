@@ -4,6 +4,7 @@ use std::time::Duration;
 use iced::Task;
 use iced::widget::operation;
 use prune_core::bug_report as report;
+use prune_core::interface::{self, Mode};
 use prune_core::whats_new::{Place, entry_for, is_due};
 use serde_json::Value;
 
@@ -11,6 +12,7 @@ use super::{App, Message, after};
 use crate::bug_report::{self, BugReport, DETAILS_ID, TITLE_ID};
 use crate::deep_clean::state::VERSION;
 use crate::modal::{Modal, ModalMsg, PANICKED, worker_or};
+use crate::mode_choice::ModeChoice;
 use crate::screen::Screen;
 use crate::settings::Tab;
 use crate::whats_new::{self, WhatsNew};
@@ -18,6 +20,13 @@ use crate::whats_new::{self, WhatsNew};
 /// Long enough for the window to be drawn and looked at.
 const SETTLE: Duration = Duration::from_millis(700);
 const SEEN: &str = "lastSeenVersion";
+
+/// A dialog that comes by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Notice {
+    ModeQuestion,
+    WhatsNew,
+}
 
 impl App {
     pub(super) fn open_bug_report(&mut self) -> Task<Message> {
@@ -47,13 +56,39 @@ impl App {
         !self.whats_new_settled && is_due(VERSION, self.settings.rest.get(SEEN).and_then(Value::as_str))
     }
 
-    /// Has What's new come by itself soon, if it still has to. Not for a window
-    /// that saves nothing (the renders, the tests).
-    pub(super) fn whats_new_soon(&self) -> Task<Message> {
-        if self.settings_path.is_none() || !self.whats_new_due() {
-            return Task::none();
+    /// What still has to come by itself. The Simple or Full question goes
+    /// first, so that What's new leads through the side bar they chose.
+    pub fn next_notice(&self) -> Option<Notice> {
+        match interface::chosen(&self.settings) {
+            None => Some(Notice::ModeQuestion),
+            Some(_) => self.whats_new_due().then_some(Notice::WhatsNew),
         }
-        after(SETTLE, Message::WhatsNewDue)
+    }
+
+    /// Has the next notice come soon. Not for a window that saves nothing (the
+    /// renders, the tests).
+    pub(super) fn notices_soon(&self) -> Task<Message> {
+        match self.next_notice().filter(|_| self.settings_path.is_some()) {
+            Some(Notice::ModeQuestion) => after(SETTLE, Message::ModeQuestionDue),
+            Some(Notice::WhatsNew) => after(SETTLE, Message::WhatsNewDue),
+            None => Task::none(),
+        }
+    }
+
+    /// Its moment came. Like What's new, it waits its turn.
+    pub(super) fn mode_question_comes(&mut self) {
+        let unanswered = interface::chosen(&self.settings).is_none();
+        if unanswered && !self.hidden_to_tray && self.modal.is_none() && !self.warning_is_open() {
+            let picked = interface::offered(&self.settings);
+            self.modal = Some(Modal::ModeChoice(ModeChoice { picked }));
+        }
+    }
+
+    pub(super) fn answer_mode(&mut self, mode: Mode) -> Task<Message> {
+        interface::choose(&mut self.settings, mode);
+        let saved = self.save_settings();
+        self.anchor_mark();
+        Task::batch([saved, self.close_modal(false)])
     }
 
     /// Its moment came. Behind a dialog or in the tray it waits for another one.

@@ -4,6 +4,7 @@ use prune_core::clean::schedule::{LocalZone, next_run, schedule_of};
 use prune_core::clean::scheduled_task::{TaskStatus, Unsupported};
 use prune_core::i18n::FluentValue;
 use prune_core::integration::explorer_menu::Reason;
+use prune_core::interface;
 use prune_core::programs::view::format_short_date_time;
 use prune_core::relative_time::ago;
 use prune_core::settings::{Settings, SizeUnits, ThemeChoice};
@@ -166,6 +167,13 @@ fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
         })
         .into();
     look.row(Row { size: 14.0, ..setting(c, "settings.appearance", Control::Chips(themes)) });
+    let modes = [(interface::Mode::Simple, "simple"), (interface::Mode::Full, "full")];
+    let modes = modes.map(|(mode, word)| {
+        let picked = interface::mode(set) == mode;
+        Choice::new(c.t(&format!("modeChoice.{word}")), picked, Msg::Set("interfaceMode", json!(word)))
+    });
+    let modes = Control::Chips(modes.into());
+    look.row(Row { size: 14.0, ..setting(c, "settings.interfaceMode", modes) });
 
     let mut p = Panel::default();
     let languages = LANGUAGE_NAMES.map(|(code, name)| Choice::new(name, code == set.language, Msg::Language(code)));

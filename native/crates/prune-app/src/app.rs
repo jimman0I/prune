@@ -12,6 +12,7 @@ mod disk;
 mod duplicates;
 mod entry;
 mod notices;
+pub use notices::Notice;
 mod preferences;
 mod quarantine;
 mod startup;
@@ -165,6 +166,7 @@ pub enum Message {
     ReportBug,
     /// What's new, if it still has to come by itself.
     WhatsNewDue,
+    ModeQuestionDue,
     /// The pointer entered (`true`) or left the rail.
     RailHover(bool),
     /// The pointer entered or left one row.
@@ -777,6 +779,7 @@ impl App {
             Message::Navigate(screen) => return self.go(screen),
             Message::ReportBug => return self.open_bug_report(),
             Message::WhatsNewDue => self.whats_new_comes(),
+            Message::ModeQuestionDue => self.mode_question_comes(),
             Message::Access(command) => {
                 use crate::access::Command;
                 return match command {
@@ -1025,7 +1028,7 @@ impl App {
                     eprintln!("tray-created={}", self.tray_present);
                     eprintln!("first-frame-ms={:.1}", start.elapsed().as_secs_f64() * 1000.0);
                 }
-                return Task::batch([chores, self.start_dashboard(), self.whats_new_soon()]);
+                return Task::batch([chores, self.start_dashboard(), self.notices_soon()]);
             }
             Message::IconReady(icon) => {
                 if let Some(id) = self.window {
@@ -1079,7 +1082,7 @@ impl App {
             window::minimize(id, false),
             window::set_mode(id, window::Mode::Windowed),
             window::gain_focus(id),
-            self.whats_new_soon(),
+            self.notices_soon(),
         ])
     }
 
@@ -2028,6 +2031,20 @@ impl App {
             (Some(Modal::Tools(d)), ModalMsg::Tools(m)) => Effects::Tools(d.update(m)),
             (Some(Modal::BugReport(d)), ModalMsg::BugReport(m)) => Effects::BugReport(d.update(m)),
             (Some(Modal::WhatsNew(d)), ModalMsg::WhatsNew(m)) => Effects::WhatsNew(d.unasked, m),
+            (Some(Modal::ModeChoice(d)), ModalMsg::ModeChoice(m)) => match m {
+                crate::mode_choice::Msg::Pick(mode) => {
+                    d.picked = mode;
+                    return Task::none();
+                }
+                crate::mode_choice::Msg::Continue => {
+                    let picked = d.picked;
+                    return self.answer_mode(picked);
+                }
+                crate::mode_choice::Msg::Close => {
+                    let offered = interface::offered(&self.settings);
+                    return self.answer_mode(offered);
+                }
+            },
             (Some(Modal::Shortcuts), ModalMsg::Shortcuts(crate::shortcuts::Msg::Close)) => {
                 return self.close_modal(false);
             }
@@ -2061,7 +2078,7 @@ impl App {
     fn close_modal(&mut self, changed: bool) -> Task<Message> {
         self.modal = None;
         let read = if changed { self.applications.refresh().map(Message::Applications) } else { Task::none() };
-        Task::batch([read, self.whats_new_soon()])
+        Task::batch([read, self.notices_soon()])
     }
 
     fn offer_undo(&mut self, program_name: &str, batch: PathBuf) -> Task<Message> {

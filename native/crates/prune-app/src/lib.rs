@@ -23,6 +23,7 @@ pub mod lit;
 pub mod low_disk_watch;
 pub mod measure;
 pub mod modal;
+pub mod mode_choice;
 pub mod motion;
 pub mod notices_fixture;
 pub mod overflow;
