@@ -4,6 +4,8 @@ Decided 2026-12-20 with the owner, and revised the same day.
 
 **Timing.** The Rust port comes first: every 3.x feature, exactly as 3.x (Phases 2c to 5 of the quality plan). Once 4.0 matches 3.x, the items below are built, and 4.0 is released with them. The owner's two weeks of daily use then covers the new parts too. Publishing is the owner's word.
 
+**Release rule (the owner, 2026-12-25).** 4.0 is the whole of this plan: it is released when there is nothing left on it to do. No 4.0 tag or release before that.
+
 **Shape.** Prune's core stays what it is: see your storage, find what uses it, remove software, reclaim junk. Everything new that is not core is an **optional module**: built in, off by default, switched on in Settings, which adds its tab to the rail. Nothing is downloaded by turning a module on, except a module that says plainly that it needs a download (the local model).
 
 ## The order of work (the owner's roadmap, 2026-12-21)
