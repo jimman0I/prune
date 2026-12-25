@@ -26,6 +26,7 @@ pub mod relaunch;
 pub mod removal;
 pub mod self_test;
 pub mod settings;
+pub mod shortcuts;
 pub mod startup;
 pub mod stats;
 pub mod system;

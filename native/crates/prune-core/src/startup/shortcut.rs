@@ -16,7 +16,7 @@ mod imp {
     use super::Shortcut;
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile,
-        STGM_READ,
+        STGM_READ, STGM_READWRITE,
     };
     use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
     use windows::core::{HSTRING, Interface, Result};
@@ -63,6 +63,20 @@ mod imp {
         })
     }
 
+    /// A new target and its folder; everything else in the file stays.
+    pub fn retarget(path: &str, target: &str) -> Result<()> {
+        let folder = std::path::Path::new(target).parent().map(|p| p.display().to_string()).unwrap_or_default();
+        // SAFETY: every string outlives its call.
+        with_com(|| unsafe {
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            let file: IPersistFile = link.cast()?;
+            file.Load(&HSTRING::from(path), STGM_READWRITE)?;
+            link.SetPath(&HSTRING::from(target))?;
+            link.SetWorkingDirectory(&HSTRING::from(folder.as_str()))?;
+            file.Save(&HSTRING::from(path), true)
+        })
+    }
+
     pub fn write(path: &str, s: &Shortcut) -> Result<()> {
         // SAFETY: every string outlives its call.
         with_com(|| unsafe {
@@ -83,6 +97,17 @@ pub fn read(path: &str) -> Option<Shortcut> {
     {
         let _ = path;
         None
+    }
+}
+
+/// Points an existing shortcut at `target`.
+pub fn retarget(path: &str, target: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    return imp::retarget(path, target).map_err(|e| e.message());
+    #[cfg(not(windows))]
+    {
+        let _ = (path, target);
+        Err("Windows only".into())
     }
 }
 
