@@ -35,6 +35,7 @@ pub mod update_install;
 pub mod updates;
 pub mod whats_new;
 pub mod windows_tools;
+pub mod winget;
 #[cfg(windows)]
 pub(crate) mod winreg;
 pub mod wmi;

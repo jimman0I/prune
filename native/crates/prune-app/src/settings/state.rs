@@ -1,5 +1,6 @@
 //! What Settings knows besides the settings themselves: what Windows says about
 //! Prune, what is being typed, and what each button is in the middle of.
+use crate::screen::Screen;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -173,7 +174,7 @@ pub enum Msg {
     ReportBug,
     Show(Tab),
     /// Look at a module before switching it on.
-    PreviewModule,
+    PreviewModule(Screen),
     Set(&'static str, Value),
     Theme(ThemeChoice),
     Language(&'static str),
@@ -236,7 +237,7 @@ pub enum Msg {
 pub enum Effect {
     WhatsNew,
     ReportBug,
-    PreviewModule,
+    PreviewModule(Screen),
     Set(&'static str, Value),
     Theme(ThemeChoice),
     Language(&'static str),
@@ -749,7 +750,7 @@ impl SettingsPage {
             }
             Msg::WhatsNew => return vec![Effect::WhatsNew],
             Msg::ReportBug => return vec![Effect::ReportBug],
-            Msg::PreviewModule => return vec![Effect::PreviewModule],
+            Msg::PreviewModule(screen) => return vec![Effect::PreviewModule(screen)],
             Msg::Tested(outcome) => {
                 self.testing = false;
                 self.test = Some(outcome);

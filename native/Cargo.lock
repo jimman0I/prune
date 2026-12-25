@@ -2373,6 +2373,7 @@ dependencies = [
  "serde",
  "serde_json",
  "unic-langid",
+ "unicode-width",
  "windows",
 ]
 

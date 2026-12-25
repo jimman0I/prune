@@ -44,6 +44,7 @@ fn screen_order_and_ids_match_3x() {
             "duplicates",
             "deepclean",
             "brokenshortcuts",
+            "installer",
             "settings"
         ]
     );
@@ -60,6 +61,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.duplicates",
             "nav.deepClean",
             "nav.brokenShortcuts",
+            "nav.installer",
             "nav.settings"
         ]
     );

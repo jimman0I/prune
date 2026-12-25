@@ -18,6 +18,7 @@ pub mod duplicates;
 pub mod glide;
 #[cfg(windows)]
 pub mod hunter_widget;
+pub mod installer;
 pub mod into_view;
 pub mod listener;
 pub mod lit;

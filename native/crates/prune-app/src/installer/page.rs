@@ -1,0 +1,156 @@
+//! The screen: search or open a list, then each app with its publisher,
+//! version and source, to tick and install.
+use iced::widget::{column, container, row, space, text, text_input};
+use iced::{Alignment, Background, Border, Element, Length, Padding, font};
+
+use super::state::{Installer, Msg, Row, Status};
+use super::words;
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost};
+use crate::deep_clean::ends::ends;
+use crate::deep_clean::parts::{self, hairline};
+use crate::disk_map::Ctx;
+use crate::reading::reading;
+use crate::screen::{geist, mono};
+use crate::theme::Palette;
+use crate::uninstall::view::{label, primary};
+
+pub const PAGE_ID: &str = "installer-page";
+pub const SEARCH_ID: &str = "installer-search";
+
+pub fn view<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
+    let page = container(body(s, c)).padding([PAGE_PAD_Y, PAGE_PAD_X]);
+    parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
+}
+
+fn body<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let title = text(c.t("nav.installer"))
+        .size(30)
+        .line_height(1.0)
+        .color(p.text_primary)
+        .font(geist(font::Weight::Semibold))
+        .shaping(text::Shaping::Advanced);
+    let about = reading(label(c.t("installer.subtitle"), 13.0, p.text_secondary), 780.0);
+    let mut out = column![title, space().height(8), about, space().height(24)];
+    if s.sample {
+        let words = label(c.t("installer.sample"), 13.0, p.text_primary).width(Length::Fill);
+        let on = primary(c.t("brokenShortcuts.switchOn"), Some(Msg::SwitchOn), p);
+        out = out.push(panel(row![words, on].spacing(12).align_y(Alignment::Center), p).padding([12, 16]));
+        out = out.push(space().height(16));
+    }
+    if let Some(why) = &s.problem {
+        let why = c.ta("installer.error", &[("error", prune_core::i18n::FluentValue::from(why.clone()))]);
+        out = out.push(label(why, 12.5, p.danger_ink)).push(space().height(12));
+    }
+    out = out.push(tools(s, &c)).push(space().height(16));
+    out = out.push(label(words::news(s, &c), 13.0, p.text_secondary));
+    if !s.rows.is_empty() {
+        out = out.push(space().height(12)).push(actions(s, &c)).push(space().height(12)).push(list(s, &c));
+    }
+    out.into()
+}
+
+/// The search field with its button, then the saved lists.
+fn tools<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let ready = s.ready();
+    let field = text_input(&c.t("installer.search"), &s.query)
+        .id(SEARCH_ID)
+        .on_input_maybe(ready.then_some(Msg::Query as fn(String) -> Msg))
+        .on_submit(Msg::Search)
+        .padding(Padding { top: 9.0, right: 14.0, bottom: 9.0, left: 14.0 })
+        .size(13)
+        .font(geist(font::Weight::Normal))
+        .style(move |_, status| {
+            let focused = matches!(status, text_input::Status::Focused { .. });
+            text_input::Style {
+                background: Background::Color(p.bg_panel),
+                border: Border {
+                    color: if focused { p.accent_primary } else { p.border_subtle },
+                    width: 1.0,
+                    radius: 12.0.into(),
+                },
+                icon: p.text_muted,
+                placeholder: p.text_muted,
+                value: p.text_primary,
+                selection: p.accent_primary_soft,
+            }
+        });
+    let find = (ready && !s.query.trim().is_empty()).then_some(Msg::Search);
+    let search = row![container(field).max_width(420), ghost(c.t("installer.find"), 12.5, true, find, p)]
+        .spacing(8)
+        .align_y(Alignment::Center);
+    let file = |word: &str, msg| ghost(c.t(word), 12.5, false, (ready && !s.filing).then_some(msg), p);
+    let lists = row![file("installer.open", Msg::Open), file("installer.save", Msg::Save)].spacing(8);
+    ends(search, lists, 16.0, 8.0)
+}
+
+/// Tick all and Install; the question before installing; or Stop.
+fn actions<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    if s.installing() {
+        let waiting = s.rows.iter().any(|r| r.status == Status::Waiting);
+        let stop = ghost(c.t("installer.stop"), 12.5, false, waiting.then_some(Msg::Stop), p);
+        return row![stop].into();
+    }
+    if s.asking {
+        let question = label(words::ask(s, c), 13.0, p.text_primary);
+        let buttons = row![
+            ghost(c.t("installer.cancel"), 12.5, false, Some(Msg::Cancel), p),
+            primary(words::install(s, c), Some(Msg::Install), p),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center);
+        return panel(ends(question, buttons, 16.0, 8.0), p).padding([12, 16]).into();
+    }
+    let free = !s.sample && s.rows.iter().any(|r| r.tickable() && !r.ticked);
+    let all = ghost(c.t("installer.tickAll"), 12.5, false, free.then_some(Msg::TickAll), p);
+    let go = (s.ready() && s.chosen() > 0).then_some(Msg::Ask);
+    ends(all, primary(words::install(s, c), go, p), 16.0, 8.0)
+}
+
+fn list<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let mut rows = column![];
+    for (i, one) in s.rows.iter().enumerate() {
+        if i > 0 {
+            rows = rows.push(hairline(p.border_subtle));
+        }
+        rows = rows.push(entry(s, c, one));
+    }
+    panel(rows, p).into()
+}
+
+fn entry<'a>(s: &'a Installer, c: &Ctx<'a>, one: &'a Row) -> Element<'a, Msg> {
+    let p = c.palette;
+    let tick = checkbox(one.ticked, one.tickable() && !s.installing(), Msg::Tick(one.package.clone()), p);
+    let name = label(one.package.name.as_str(), 13.5, p.text_primary).font(geist(font::Weight::Medium));
+    let top = row![name, badge(one.package.source.name(), BadgeKind::Neutral, p)].spacing(8).align_y(Alignment::Center);
+    let facts = label(words::facts(one, c), 12.0, p.text_secondary);
+    let mut words_side = column![top, facts].spacing(4);
+    // A saved list has no names, so the name is the id already.
+    if one.package.name != one.package.id {
+        let id = label(one.package.id.as_str(), 11.0, p.text_muted).font(mono(font::Weight::Normal));
+        words_side = words_side.push(id);
+    }
+    let first = row![tick, words_side].spacing(12).align_y(Alignment::Center);
+    let ink = match one.status {
+        Status::Failed(_) => p.danger_ink,
+        Status::Installed => p.success,
+        _ => p.text_muted,
+    };
+    let last: Element<'a, Msg> = match words::status(one, c) {
+        Some(word) => label(word, 12.0, ink).into(),
+        None => space().into(),
+    };
+    container(ends(first, last, 16.0, 8.0)).padding([12, 16]).width(Length::Fill).into()
+}
+
+fn panel<'a>(content: impl Into<Element<'a, Msg>>, p: &'static Palette) -> container::Container<'a, Msg> {
+    container(content).width(Length::Fill).style(move |_| container::Style {
+        background: Some(Background::Color(p.glass_bg)),
+        border: Border { color: p.glass_border, width: 1.0, radius: 12.0.into() },
+        ..container::Style::default()
+    })
+}

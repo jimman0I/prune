@@ -12,6 +12,7 @@ mod dashboard;
 mod disk;
 mod duplicates;
 mod entry;
+mod installer;
 mod notices;
 pub use notices::Notice;
 mod preferences;
@@ -223,6 +224,7 @@ pub enum Message {
     Duplicates(crate::duplicates::Msg),
     Startup(crate::startup::Msg),
     BrokenLinks(crate::broken_links::Msg),
+    Installer(crate::installer::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
     Settings(crate::settings::Msg),
@@ -329,6 +331,7 @@ pub struct App {
     duplicates: crate::duplicates::Duplicates,
     startup: crate::startup::Startup,
     broken: crate::broken_links::BrokenLinks,
+    installer: crate::installer::Installer,
     dashboard: crate::dashboard::Dashboard,
     quarantine: crate::quarantine::Quarantine,
     settings_page: crate::settings::SettingsPage,
@@ -454,6 +457,7 @@ impl App {
             duplicates: Default::default(),
             startup: Default::default(),
             broken: Default::default(),
+            installer: Default::default(),
             dashboard: Default::default(),
             quarantine: Default::default(),
             settings_page: Default::default(),
@@ -607,6 +611,11 @@ impl App {
         self.caption_hover
     }
 
+    /// Where the side bar's mark is, as [`rail::mark_anchor`] counts it.
+    pub fn mark(&self) -> (f32, f32) {
+        (self.mark_top.value(), self.mark_share.value())
+    }
+
     fn is_animating(&self) -> bool {
         let moving = [
             &self.rail_width,
@@ -669,6 +678,7 @@ impl App {
             Screen::Startup => "startup.title",
             Screen::Quarantine => "quarantine.title",
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
+            Screen::Installer => "nav.installer",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
         };
@@ -733,6 +743,7 @@ impl App {
             Screen::Dashboard => (None, self.dashboard_access()),
             Screen::Quarantine => (None, self.quarantine_access()),
             Screen::BrokenShortcuts => (None, self.broken_access()),
+            Screen::Installer => (None, self.installer_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
                 let c = applications::view::Ctx {
@@ -988,6 +999,7 @@ impl App {
             Message::Duplicates(m) => return self.duplicates_update(m),
             Message::Startup(m) => return self.startup_update(m),
             Message::BrokenLinks(m) => return self.broken_update(m),
+            Message::Installer(m) => return self.installer_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
             Message::Settings(m) => return self.settings_update(m),
@@ -1138,6 +1150,9 @@ impl App {
         if was == Screen::BrokenShortcuts {
             self.broken.left();
         }
+        if was == Screen::Installer {
+            self.installer.left();
+        }
         match screen {
             Screen::Dashboard => self.dashboard_opened(),
             Screen::Applications => self.applications.opened().map(Message::Applications),
@@ -1150,6 +1165,7 @@ impl App {
             Screen::Startup => self.startup_opened(),
             Screen::Quarantine => self.quarantine_opened(),
             Screen::BrokenShortcuts => self.broken_opened(),
+            Screen::Installer => self.installer_opened(),
             Screen::Settings => self.settings_opened(),
         }
     }
@@ -1207,6 +1223,13 @@ impl App {
     /// The screens a person has switched on.
     pub fn modules(&self) -> Modules {
         interface::modules(&self.settings)
+    }
+
+    /// Lists a module's screen in the side bar, from the screen's own preview.
+    fn switch_module_on(&mut self, key: &str) -> Task<Message> {
+        self.settings.set_rest(key, serde_json::Value::Bool(true));
+        self.anchor_mark();
+        self.save_settings()
     }
 
     /// Moves the side bar's mark to the open screen's row, where it has one.
@@ -2434,6 +2457,8 @@ impl App {
             crate::startup::page::view(&self.startup, self.disk_map_ctx()).map(Message::Startup)
         } else if self.screen == Screen::BrokenShortcuts {
             crate::broken_links::page::view(&self.broken, self.disk_map_ctx()).map(Message::BrokenLinks)
+        } else if self.screen == Screen::Installer {
+            crate::installer::page::view(&self.installer, self.disk_map_ctx()).map(Message::Installer)
         } else if self.screen == Screen::Dashboard {
             crate::dashboard::page::view(&self.dashboard, self.dashboard_data(), self.disk_map_ctx())
                 .map(Message::Dashboard)
@@ -2588,6 +2613,7 @@ fn written(field: &Message, text: &str) -> Option<Message> {
             Message::Modal(ModalMsg::BugReport(crate::bug_report::Msg::Details(text)))
         }
         Message::Applications(applications::Msg::Query(_)) => Message::Applications(applications::Msg::Query(text)),
+        Message::Installer(crate::installer::Msg::Query(_)) => Message::Installer(crate::installer::Msg::Query(text)),
         Message::Modal(ModalMsg::Junk(junk_dialog::Msg::Typed(_))) => {
             Message::Modal(ModalMsg::Junk(junk_dialog::Msg::Typed(text)))
         }

@@ -104,11 +104,43 @@ fn a_preview_shows_sample_data_and_can_switch_the_module_on() {
     use prune_app::broken_links::Msg;
     let mut a = app(Settings::default());
     let _ = a.update(Message::Navigate(Screen::Settings));
-    let _ = a.update(Message::Settings(Set::PreviewModule));
+    let _ = a.update(Message::Settings(Set::PreviewModule(Screen::BrokenShortcuts)));
     assert_eq!(a.screen(), Screen::BrokenShortcuts);
     let page = |a: &App| a.access_snapshot().page.iter().map(|n| format!("{n:?}\n")).collect::<String>();
     assert!(page(&a).contains("Sample data") && page(&a).contains("Old Photo Editor"), "{}", page(&a));
     assert!(!has(&a, "Broken shortcuts"), "looking does not switch it on");
     let _ = a.update(Message::BrokenLinks(Msg::SwitchOn));
     assert!(has(&a, "Broken shortcuts") && !page(&a).contains("Sample data"), "{}", page(&a));
+}
+
+#[test]
+fn the_installer_is_off_until_switched_on_and_can_be_looked_at_first() {
+    use prune_app::installer::Msg;
+    let mut a = app(Settings::default());
+    assert!(!has(&a, "Installer"));
+    let tab = settings_text("full", Tab::Modules);
+    assert!(tab.contains("Installer") && tab.contains("winget"), "{tab}");
+
+    let _ = a.update(Message::Settings(Set::PreviewModule(Screen::Installer)));
+    assert_eq!(a.screen(), Screen::Installer);
+    let page = |a: &App| a.access_snapshot().page.iter().map(|n| format!("{n:?}\n")).collect::<String>();
+    assert!(page(&a).contains("Sample Editor") && page(&a).contains("made-up"), "{}", page(&a));
+    assert!(!has(&a, "Installer"), "looking does not switch it on");
+
+    let _ = a.update(Message::Installer(Msg::SwitchOn));
+    assert!(has(&a, "Installer") && !page(&a).contains("Sample Editor"), "{}", page(&a));
+}
+
+#[test]
+fn switching_a_module_on_from_its_preview_moves_the_side_bars_mark_to_it() {
+    for (screen, on) in [
+        (Screen::BrokenShortcuts, Message::BrokenLinks(prune_app::broken_links::Msg::SwitchOn)),
+        (Screen::Installer, Message::Installer(prune_app::installer::Msg::SwitchOn)),
+    ] {
+        let mut a = app(Settings::default());
+        let _ = a.update(Message::Navigate(Screen::Settings));
+        let _ = a.update(Message::Settings(Set::PreviewModule(screen)));
+        let _ = a.update(on);
+        assert_eq!(a.mark(), prune_app::rail::mark_anchor(screen, a.mode(), a.modules()), "{screen:?}");
+    }
 }

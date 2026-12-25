@@ -16,11 +16,12 @@ pub enum Screen {
     Duplicates,
     DeepClean,
     BrokenShortcuts,
+    Installer,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 9] = [
+    pub const ORDER: [Screen; 10] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -29,6 +30,7 @@ impl Screen {
         Screen::Duplicates,
         Screen::DeepClean,
         Screen::BrokenShortcuts,
+        Screen::Installer,
         Screen::Settings,
     ];
 
@@ -51,6 +53,7 @@ impl Screen {
             Screen::Duplicates => on.duplicates,
             Screen::Quarantine => on.quarantine,
             Screen::BrokenShortcuts => on.broken_shortcuts,
+            Screen::Installer => on.installer,
             _ => true,
         }
     }
@@ -75,6 +78,7 @@ impl Screen {
             Screen::Duplicates => "duplicates",
             Screen::DeepClean => "deepclean",
             Screen::BrokenShortcuts => "brokenshortcuts",
+            Screen::Installer => "installer",
             Screen::Settings => "settings",
         }
     }
@@ -90,6 +94,7 @@ impl Screen {
             Screen::Duplicates => "nav.duplicates",
             Screen::DeepClean => "nav.deepClean",
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
+            Screen::Installer => "nav.installer",
             Screen::Settings => "nav.settings",
         }
     }

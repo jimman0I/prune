@@ -1,4 +1,5 @@
 //! What is on each tab, in 3.x's order and words.
+use crate::screen::Screen;
 use prune_core::clean::junk_patterns::is_preselected;
 use prune_core::clean::schedule::{LocalZone, next_run, schedule_of};
 use prune_core::clean::scheduled_task::{TaskStatus, Unsupported};
@@ -170,11 +171,16 @@ fn modules(c: &Ctx) -> Panel {
         panel.row(Row { title: c.t(name), size: 13.5, tone: Tone::Plain, about, control });
     }
     // What 4.0 adds can be looked at before it is switched on.
-    let preview = ghost(c.t("deepClean.before.preview"), Some(Msg::PreviewModule));
-    let flip = flips(interface::BROKEN_SHORTCUTS, on.broken_shortcuts);
-    let about = vec![(c.t("modules.brokenShortcuts"), Tone::Quiet)];
-    let control = Some(Control::With(preview, Box::new(flip)));
-    panel.row(Row { title: c.t("nav.brokenShortcuts"), size: 13.5, tone: Tone::Plain, about, control });
+    let added = [
+        (Screen::BrokenShortcuts, "modules.brokenShortcuts", interface::BROKEN_SHORTCUTS, on.broken_shortcuts),
+        (Screen::Installer, "modules.installer", interface::INSTALLER, on.installer),
+    ];
+    for (screen, about, key, on) in added {
+        let preview = ghost(c.t("deepClean.before.preview"), Some(Msg::PreviewModule(screen)));
+        let control = Some(Control::With(preview, Box::new(flips(key, on))));
+        let about = vec![(c.t(about), Tone::Quiet)];
+        panel.row(Row { title: c.t(screen.nav_key()), size: 13.5, tone: Tone::Plain, about, control });
+    }
     panel
 }
 

@@ -4,7 +4,6 @@ use prune_core::i18n::FluentValue;
 use prune_core::interface::BROKEN_SHORTCUTS;
 use prune_core::removal::quarantine::QuarantineOptions;
 use prune_core::shortcuts::{ignored, set_ignored};
-use serde_json::Value;
 
 use super::{App, Message};
 use crate::access::{Laid, lay};
@@ -57,10 +56,7 @@ impl App {
                 set_ignored(&mut self.settings, &paths);
                 self.save_settings()
             }
-            Effect::SwitchOn => {
-                self.settings.set_rest(BROKEN_SHORTCUTS, Value::Bool(true));
-                self.save_settings()
-            }
+            Effect::SwitchOn => self.switch_module_on(BROKEN_SHORTCUTS),
             Effect::Say(said) => self.broken_said(said),
         }
     }
