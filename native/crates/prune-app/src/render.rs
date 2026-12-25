@@ -213,6 +213,11 @@ pub fn dashboard_app(shot: crate::dashboard::fixture::Shot, o: &Options) -> App 
     app
 }
 
+/// The app on Applications, with the rows `o` asks for.
+pub fn applications_app(o: &Options) -> App {
+    open_app(Screen::Applications, o)
+}
+
 /// The app with `screen` open and nothing in it yet.
 fn open_plain(screen: Screen, o: &Options) -> App {
     register_fonts();

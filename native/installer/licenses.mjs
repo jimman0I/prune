@@ -57,7 +57,9 @@ function linked(root) {
     '--target', TARGET, '--locked', '--format', '{p}');
   const names = new Set(tree.split(/\r?\n/).map((l) => /^(\S+) v(\S+)/.exec(l)).filter(Boolean).map((m) => `${m[1]} ${m[2]}`));
   const all = JSON.parse(cargo('metadata', '--format-version', '1', '--locked', '--filter-platform', TARGET)).packages;
-  return all.filter((p) => p.source && names.has(`${p.name} ${p.version}`));
+  // Prune's own crates have no source, and neither has what is kept in vendor/.
+  const others = (p) => p.source || /[\\/]vendor[\\/]/.test(p.manifest_path);
+  return all.filter((p) => others(p) && names.has(`${p.name} ${p.version}`));
 }
 
 /** What a package's own files say; of several licences to choose from, MIT. */

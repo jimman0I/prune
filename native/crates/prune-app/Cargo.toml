@@ -51,6 +51,8 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+# The renderer's own pixels, for timing a frame (`tests/painting.rs`).
+tiny-skia = { version = "0.11", default-features = false }
 # Runs the tasks the app hands back, for the end-to-end test.
 iced_runtime = "=0.14.0"
 fontdb = "0.23"

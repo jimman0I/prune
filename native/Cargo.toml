@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/prune-core", "crates/prune-app", "crates/prune-cli", "tools/measure"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "4.0.0"
@@ -23,6 +24,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 png = "0.18"
 prune-core = { path = "crates/prune-core" }
+
+# The renderer, with what one frame costs mended: see vendor/iced_tiny_skia/README.md.
+[patch.crates-io]
+iced_tiny_skia = { path = "vendor/iced_tiny_skia" }
 
 # Debug information is most of what a test build leaves on the disk: over 70 GB
 # in a month, since every rebuild writes new files and nothing deletes the old
