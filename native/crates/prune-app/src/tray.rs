@@ -13,6 +13,8 @@
 //! the same way later launches arrive. At rest there is no subscription and
 //! no timer: a hidden Prune costs 0% CPU.
 
+use std::time::{Duration, Instant};
+
 use iced::futures::channel::mpsc::UnboundedReceiver;
 use prune_core::clean::local_drives::drive_space;
 use prune_core::programs::view::format_gigabytes_fixed;
@@ -97,6 +99,16 @@ pub fn command_for_menu_id(id: &str) -> Option<TrayCommand> {
 /// go, and a double click would otherwise open twice).
 pub fn command_for_click(left_button: bool, released: bool) -> Option<TrayCommand> {
     (left_button && released).then_some(TrayCommand::Open)
+}
+
+/// How old what the tooltip says may be when the pointer comes to it.
+const TOOLTIP_AGE: Duration = Duration::from_secs(5);
+
+/// Whether the tooltip is read again now that the pointer is over the icon.
+/// Any movement there asks: tray-icon seldom notices the pointer leaving, so it
+/// tells of it arriving only once.
+pub fn tooltip_due(read_at: Option<Instant>, now: Instant) -> bool {
+    read_at.is_none_or(|at| now.duration_since(at) >= TOOLTIP_AGE)
 }
 
 /// The image data of the `size`x`size` entry of an `.ico` file. Prune's icon
@@ -186,13 +198,14 @@ impl Tray {
 
 #[cfg(windows)]
 mod imp {
-    use std::sync::OnceLock;
+    use std::sync::{Mutex, OnceLock};
+    use std::time::Instant;
 
     use iced::futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-    use super::{MENU, TrayCommand, command_for_click, command_for_menu_id, decode_png_rgba, ico_png};
+    use super::{MENU, TrayCommand, command_for_click, command_for_menu_id, decode_png_rgba, ico_png, tooltip_due};
 
     static ICO: &[u8] = include_bytes!("../../../../electron/build/icon.ico");
 
@@ -204,14 +217,19 @@ mod imp {
         let (tx, rx) = mpsc::unbounded();
         let _ = SENDER.set(tx.clone());
         let clicks = tx.clone();
+        let read_at = Mutex::new(None);
         TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
             if let TrayIconEvent::Click { button, button_state, .. } = event {
                 let command = command_for_click(button == MouseButton::Left, button_state == MouseButtonState::Up);
                 if let Some(command) = command {
                     let _ = clicks.unbounded_send(command);
                 }
-            } else if let TrayIconEvent::Enter { .. } = event {
-                let _ = clicks.unbounded_send(TrayCommand::Pointed);
+            } else if let TrayIconEvent::Enter { .. } | TrayIconEvent::Move { .. } = event {
+                let mut read_at = read_at.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                if tooltip_due(*read_at, Instant::now()) {
+                    *read_at = Some(Instant::now());
+                    let _ = clicks.unbounded_send(TrayCommand::Pointed);
+                }
             }
         }));
         MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
@@ -264,6 +282,14 @@ mod imp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tooltip_is_read_again_each_time_the_pointer_comes_back() {
+        let first = Instant::now();
+        assert!(tooltip_due(None, first));
+        assert!(!tooltip_due(Some(first), first + Duration::from_secs(4)));
+        assert!(tooltip_due(Some(first), first + Duration::from_secs(5)));
+    }
 
     #[test]
     fn close_hides_when_minimize_to_tray() {
