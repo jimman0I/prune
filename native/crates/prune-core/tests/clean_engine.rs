@@ -5,6 +5,8 @@
 //! `HKCU\Software\PruneTest-*` key.
 #![cfg(windows)]
 
+mod denied;
+
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -423,6 +425,7 @@ struct Denied(String);
 
 impl Denied {
     fn new(path: String) -> Denied {
+        denied::by_permissions_alone();
         let user = std::env::var("USERNAME").unwrap();
         let ok = std::process::Command::new("icacls")
             .args([&path, "/inheritance:r", "/deny", &format!("{user}:(RD,RA,X,REA)")])

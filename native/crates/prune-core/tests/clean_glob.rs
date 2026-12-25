@@ -2,6 +2,8 @@
 //! `expandPath.js`, the glob and `collectFiles` half of `cleanerActions/delete.js`,
 //! `topFiles.js`).
 
+mod denied;
+
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -482,6 +484,7 @@ struct Denied(PathBuf);
 
 impl Denied {
     fn new(dir: &Path) -> Denied {
+        denied::by_permissions_alone();
         let user = String::from_utf8(std::process::Command::new("whoami").output().unwrap().stdout).unwrap();
         let ok = std::process::Command::new("icacls")
             .arg(dir)
