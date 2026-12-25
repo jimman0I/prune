@@ -337,11 +337,11 @@ pub fn several(b: &Batch, c: &Ctx) -> Vec<Item<batch::Msg>> {
             if skipped > 0 {
                 out.push(Item::text(c.catalog.t("batchUninstallModal.stoppedNote", &[("n", count(skipped))])));
             }
-            let failed = b.failed();
+            let failed = b.failed(c.catalog);
             if !failed.is_empty() {
                 let n = count(failed.len());
                 out.push(Item::text(c.catalog.t("batchUninstallModal.failedHeading", &[("n", n)])));
-                out.extend(failed.iter().map(|(p, why): &(&Program, &str)| Item::text(format!("{}: {why}", p.name))));
+                out.extend(failed.iter().map(|(p, why): &(&Program, String)| Item::text(format!("{}: {why}", p.name))));
             }
             match b.review() {
                 Some(r) => out.extend(review(r, c)),

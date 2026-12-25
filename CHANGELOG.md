@@ -12,10 +12,12 @@ Prune is now a native Windows app. It was rewritten from the ground up in Rust: 
 - **It opens faster and uses far less memory.** On the PC it is developed on, the window is there in about 0.28 seconds instead of 0.54, and with the Dashboard open Prune takes about 50 MB of memory instead of 454.
 - **Nothing runs while nothing happens.** With the window open and idle, Prune uses no processor time that can be measured.
 - **Applications shows what is installed much sooner.** The list comes first, and sizes fill in as they are measured.
-- **The download is much smaller.** The installer is 10.6 MB; 3.2.2 was 120 MB. Installed, Prune takes 39 MB instead of 385.
+- **The download is much smaller.** The installer is 10.7 MB; 3.2.2 was 120 MB. Installed, Prune takes 39 MB instead of 385.
 - **There is no local web service any more.** 3.x's window talked to a service on `127.0.0.1`. Prune 4 is one program and listens on nothing.
 - **A maximized window is used in full.** Pages, tables and descriptions reach its right edge. 3.x stopped at 1,400 pixels and left the rest empty.
 - **The command line prints directly.** `prune-cli` is now a program of its own, `prune-cli.exe`. Scripts and scheduled tasks that name `prune-cli.cmd` keep working.
+- **The leftover scan starts by itself after an uninstall.** 3.x waited for one more click. You still choose what is removed, and the window can be closed while it searches.
+- **A moving bar shows that Prune is working** while a program is uninstalled, leftovers are searched for and removed, and Store apps are removed.
 
 ### Added
 
@@ -26,6 +28,11 @@ Prune is now a native Windows app. It was rewritten from the ground up in Rust: 
 
 - **An install for everyone on the PC keeps what you chose in the installer.** The language and the daily update check picked there were saved where Prune did not look, so it opened as if nothing had been picked.
 - **Installing or removing Prune while it runs closes it first,** also in an install for everyone on the PC.
+- **Leftovers no longer include parts of Windows or of other programs.** In Advanced scans one ordinary word in a program's name, such as "Printer", was enough to list Windows' own registry entries, and a maker's shared settings were listed while another of its programs was still installed. Neither is offered any more.
+- **Programs whose uninstall command is registered without quotes can be uninstalled.** Steam, WinRAR and many others leave them out, and a path with a space in it, such as `C:\Program Files`, was then cut short, so their uninstaller never started.
+- **A program that is still installed is never treated as removed.** When several programs were uninstalled together, one whose uninstaller had not worked was listed as uninstalled and its files were offered as leftovers. It is now listed as failed, and the uninstall history no longer records it.
+- **Leftovers no longer include the folder of a program's maker.** Uninstalling one Canon program offered the whole `Program Files (x86)\Canon` folder, other Canon software included, and uninstalling a web app could offer the profile of the browser it runs in. Only the program's own folder is offered now, unless nothing else is in the maker's.
+- **Restoring a registry backup no longer stops at the first entry Windows refuses.** The rest is put back, and the backup is kept if anything is still missing.
 
 ### Updating from 3.x
 

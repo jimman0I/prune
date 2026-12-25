@@ -17,12 +17,12 @@ use super::words::{clock, duration, signed};
 use crate::applications::widgets::{
     BadgeKind, TICK, badge, checkbox, chip_box, ghost, icon, mono_label, plain, with_alpha,
 };
-use crate::deep_clean::motion::{spinner, wash};
+use crate::deep_clean::motion::wash;
 use crate::measure;
 use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::theme::Palette;
-use crate::uninstall::view::{label, primary};
+use crate::uninstall::view::{label, primary, working};
 
 const CHEVRON_RIGHT: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>"##;
 const CHEVRON_DOWN: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>"##;
@@ -194,14 +194,6 @@ fn bar<'a>(share: Option<f32>, width: f32, p: &'static Palette) -> Element<'a, M
 fn card<'a>(body: iced::widget::Column<'a, Msg>, p: &'static Palette) -> Element<'a, Msg> {
     let body = body.align_x(Alignment::Center).width(Length::Fill);
     panel(body, p).padding([48.0, 24.0]).into()
-}
-
-fn working<'a>(p: &'static Palette) -> Element<'a, Msg> {
-    container(spinner(24.0, p.accent_primary))
-        .center_x(56)
-        .center_y(56)
-        .style(filled(with_alpha(p.accent_primary, 0.1), with_alpha(p.accent_primary, 0.25), 16.0))
-        .into()
 }
 
 fn centred<'a>(words: String, size: f32, ink: Color) -> Element<'a, Msg> {

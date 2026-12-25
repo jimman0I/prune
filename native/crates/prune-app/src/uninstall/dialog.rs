@@ -231,10 +231,11 @@ impl Uninstall {
     }
 
     /// Working rather than waiting on the person: the uninstaller running
-    /// (until it has run for `STALL`), a scan, a removal. Escape and Close do
-    /// nothing while busy.
+    /// (until it has run for `STALL`), a removal. Escape and Close do nothing
+    /// while busy. A scan only reads, and starts by itself: it can be left,
+    /// and its answer is dropped.
     pub fn busy(&self) -> bool {
-        (self.step == Step::Uninstalling && !self.stalled) || matches!(self.step, Step::Scanning | Step::Removing)
+        (self.step == Step::Uninstalling && !self.stalled) || self.step == Step::Removing
     }
 
     pub fn is_group_open(&self, tier: Option<Confidence>, group: &str) -> bool {
@@ -261,6 +262,12 @@ impl Uninstall {
             self_id: Some(self.program.id.clone()),
             trace: self.trace.clone(),
         }
+    }
+
+    fn start_scan(&mut self) -> Effect {
+        self.error = None;
+        self.go(Step::Scanning);
+        Effect::Scan { job: self.scan_job(), generation: self.generation }
     }
 
     fn removal_request(&self, scan: &ScanResult, selected: &BTreeSet<String>) -> RemovalRequest {
@@ -383,15 +390,21 @@ impl Uninstall {
                     return vec![];
                 }
                 self.uninstalled = true;
+                if self.still_installed {
+                    // Nothing was uninstalled, so the history has nothing to
+                    // say; a forced removal from here writes its own line.
+                    self.go(Step::StillInstalled);
+                    return vec![];
+                }
                 let record = Effect::RecordHistory { fields: self.uninstall_fields(), generation: current };
-                self.go(if self.still_installed {
-                    Step::StillInstalled
-                } else if !self.opts.scan_after {
-                    Step::NoScan
-                } else {
-                    Step::ReadyToScan
-                });
-                vec![record]
+                if !self.opts.scan_after {
+                    self.go(Step::NoScan);
+                    return vec![record];
+                }
+                // 3.x asked for a click here, because an uninstaller's exit
+                // does not prove it has finished. By now the program's entry
+                // has been watched until it was gone (`Settle`), which does.
+                vec![record, self.start_scan()]
             }
             Msg::Stall(g) if g == current && self.step == Step::Uninstalling => {
                 self.stalled = true;
@@ -399,13 +412,16 @@ impl Uninstall {
             }
             Msg::HistoryId(g, id) if g == current => {
                 self.history_id = id;
-                vec![]
+                // The scan can have finished before the line was written.
+                match (&self.history_id, &self.scan) {
+                    (Some(id), Some(scan)) => vec![Effect::PatchHistory {
+                        id: id.clone(),
+                        fields: json!({ "leftoversFound": found_count(scan) }),
+                    }],
+                    _ => vec![],
+                }
             }
-            Msg::Scan if self.step == Step::ReadyToScan => {
-                self.error = None;
-                self.go(Step::Scanning);
-                vec![Effect::Scan { job: self.scan_job(), generation: current }]
-            }
+            Msg::Scan if self.step == Step::ReadyToScan => vec![self.start_scan()],
             Msg::ForcedScan if (self.step == Step::Confirm && self.broken) || self.step == Step::StillInstalled => {
                 let name = self.search_term.trim().to_owned();
                 if name.is_empty() {

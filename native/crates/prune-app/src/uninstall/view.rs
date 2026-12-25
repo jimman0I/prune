@@ -10,6 +10,7 @@ use prune_core::uninstall::wizard::{Handover, WizardEvent};
 use super::dialog::{Msg, Step, Uninstall};
 use crate::applications::widgets::label as one_line;
 use crate::applications::widgets::{checkbox, ghost, icon, mono_label, plain};
+use crate::deep_clean::motion::{slide, spinner};
 use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 
@@ -214,20 +215,37 @@ pub fn title(d: &Uninstall, catalog: &Catalog) -> String {
     catalog.t(key, &name_arg(d))
 }
 
-/// A step that is working: its title and the command or note under it.
+/// A step that is working (3.x `ProgressPhase`): the turning ring, its title,
+/// the command or note under it, and a bar that slides without claiming how
+/// far along it is, because nobody measures that.
 fn progress<'a>(title: String, command: String, p: &'static Palette) -> Element<'a, Msg> {
-    let bar = container(Space::new()).width(Length::Fill).height(3).style(move |_| container::Style {
-        background: Some(Background::Color(p.accent_primary_soft)),
-        border: Border { radius: 2.0.into(), ..Border::default() },
-        ..container::Style::default()
-    });
-    column![
-        plain(title, 14.0).color(p.text_primary),
-        mono_label(command, 11.5, p.text_muted).wrapping(text::Wrapping::WordOrGlyph),
+    let bar = container(slide(4.0, p.surface_hover, p.accent_primary)).max_width(384);
+    let body = column![
+        working(p),
+        Space::new().height(20),
+        plain(title, 15.0).color(p.text_primary).align_x(Alignment::Center),
+        Space::new().height(4),
+        mono_label(command, 12.5, p.text_secondary).wrapping(text::Wrapping::WordOrGlyph).align_x(Alignment::Center),
+        Space::new().height(24),
         bar,
     ]
-    .spacing(10)
-    .into()
+    .align_x(Alignment::Center)
+    .width(Length::Fill);
+    container(body).padding([28.0, 0.0]).into()
+}
+
+/// The ring in its tile.
+pub(crate) fn working<'a, M: 'a>(p: &'static Palette) -> Element<'a, M> {
+    let soft = |a: f32| Color { a, ..p.accent_primary };
+    container(spinner(24.0, p.accent_primary))
+        .center_x(56)
+        .center_y(56)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(soft(0.1))),
+            border: Border { color: soft(0.25), width: 1.0, radius: 16.0.into() },
+            ..container::Style::default()
+        })
+        .into()
 }
 
 fn error_line<'a>(key: &str, error: &Option<String>, ctx: Ctx<'a>) -> Option<Element<'a, Msg>> {

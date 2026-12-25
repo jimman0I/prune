@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use super::view::label;
 use super::view::{Ctx, primary};
 use crate::applications::widgets::{ghost, mono_label, plain};
+use crate::deep_clean::motion::slide;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -257,6 +258,9 @@ pub fn view<'a>(d: &'a SourceRemove, ctx: Ctx<'a>) -> Element<'a, Msg> {
     }
     if let Some(e) = &d.error {
         c = c.push(label(e.as_str(), 12.0, p.danger));
+    }
+    if d.busy() {
+        c = c.push(slide(4.0, p.surface_hover, p.accent_primary));
     }
     let confirm = confirm_words(d, &ctx);
     let mut buttons = row![ghost(close_words(d, &ctx), 13.0, true, (!d.busy()).then_some(Msg::Close), p)]

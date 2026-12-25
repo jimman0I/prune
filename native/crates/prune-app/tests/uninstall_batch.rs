@@ -120,9 +120,10 @@ fn runs_one_program_at_a_time_and_writes_a_history_line_for_each() {
         (json!("batch"), json!("A"), json!("uninstalled"))
     );
     assert_eq!(running(&fx).as_deref(), Some("b"));
-    finish(&mut b, "b", false);
+    let fx = finish(&mut b, "b", false);
     assert_eq!(b.statuses["b"], Status::Failed("exit 1603".into()));
-    assert_eq!(b.phase, Phase::ReadyToScan);
+    assert_eq!(b.phase, Phase::Scanning, "without waiting to be asked");
+    assert!(matches!(fx.last(), Some(Effect::ScanAll { .. })), "{fx:?}");
     assert_eq!(b.scannable, ["a"], "only what was uninstalled is scanned");
 }
 
@@ -195,9 +196,8 @@ fn scans_every_uninstalled_program_into_one_review() {
         batch(&[prog("a", "A 1.0", "a.exe"), prog("b", "B", "b.exe")], opts(json!({ "preselectLeftovers": true })));
     b.update(Msg::Start);
     finish(&mut b, "a", true);
-    finish(&mut b, "b", true);
-    let fx = b.update(Msg::Scan);
-    let Effect::ScanAll { jobs, .. } = &fx[0] else { panic!("{fx:?}") };
+    let fx = finish(&mut b, "b", true);
+    let Some(Effect::ScanAll { jobs, .. }) = fx.last() else { panic!("{fx:?}") };
     assert_eq!(
         jobs.iter().map(|(n, j)| (n.as_str(), j.name.as_str())).collect::<Vec<_>>(),
         [("A 1.0", "A"), ("B", "B")]
@@ -213,9 +213,11 @@ fn a_failed_scan_can_be_tried_again() {
     let mut b = batch(&[prog("a", "A", "a.exe")], opts(json!({})));
     b.update(Msg::Start);
     finish(&mut b, "a", true);
-    b.update(Msg::Scan);
     b.update(Msg::Scanned(G, Err("timeout".into())));
     assert_eq!((b.phase, b.error.as_deref()), (Phase::ReadyToScan, Some("timeout")));
+    let fx = b.update(Msg::Scan);
+    assert!(matches!(fx[..], [Effect::ScanAll { .. }]), "{fx:?}");
+    assert_eq!((b.phase, b.error.as_deref()), (Phase::Scanning, None));
 }
 
 #[test]
@@ -223,7 +225,6 @@ fn removes_once_under_the_batchs_name_and_offers_one_undo() {
     let mut b = batch(&[prog("a", "A", "a.exe")], opts(json!({})));
     b.update(Msg::Start);
     finish(&mut b, "a", true);
-    b.update(Msg::Scan);
     b.update(Msg::Scanned(G, Ok(scans())));
     assert_eq!(b.update(Msg::Confirm), [Effect::Close { finished: true }], "nothing ticked: just close");
     b.update(Msg::Toggle("files:0".into()));
@@ -267,4 +268,20 @@ fn drops_answers_meant_for_an_older_dialog() {
     b.update(Msg::Start);
     assert!(b.update(Msg::ProgramDone(G, "a".into(), Ok(()))).is_empty());
     assert_eq!(b.statuses["a"], Status::Running);
+}
+
+/// Its files were offered for deletion, already ticked, as if they were
+/// left behind (2026-12-25).
+#[test]
+fn a_program_that_is_still_installed_is_neither_recorded_nor_scanned() {
+    let mut b = batch(&[prog("a", "A", "a.exe"), prog("b", "B", "b.exe")], opts(json!({})));
+    b.update(Msg::Start);
+    let still = |now| UninstallEvent::Done { code: Some(1), still_installed: Some(now) };
+    b.update(Msg::Event(G, "a".into(), still(true)));
+    let fx = finish(&mut b, "a", true);
+    assert_eq!(b.statuses["a"], Status::StillInstalled);
+    assert!(!fx.iter().any(|e| matches!(e, Effect::RecordHistory(_))), "{fx:?}");
+    b.update(Msg::Event(G, "b".into(), still(false)));
+    finish(&mut b, "b", true);
+    assert_eq!(b.scannable, ["b"]);
 }

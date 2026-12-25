@@ -320,12 +320,15 @@ fn single(shot: Shot, settings: &Settings) -> Uninstall {
         }
         _ => {}
     }
+    d.update(Msg::ChooseScanMode(ScanMode::Moderate));
     d.update(Msg::Uninstalled(G, Ok(())));
-    if matches!(shot, Shot::StillInstalled | Shot::ReadyToScan) {
+    if shot == Shot::StillInstalled {
         return d;
     }
-    d.update(Msg::ChooseScanMode(ScanMode::Moderate));
-    d.update(Msg::Scan);
+    if shot == Shot::ReadyToScan {
+        d.update(Msg::Scanned(G, Err("The scan could not start.".into())));
+        return d;
+    }
     if shot == Shot::Scanning {
         return d;
     }

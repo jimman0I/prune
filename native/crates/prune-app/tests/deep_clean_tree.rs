@@ -8,7 +8,7 @@ use iced::advanced::layout::{Layout, Limits, Node};
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, clipboard};
 use iced::{Element, Event, Point, Rectangle, Size, mouse, window};
-use prune_app::deep_clean::motion::{ARRIVAL, PASS, arrived, wash_left, wash_over};
+use prune_app::deep_clean::motion::{ARRIVAL, PASS, arrived, segment, wash_left, wash_over};
 use prune_app::deep_clean::sections::pinned_by;
 use prune_app::deep_clean::state::Listed;
 use prune_app::deep_clean::tree::{self, Ctx, Figure, Files, HEADING, RULE, share};
@@ -340,6 +340,21 @@ fn the_wash_crosses_the_row_and_never_leaves_it() {
         let (from, to, a, b) = wash_over(wash_left(Duration::from_millis(ms))).expect("always partly over the row");
         assert!((0.0..=1.0).contains(&from) && (0.0..=1.0).contains(&to) && from < to);
         assert!((0.0..=1.0).contains(&a) && (0.0..=1.0).contains(&b));
+    }
+}
+
+#[test]
+fn the_sliding_bar_enters_at_the_left_and_leaves_at_the_right() {
+    assert_eq!(segment(Duration::ZERO), (0.0, 0.0));
+    let (from, to) = segment(PASS.mul_f32(0.5));
+    assert!((to - from - 0.35).abs() < 1e-3, "in full view half way through");
+    let (from, to) = segment(PASS.mul_f32(0.9999));
+    assert!(from > 0.98 && to == 1.0);
+    let mut last = 0.0;
+    for ms in (0..1500).step_by(50) {
+        let (from, to) = segment(Duration::from_millis(ms));
+        assert!((0.0..=1.0).contains(&from) && (0.0..=1.0).contains(&to) && from <= to && to >= last);
+        last = to;
     }
 }
 

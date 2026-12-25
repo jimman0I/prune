@@ -10,6 +10,7 @@ use std::path::PathBuf;
 
 use iced::widget::{column, container, row, scrollable, text};
 use iced::{Alignment, Border, Element, Length, Padding};
+use prune_core::i18n::Catalog;
 use prune_core::i18n::{FluentValue, count};
 use prune_core::leftovers::model::{Confidence, ScanResult};
 use prune_core::programs::model::{Program, Source};
@@ -29,6 +30,7 @@ use super::result::Ink;
 use super::view::label;
 use super::view::{Ctx, primary, warning};
 use crate::applications::widgets::{ghost, mono_label, plain};
+use crate::deep_clean::motion::slide;
 
 // ---------------------------------------------------------------- order
 
@@ -74,21 +76,7 @@ pub fn uninstaller_executable(uninstall: &str) -> Option<String> {
     (!n.is_empty()).then_some(n)
 }
 
-/// The uninstall hands off to another program: a URL scheme
-/// (`steam://uninstall/1`) or an argument naming one app inside a host
-/// (`--uninstall-app-id=`).
-pub fn delegates(uninstall: &str) -> bool {
-    let lower = uninstall.to_ascii_lowercase();
-    let scheme = lower.match_indices("://").any(|(i, _)| {
-        let name: String = lower[..i]
-            .chars()
-            .rev()
-            .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-'))
-            .collect();
-        name.chars().last().is_some_and(|c| c.is_ascii_alphabetic())
-    });
-    scheme || lower.contains("--uninstall-app=") || lower.contains("--uninstall-app-id=")
-}
+pub use prune_core::leftovers::anchors::delegates;
 
 /// The folder a program lives in: its install location, else its own
 /// uninstaller's folder; unknown for one that delegates or an MSI entry.
@@ -185,6 +173,9 @@ pub enum Status {
     Running,
     Done,
     Failed(String),
+    /// Its uninstaller ran and it is still in Windows' list. Never scanned:
+    /// what a scan finds is the program itself.
+    StillInstalled,
     Skipped,
 }
 
@@ -258,6 +249,7 @@ pub struct Batch {
     pub stopping: bool,
     pub stalled: bool,
     failures: BTreeMap<String, String>,
+    still_installed: BTreeSet<String>,
     traces: BTreeMap<String, PathBuf>,
 }
 
@@ -284,6 +276,7 @@ impl Batch {
             stopping: false,
             stalled: false,
             failures: BTreeMap::new(),
+            still_installed: BTreeSet::new(),
             traces: BTreeMap::new(),
         }
     }
@@ -295,7 +288,7 @@ impl Batch {
     }
 
     pub fn busy(&self) -> bool {
-        matches!(self.phase, Phase::Running | Phase::Scanning | Phase::Removing)
+        matches!(self.phase, Phase::Running | Phase::Removing)
     }
 
     pub fn store_count(&self) -> usize {
@@ -341,16 +334,37 @@ impl Batch {
                     .map(|p| p.id.clone())
                     .collect();
                 if self.opts.scan_after && !self.scannable.is_empty() {
-                    self.phase = Phase::ReadyToScan;
-                } else {
-                    self.scan_count = 0;
-                    self.leftovers = Some(merge_leftovers(&[]).0);
-                    self.selected.clear();
-                    self.phase = Phase::Review;
+                    return vec![self.start_scan()];
                 }
+                self.scan_count = 0;
+                self.leftovers = Some(merge_leftovers(&[]).0);
+                self.selected.clear();
+                self.phase = Phase::Review;
                 vec![]
             }
         }
+    }
+
+    fn start_scan(&mut self) -> Effect {
+        self.error = None;
+        self.phase = Phase::Scanning;
+        let jobs = self
+            .programs
+            .iter()
+            .filter(|p| self.scannable.contains(&p.id))
+            .map(|p| {
+                let job = ScanJob {
+                    name: derive_search_term(&p.name),
+                    publisher: p.publisher.clone(),
+                    mode: self.opts.scan_mode,
+                    anchors: anchors_for(p),
+                    self_id: Some(p.id.clone()),
+                    trace: self.traces.get(&p.id).cloned(),
+                };
+                (p.name.clone(), job)
+            })
+            .collect();
+        Effect::ScanAll { jobs, generation: self.generation }
     }
 
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
@@ -368,6 +382,9 @@ impl Batch {
                     UninstallEvent::Error(m) => {
                         self.failures.insert(id, m);
                     }
+                    UninstallEvent::Done { still_installed: Some(true), .. } => {
+                        self.still_installed.insert(id);
+                    }
                     _ => {}
                 }
                 vec![]
@@ -378,6 +395,9 @@ impl Batch {
                 match failure {
                     Some(m) => {
                         self.statuses.insert(id, Status::Failed(m));
+                    }
+                    None if self.still_installed.contains(&id) => {
+                        self.statuses.insert(id, Status::StillInstalled);
                     }
                     None => {
                         if let Some(p) = self.programs.iter().find(|p| p.id == id) {
@@ -407,27 +427,7 @@ impl Batch {
                 self.stopping = true;
                 vec![]
             }
-            Msg::Scan if self.phase == Phase::ReadyToScan => {
-                self.error = None;
-                self.phase = Phase::Scanning;
-                let jobs = self
-                    .programs
-                    .iter()
-                    .filter(|p| self.scannable.contains(&p.id))
-                    .map(|p| {
-                        let job = ScanJob {
-                            name: derive_search_term(&p.name),
-                            publisher: p.publisher.clone(),
-                            mode: self.opts.scan_mode,
-                            anchors: anchors_for(p),
-                            self_id: Some(p.id.clone()),
-                            trace: self.traces.get(&p.id).cloned(),
-                        };
-                        (p.name.clone(), job)
-                    })
-                    .collect();
-                vec![Effect::ScanAll { jobs, generation: current }]
-            }
+            Msg::Scan if self.phase == Phase::ReadyToScan => vec![self.start_scan()],
             Msg::Scanned(g, result) if g == current && self.phase == Phase::Scanning => {
                 match result {
                     Ok(scans) => {
@@ -514,7 +514,7 @@ pub(super) fn status_word(s: &Status, ctx: &Ctx) -> String {
         Status::Pending => "batchUninstallModal.status.waiting",
         Status::Running => "batchUninstallModal.status.uninstalling",
         Status::Done => "batchUninstallModal.status.removed",
-        Status::Failed(_) => "batchUninstallModal.status.failed",
+        Status::Failed(_) | Status::StillInstalled => "batchUninstallModal.status.failed",
         Status::Skipped => "batchUninstallModal.statusSkipped",
     };
     ctx.catalog.t(key, &[])
@@ -560,9 +560,12 @@ impl Batch {
     }
 
     /// The programs still here, and why.
-    pub(super) fn failed(&self) -> Vec<(&Program, &str)> {
+    pub(super) fn failed(&self, catalog: &Catalog) -> Vec<(&Program, String)> {
         let why = |p: &Program| match self.statuses.get(&p.id) {
-            Some(Status::Failed(why)) => Some(why.as_str()),
+            Some(Status::Failed(why)) => Some(why.clone()),
+            Some(Status::StillInstalled) => {
+                Some(catalog.t("uninstallModal.stillInstalledWarning", &[("name", p.name.clone().into())]))
+            }
             _ => None,
         };
         self.programs.iter().filter_map(|p| Some((p, why(p)?))).collect()
@@ -639,7 +642,7 @@ fn program_list<'a>(b: &'a Batch, ctx: Ctx<'a>, with_status: bool) -> Element<'a
             let status = b.statuses.get(&program.id).cloned().unwrap_or(Status::Pending);
             let colour = match status {
                 Status::Done => p.success,
-                Status::Failed(_) => p.danger,
+                Status::Failed(_) | Status::StillInstalled => p.danger,
                 Status::Running => p.text_primary,
                 _ => p.text_muted,
             };
@@ -707,7 +710,7 @@ fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
                 let w = super::result::destination_word(b.opts.destination);
                 c = c.push(label(t(&format!("batchUninstallModal.removingLine.{w}")), 12.0, p.text_secondary));
             }
-            c.into()
+            c.push(slide(4.0, p.surface_hover, p.accent_primary)).into()
         }
         Phase::ReadyToScan => {
             let mut c = column![label(
@@ -742,7 +745,7 @@ fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
                     p.text_muted,
                 ));
             }
-            let failed = b.failed();
+            let failed = b.failed(ctx.catalog);
             if !failed.is_empty() {
                 let mut list = column![label(
                     ctx.catalog.t("batchUninstallModal.failedHeading", &[("n", count(failed.len()))]),

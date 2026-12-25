@@ -72,7 +72,6 @@ fn scan() -> ScanResult {
 fn reviewed(o: UninstallOptions) -> Uninstall {
     let mut d = Uninstall::new(program(), false, o, None, G);
     uninstalled(&mut d);
-    d.update(Msg::Scan);
     d.update(Msg::Scanned(G, Ok(Box::new(scan()))));
     d
 }
@@ -154,14 +153,15 @@ fn says_what_runs_before_the_uninstaller_and_keeps_what_it_made() {
 fn goes_on_to_the_scan_or_says_why_not() {
     let mut d = dialog();
     uninstalled(&mut d);
-    assert_eq!(d.step, Step::ReadyToScan);
+    assert_eq!(d.step, Step::Scanning, "without waiting to be asked");
+    assert_eq!(d.update(Msg::Close), [Effect::Close { uninstalled: true }], "a scan only reads: it can be left");
     let mut off = Uninstall::new(program(), false, opts(json!({ "scanLeftoversAfterUninstall": false })), None, G);
     uninstalled(&mut off);
     assert_eq!(off.step, Step::NoScan);
     let mut still = dialog();
     still.update(Msg::Start);
     still.update(Msg::Event(G, E::Done { code: Some(0), still_installed: Some(true) }));
-    still.update(Msg::Uninstalled(G, Ok(())));
+    assert!(still.update(Msg::Uninstalled(G, Ok(()))).is_empty(), "the history never says it was uninstalled");
     assert_eq!(still.step, Step::StillInstalled);
 }
 
@@ -201,14 +201,13 @@ fn closed_dialog_ignores_late_exit() {
 #[test]
 fn scans_by_the_derived_name_the_programs_own_anchors_and_the_chosen_depth() {
     let mut d = dialog();
-    uninstalled(&mut d);
     assert_eq!(d.update(Msg::ChooseScanMode(ScanMode::Advanced)), [Effect::SaveScanMode(ScanMode::Advanced)]);
-    let fx = d.update(Msg::Scan);
-    let Effect::Scan { job, generation } = &fx[0] else { panic!("{fx:?}") };
+    d.update(Msg::Start);
+    let fx = d.update(Msg::Uninstalled(G, Ok(())));
+    let [Effect::RecordHistory { .. }, Effect::Scan { job, generation }] = &fx[..] else { panic!("{fx:?}") };
     assert_eq!((job.name.as_str(), job.mode, *generation), ("Thing", ScanMode::Advanced, G));
     assert_eq!(job.anchors.install_location.as_deref(), Some(r"C:\Program Files\Thing"));
     assert_eq!(job.self_id.as_deref(), Some("Thing"));
-    assert!(d.busy());
     assert!(d.update(Msg::Scan).is_empty(), "single flight");
 }
 
@@ -216,9 +215,27 @@ fn scans_by_the_derived_name_the_programs_own_anchors_and_the_chosen_depth() {
 fn a_failed_scan_can_be_tried_again_without_uninstalling_again() {
     let mut d = dialog();
     uninstalled(&mut d);
-    d.update(Msg::Scan);
     d.update(Msg::Scanned(G, Err("timed out".into())));
     assert_eq!((d.step, d.error.as_deref()), (Step::ReadyToScan, Some("timed out")));
+    let fx = d.update(Msg::Scan);
+    assert!(matches!(fx[..], [Effect::Scan { .. }]), "{fx:?}");
+    assert_eq!((d.step, d.error.as_deref()), (Step::Scanning, None));
+}
+
+#[test]
+fn the_history_line_gets_its_count_whichever_arrives_first() {
+    let found = |fx: &[Effect]| match fx {
+        [Effect::PatchHistory { id, fields }] => (id.clone(), fields["leftoversFound"].clone()),
+        _ => panic!("{fx:?}"),
+    };
+    let mut d = dialog();
+    uninstalled(&mut d);
+    assert!(d.update(Msg::HistoryId(G, Some("h1".into()))).is_empty());
+    let first = found(&d.update(Msg::Scanned(G, Ok(Box::new(scan())))));
+    let mut late = dialog();
+    uninstalled(&mut late);
+    assert!(late.update(Msg::Scanned(G, Ok(Box::new(scan())))).is_empty());
+    assert_eq!(found(&late.update(Msg::HistoryId(G, Some("h1".into())))), first);
 }
 
 #[test]
@@ -240,7 +257,6 @@ fn auto_remove_only_for_quarantine() {
     q.update(Msg::AutoRemove(true));
     assert!(q.auto_remove);
     uninstalled(&mut q);
-    q.update(Msg::Scan);
     let fx = q.update(Msg::Scanned(G, Ok(Box::new(scan()))));
     let Some(Effect::Remove { request, .. }) = fx.last() else { panic!("{fx:?}") };
     assert_eq!(request.files, [r"C:\Thing", r"C:\Data"], "everything but Possible, without a review");

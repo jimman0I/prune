@@ -10,7 +10,7 @@ use iced::advanced::svg::{Handle, Renderer as _, Svg};
 use iced::advanced::widget::{Operation, Tree, tree};
 use iced::advanced::{Clipboard, Renderer as _, Shell, Widget};
 use iced::gradient::Linear;
-use iced::{Background, Color, Element, Event, Gradient, Length, Rectangle, Size, Vector, mouse, window};
+use iced::{Background, Border, Color, Element, Event, Gradient, Length, Rectangle, Size, Vector, mouse, window};
 
 use crate::breath::FRAME;
 use crate::motion::CubicBezier;
@@ -156,6 +156,98 @@ impl<M> Widget<M, iced::Theme, iced::Renderer> for Spinner {
         let turn = elapsed.map_or(0.0, |e| e.as_secs_f32().fract()) * std::f32::consts::TAU;
         let ring = Svg::new(Handle::from_memory(RING.as_bytes())).color(self.colour).rotation(turn);
         renderer.draw_svg(ring, layout.bounds(), layout.bounds());
+    }
+}
+
+/// The sliding segment is 35% of its bar wide (3.x `scan-indeterminate`).
+const SEGMENT: f32 = 0.35;
+
+/// Where the segment's visible part starts and ends, in shares of the bar. It
+/// goes from just outside the left end to just past the right one.
+pub fn segment(elapsed: Duration) -> (f32, f32) {
+    let through = EASE_IN_OUT.ease((elapsed.as_secs_f32() / PASS.as_secs_f32()).fract());
+    let left = SEGMENT * (-1.0 + 3.9 * through);
+    (left.clamp(0.0, 1.0), (left + SEGMENT).clamp(0.0, 1.0))
+}
+
+/// A bar across the room there is, for work that has no measured progress: a
+/// segment slides along it. Where nothing may move the whole bar is faintly
+/// filled, since a segment standing still would read as a share done.
+pub fn slide<'a, M: 'a>(height: f32, track: Color, colour: Color) -> Element<'a, M> {
+    Element::new(Slide { height, track, colour })
+}
+
+struct Slide {
+    height: f32,
+    track: Color,
+    colour: Color,
+}
+
+struct SlideClock(Clock);
+
+impl<M> Widget<M, iced::Theme, iced::Renderer> for Slide {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::of::<SlideClock>()
+    }
+
+    fn state(&self) -> tree::State {
+        tree::State::new(SlideClock(Clock::default()))
+    }
+
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fill, Length::Fixed(self.height))
+    }
+
+    fn layout(&mut self, _: &mut Tree, _: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
+        layout::atomic(limits, Length::Fill, self.height)
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        _: mouse::Cursor,
+        _: &iced::Renderer,
+        _: &mut dyn Clipboard,
+        shell: &mut Shell<'_, M>,
+        viewport: &Rectangle,
+    ) {
+        if let Event::Window(window::Event::RedrawRequested(now)) = event {
+            let clock = &mut tree.state.downcast_mut::<SlideClock>().0;
+            clock.tick(*now);
+            if !clock.still && layout.bounds().intersects(viewport) {
+                shell.request_redraw_at(*now + FRAME);
+            }
+        }
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut iced::Renderer,
+        _: &iced::Theme,
+        _: &renderer::Style,
+        layout: Layout<'_>,
+        _: mouse::Cursor,
+        _: &Rectangle,
+    ) {
+        let bounds = layout.bounds();
+        let border = Border { radius: (self.height / 2.0).into(), ..Border::default() };
+        renderer.fill_quad(Quad { bounds, border, ..Quad::default() }, Background::Color(self.track));
+        let faint = Color { a: self.colour.a * 0.35, ..self.colour };
+        let clock = tree.state.downcast_ref::<SlideClock>().0;
+        let (from, to, colour) = match clock.elapsed() {
+            Some(elapsed) => {
+                let (from, to) = segment(elapsed);
+                (from, to, self.colour)
+            }
+            None => (0.0, 1.0, faint),
+        };
+        if to > from {
+            let part = Rectangle { x: bounds.x + from * bounds.width, width: (to - from) * bounds.width, ..bounds };
+            renderer.fill_quad(Quad { bounds: part, border, ..Quad::default() }, Background::Color(colour));
+        }
     }
 }
 
