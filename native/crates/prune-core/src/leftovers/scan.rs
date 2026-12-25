@@ -116,6 +116,8 @@ pub struct ScanContext {
     pub extra_files: Vec<String>,
     footprints: Vec<Footprint>,
     other_keys: HashSet<String>,
+    /// The names and publishers of the other installed programs, as words.
+    other_names: Vec<String>,
     env: Env,
 }
 
@@ -133,7 +135,7 @@ impl ScanContext {
         } else {
             Vec::new()
         };
-        let matchers = Matchers::new(&req.name, &req.publisher, &tokens);
+        let matchers = Matchers::new(&req.name, search_publisher(&req.publisher), &tokens);
         let others = other_programs(installed, req.self_id.as_deref(), req.anchors.registry_key.as_deref());
         let extra_files = match &req.trace {
             Some(t) if !t.imported => t.files.iter().map(|f| f.path.clone()).collect(),
@@ -147,10 +149,34 @@ impl ScanContext {
             registry_key: req.anchors.registry_key.clone(),
             extra_files,
             footprints: build_footprints(&others, env),
+            other_names: others.iter().flat_map(|p| [as_words(&p.name), as_words(&p.publisher)]).collect(),
             other_keys: others.iter().filter_map(|p| p.registry_key.as_deref()).map(canonical_key_path).collect(),
             env: env.clone(),
         }
     }
+}
+
+/// Lower case, every word with a space on each side: one text is made of
+/// whole words of another exactly when this form of it is inside the other's.
+fn as_words(text: &str) -> String {
+    let lower = text.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    format!(" {} ", words.join(" "))
+}
+
+impl ScanContext {
+    /// Whether another installed program goes by this name too: the maker's
+    /// own key or folder, which that program is still using.
+    fn shared(&self, label: &str) -> bool {
+        let label = as_words(label);
+        !label.trim().is_empty() && self.other_names.iter().any(|n| n.contains(&label))
+    }
+}
+
+/// The publisher as a term to search for. "Microsoft" alone is no such term:
+/// it is in the name of thousands of Windows' own keys and files.
+fn search_publisher(publisher: &str) -> &str {
+    if publisher.trim().eq_ignore_ascii_case("Microsoft") { "" } else { publisher }
 }
 
 fn leaf_of(path: &str) -> &str {
@@ -199,14 +225,19 @@ pub fn finish_files(group: Group<FileItem>, ctx: &ScanContext) -> Group<FileItem
         } else {
             classify_label(label, &ctx.matchers)
         };
+        if confidence == Confidence::Possible && !item.user_data && ctx.shared(label) {
+            withheld += 1;
+            continue;
+        }
         items.push(FileItem { confidence: Some(confidence), user_data: false, ..item });
     }
     Group { items, protected: (withheld > 0).then_some(withheld), ..group }
 }
 
 /// Registry: certain when anchored or the program's own key; another
-/// installed program's Add/Remove entry, and one that shares only a single
-/// word with this program, are held back.
+/// installed program's Add/Remove entry, one that shares only a single word
+/// with this program, a key of Windows, and the maker's own key while another
+/// of its programs is installed are held back.
 pub fn finish_registry(group: Group<RegistryItem>, ctx: &ScanContext) -> Group<RegistryItem> {
     if !group.ok {
         return group;
@@ -226,7 +257,8 @@ pub fn finish_registry(group: Group<RegistryItem>, ctx: &ScanContext) -> Group<R
             item.text.clone().or_else(|| item.value_name.clone()).unwrap_or_else(|| leaf_of(&item.path).to_owned());
         let confidence =
             if item.anchored || is_own { Confidence::Certain } else { classify_label(&label, &ctx.matchers) };
-        if whole_entry && confidence == Confidence::Possible {
+        let makers = item.value_name.is_none() && confidence == Confidence::Possible && ctx.shared(leaf_of(&item.path));
+        if item.of_windows || makers || (whole_entry && confidence == Confidence::Possible) {
             withheld += 1;
             continue;
         }
@@ -382,7 +414,7 @@ pub fn scan_for_leftovers(req: &ScanRequest, installed: &[Program], src: &ScanSo
     let ctx = ScanContext::new(req, installed, env);
     let trace = req.trace.clone().unwrap_or_default();
     let vouches = req.trace.as_ref().is_some_and(|t| !t.imported);
-    let (name, publisher) = (req.name.as_str(), req.publisher.as_str());
+    let (name, publisher) = (req.name.as_str(), search_publisher(&req.publisher));
 
     let (files, registry, tasks, services) = if req.mode == ScanMode::Safe {
         (

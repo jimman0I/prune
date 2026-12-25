@@ -681,3 +681,123 @@ fn a_single_word_still_finds_what_it_always_did_outside_classes() {
     assert_eq!(leaves(&under(&items, &f, "SW")), vec!["file".to_owned()]);
     assert!(under(&items, &f, "CLS").is_empty());
 }
+
+// ----------------------------------------------- COM classes (2026-12-25)
+
+/// Removing a printer tool offered Windows' own printing classes, because
+/// their labels hold the word "Printer", and two of them were removed.
+#[test]
+fn com_classes_and_registered_applications_are_searched_by_the_programs_own_name() {
+    let f = Fixture::new("comwords");
+    f.default_sz(r"CLSID\{AAAAAAAA-0000-0000-0000-000000000001}", "Printer Extension Manager Class");
+    f.default_sz(r"CLSID\{AAAAAAAA-0000-0000-0000-000000000002}", "Something");
+    f.default_sz(r"CLSID\{AAAAAAAA-0000-0000-0000-000000000002}\InprocServer32", r"D:\Elsewhere\printer\x.dll");
+    f.default_sz(r"CLSID\{AAAAAAAA-0000-0000-0000-000000000003}", "Nimbus Printer Assistant Preview");
+    let mut o = opts(&f, true, &[]);
+    o.extra = Pattern::tokens(&["nimbus".to_owned(), "printer".to_owned(), "assistant".to_owned()]);
+    f.default_sz(r"CLSID\{AAAAAAAA-0000-0000-0000-000000000004}", "Nimbus Html Window");
+    f.sz("RA", "Nimbus Mail", r"Software\Clients\Mail");
+    f.sz("RA", "Other", r"Software\Nimbus\Windows\Capabilities");
+    f.sz("RA", "Viewer", r"Software\Nimbus\Nimbus Printer Assistant\Capabilities");
+    let items = scan_registry_leftovers("Nimbus Printer Assistant", "Nimbus", &o).items;
+    assert_eq!(leaves(&under(&items, &f, "CLSID")), vec!["{AAAAAAAA-0000-0000-0000-000000000003}"]);
+    assert_eq!(values_of(&items, &f, "RA"), vec!["Viewer"]);
+}
+
+#[test]
+fn a_com_class_that_windows_itself_loads_is_marked_as_windows() {
+    let f = Fixture::new("comwin");
+    let windows = std::env::var("SystemRoot").unwrap();
+    let class = |n: u32, server: &str| {
+        let key = format!(r"CLSID\{{BBBBBBBB-0000-0000-0000-{n:012}}}");
+        f.default_sz(&key, &format!("{MARK} class"));
+        if !server.is_empty() {
+            f.default_sz(&format!(r"{key}\InprocServer32"), server);
+        }
+        key
+    };
+    class(1, &format!(r"{windows}\System32\spool\drivers\x64\3\PrintConfig.dll"));
+    class(2, r"%SystemRoot%\system32\PrinterServicesAdapter.dll");
+    class(3, "shell32.dll");
+    class(4, &format!(r#""{windows}\System32\some.exe" /Embedding"#));
+    // .NET is loaded by the same Windows file for everybody's classes: the
+    // assembly it names says whose they are.
+    class(5, "mscoree.dll");
+    let framework = class(6, &format!(r"{windows}\System32\mscoree.dll"));
+    f.sz(
+        &format!(r"{framework}\InprocServer32"),
+        "Assembly",
+        "System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+    );
+    class(7, r"D:\Nimbus\nimbus.dll");
+    class(8, "");
+    // A sync client's sidebar folder: its own, served by Windows.
+    let pinned = class(9, r"%SYSTEMROOT%\system32\shell32.dll");
+    f.sz(&pinned, "System.IsPinnedToNamespaceTree", "1");
+    let items = scan_registry_leftovers(MARK, "", &opts(&f, true, &[])).items;
+    let mut of_windows: Vec<(char, bool)> = under(&items, &f, "CLSID")
+        .iter()
+        .map(|i| (i.path.trim_end_matches('}').chars().next_back().unwrap(), i.of_windows))
+        .collect();
+    of_windows.sort();
+    let want = [
+        ('1', true),
+        ('2', true),
+        ('3', true),
+        ('4', true),
+        ('5', false),
+        ('6', true),
+        ('7', false),
+        ('8', false),
+        ('9', false),
+    ];
+    assert_eq!(of_windows, want);
+}
+
+#[test]
+fn a_single_word_inside_a_vendors_key_counts_only_where_the_vendor_is_the_programs() {
+    let f = Fixture::new("undervendor");
+    f.key(r"SW\Microsoft\Device Framework");
+    f.key(r"SW\Microsoft\Nimbus Device Support");
+    f.key(r"SW\ODBC\Drivers\Nimbus Device Driver");
+    f.key(r"SW\Elsewhere\Device Store");
+    f.key(r"SW\Elsewhere\Games\Device Pack");
+    f.key(r"SW\Nimbus\Device Cache");
+    f.key(r"SW\Nimbus\Shared\Device Logs");
+    let mut o = opts(&f, true, &[]);
+    o.extra = Pattern::tokens(&["nimbus".to_owned(), "device".to_owned()]);
+    let items = scan_registry_leftovers("Nimbus Device Support", "Nimbus Inc.", &o).items;
+    let mut found = leaves(&under(&items, &f, "SW"));
+    found.sort();
+    assert_eq!(found, vec!["Device Cache", "Device Logs", "Nimbus", "Nimbus Device Support"]);
+    // Microsoft leaves its own name off the keys it keeps under its own.
+    let g = Fixture::new("undermicrosoft");
+    g.key(r"SW\Microsoft\Nimbus Input");
+    g.key(r"SW\Microsoft\Input");
+    g.key(r"SW\Microsoft\Nimbus InputView");
+    let items = scan_registry_leftovers("Microsoft Nimbus Input", "", &opts(&g, true, &[])).items;
+    assert_eq!(leaves(&under(&items, &g, "SW")), vec!["Nimbus Input"]);
+}
+
+#[test]
+fn another_programs_startup_entry_and_windows_own_app_path_are_not_guessed_at() {
+    let f = Fixture::new("runwords");
+    f.sz("RUN", "Chat", r"C:\Chat\Update.exe --processStart Chat.exe");
+    f.sz("RUN", "Nimbus Tray", r"D:\Somewhere\tray.exe");
+    f.sz("RUN", "Helper", r"D:\Nimbus Process\helper.exe");
+    let windows = std::env::var("SystemRoot").unwrap();
+    f.default_sz(r"AP\Process.exe", &format!(r"{windows}\System32\process.exe"));
+    f.default_sz(r"AP\Nimbus.exe", r"D:\Somewhere\nimbus.exe");
+    let mut o = opts(&f, true, &[]);
+    o.extra = Pattern::tokens(&["nimbus".to_owned(), "process".to_owned(), "processstart".to_owned()]);
+    let items = scan_registry_leftovers("Nimbus Process", "", &o).items;
+    let mut run = values_of(&items, &f, "RUN");
+    run.sort();
+    assert_eq!(run, vec!["Helper", "Nimbus Tray"]);
+    let mut paths: Vec<(bool, String)> = under(&items, &f, "AP")
+        .iter()
+        .map(|i| (i.of_windows, i.path.rsplit('\\').next().unwrap().to_owned()))
+        .collect();
+    paths.sort();
+    assert_eq!(paths, [(false, "Nimbus.exe".to_owned()), (true, "Process.exe".to_owned())]);
+}

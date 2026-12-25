@@ -8,7 +8,7 @@
 //! uninstaller). The values are untrusted: only a full path, never anywhere
 //! a removal would be refused.
 use super::model::Anchors;
-use crate::programs::protection::{Env, anchor_root_from_command, os_component_refusal, permanent_deletion_refusal};
+use crate::programs::protection::{Env, anchor_folders_from_command, os_component_refusal, permanent_deletion_refusal};
 
 fn is_unc(path: &str) -> bool {
     let b = path.as_bytes();
@@ -31,6 +31,83 @@ fn clean_directory(value: &str, env: &Env) -> Option<String> {
     Some(trimmed.to_owned())
 }
 
+/// A folder inside a program's own, by its name: `bin`, `Installer`, `1.2.3`.
+fn is_inner_folder(name: &str) -> bool {
+    const INNER: [&str; 23] = [
+        "app",
+        "application",
+        "bin",
+        "bin32",
+        "bin64",
+        "client",
+        "current",
+        "data",
+        "files",
+        "install",
+        "installer",
+        "lib",
+        "program",
+        "resources",
+        "setup",
+        "tools",
+        "uninst",
+        "uninstall",
+        "uninstaller",
+        "versions",
+        "win32",
+        "x64",
+        "x86",
+    ];
+    let name = name.to_lowercase();
+    let plain = name.trim_start_matches('_');
+    let version = plain.trim_start_matches("app-").trim_start_matches('v');
+    INNER.contains(&plain)
+        || plain.starts_with("version-")
+        || (version.starts_with(|c: char| c.is_ascii_digit())
+            && version.chars().all(|c| c.is_ascii_digit() || c == '.'))
+}
+
+/// Whether a folder holds nothing besides `child`. One that cannot be read
+/// may hold anything.
+fn holds_only(folder: &str, child: &str) -> bool {
+    match std::fs::read_dir(folder) {
+        Ok(entries) => entries.into_iter().all(|e| e.is_ok_and(|e| e.file_name().eq_ignore_ascii_case(child))),
+        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+    }
+}
+
+/// The uninstall hands off to another program: a URL scheme
+/// (`steam://uninstall/1`) or an argument naming one app inside a host
+/// (`--uninstall-app-id=`).
+pub fn delegates(uninstall: &str) -> bool {
+    let lower = uninstall.to_ascii_lowercase();
+    let scheme = lower.match_indices("://").any(|(i, _)| {
+        let name: String = lower[..i]
+            .chars()
+            .rev()
+            .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-'))
+            .collect();
+        name.chars().last().is_some_and(|c| c.is_ascii_alphabetic())
+    });
+    scheme || lower.contains("--uninstall-app=") || lower.contains("--uninstall-app-id=")
+}
+
+/// The program's own folder, from the one its file is in up to the first one
+/// under Program Files. That first one is often the maker's (`Canon\IJPLM`,
+/// `AMD\RyzenMaster\bin`) and holds things no installed program answers for,
+/// so it is only taken when nothing else is in it.
+fn own_folder(command: &str, env: &Env) -> Option<String> {
+    let (top, mut dir) = anchor_folders_from_command(command, env)?;
+    while dir.len() > top.len() {
+        let Some((parent, name)) = dir.trim_end_matches(['\\', '/']).rsplit_once(['\\', '/']) else { break };
+        if !is_inner_folder(name) && !holds_only(parent, name) {
+            break;
+        }
+        dir = parent.trim_end_matches(['\\', '/']).to_owned();
+    }
+    Some(if dir.len() <= top.len() { top } else { dir })
+}
+
 /// The authoritative folders for one program, in 3.x's order and without
 /// repeats. `existing` keeps only those still on disk: a folder that is gone
 /// is not a leftover.
@@ -38,8 +115,8 @@ pub fn anchor_directories(anchors: &Anchors, existing: bool, env: &Env) -> Vec<S
     let mut found: Vec<String> = Vec::new();
     let candidates = [
         anchors.install_location.clone(),
-        anchors.display_icon.as_deref().and_then(|c| anchor_root_from_command(c, env)),
-        anchors.uninstall_string.as_deref().and_then(|c| anchor_root_from_command(c, env)),
+        anchors.display_icon.as_deref().and_then(|c| own_folder(c, env)),
+        anchors.uninstall_string.as_deref().filter(|c| !delegates(c)).and_then(|c| own_folder(c, env)),
     ];
     for value in candidates.into_iter().flatten() {
         let Some(dir) = clean_directory(&value, env) else { continue };

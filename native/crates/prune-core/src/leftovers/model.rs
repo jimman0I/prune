@@ -66,6 +66,10 @@ pub struct RegistryItem {
     /// The label or command that matched, for the tiering. Not serialised.
     #[serde(skip)]
     pub text: Option<String>,
+    /// A file of Windows answers for it, so it is Windows' own whatever it is
+    /// called. Held back by the scan. Not serialised.
+    #[serde(skip)]
+    pub of_windows: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

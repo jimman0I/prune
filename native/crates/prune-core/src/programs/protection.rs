@@ -171,7 +171,7 @@ impl Env {
         self.system_drive.clone().unwrap_or_else(|| "C:".to_owned())
     }
     /// Windows' own folder; `<drive>\Windows` when the environment says nothing.
-    fn windows_dir(&self) -> String {
+    pub fn windows_dir(&self) -> String {
         self.system_root.clone().unwrap_or_else(|| format!(r"{}\Windows", self.drive()))
     }
 }
@@ -344,6 +344,11 @@ fn file_in_command(text: &str) -> Option<String> {
 /// installer cache: anchoring on those would offer the system, or every
 /// program's installer, as one program's folder.
 pub fn anchor_root_from_command(command: &str, env: &Env) -> Option<String> {
+    anchor_folders_from_command(command, env).map(|(root, _)| root)
+}
+
+/// That folder, and the one the file itself is in (the same one, or below it).
+pub fn anchor_folders_from_command(command: &str, env: &Env) -> Option<(String, String)> {
     let text = command.trim();
     let mut file = file_in_command(text)?;
     // A trailing icon index: ",0" or ",-101".
@@ -382,11 +387,11 @@ pub fn anchor_root_from_command(command: &str, env: &Env) -> Option<String> {
         if first.is_empty() || CONTAINER_FOLDERS.contains(&lower.as_str()) || windows_like {
             return None;
         }
-        return Some(format!(r"{}\{first}", root.trim_end_matches(['\\', '/'])));
+        return Some((format!(r"{}\{first}", root.trim_end_matches(['\\', '/'])), dir));
     }
     // Not under a root a program installs into: the folder of the file
     // itself, unless that is a Windows component by its own name.
-    os_component_refusal(&dir, env).is_none().then_some(dir)
+    os_component_refusal(&dir, env).is_none().then(|| (dir.clone(), dir))
 }
 
 fn clean_folder(value: &str) -> Option<String> {
@@ -395,7 +400,9 @@ fn clean_folder(value: &str) -> Option<String> {
 }
 
 /// Every folder one installed program says is its own: the InstallLocation it
-/// registered and the folders its icon and uninstaller live in.
+/// registered and the folders its icon and uninstaller live in, both the
+/// first one under Program Files and the file's own: two products of one
+/// maker can share an uninstaller below the maker's folder.
 pub fn footprints_of(program: &Program, env: &Env) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut add = |dir: Option<String>| {
@@ -404,8 +411,11 @@ pub fn footprints_of(program: &Program, env: &Env) -> Vec<String> {
         }
     };
     add(program.install_location.as_deref().and_then(clean_folder));
-    add(program.display_icon.as_deref().and_then(|c| anchor_root_from_command(c, env)));
-    add(program.uninstall_string.as_deref().and_then(|c| anchor_root_from_command(c, env)));
+    for command in [&program.display_icon, &program.uninstall_string].into_iter().flatten() {
+        let (root, own) = anchor_folders_from_command(command, env).unzip();
+        add(root);
+        add(own);
+    }
     found
 }
 

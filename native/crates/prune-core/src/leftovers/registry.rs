@@ -205,6 +205,8 @@ pub struct RawRegistryHit {
     pub anchored: bool,
     pub text: Option<String>,
     pub label: Option<String>,
+    /// A COM class that a file of Windows serves.
+    pub of_windows: bool,
 }
 
 /// No duplicates (by canonical path and upper-cased value name, the anchored
@@ -244,6 +246,7 @@ pub fn normalize_registry_items(raw: Vec<RawRegistryHit>) -> Vec<RegistryItem> {
             confidence: None,
             anchored: entry.anchored,
             text,
+            of_windows: entry.of_windows,
         });
     }
     items
@@ -348,15 +351,16 @@ pub fn scan_registry_leftovers(name: &str, publisher: &str, opts: &RegistryScanO
     // searched by the program's name and publisher only, never by the words
     // the Advanced scan adds.
     let classes = base.clone();
+    let own = Pattern::for_program(name, None);
     let pattern = if opts.advanced { Pattern::either(base, opts.extra.clone()) } else { base };
     #[cfg(windows)]
     {
-        let raw = sweep::run(pattern.as_ref(), classes.as_ref(), opts);
+        let raw = sweep::run(pattern.as_ref(), classes.as_ref(), own.as_ref(), opts);
         Group::of(normalize_registry_items(raw))
     }
     #[cfg(not(windows))]
     {
-        let _ = (pattern, classes);
+        let _ = (pattern, classes, own);
         Group::empty()
     }
 }
@@ -424,6 +428,7 @@ pub fn rot13(text: &str) -> String {
 #[cfg(windows)]
 mod sweep {
     use super::{Pattern, RawRegistryHit, RegistryScanOptions, rot13};
+    use crate::programs::protection::is_at_or_under;
     use crate::winreg::{Key, Root, expand_env};
 
     pub(super) struct Node {
@@ -464,6 +469,9 @@ mod sweep {
         fn text(&self, name: &str) -> String {
             self.key.value(name).map(|v| v.ps_text()).unwrap_or_default()
         }
+        fn has(&self, name: &str) -> bool {
+            self.key.value(name).is_some()
+        }
         /// `@($key.GetValue(name)) -join '|'`.
         fn joined(&self, name: &str) -> String {
             match self.key.value(name) {
@@ -481,6 +489,8 @@ mod sweep {
         pattern: Option<&'a Pattern>,
         /// What the Classes roots are matched by: name and publisher only.
         classes: Option<&'a Pattern>,
+        /// What the lists that are mostly Windows' are matched by: the name.
+        own: Option<&'a Pattern>,
         /// Lower case, one trailing separator.
         anchors: Vec<String>,
         found: Vec<RawRegistryHit>,
@@ -497,6 +507,27 @@ mod sweep {
         data.split('|').find_map(|s| s.strip_prefix(prefix.as_str())).unwrap_or_default().to_owned()
     }
 
+    /// The keys Microsoft signs .NET's own assemblies with.
+    const FRAMEWORK_KEYS: [&str; 3] = ["b77a5c561934e089", "b03f5f7f11d50a3a", "31bf3856ad364e35"];
+
+    /// Whether the file that serves a COM class is one of Windows'. A bare
+    /// file name is looked up in System32. `mscoree.dll` serves every .NET
+    /// class, so there the assembly it names decides.
+    fn served_by_windows(command: &str, assembly: &str, windows: &str) -> bool {
+        let command = expand_env(command.trim());
+        let path = command.trim_start_matches('"');
+        if path.is_empty() {
+            return false;
+        }
+        let end = path.find('"').unwrap_or(path.len());
+        let file = path[..end].to_lowercase();
+        if file.rsplit(['\\', '/']).next() == Some("mscoree.dll") {
+            let assembly = assembly.to_lowercase();
+            return FRAMEWORK_KEYS.iter().any(|k| assembly.contains(k));
+        }
+        !file.contains(['\\', '/']) || is_at_or_under(&file, windows)
+    }
+
     fn eq_ci(a: &str, b: &str) -> bool {
         a.eq_ignore_ascii_case(b)
     }
@@ -507,6 +538,25 @@ mod sweep {
         }
         fn matches_classes(&self, text: &str) -> bool {
             self.classes.is_some_and(|p| p.is_match(text))
+        }
+        /// The program's own name, and nothing looser.
+        fn named(&self, text: &str) -> bool {
+            self.own.is_some_and(|p| p.is_match(text))
+        }
+        /// A key inside a vendor's own. One word is enough only where the vendor
+        /// is this program's: anywhere else it is someone else's key, and most
+        /// of all under Microsoft ("Device" named Windows' Device Association
+        /// Framework when Apple's device support was removed).
+        fn matches_under(&self, vendor: &str, child: &str) -> bool {
+            let of_everyone = ["Microsoft", "ODBC", "Clients", "Policies"].iter().any(|s| eq_ci(vendor, s));
+            if !of_everyone && self.matches(vendor) {
+                return self.matches(child);
+            }
+            // The vendor's name is often left off (`Microsoft\Edge`); then the
+            // rest must be the whole name, or Edge would take `EdgeWebView`,
+            // which other programs run on.
+            let full = format!("{vendor} {child}");
+            self.named(child) || self.own.is_some_and(|p| p.terms().iter().any(|t| eq_ci(t, &full)))
         }
         /// `Test-Anchored`: the value, lower-cased with one trailing
         /// separator, contains one of the program's folders.
@@ -533,6 +583,7 @@ mod sweep {
                 anchored: anchor,
                 text,
                 label,
+                of_windows: false,
             });
         }
 
@@ -561,7 +612,7 @@ mod sweep {
                         continue;
                     }
                     for (child, node) in vnode.children() {
-                        if self.matches(&child) {
+                        if self.matches_under(&vendor, &child) {
                             self.add(&node.name, None, false, false, None, None);
                         }
                     }
@@ -671,18 +722,24 @@ mod sweep {
                     }
                     for (_, product) in vnode.children() {
                         for (child, node) in product.children() {
-                            if self.matches(&child) {
+                            if self.matches_under(&vendor, &child) {
                                 self.add(&node.name, None, false, false, None, None);
                             }
                         }
                     }
                 }
             }
+            // By the program's own name or folder only. These two lists are
+            // mostly Windows': the word "Printer" named fourteen of its printing
+            // classes when a printer tool was removed, and the publisher
+            // "Microsoft" over a thousand (2026-12-25).
+            let windows = crate::programs::protection::Env::from_env().windows_dir();
             for root in Self::each_root(&r.clsid) {
                 for (_, key) in root.children() {
                     let label = key.text("");
-                    let mut hit = self.matches(&label);
+                    let mut hit = self.named(&label);
                     let mut anchor = false;
+                    let mut of_windows = false;
                     for server in ["InprocServer32", "LocalServer32"] {
                         if let Some(sub) = key.child(server) {
                             let command = sub.text("");
@@ -691,19 +748,27 @@ mod sweep {
                                 anchor = true;
                                 break;
                             }
-                            if !hit && self.matches(&command) {
+                            if !hit && self.named(&command) {
                                 hit = true;
                             }
+                            // A sync client's folder in File Explorer's sidebar is its
+                            // own, though Windows serves every one of them.
+                            of_windows |= hit
+                                && !key.has("System.IsPinnedToNamespaceTree")
+                                && served_by_windows(&command, &sub.text("Assembly"), &windows);
                         }
                     }
                     if hit {
                         self.add(&key.name, None, false, anchor, Some(label), None);
+                        if let Some(last) = self.found.last_mut() {
+                            last.of_windows = of_windows && !anchor;
+                        }
                     }
                 }
             }
             for root in Self::each_root(&r.registered_applications) {
                 for v in root.value_names() {
-                    if self.matches(&v) || self.matches(&root.text(&v)) {
+                    if self.named(&v) || self.named(&root.text(&v)) {
                         self.add(&root.name, Some(&v), false, false, Some(v.clone()), None);
                     }
                 }
@@ -770,12 +835,16 @@ mod sweep {
                     }
                 }
             }
+            let windows = crate::programs::protection::Env::from_env().windows_dir();
             for root in Self::each_root(&r.app_paths) {
                 for (child, key) in root.children() {
                     if self.anchored(&key.text("")) {
                         self.add(&key.name, None, false, true, None, None);
                     } else if self.matches(&child) {
                         self.add(&key.name, None, false, false, None, None);
+                        if let Some(last) = self.found.last_mut() {
+                            last.of_windows = served_by_windows(&key.text(""), "", &windows);
+                        }
                     }
                 }
             }
@@ -785,7 +854,9 @@ mod sweep {
                     let text = Some(format!("{v} {data}"));
                     if self.anchored(&data) {
                         self.add(&root.name, Some(&v), false, true, text, None);
-                    } else if self.matches(&v) || self.matches(&data) {
+                    } else if self.matches(&v) || self.named(&data) {
+                        // One word is not enough in a command: "process" is in
+                        // Discord's `--processStart`.
                         self.add(&root.name, Some(&v), false, false, text, None);
                     }
                 }
@@ -827,11 +898,12 @@ mod sweep {
     pub(super) fn run(
         pattern: Option<&Pattern>,
         classes: Option<&Pattern>,
+        own: Option<&Pattern>,
         opts: &RegistryScanOptions,
     ) -> Vec<RawRegistryHit> {
         let anchors =
             opts.anchor_dirs.iter().map(|a| format!(r"{}\", a.to_lowercase().trim_end_matches(['\\', '/']))).collect();
-        let mut s = Sweep { pattern, classes, anchors, found: Vec::new() };
+        let mut s = Sweep { pattern, classes, own, anchors, found: Vec::new() };
         s.vendor_keys(opts);
         s.path_caches(opts);
         if opts.advanced {

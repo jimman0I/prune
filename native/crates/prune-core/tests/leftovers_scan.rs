@@ -696,3 +696,122 @@ fn quiet_sources_read_nothing_from_the_machine() {
     assert!(src.search_roots.is_empty() && src.file_roots.is_empty());
     assert_eq!(src.registry, RegistryRoots::default());
 }
+
+// ------------------------------------ what others still use (2026-12-25)
+
+#[test]
+fn a_key_of_windows_is_held_back_however_well_its_name_fits() {
+    let ctx = ScanContext::new(&req("Nimbus", "", ScanMode::Advanced), &[], &env());
+    let g = finish_registry(
+        Group::of(vec![
+            RegistryItem {
+                of_windows: true,
+                text: Some("Nimbus".into()),
+                ..r(r"HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{1}")
+            },
+            RegistryItem { text: Some("Nimbus".into()), ..r(r"HKEY_LOCAL_MACHINE\Software\Classes\CLSID\{2}") },
+        ]),
+        &ctx,
+    );
+    assert_eq!(g.items.iter().map(|i| i.path.rsplit('\\').next().unwrap()).collect::<Vec<_>>(), ["{2}"]);
+    assert_eq!(g.protected, Some(1));
+}
+
+/// Removing one of a maker's programs offered the maker's whole settings key,
+/// which its printer driver was still using.
+#[test]
+fn the_makers_key_stays_while_another_of_its_programs_is_installed() {
+    let maker = |publisher: &str, name: &str| Program { publisher: publisher.into(), ..program("d", name, None, None) };
+    let look = |installed: &[Program]| {
+        let ctx =
+            ScanContext::new(&req("Nimbus Printer Assistant", "Nimbus Inc.", ScanMode::Advanced), installed, &env());
+        let g = finish_registry(
+            Group::of(vec![
+                r(r"HKEY_LOCAL_MACHINE\Software\NIMBUS"),
+                r(r"HKEY_LOCAL_MACHINE\Software\Nimbus\Nimbus Printer Assistant"),
+                RegistryItem { anchored: true, ..r(r"HKEY_CURRENT_USER\Software\Nimbus") },
+                RegistryItem {
+                    value_name: Some("nimbus".into()),
+                    ..r(r"HKEY_LOCAL_MACHINE\Software\RegisteredApplications")
+                },
+            ]),
+            &ctx,
+        );
+        (g.items.len(), g.protected)
+    };
+    assert_eq!(look(&[]), (4, None), "nothing else of theirs is installed");
+    assert_eq!(look(&[maker("Nimbusoft", "Nimbusoft Editor")]), (4, None), "part of a word is another name");
+    assert_eq!(look(&[maker("Nimbus Inc.", "Driver")]), (3, Some(1)), "by its publisher");
+    assert_eq!(look(&[maker("", "Nimbus TS300 series Printer Driver")]), (3, Some(1)), "or by its name");
+}
+
+#[test]
+fn the_makers_folder_stays_while_another_of_its_programs_is_installed() {
+    let other = Program { publisher: "Nimbus Inc.".into(), ..program("d", "Driver", None, None) };
+    let ctx = ScanContext::new(&req("Nimbus Printer Assistant", "Nimbus Inc.", ScanMode::Advanced), &[other], &env());
+    let g = finish_files(
+        Group::of(vec![f(r"D:\Data\Nimbus"), f(r"D:\Data\Nimbus Printer Assistant"), f(r"D:\Data\Nimbus Cache")]),
+        &ctx,
+    );
+    let left: Vec<&str> = g.items.iter().map(|i| i.path.as_str()).collect();
+    assert_eq!(left, [r"D:\Data\Nimbus Printer Assistant", r"D:\Data\Nimbus Cache"]);
+    assert_eq!(g.protected, Some(1));
+}
+
+#[test]
+fn microsoft_alone_is_never_searched_for_as_a_publisher() {
+    let reg = Reg::new("mspub");
+    let software = reg.key(r"SW\Microsoft Things", None);
+    let root = software.trim_end_matches(r"\Microsoft Things").to_owned();
+    let b = base("mspub");
+    folder(&b, &["roots", "Microsoft Things"]);
+    let look = |publisher: &str| {
+        let mut src = quiet(Env::default());
+        src.registry = RegistryRoots { software: vec![root.clone()], ..RegistryRoots::default() };
+        src.file_roots = vec![FileRoot {
+            path: b.0.join("roots").display().to_string(),
+            depth: 2,
+            shortcuts: false,
+            user_data: false,
+        }];
+        let out = scan_for_leftovers(&req("Build of Zephyr", publisher, ScanMode::Advanced), &[], &src);
+        (out.files.items.len(), out.registry_keys.items.len())
+    };
+    assert_eq!(look("Microsoft"), (0, 0));
+    assert_eq!(look("Microsoft Things"), (1, 1), "a longer name is a name");
+}
+
+/// Uninstalling a web app offered the whole browser profile, and one NVIDIA
+/// program the uninstaller the others still need (2026-12-25).
+#[test]
+fn holds_back_what_a_host_or_a_sister_program_still_uses() {
+    let local = std::env::temp_dir().join(format!("PruneTest-host-{}", std::process::id()));
+    let profile = local.join(r"Browser\User Data\Default");
+    let app = profile.join(r"Web Applications\_crx_a");
+    fs::create_dir_all(&app).unwrap();
+    fs::write(profile.join("Bookmarks"), "").unwrap();
+    let env = Env {
+        program_files: Some(r"C:\Program Files".into()),
+        local_app_data: Some(local.display().to_string()),
+        ..Env::default()
+    };
+    let web = Anchors {
+        display_icon: Some(app.join("a.ico").display().to_string()),
+        uninstall_string: Some(r#""C:\Program Files\Browser\Application\b.exe" --uninstall-app-id=a"#.into()),
+        ..Anchors::default()
+    };
+    let dirs = prune_core::leftovers::anchors::anchor_directories(&web, false, &env);
+    fs::remove_dir_all(&local).unwrap();
+    assert_eq!(dirs, [profile.join("Web Applications").display().to_string()], "not the profile, not the browser");
+
+    let sister = Program {
+        name: "Vendor Driver".into(),
+        uninstall_string: Some(r#""C:\Program Files\Vendor\Shared\Core\u.exe" /x"#.into()),
+        ..Program::default()
+    };
+    let used = prune_core::programs::protection::build_footprints(&[sister], &env);
+    let refused = |p: &str| prune_core::programs::protection::footprint_refusal(p, &used, true).is_some();
+    assert!(refused(r"C:\Program Files\Vendor\Shared\Core"));
+    assert!(refused(r"C:\Program Files\Vendor\Shared"));
+    assert!(!refused(r"C:\Program Files\Vendor\Product"));
+}

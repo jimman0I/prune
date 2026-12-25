@@ -397,9 +397,10 @@ fn scan_result_serialises_like_3x() {
                 value_label: Some("C:\\A.exe".into()),
                 is_uninstall_entry: false,
                 confidence: Some(Confidence::Possible),
-                // Never serialised: the JSON below must not show either.
+                // Never serialised: the JSON below must not show them.
                 anchored: true,
                 text: Some("C:\\A.exe".into()),
+                of_windows: true,
             },
             RegistryItem {
                 path: r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\A".into(),
@@ -432,4 +433,38 @@ fn scan_result_serialises_like_3x() {
             "services": { "ok": true, "items": [{ "name": "AService", "displayName": "A Service", "pathName": "\"C:\\A\\svc.exe\"", "confidence": "likely" }] }
         })
     );
+}
+
+/// A maker's folder holds more than one program: uninstalling Canon's survey
+/// program offered everything under `Program Files (x86)\Canon` (2026-12-25).
+#[test]
+fn takes_the_programs_own_folder_and_not_its_makers() {
+    let root = std::env::temp_dir().join(format!("PruneTest-anchors-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    for folder in [
+        r"Canon\IJPLM",
+        r"Canon\Quick Menu",
+        r"Solo\Tool",
+        r"AMD\Master\bin",
+        r"AMD\Other",
+        r"Acme\1.2.3",
+        r"InstallShield\{A}",
+        r"InstallShield\{B}",
+    ] {
+        fs::create_dir_all(root.join(folder)).unwrap();
+    }
+    fs::write(root.join(r"Acme\acme.exe"), "").unwrap();
+    let env = Env { program_files: Some(root.display().to_string()), ..host_env() };
+    let found = |file: &str| {
+        let command = format!("\"{}\" -R", root.join(file).display());
+        anchor_directories(&a(None, None, Some(&command)), true, &env)
+    };
+    let own = |folder: &str| vec![root.join(folder).display().to_string()];
+    assert_eq!(found(r"Canon\IJPLM\SETUP.EXE"), own(r"Canon\IJPLM"));
+    assert_eq!(found(r"AMD\Master\bin\u.exe"), own(r"AMD\Master"), "bin is inside the program");
+    assert_eq!(found(r"Acme\1.2.3\u.exe"), own("Acme"), "so is a version");
+    assert_eq!(found(r"Solo\Tool\u.exe"), own("Solo"), "nothing else is in the maker's folder");
+    assert_eq!(found(r"InstallShield\{A}\setup.exe"), own(r"InstallShield\{A}"), "everyone's installers are above it");
+    assert!(found(r"Canon\Gone\u.exe").is_empty(), "a folder that is gone does not pass the claim up");
+    fs::remove_dir_all(&root).unwrap();
 }
