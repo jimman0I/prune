@@ -11,7 +11,7 @@ use crate::update_button::{self, Effect, Msg, Phase, UpdateButton};
 impl App {
     /// The rows of the side bar now.
     pub fn stops(&self) -> &'static [Stop] {
-        Stop::order(self.offered_update().is_some())
+        Stop::order(self.mode(), self.offered_update().is_some())
     }
 
     pub fn offered_update(&self) -> Option<&UpdateButton> {

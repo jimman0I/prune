@@ -10,6 +10,7 @@ nav-settings = Ayarlar
 nav-startup = Başlangıç
 nav-duplicates = Yinelenenler
 nav-deepClean = Derin Temizlik
+nav-freeUpSpace = Yer aç
 nav-landmark = Ana
 settings-language-title = Dil
 settings-language-description = Prune'un kendi ekranlarının gösterildiği dil.

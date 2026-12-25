@@ -10,6 +10,7 @@ nav-settings = Tetapan
 nav-startup = Permulaan
 nav-duplicates = Pendua
 nav-deepClean = Pembersihan Mendalam
+nav-freeUpSpace = Kosongkan ruang
 nav-landmark = Utama
 settings-language-title = Bahasa
 settings-language-description = Bahasa yang digunakan untuk memaparkan skrin Prune sendiri.

@@ -10,6 +10,7 @@ nav-settings = Instellings
 nav-startup = Opstart
 nav-duplicates = Duplikate
 nav-deepClean = Diep Skoonmaak
+nav-freeUpSpace = Maak spasie vry
 nav-landmark = Hoof
 settings-language-title = Taal
 settings-language-description = Waarin Prune se eie skerms gewys word.

@@ -10,6 +10,7 @@ nav-settings = 設定
 nav-startup = スタートアップ
 nav-duplicates = 重複ファイル
 nav-deepClean = ディープクリーン
+nav-freeUpSpace = 空き容量を増やす
 nav-landmark = メイン
 settings-language-title = 言語
 settings-language-description = Prune 自身の画面が表示される言語です。

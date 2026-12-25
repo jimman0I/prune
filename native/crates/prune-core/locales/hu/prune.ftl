@@ -10,6 +10,7 @@ nav-settings = Beállítások
 nav-startup = Indítás
 nav-duplicates = Duplikátumok
 nav-deepClean = Mélytisztítás
+nav-freeUpSpace = Hely felszabadítása
 nav-landmark = Fő
 settings-language-title = Nyelv
 settings-language-description = A nyelv, amelyen a Prune saját képernyői megjelennek.

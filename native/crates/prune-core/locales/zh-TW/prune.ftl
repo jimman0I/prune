@@ -10,6 +10,7 @@ nav-settings = 設定
 nav-startup = 啟動項目
 nav-duplicates = 重複檔案
 nav-deepClean = 深度清理
+nav-freeUpSpace = 釋放空間
 nav-landmark = 主要
 settings-language-title = 語言
 settings-language-description = Prune 本身畫面所使用的語言。

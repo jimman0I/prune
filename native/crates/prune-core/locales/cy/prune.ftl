@@ -10,6 +10,7 @@ nav-settings = Gosodiadau
 nav-startup = Cychwyn
 nav-duplicates = Dyblygiadau
 nav-deepClean = Glanhau Dwfn
+nav-freeUpSpace = Rhyddhau lle
 nav-landmark = Prif
 settings-language-title = Iaith
 settings-language-description = Yr iaith y dangosir sgriniau Prune ei hun ynddi.

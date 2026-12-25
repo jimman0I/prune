@@ -44,8 +44,12 @@ impl App {
             self.typing = true;
         }
         let checked = matches!(msg, Msg::Checked(_));
+        let mode = self.mode();
         let effects = self.settings_page.update(msg, &self.settings);
         let work = self.settings_effects(effects);
+        if self.mode() != mode {
+            self.anchor_mark();
+        }
         if checked { Task::batch([work, self.follow_update()]) } else { work }
     }
 

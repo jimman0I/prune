@@ -10,6 +10,7 @@ nav-settings = Nustatymai
 nav-startup = Paleistis
 nav-duplicates = Dublikatai
 nav-deepClean = Gilus valymas
+nav-freeUpSpace = Atlaisvinti vietos
 nav-landmark = Pagrindinis
 settings-language-title = Kalba
 settings-language-description = Kalba, kuria rodomi paties „Prune“ ekranai.

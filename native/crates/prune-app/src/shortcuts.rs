@@ -50,6 +50,14 @@ fn word(line: &Line, c: &Ctx) -> String {
     c.catalog.t(&format!("shortcutsModal.actions.{action}"), &[])
 }
 
+/// A line's keys. Going to a screen counts only the ones the side bar lists.
+fn keys(line: &Line, c: &Ctx) -> &'static [&'static str] {
+    match (line.action, c.screens) {
+        ("goToScreen", 4) => &["Ctrl", "1\u{2013}4"],
+        _ => line.keys,
+    }
+}
+
 /// The keys in caps, joined by a plus.
 fn caps<'a>(keys: &[&'static str], p: &'static Palette) -> Element<'a, Msg> {
     let mut out = row![].spacing(4).align_y(Alignment::Center);
@@ -77,7 +85,7 @@ pub fn view<'a>(c: Ctx<'a>) -> Element<'a, Msg> {
     .spacing(16)
     .align_y(Alignment::Center);
     let lines = LINES.iter().map(|line| {
-        let mut keys = row![caps(line.keys, p)].spacing(6).align_y(Alignment::Center);
+        let mut keys = row![caps(keys(line, &c), p)].spacing(6).align_y(Alignment::Center);
         if let Some(or) = line.or {
             keys = keys.push(label(t("shortcutsModal.or"), 11.0, p.text_muted)).push(caps(or, p));
         }
@@ -99,7 +107,7 @@ pub fn view<'a>(c: Ctx<'a>) -> Element<'a, Msg> {
 pub fn access(c: &Ctx) -> Vec<Item<Msg>> {
     let or = c.catalog.t("shortcutsModal.or", &[]);
     let said = |line: &Line| {
-        let keys = [Some(line.keys), line.or].into_iter().flatten().map(|k| k.join("+")).collect::<Vec<_>>();
+        let keys = [Some(keys(line, c)), line.or].into_iter().flatten().map(|k| k.join("+")).collect::<Vec<_>>();
         Item::text(format!("{}: {}", word(line, c), keys.join(&format!(" {or} "))))
     };
     let mut out: Vec<_> = LINES.iter().map(said).collect();

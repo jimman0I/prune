@@ -10,6 +10,7 @@ nav-settings = Impostazioni
 nav-startup = Avvio
 nav-duplicates = Duplicati
 nav-deepClean = Pulizia approfondita
+nav-freeUpSpace = Libera spazio
 nav-landmark = Principale
 settings-language-title = Lingua
 settings-language-description = La lingua in cui vengono mostrate le schermate di Prune.

@@ -10,6 +10,7 @@ nav-settings = הגדרות
 nav-startup = הפעלה
 nav-duplicates = כפילויות
 nav-deepClean = ניקוי מעמיק
+nav-freeUpSpace = פינוי מקום
 nav-landmark = ראשי
 settings-language-title = שפה
 settings-language-description = השפה שבה מוצגים המסכים של Prune עצמו.

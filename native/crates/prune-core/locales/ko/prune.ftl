@@ -10,6 +10,7 @@ nav-settings = 설정
 nav-startup = 시작 프로그램
 nav-duplicates = 중복 파일
 nav-deepClean = 딥 클린
+nav-freeUpSpace = 공간 확보
 nav-landmark = 메인
 settings-language-title = 언어
 settings-language-description = Prune 자체 화면이 표시되는 언어입니다.

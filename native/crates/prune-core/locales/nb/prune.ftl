@@ -10,6 +10,7 @@ nav-settings = Innstillinger
 nav-startup = Oppstart
 nav-duplicates = Duplikater
 nav-deepClean = Grundig opprydding
+nav-freeUpSpace = Frigjør plass
 nav-landmark = Hoved
 settings-language-title = Språk
 settings-language-description = Språket Prunes egne skjermer vises på.

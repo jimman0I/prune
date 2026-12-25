@@ -10,6 +10,7 @@ nav-settings = Stillingar
 nav-startup = Ræsing
 nav-duplicates = Tvítök
 nav-deepClean = Djúphreinsun
+nav-freeUpSpace = Losa um pláss
 nav-landmark = Aðal
 settings-language-title = Tungumál
 settings-language-description = Tungumálið sem skjáir Prune sjálfs birtast á.

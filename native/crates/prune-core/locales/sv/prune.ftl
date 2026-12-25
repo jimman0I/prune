@@ -10,6 +10,7 @@ nav-settings = Inställningar
 nav-startup = Startprogram
 nav-duplicates = Dubbletter
 nav-deepClean = Grundlig rensning
+nav-freeUpSpace = Frigör utrymme
 nav-landmark = Huvud
 settings-language-title = Språk
 settings-language-description = Språket som Prunes egna skärmar visas på.

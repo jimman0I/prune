@@ -10,6 +10,7 @@ nav-settings = Cilësimet
 nav-startup = Nisja
 nav-duplicates = Dublikatat
 nav-deepClean = Pastrim i thellë
+nav-freeUpSpace = Liro hapësirë
 nav-landmark = Kryesore
 settings-language-title = Gjuha
 settings-language-description = Gjuha në të cilën shfaqen ekranet e vetë Prune.

@@ -22,6 +22,7 @@ use iced::widget::{button, column, container, mouse_area, pin, responsive, row, 
 use iced::{Background, Border, Color, Element, Length, Padding, Shadow, alignment, font};
 
 use prune_core::i18n::Catalog;
+use prune_core::interface::Mode;
 
 use crate::overflow::overflow;
 use crate::screen::{Screen, geist, mono};
@@ -49,18 +50,23 @@ const RADIUS: f32 = 12.0;
 
 /// Where the mark sits for `screen`, as `(top, share)`: its offset from the
 /// panel's top is `top + share × content_height`.
-pub fn mark_anchor(screen: Screen) -> (f32, f32) {
+pub fn mark_anchor(screen: Screen, mode: Mode) -> (f32, f32) {
     match screen {
         Screen::Settings => (-(ROW_HEIGHT - RAIL_PAD), 1.0),
-        s => (RAIL_PAD + s.index() as f32 * (ROW_HEIGHT + ROW_GAP), 0.0),
+        s => (RAIL_PAD + row_of(s, mode).unwrap_or(0) as f32 * (ROW_HEIGHT + ROW_GAP), 0.0),
     }
+}
+
+/// The row of `screen` in `mode`'s side bar, where it has one.
+fn row_of(screen: Screen, mode: Mode) -> Option<usize> {
+    Screen::listed(mode).iter().position(|s| *s == screen)
 }
 
 /// 3.x's `markOffset`: the mark's offset from the panel's top for `screen`,
 /// given the panel's content-box height (`100cqh`: the panel's height less
 /// `RAIL_PAD` above and below), with `rows` rows in the rail.
 pub fn mark_offset(screen: Screen, content_height: f32, rows: usize) -> f32 {
-    placed(mark_anchor(screen), content_height, row_fit(content_height, rows))
+    placed(mark_anchor(screen, Mode::Full), content_height, row_fit(content_height, rows))
 }
 
 /// How tall a row is and how far apart they are: less than 3.x's in a window too
@@ -139,14 +145,34 @@ impl Stop {
         [o[0], o[1], o[2], o[3], o[4], o[5], o[6], Stop::Update, o[7], o[8]]
     };
 
-    pub fn order(update: bool) -> &'static [Stop] {
-        if update { &Stop::WITH_UPDATE } else { &Stop::ORDER }
+    /// Simple's rows.
+    pub const SIMPLE: [Stop; 5] = [
+        Stop::Screen(Screen::Dashboard),
+        Stop::Screen(Screen::Applications),
+        Stop::Screen(Screen::DeepClean),
+        Stop::Report,
+        Stop::Screen(Screen::Settings),
+    ];
+
+    /// Simple's rows while there is a newer Prune to offer.
+    pub const SIMPLE_WITH_UPDATE: [Stop; 6] = {
+        let o = Stop::SIMPLE;
+        [o[0], o[1], o[2], Stop::Update, o[3], o[4]]
+    };
+
+    pub fn order(mode: Mode, update: bool) -> &'static [Stop] {
+        match (mode, update) {
+            (Mode::Full, false) => &Stop::ORDER,
+            (Mode::Full, true) => &Stop::WITH_UPDATE,
+            (Mode::Simple, false) => &Stop::SIMPLE,
+            (Mode::Simple, true) => &Stop::SIMPLE_WITH_UPDATE,
+        }
     }
 
     /// The catalog key of its name, for a row that has only one.
-    pub fn key(self) -> &'static str {
+    pub fn key(self, mode: Mode) -> &'static str {
         match self {
-            Stop::Screen(screen) => screen.nav_key(),
+            Stop::Screen(screen) => screen.nav_key_in(mode),
             Stop::Report => "nav.reportBug",
             Stop::Update => "updateButton.updateToShort",
         }
@@ -177,6 +203,8 @@ pub fn screen_icon<'a, M: 'a>(screen: Screen, size: f32, color: Color) -> Elemen
 #[derive(Clone, Copy)]
 pub struct Rail<'a> {
     pub active: Screen,
+    /// Which screens are listed, and what they are called.
+    pub mode: Mode,
     /// The row with keyboard focus (3.x's `:focus-visible`).
     pub focus: Option<Stop>,
     /// The row under the pointer.
@@ -245,11 +273,13 @@ pub fn view<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool) ->
 fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, height: f32) -> Element<'a, M> {
     let p = rail.palette;
     let content_height = (height - 2.0 * RAIL_PAD).max(0.0);
-    let order = Stop::order(rail.update.is_some());
+    let order = Stop::order(rail.mode, rail.update.is_some());
+    let listed = Screen::listed(rail.mode);
     let fit @ (row_height, gap) = row_fit(content_height, order.len());
 
     let mut rows = order.iter().map(|s| item(rail, events, *s, row_height));
-    let list = column(rows.by_ref().take(7))
+    // Every screen but Settings, which sits with the rows at the bottom.
+    let list = column(rows.by_ref().take(listed.len() - 1))
         .push(space().height(Length::Fill))
         .extend(rows)
         .spacing(gap)
@@ -277,14 +307,13 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
     .width(Length::Fill)
     .height(Length::Fill);
 
-    let panel = container(stack![
-        container(space().width(Length::Fill).height(Length::Fill)).style(move |_| glass(p, dark)),
-        mark,
-        list,
-    ])
-    .width(rail.width)
-    .height(Length::Fill)
-    .clip(true);
+    let back = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| glass(p, dark));
+    // A screen with no row has no mark.
+    let mark = listed.contains(&rail.active).then_some(mark);
+    let panel = container(stack![back].extend(mark.map(Element::from)).push(list))
+        .width(rail.width)
+        .height(Length::Fill)
+        .clip(true);
 
     let panel = mouse_area(panel).on_enter((events.rail_hover)(true)).on_exit((events.rail_hover)(false));
 
@@ -299,17 +328,16 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
         chips.push(f);
     }
     let mut layer = stack![panel].width(Length::Fill).height(Length::Fill);
-    for s in chips {
-        let y = placed(mark_anchor(s), content_height, fit);
-        layer =
-            layer.push(pin(chip(s, row_height, p)).x(rail.width - 4.0).y(y).width(Length::Fill).height(Length::Fill));
+    for (s, row) in chips.into_iter().filter_map(|s| Some((s, row_of(s, rail.mode)?))) {
+        let y = placed(mark_anchor(s, rail.mode), content_height, fit);
+        let chip = pin(chip(row + 1, row_height, p)).x(rail.width - 4.0).y(y);
+        layer = layer.push(chip.width(Length::Fill).height(Length::Fill));
     }
     layer.into()
 }
 
-fn chip<'a, M: 'a>(screen: Screen, height: f32, p: &'static Palette) -> Element<'a, M> {
-    let label =
-        text(format!("Ctrl+{}", screen.index() + 1)).size(11).font(mono(font::Weight::Normal)).color(p.text_muted);
+fn chip<'a, M: 'a>(number: usize, height: f32, p: &'static Palette) -> Element<'a, M> {
+    let label = text(format!("Ctrl+{number}")).size(11).font(mono(font::Weight::Normal)).color(p.text_muted);
     let boxed = container(label).padding([4, 8]).style(move |_| container::Style {
         background: Some(Background::Color(p.bg_panel)),
         border: Border { color: p.border_subtle, width: 1.0, radius: 6.0.into() },
@@ -342,7 +370,7 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop, height
         },
     };
     let wider = (icon_size - ICON_SIZE) / 2.0;
-    let word = update.map_or_else(|| rail.catalog.t(stop.key(), &[]), |u| u.word(rail.catalog));
+    let word = update.map_or_else(|| rail.catalog.t(stop.key(rail.mode), &[]), |u| u.word(rail.catalog));
     let label = text(word)
         .size(13)
         .line_height(1.15)
@@ -471,7 +499,8 @@ mod tests {
                 hover: None,
                 width,
                 label_opacity: 1.0,
-                mark: mark_anchor(Screen::Dashboard),
+                mode: Mode::Full,
+                mark: mark_anchor(Screen::Dashboard, Mode::Full),
                 palette: crate::theme::palette(true),
                 catalog: &catalog,
                 update: None,

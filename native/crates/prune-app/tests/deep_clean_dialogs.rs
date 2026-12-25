@@ -46,7 +46,7 @@ fn settings(list: &[(&str, Value)]) -> Settings {
 fn ctx(catalog: &Catalog, dark: bool) -> Ctx<'_> {
     register_fonts();
     let p = palette(dark);
-    Ctx { catalog, palette: p, units: SizeUnits::default(), glass: prune_app::rail::glass(p, dark) }
+    Ctx { catalog, palette: p, units: SizeUnits::default(), screens: 8, glass: prune_app::rail::glass(p, dark) }
 }
 
 fn draw<M>(element: Element<'_, M>, dark: bool) -> Image {

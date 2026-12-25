@@ -10,6 +10,7 @@ nav-settings = تنظیمات
 nav-startup = پیل
 nav-duplicates = تکراري فایلونه
 nav-deepClean = ژور پاکول
+nav-freeUpSpace = ځای خلاصول
 nav-landmark = اصلي
 settings-language-title = ژبه
 settings-language-description = هغه ژبه چې د Prune خپلې پردې پرې ښودل کیږي.

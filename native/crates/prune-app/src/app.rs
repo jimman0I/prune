@@ -27,6 +27,7 @@ use iced::{Background, Element, Event, Length, Point, Size, Subscription, Task, 
 use serde_json::Value;
 
 use prune_core::i18n::Catalog;
+use prune_core::interface::{self, Mode};
 use prune_core::open_request::{OpenRequest, StartMode};
 
 use crate::toast::{NewToast, ToastAction, Toasts, Tone};
@@ -385,7 +386,7 @@ impl App {
         // One settings key and the date: nothing is read until the screen opens.
         let applications = Applications::new(&settings, settings::settings_path());
         let screen = Screen::Dashboard;
-        let (top, share) = rail::mark_anchor(screen);
+        let (top, share) = rail::mark_anchor(screen, interface::mode(&settings));
         App {
             screen,
             catalog: Catalog::load(&settings.language),
@@ -669,7 +670,7 @@ impl App {
         let update = self.offered_update();
         let word = |s: &Stop| match update {
             Some(update) if *s == Stop::Update => update.said(&self.catalog),
-            _ => t(s.key()),
+            _ => t(s.key(self.mode())),
         };
         snap.nav = self.stops().iter().map(|s| (word(s), *s == Stop::Screen(self.screen))).collect();
         let (dialog, page) = self.access_page();
@@ -753,6 +754,7 @@ impl App {
             catalog: &self.catalog,
             palette: self.palette(),
             units: self.applications.units,
+            screens: Screen::listed(self.mode()).len(),
             glass: crate::rail::glass(self.palette(), self.dark),
         }
     }
@@ -1170,7 +1172,20 @@ impl App {
             return;
         }
         self.screen = screen;
-        let (top, share) = rail::mark_anchor(screen);
+        self.anchor_mark();
+    }
+
+    /// How much of Prune is shown.
+    pub fn mode(&self) -> Mode {
+        interface::mode(&self.settings)
+    }
+
+    /// Moves the side bar's mark to the open screen's row, where it has one.
+    fn anchor_mark(&mut self) {
+        if !Screen::listed(self.mode()).contains(&self.screen) {
+            return;
+        }
+        let (top, share) = rail::mark_anchor(self.screen, self.mode());
         let d = Duration::from_millis(MARK_MS);
         self.mark_top.set(top, d, Duration::ZERO, STANDARD, self.reduced_motion);
         self.mark_share.set(share, d, Duration::ZERO, STANDARD, self.reduced_motion);
@@ -1311,7 +1326,10 @@ impl App {
         };
         match match_shortcut(&press) {
             Some(Shortcut::Settings) => self.go(Screen::Settings),
-            Some(Shortcut::Screen(n)) => self.go(Screen::ORDER[n - 1]),
+            Some(Shortcut::Screen(n)) => match Screen::listed(self.mode()).get(n - 1) {
+                Some(screen) => self.go(*screen),
+                None => Task::none(),
+            },
             // The shortcut belongs to the app, the box to one screen (3.x's
             // `data-app-search`): elsewhere it does nothing.
             Some(Shortcut::Search) if self.screen == Screen::Applications => {
@@ -2380,6 +2398,7 @@ impl App {
         let rail = rail::view(
             Rail {
                 active: self.screen,
+                mode: self.mode(),
                 focus: self.focus,
                 hover: self.item_hover,
                 width: self.rail_width.value(),

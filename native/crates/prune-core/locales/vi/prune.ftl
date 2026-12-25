@@ -10,6 +10,7 @@ nav-settings = Cài đặt
 nav-startup = Khởi động
 nav-duplicates = Tệp trùng lặp
 nav-deepClean = Dọn dẹp sâu
+nav-freeUpSpace = Giải phóng dung lượng
 nav-landmark = Chính
 settings-language-title = Ngôn ngữ
 settings-language-description = Ngôn ngữ hiển thị trên chính màn hình của Prune.

@@ -25,6 +25,8 @@ pub struct Ctx<'a> {
     pub catalog: &'a Catalog,
     pub palette: &'static Palette,
     pub units: SizeUnits,
+    /// How many screens the side bar lists, for the list of shortcuts.
+    pub screens: usize,
     pub glass: container::Style,
 }
 

@@ -10,6 +10,7 @@ nav-settings = Seaded
 nav-startup = Käivitus
 nav-duplicates = Duplikaadid
 nav-deepClean = Süvapuhastus
+nav-freeUpSpace = Vabasta ruumi
 nav-landmark = Peamine
 settings-language-title = Keel
 settings-language-description = Keel, milles Prune oma ekraanid kuvatakse.

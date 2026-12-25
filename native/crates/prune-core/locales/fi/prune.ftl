@@ -10,6 +10,7 @@ nav-settings = Asetukset
 nav-startup = Käynnistys
 nav-duplicates = Kaksoiskappaleet
 nav-deepClean = Syväpuhdistus
+nav-freeUpSpace = Vapauta tilaa
 nav-landmark = Pääsisältö
 settings-language-title = Kieli
 settings-language-description = Kieli, jolla Prunen omat näytöt näytetään.
