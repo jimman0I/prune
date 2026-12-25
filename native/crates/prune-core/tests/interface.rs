@@ -1,0 +1,34 @@
+//! Simple or Full: which one is chosen, and which one is offered before that.
+use prune_core::interface::{Mode, choose, chosen, mode, offered};
+use prune_core::settings::{Settings, begin};
+use serde_json::json;
+
+#[test]
+fn a_first_start_is_offered_simple_and_has_not_chosen() {
+    let s = begin("en-US", false);
+    assert_eq!((chosen(&s), offered(&s), mode(&s)), (None, Mode::Simple, Mode::Full));
+}
+
+/// Nothing may disappear from someone who is updating.
+#[test]
+fn a_file_of_an_earlier_version_is_offered_full() {
+    let s = Settings::default();
+    assert_eq!((chosen(&s), offered(&s), mode(&s)), (None, Mode::Full, Mode::Full));
+}
+
+#[test]
+fn the_choice_is_kept_in_the_settings_file() {
+    let mut s = begin("en-US", false);
+    for picked in [Mode::Simple, Mode::Full] {
+        choose(&mut s, picked);
+        let read: Settings = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
+        assert_eq!((chosen(&read), mode(&read)), (Some(picked), picked));
+    }
+}
+
+#[test]
+fn a_value_that_is_neither_shows_everything() {
+    let mut s = Settings::default();
+    s.set_rest("interfaceMode", json!("tiny"));
+    assert_eq!((chosen(&s), mode(&s)), (Some(Mode::Full), Mode::Full));
+}

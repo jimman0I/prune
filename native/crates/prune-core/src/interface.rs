@@ -1,0 +1,54 @@
+//! Simple or Full: how much of Prune is shown. The mode changes what is shown,
+//! its wording and its defaults, never what is reviewed, quarantined or
+//! confirmed.
+use serde_json::Value;
+
+use crate::settings::Settings;
+
+/// What the person chose; absent until they answer.
+const KEY: &str = "interfaceMode";
+/// The answer already selected when asking: written at a first start only.
+const OFFER: &str = "interfaceModeOffer";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Simple,
+    Full,
+}
+
+impl Mode {
+    fn word(self) -> &'static str {
+        match self {
+            Mode::Simple => "simple",
+            Mode::Full => "full",
+        }
+    }
+    /// A value that is neither shows everything.
+    fn from_word(value: &Value) -> Mode {
+        if value.as_str() == Some("simple") { Mode::Simple } else { Mode::Full }
+    }
+}
+
+pub fn chosen(s: &Settings) -> Option<Mode> {
+    s.rest.get(KEY).map(Mode::from_word)
+}
+
+/// What the app shows now: everything until they say otherwise.
+pub fn mode(s: &Settings) -> Mode {
+    chosen(s).unwrap_or(Mode::Full)
+}
+
+/// A first start is offered Simple. Someone updating is offered Full, so that
+/// nothing disappears unless they choose it.
+pub fn offered(s: &Settings) -> Mode {
+    s.rest.get(OFFER).map_or(Mode::Full, Mode::from_word)
+}
+
+pub fn choose(s: &mut Settings, mode: Mode) {
+    s.set_rest(KEY, Value::String(mode.word().into()));
+}
+
+/// Marks settings as those of a first start.
+pub(crate) fn offer_simple(s: &mut Settings) {
+    s.set_rest(OFFER, Value::String(Mode::Simple.word().into()));
+}

@@ -14,6 +14,7 @@ pub mod i18n;
 pub mod installer_choices;
 pub mod installer_quit;
 pub mod integration;
+pub mod interface;
 pub mod leftovers;
 pub mod low_disk;
 pub mod monitor;
