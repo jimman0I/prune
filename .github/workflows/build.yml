@@ -100,7 +100,8 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo deny check licenses
       - run: cargo clippy --workspace -- -D warnings
-      - run: cargo test --workspace
+      # All of them, so one run names everything that fails.
+      - run: cargo test --workspace --no-fail-fast
 
   build:
     name: Build installer
