@@ -31,7 +31,7 @@ Each one starts with a failing test and ends with a commit.
 5. **Biggest folders.** A button under that list scans the system drive with the Disk Map's scanner and lists the ten largest folders, each with "Open folder". Nothing is deleted from this list. The scan runs only when asked.
 6. **Which startup programs are safe.** `prune-core/src/startup/recommended.rs` with a short curated list (chat apps and game launchers first), matched on file name and publisher. Never suggested: anything Windows' own, security software, drivers, updaters that bring security fixes, and anything not on the list. Tests hold each of those.
 7. **Recommended on Startup.** The button and the Dashboard card open one list with reasons. The person confirms; turning off goes through the existing switch, so each can be turned back on.
-8. **Words.** New strings in all 42 locales, checked by the existing catalog tests.
+8. **Words.** New strings in all 40 locales, checked by the existing catalog tests.
 9. **Look and gate.** Screens drawn in Light and Dark, checked against the Apple guidelines, then the full gate.
 
 ## Not in this step
