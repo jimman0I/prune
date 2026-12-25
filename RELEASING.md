@@ -110,17 +110,12 @@ miss at the moment they become possible.
   copyright applies and nobody may legally use or redistribute the
   binaries being published.
 - **Re-read the README's screenshots for anything personal**, on every
-  release that adds one. They are captures of a real machine, which is
-  what makes them worth having and what makes them worth checking.
-
-  Checked for 2.2.1 and left as they are.
-  `docs/screenshots/startup-dark.png` shows the Windows username in six
-  launch paths — but every commit in this repository is authored by
-  `jimmanol05@gmail.com`, so the git history already exposes that name far
-  more thoroughly than one screenshot does. Redacting the image while the
-  log says the same thing would be theatre. Worth re-checking for anything
-  that is NOT already in the log: tokens, licence keys, private paths,
-  someone else's name.
+  release that adds one. Since 4.0 they are drawn from example data, so there
+  is nothing of anyone's in them:
+  `Prune --render-screens <dir> --theme dark --lang en --scale 1.5`, then
+  `dashboard-found-default`, `disk-map-scanned-default`, `applications`,
+  `deep-clean-scanned-default` and `startup-listed-default`, and the first one
+  again with `--theme light`.
 - ~~**Swap the static badges for live ones.**~~ Done. The release and
   licence badges read from the repository, and the hand-typed test-count
   badge became a live build badge once GitHub Actions existed: it goes red

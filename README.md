@@ -47,12 +47,14 @@ It's in 40 languages.
 
 ## Screens
 
+Drawn by Prune itself, with example programs and files.
+
 <table>
 <tr>
-<td colspan="2"><img src="docs/screenshots/disk-map-dark.png" alt="The Disk Map on drive C: with Size, Allocated and Modified columns, a search box, export buttons, and a breakdown by file type beside the folder tree" /></td>
+<td colspan="2"><img src="docs/screenshots/disk-map-dark.png" alt="The Disk Map on drive C: with Size, Allocated and Modified columns, a search box, export buttons, and a breakdown by file type under the folder list" /></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/applications-dark.png" alt="The Applications screen: installed programs with icons, measured sizes, versions and install dates, with Hunter, Install with monitoring, Forced uninstall and Quarantine buttons above the list" /></td>
+<td width="50%"><img src="docs/screenshots/applications-dark.png" alt="The Applications screen: installed programs with measured sizes, types, install dates and publishers, with Hunter, Install with monitoring, Forced uninstall and Quarantine buttons above the list" /></td>
 <td width="50%"><img src="docs/screenshots/deep-clean-dark.png" alt="Deep Clean after a scan: measured sizes per rule, and a Loses data badge on rules that sign you out or clear history" /></td>
 </tr>
 <tr>

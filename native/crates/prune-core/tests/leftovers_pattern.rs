@@ -272,7 +272,7 @@ fn the_real_folder_is_the_products_own_name_and_other_file_software_is_not_match
         assert_eq!(classify_label(real, &m), Confidence::Likely, "{real}");
     }
     for other in
-        ["File System", "File Explorer", "File Locksmith", "Python.File", "chm.file", "file", "JY_File_Cleaner"]
+        ["File System", "File Explorer", "File Locksmith", "Python.File", "chm.file", "file", "XY_File_Helper"]
     {
         assert!(!m.name.as_ref().unwrap().is_match(other), "{other}");
         assert!(!m.token.as_ref().is_some_and(|t| t.is_match(other)), "{other}");

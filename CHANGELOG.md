@@ -9,10 +9,10 @@ Prune is now a native Windows app. It was rewritten from the ground up in Rust: 
 
 ### Changed
 
-- **It opens faster and uses far less memory.** MEASURED-STARTUP
+- **It opens faster and uses far less memory.** On the PC it is developed on, the window is there in about 0.28 seconds instead of 0.54, and with the Dashboard open Prune takes about 50 MB of memory instead of 454.
 - **Nothing runs while nothing happens.** With the window open and idle, Prune uses no processor time that can be measured.
 - **Applications shows what is installed much sooner.** The list comes first, and sizes fill in as they are measured.
-- **The download is much smaller.** MEASURED-SIZE
+- **The download is much smaller.** The installer is 10.6 MB; 3.2.2 was 120 MB. Installed, Prune takes 39 MB instead of 385.
 - **There is no local web service any more.** 3.x's window talked to a service on `127.0.0.1`. Prune 4 is one program and listens on nothing.
 - **The command line prints directly.** `prune-cli` is now a program of its own, `prune-cli.exe`. Scripts and scheduled tasks that name `prune-cli.cmd` keep working.
 

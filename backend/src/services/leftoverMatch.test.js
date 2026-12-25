@@ -86,7 +86,7 @@ describe('buildMatchers for a program whose folders drop the space', () => {
   });
 
   it('leaves other software that merely has the word "file" unmatched', () => {
-    for (const other of ['File System', 'File Explorer', 'File Locksmith', 'Python.File', 'chm.file', 'file', 'JY_File_Cleaner']) {
+    for (const other of ['File System', 'File Explorer', 'File Locksmith', 'Python.File', 'chm.file', 'file', 'XY_File_Helper']) {
       expect(matchers.name.test(other), other).toBe(false);
       expect(matchers.token.test(other), other).toBe(false);
       expect(matchers.publisher.test(other), other).toBe(false);

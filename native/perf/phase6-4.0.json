@@ -1,0 +1,76 @@
+{
+  "exe": "C:\\Games\\shortcuts\\lol\\prune\\native\\target\\installer\\app\\Prune.exe",
+  "version": "4.0.0",
+  "method": {
+    "warmup_runs_discarded": 1,
+    "settle_s": 30,
+    "cpu_window_s": 10,
+    "logical_cpus": 16,
+    "existing_instances_closed": 0,
+    "cpu_pct_is": "share of the whole machine, summed over the process tree",
+    "working_set_is": "summed over the process tree; shared pages count once per process"
+  },
+  "runs": [
+    {
+      "first_window_ms": 331.1,
+      "working_set_mb": 49.8,
+      "private_mb": 20.2,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2437.5,
+      "processes": 1,
+      "first_frame_ms": 396.4
+    },
+    {
+      "first_window_ms": 242.4,
+      "working_set_mb": 49.9,
+      "private_mb": 20.4,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 1953.1,
+      "processes": 1,
+      "first_frame_ms": 322.3
+    },
+    {
+      "first_window_ms": 525.4,
+      "working_set_mb": 49.9,
+      "private_mb": 20.3,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2750.0,
+      "processes": 1,
+      "first_frame_ms": 642.3
+    },
+    {
+      "first_window_ms": 302.0,
+      "working_set_mb": 49.9,
+      "private_mb": 20.4,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2125.0,
+      "processes": 1,
+      "first_frame_ms": 385.3
+    },
+    {
+      "first_window_ms": 273.0,
+      "working_set_mb": 49.8,
+      "private_mb": 20.4,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2046.9,
+      "processes": 1,
+      "first_frame_ms": 360.3
+    }
+  ],
+  "median": {
+    "first_window_ms": 302.0,
+    "working_set_mb": 49.9,
+    "private_mb": 20.4,
+    "cpu_pct": 0.0,
+    "cpu_ms": 0.0,
+    "cpu_since_launch_ms": 2125.0,
+    "processes": 1.0,
+    "first_frame_ms": 385.3
+  },
+  "invalid_runs": []
+}

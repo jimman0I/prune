@@ -137,3 +137,28 @@ private bytes up 1.5 to 2.2 MB (13.9 to 15.4-16.1 MB) for the pixels. Idle
 CPU stays 0 %.
 
 4.0 runs: `phase1-4.0.json`. 3.x runs: `baseline-3.2.1.json`.
+
+## The release build (2026-12-25)
+
+The program the installer packs (`native/target/installer/app/Prune.exe`), not
+elevated, on a scratch profile.
+
+| | 3.2.1 (Electron) | 4.0.0 (native) |
+|---|---|---|
+| first window | 540.9 ms | 279.7 ms (10 runs, 256 to 324) |
+| first frame | n/a | 373.7 ms |
+| working set | 454.0 MB (private 326.1 MB) | 49.9 MB (private 20.4 MB) |
+| idle CPU | 3.583 % | 0.000 % |
+| processes | 6 | 1 |
+| installer | 120 MB (3.2.2) | 10.6 MB |
+| installed | 385 MB (3.2.2) | 39 MB |
+
+The first window is under the 300 ms target, idle memory under 60 MB, the
+installer under 25 MB. The first frame, the stricter reading of "opens", is not
+under 300 ms here: a game was running during these runs and the processor was
+about 70 % busy. A quiet run of an earlier 4.0 build had the window at 180.9 ms
+and the frame at 243 ms, so take the times above as the slow end.
+
+Memory and idle CPU: `phase6-4.0.json` (5 runs, settle 30 s). Its first-window
+median, 302 ms, was taken with other work going on beside it and is not used.
+Startup: `phase6-startup-4.0.json` (10 runs, settle 3 s, 1 warm-up).

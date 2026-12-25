@@ -1,0 +1,126 @@
+{
+  "exe": "C:\\Games\\shortcuts\\lol\\prune\\native\\target\\installer\\app\\Prune.exe",
+  "version": "4.0.0",
+  "method": {
+    "warmup_runs_discarded": 1,
+    "settle_s": 3,
+    "cpu_window_s": 10,
+    "logical_cpus": 16,
+    "existing_instances_closed": 0,
+    "cpu_pct_is": "share of the whole machine, summed over the process tree",
+    "working_set_is": "summed over the process tree; shared pages count once per process"
+  },
+  "runs": [
+    {
+      "first_window_ms": 323.6,
+      "working_set_mb": 49.8,
+      "private_mb": 20.6,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2171.9,
+      "processes": 1,
+      "first_frame_ms": 428.0
+    },
+    {
+      "first_window_ms": 281.4,
+      "working_set_mb": 49.5,
+      "private_mb": 20.5,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2109.4,
+      "processes": 1,
+      "first_frame_ms": 443.7
+    },
+    {
+      "first_window_ms": 315.4,
+      "working_set_mb": 49.8,
+      "private_mb": 20.4,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2281.3,
+      "processes": 1,
+      "first_frame_ms": 398.1
+    },
+    {
+      "first_window_ms": 256.3,
+      "working_set_mb": 49.8,
+      "private_mb": 20.4,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2140.6,
+      "processes": 1,
+      "first_frame_ms": 364.2
+    },
+    {
+      "first_window_ms": 295.5,
+      "working_set_mb": 50.2,
+      "private_mb": 20.6,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2500.0,
+      "processes": 1,
+      "first_frame_ms": 383.1
+    },
+    {
+      "first_window_ms": 270.2,
+      "working_set_mb": 49.7,
+      "private_mb": 20.1,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2078.1,
+      "processes": 1,
+      "first_frame_ms": 334.6
+    },
+    {
+      "first_window_ms": 278.0,
+      "working_set_mb": 49.9,
+      "private_mb": 20.5,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2250.0,
+      "processes": 1,
+      "first_frame_ms": 340.0
+    },
+    {
+      "first_window_ms": 265.2,
+      "working_set_mb": 50.2,
+      "private_mb": 20.5,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2062.5,
+      "processes": 1,
+      "first_frame_ms": 352.8
+    },
+    {
+      "first_window_ms": 305.5,
+      "working_set_mb": 49.9,
+      "private_mb": 20.4,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2156.3,
+      "processes": 1,
+      "first_frame_ms": 383.1
+    },
+    {
+      "first_window_ms": 258.0,
+      "working_set_mb": 50.2,
+      "private_mb": 20.5,
+      "cpu_pct": 0.0,
+      "cpu_ms": 0.0,
+      "cpu_since_launch_ms": 2109.4,
+      "processes": 1,
+      "first_frame_ms": 347.3
+    }
+  ],
+  "median": {
+    "first_window_ms": 279.7,
+    "working_set_mb": 49.9,
+    "private_mb": 20.5,
+    "cpu_pct": 0.0,
+    "cpu_ms": 0.0,
+    "cpu_since_launch_ms": 2148.4,
+    "processes": 1.0,
+    "first_frame_ms": 373.7
+  },
+  "invalid_runs": []
+}
