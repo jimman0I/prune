@@ -19,6 +19,8 @@ Prune is now a native Windows app. It was rewritten from the ground up in Rust: 
 - **The leftover scan starts by itself after an uninstall.** 3.x waited for one more click. You still choose what is removed, and the window can be closed while it searches.
 - **A moving bar shows that Prune is working** while a program is uninstalled, leftovers are searched for and removed, and Store apps are removed.
 
+- **The freed space counts up** when a Deep Clean finishes. With Windows' animation effects off, it is simply shown.
+
 ### Added
 
 - **`prune-cli programs`** lists the installed programs, with their sizes, versions and uninstall commands.

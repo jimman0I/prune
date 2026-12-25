@@ -346,6 +346,9 @@ pub struct DeepClean {
     /// carried over would silence a warning nobody read.
     pub remember: bool,
     pub result: Option<CleanResult>,
+    /// How far the result's figures have counted up, from 0 to 1; `None` once
+    /// they stand at their totals, and where nothing may move.
+    pub counted: Option<f32>,
     /// The clean that runs is the Dashboard's.
     quick: bool,
     /// What the Dashboard's clean came to, until it was read there.

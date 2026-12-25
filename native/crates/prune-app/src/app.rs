@@ -58,6 +58,7 @@ const MARK_MS: u64 = 300;
 /// The Deep Clean tree making room for the log (3.x's `transition-[width]
 /// duration-500` and its easing).
 const SPLIT: Duration = Duration::from_millis(500);
+const COUNT_UP: Duration = Duration::from_millis(200);
 const SPLIT_EASE: crate::motion::CubicBezier = crate::motion::CubicBezier(0.22, 1.0, 0.36, 1.0);
 
 /// What the app starts from. `Default` is a fresh profile with no window
@@ -333,6 +334,8 @@ pub struct App {
     /// How far the tree has narrowed beside the log: 0 while choosing, 1 while a
     /// clean runs.
     clean_split: Tween,
+    /// Deep Clean's freed figure counting up to its total.
+    freed_count: Tween,
     elevated: bool,
     /// Runs the schedule while Prune is open.
     checker: crate::schedule::Checker,
@@ -449,6 +452,7 @@ impl App {
             clean_stop: Default::default(),
             tool_stop: Default::default(),
             clean_split: Tween::at(0.0),
+            freed_count: Tween::at(1.0),
             elevated,
             checker: Default::default(),
             settings_saver: Default::default(),
@@ -594,7 +598,14 @@ impl App {
     }
 
     fn is_animating(&self) -> bool {
-        let moving = [&self.rail_width, &self.label_opacity, &self.mark_top, &self.mark_share, &self.clean_split];
+        let moving = [
+            &self.rail_width,
+            &self.label_opacity,
+            &self.mark_top,
+            &self.mark_share,
+            &self.clean_split,
+            &self.freed_count,
+        ];
         moving.iter().any(|t| t.is_moving())
     }
 
@@ -802,10 +813,12 @@ impl App {
                     &mut self.mark_top,
                     &mut self.mark_share,
                     &mut self.clean_split,
+                    &mut self.freed_count,
                 ];
                 for t in moving {
                     t.tick(now);
                 }
+                self.deep_clean.counted = self.freed_count.is_moving().then(|| self.freed_count.value());
             }
             Message::Key(key) => return self.key(&key),
             Message::Toast(msg) => return self.toast_msg(msg),
@@ -1748,6 +1761,9 @@ impl App {
                 crate::modal::worker(move |_| save())
             }
             Effect::SayCleaned { result, undo } => {
+                self.freed_count = Tween::at(0.0);
+                self.freed_count.set(1.0, COUNT_UP, Duration::ZERO, crate::motion::STANDARD, self.reduced_motion);
+                self.deep_clean.counted = self.freed_count.is_moving().then_some(0.0);
                 let lead = if result.stopped { "deepClean.cleanupStopped" } else { "deepClean.cleanupComplete" };
                 let words =
                     format!("{} {}", self.catalog.t(lead, &[]), words::result_text(&self.catalog, &result, units));

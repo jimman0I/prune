@@ -45,6 +45,19 @@ pub fn outcome(result: &CleanResult, c: &Ctx) -> Outcome {
     }
 }
 
+/// The result as far as its figures have counted. An amount that is not zero
+/// never shows as none: "Freed" and "Moved" are chosen by which is above zero.
+pub fn partway(result: &CleanResult, part: f32) -> CleanResult {
+    let scaled = |bytes: u64| match bytes {
+        0 => 0,
+        _ => ((bytes as f64 * f64::from(part.clamp(0.0, 1.0))) as u64).clamp(1, bytes),
+    };
+    let mut shown = result.clone();
+    shown.freed_bytes = scaled(result.freed_bytes);
+    shown.moved_bytes = scaled(result.moved_bytes);
+    shown
+}
+
 /// The rules Windows refused, and whether asking for an administrator can help:
 /// once Prune is one, it is Windows itself that says no.
 #[derive(Debug, Clone, PartialEq)]
@@ -104,7 +117,11 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>) -> Option<Element<'a, Msg>> {
         out.push(boxed(label(words, 12.5, p.danger).into(), p.danger_soft, faint(p.danger, 0.25)));
     }
     if let Some(result) = &s.result {
-        let said = outcome(result, &c);
+        // Only what is drawn counts up: a screen reader is told the total.
+        let said = match s.counted {
+            Some(part) => outcome(&partway(result, part), &c),
+            None => outcome(result, &c),
+        };
         let ink = if result.stopped { p.warning } else { p.success };
         let mut words = column![label(said.words, 12.5, ink)].spacing(4);
         if let Some(refused) = said.schedule_refused {

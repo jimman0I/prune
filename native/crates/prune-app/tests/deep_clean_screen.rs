@@ -498,3 +498,15 @@ fn a_key_is_what_the_keyboard_sends() {
     };
     assert_eq!(KeyInput::from_event(&event).map(|k| k.key), Some("Escape".to_owned()));
 }
+
+/// The freed figure runs up to its total; it never reads as nothing while it
+/// does, or the sentence would change from "Moved" to "Freed".
+#[test]
+fn a_cleans_figures_count_up_to_their_totals() {
+    use prune_app::deep_clean::banners::partway;
+    use prune_app::deep_clean::state::CleanResult;
+    let done = CleanResult { freed_bytes: 1000, moved_bytes: 0, ..CleanResult::default() };
+    let at = |part| partway(&done, part).freed_bytes;
+    assert_eq!((at(0.0), at(0.5), at(1.0), at(1.5)), (1, 500, 1000, 1000));
+    assert_eq!(partway(&done, 0.5).moved_bytes, 0, "nothing stays nothing");
+}
