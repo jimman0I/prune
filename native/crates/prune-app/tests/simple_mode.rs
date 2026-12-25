@@ -7,7 +7,7 @@ use prune_app::rail::Stop;
 use prune_app::screen::Screen;
 use prune_app::settings::Msg as Set;
 use prune_app::settings::blocks::{Block, Control};
-use prune_core::interface::{Mode, chosen};
+use prune_core::interface::{Mode, Modules, chosen};
 use prune_core::settings::{Settings, begin};
 
 fn app() -> App {
@@ -61,7 +61,7 @@ fn a_screen_the_side_bar_leaves_out_can_still_be_opened() {
 #[test]
 fn every_mode_lists_its_screens_in_the_order_of_the_full_side_bar() {
     for mode in [Mode::Simple, Mode::Full] {
-        let listed = Screen::listed(mode);
+        let listed = Screen::listed(mode, Modules::ALL);
         assert!(listed.windows(2).all(|w| w[0].index() < w[1].index()));
         assert_eq!(listed.last(), Some(&Screen::Settings));
     }
@@ -102,7 +102,7 @@ fn the_answer_is_kept_and_not_asked_again() {
     assert_eq!((asked(&a), a.mode()), (Some(Mode::Simple), Mode::Full), "picking is not yet answering");
     answer(&mut a, mode_choice::Msg::Continue);
     assert!(a.modal().is_none());
-    assert_eq!((chosen(a.settings()), a.stops()), (Some(Mode::Simple), &Stop::SIMPLE[..]));
+    assert_eq!((chosen(a.settings()), a.stops()), (Some(Mode::Simple), Stop::SIMPLE.to_vec()));
     let _ = a.update(Message::ModeQuestionDue);
     assert!(a.modal().is_none());
 }

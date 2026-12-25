@@ -48,7 +48,30 @@ pub fn choose(s: &mut Settings, mode: Mode) {
     s.set_rest(KEY, Value::String(mode.word().into()));
 }
 
-/// Marks settings as those of a first start.
+/// Marks settings as those of a first start: Simple offered, no modules yet.
 pub(crate) fn offer_simple(s: &mut Settings) {
     s.set_rest(OFFER, Value::String(Mode::Simple.word().into()));
+    s.set_rest(DUPLICATES, Value::Bool(false));
+    s.set_rest(QUARANTINE, Value::Bool(false));
+}
+
+pub const DUPLICATES: &str = "moduleDuplicates";
+pub const QUARANTINE: &str = "moduleQuarantine";
+
+/// The screens a person switches on. A switch only lists a screen in the side
+/// bar: files are set aside and can be put back either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Modules {
+    pub duplicates: bool,
+    pub quarantine: bool,
+}
+
+impl Modules {
+    pub const ALL: Modules = Modules { duplicates: true, quarantine: true };
+}
+
+/// On unless switched off, so that someone updating keeps what they had.
+pub fn modules(s: &Settings) -> Modules {
+    let on = |key| s.rest.get(key) != Some(&Value::Bool(false));
+    Modules { duplicates: on(DUPLICATES), quarantine: on(QUARANTINE) }
 }

@@ -1728,3 +1728,6 @@ startup-recommended-music = Muusikarakendus. See avaneb, kui soovite muusikat.
 startup-recommended-turnOff = Lülita välja
 startup-recommended-card = Käivitusprogrammid, mis võivad oodata: { $n }
 startup-recommended-review = Vaata üle
+settings-tabs-modules = Moodulid
+modules-duplicates = Leidke failid, mis on üksteise täpsed koopiad.
+modules-quarantine = Vaadake, mida Prune kõrvale pani, ja pange see tagasi. See lüliti ei muuda failide eemaldamise viisi.

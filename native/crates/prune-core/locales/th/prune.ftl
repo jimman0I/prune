@@ -1586,3 +1586,6 @@ startup-recommended-music = แอปเพลง จะเปิดเมื่
 startup-recommended-turnOff = ปิด
 startup-recommended-card = โปรแกรมเริ่มต้นที่รอได้: { $n }
 startup-recommended-review = ตรวจดู
+settings-tabs-modules = โมดูล
+modules-duplicates = ค้นหาไฟล์ที่เป็นสำเนาเหมือนกันทุกประการ
+modules-quarantine = ดูสิ่งที่ Prune เก็บแยกไว้และนำกลับคืน สวิตช์นี้ไม่เปลี่ยนวิธีลบไฟล์

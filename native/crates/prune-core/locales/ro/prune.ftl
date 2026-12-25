@@ -2150,3 +2150,6 @@ startup-recommended-music = O aplicație de muzică. Se deschide când vreți mu
 startup-recommended-turnOff = Dezactivați
 startup-recommended-card = Programe de pornire care pot aștepta: { $n }
 startup-recommended-review = Revizuiți
+settings-tabs-modules = Module
+modules-duplicates = Găsiți fișiere care sunt copii exacte unele ale altora.
+modules-quarantine = Vedeți ce a pus deoparte Prune și puneți la loc. Acest comutator nu schimbă modul în care sunt eliminate fișierele.

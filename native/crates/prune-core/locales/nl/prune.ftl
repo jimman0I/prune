@@ -1774,3 +1774,6 @@ startup-recommended-music = Een muziek-app. Die opent wanneer u muziek wilt.
 startup-recommended-turnOff = Uitzetten
 startup-recommended-card = Opstartprogramma’s die kunnen wachten: { $n }
 startup-recommended-review = Bekijken
+settings-tabs-modules = Modules
+modules-duplicates = Zoek bestanden die exacte kopieën van elkaar zijn.
+modules-quarantine = Bekijk wat Prune apart heeft gezet en zet het terug. Deze schakelaar verandert niet hoe bestanden worden verwijderd.

@@ -1586,3 +1586,6 @@ startup-recommended-music = Aplikasi muzik. Ia dibuka apabila anda mahu muzik.
 startup-recommended-turnOff = Matikan
 startup-recommended-card = Program permulaan yang boleh menunggu: { $n }
 startup-recommended-review = Semak
+settings-tabs-modules = Modul
+modules-duplicates = Cari fail yang merupakan salinan tepat antara satu sama lain.
+modules-quarantine = Lihat apa yang Prune ketepikan, dan kembalikannya. Suis ini tidak mengubah cara fail dibuang.

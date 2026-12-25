@@ -1700,3 +1700,6 @@ startup-recommended-music = Hudobná aplikácia. Otvorí sa, keď chcete hudbu.
 startup-recommended-turnOff = Vypnúť
 startup-recommended-card = Programy po spustení, ktoré môžu počkať: { $n }
 startup-recommended-review = Skontrolovať
+settings-tabs-modules = Moduly
+modules-duplicates = Nájde súbory, ktoré sú presnými kópiami.
+modules-quarantine = Pozrite si, čo Prune odložil, a vráťte to. Tento prepínač nemení spôsob odstraňovania súborov.

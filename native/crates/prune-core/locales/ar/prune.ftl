@@ -1783,3 +1783,6 @@ startup-recommended-music = تطبيق موسيقى. يُفتح عندما تر�
 startup-recommended-turnOff = إيقاف
 startup-recommended-card = برامج بدء التشغيل التي يمكنها الانتظار: { $n }
 startup-recommended-review = مراجعة
+settings-tabs-modules = الوحدات
+modules-duplicates = اعثر على الملفات المتطابقة تمامًا.
+modules-quarantine = اطّلع على ما وضعه Prune جانبًا وأعده. لا يغيّر هذا المفتاح طريقة إزالة الملفات.

@@ -1618,3 +1618,6 @@ startup-recommended-music = Ap cerddoriaeth. Mae'n agor pan fyddwch eisiau cerdd
 startup-recommended-turnOff = Diffodd
 startup-recommended-card = Rhaglenni cychwyn all aros: { $n }
 startup-recommended-review = Adolygu
+settings-tabs-modules = Modiwlau
+modules-duplicates = Dod o hyd i ffeiliau sy'n gopïau union o'i gilydd.
+modules-quarantine = Gweld beth mae Prune wedi'i roi o'r neilltu, a'i roi'n ôl. Nid yw'r switsh hwn yn newid sut mae ffeiliau'n cael eu tynnu.

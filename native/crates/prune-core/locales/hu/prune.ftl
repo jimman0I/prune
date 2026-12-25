@@ -1590,3 +1590,6 @@ startup-recommended-music = Zenealkalmazás. Akkor nyílik meg, amikor zenét sz
 startup-recommended-turnOff = Kikapcsolás
 startup-recommended-card = Várakoztatható indítóprogramok: { $n }
 startup-recommended-review = Áttekintés
+settings-tabs-modules = Modulok
+modules-duplicates = Egymás pontos másolatait képező fájlok keresése.
+modules-quarantine = Megnézheti, mit tett félre a Prune, és visszateheti. Ez a kapcsoló nem változtat a fájlok eltávolításának módján.

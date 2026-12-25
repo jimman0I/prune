@@ -1753,3 +1753,6 @@ startup-recommended-music = د موسیقۍ اپلېکېشن. کله چې موس
 startup-recommended-turnOff = بندول
 startup-recommended-card = هغه پیل پروګرامونه چې انتظار کولی شي: { $n }
 startup-recommended-review = کتنه
+settings-tabs-modules = ماډلونه
+modules-duplicates = هغه فایلونه ومومئ چې د یو بل دقیقې کاپي دي.
+modules-quarantine = وګورئ چې Prune څه په څنګ کې ایښي دي، او بېرته یې کېږدئ. دا سویچ د فایلونو د لرې کولو طریقه نه بدلوي.

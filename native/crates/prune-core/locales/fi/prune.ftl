@@ -1706,3 +1706,6 @@ startup-recommended-music = Musiikkisovellus. Se avautuu, kun haluat musiikkia.
 startup-recommended-turnOff = Poista käytöstä
 startup-recommended-card = Käynnistysohjelmat, jotka voivat odottaa: { $n }
 startup-recommended-review = Tarkista
+settings-tabs-modules = Moduulit
+modules-duplicates = Etsi tiedostot, jotka ovat toistensa tarkkoja kopioita.
+modules-quarantine = Katso, mitä Prune siirsi sivuun, ja palauta se. Tämä kytkin ei muuta sitä, miten tiedostot poistetaan.

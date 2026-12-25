@@ -10,8 +10,8 @@ use crate::update_button::{self, Effect, Msg, Phase, UpdateButton};
 
 impl App {
     /// The rows of the side bar now.
-    pub fn stops(&self) -> &'static [Stop] {
-        Stop::order(self.mode(), self.offered_update().is_some())
+    pub fn stops(&self) -> Vec<Stop> {
+        Stop::order(self.mode(), self.offered_update().is_some(), self.modules())
     }
 
     pub fn offered_update(&self) -> Option<&UpdateButton> {

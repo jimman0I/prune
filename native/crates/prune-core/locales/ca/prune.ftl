@@ -1756,3 +1756,6 @@ startup-recommended-music = Una aplicació de música. S'obre quan vols música.
 startup-recommended-turnOff = Desactiva
 startup-recommended-card = Programes d'inici que poden esperar: { $n }
 startup-recommended-review = Revisa
+settings-tabs-modules = Mòduls
+modules-duplicates = Troba fitxers que són còpies exactes entre si.
+modules-quarantine = Mira què ha apartat el Prune i torna-ho al seu lloc. Aquest interruptor no canvia com s’eliminen els fitxers.

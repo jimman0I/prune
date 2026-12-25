@@ -1715,3 +1715,6 @@ startup-recommended-music = Aplikacja muzyczna. Otwiera się, gdy chcesz słucha
 startup-recommended-turnOff = Wyłącz
 startup-recommended-card = Programy startowe, które mogą poczekać: { $n }
 startup-recommended-review = Przejrzyj
+settings-tabs-modules = Moduły
+modules-duplicates = Znajdź pliki, które są dokładnymi kopiami.
+modules-quarantine = Zobacz, co Prune odłożył, i przywróć to. Ten przełącznik nie zmienia sposobu usuwania plików.

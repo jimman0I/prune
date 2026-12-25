@@ -1586,3 +1586,6 @@ startup-recommended-music = Ứng dụng nghe nhạc. Nó mở khi bạn muốn 
 startup-recommended-turnOff = Tắt
 startup-recommended-card = Chương trình khởi động có thể đợi: { $n }
 startup-recommended-review = Xem lại
+settings-tabs-modules = Mô-đun
+modules-duplicates = Tìm các tệp là bản sao y hệt nhau.
+modules-quarantine = Xem những gì Prune đã để riêng và đưa chúng trở lại. Công tắc này không thay đổi cách tệp bị xóa.

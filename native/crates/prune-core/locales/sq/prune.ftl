@@ -1724,3 +1724,6 @@ startup-recommended-music = Një aplikacion muzike. Hapet kur do muzikë.
 startup-recommended-turnOff = Çaktivizo
 startup-recommended-card = Programe nisjeje që mund të presin: { $n }
 startup-recommended-review = Shqyrto
+settings-tabs-modules = Modulet
+modules-duplicates = Gjej skedarë që janë kopje të sakta të njëri-tjetrit.
+modules-quarantine = Shiko çfarë ka lënë mënjanë Prune dhe ktheje. Ky çelës nuk e ndryshon mënyrën si hiqen skedarët.

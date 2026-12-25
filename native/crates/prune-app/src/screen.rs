@@ -1,6 +1,6 @@
 //! The eight screens, in the rail's order, and the two typefaces.
 use iced::{Font, font};
-use prune_core::interface::Mode;
+use prune_core::interface::{Mode, Modules};
 
 /// A place in the app. The order of [`Screen::ORDER`] is 3.x's
 /// `SCREEN_ORDER` (`frontend/src/lib/screenOrder.js`): Ctrl+1 to Ctrl+8 go to
@@ -33,11 +33,22 @@ impl Screen {
     /// Simple's side bar: the plain jobs. The other screens open by a link.
     const SIMPLE: [Screen; 4] = [Screen::Dashboard, Screen::Applications, Screen::DeepClean, Screen::Settings];
 
-    /// The screens the side bar lists in `mode`, in its order.
-    pub fn listed(mode: Mode) -> &'static [Screen] {
-        match mode {
+    /// The screens the side bar lists in `mode` with the modules that are on,
+    /// in its order.
+    pub fn listed(mode: Mode, on: Modules) -> Vec<Screen> {
+        let base: &[Screen] = match mode {
             Mode::Simple => &Screen::SIMPLE,
             Mode::Full => &Screen::ORDER,
+        };
+        base.iter().copied().filter(|s| s.is_on(on)).collect()
+    }
+
+    /// Not a module, or one that is switched on.
+    pub fn is_on(self, on: Modules) -> bool {
+        match self {
+            Screen::Duplicates => on.duplicates,
+            Screen::Quarantine => on.quarantine,
+            _ => true,
         }
     }
 

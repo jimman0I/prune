@@ -1770,3 +1770,6 @@ startup-recommended-music = Апликација за музику. Отвара
 startup-recommended-turnOff = Искључи
 startup-recommended-card = Програми при покретању који могу да сачекају: { $n }
 startup-recommended-review = Прегледај
+settings-tabs-modules = Модули
+modules-duplicates = Пронађите датотеке које су тачне копије једна друге.
+modules-quarantine = Погледајте шта је Prune склонио и вратите то. Овај прекидач не мења начин уклањања датотека.

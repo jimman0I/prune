@@ -1586,3 +1586,6 @@ startup-recommended-music = Bir müzik uygulaması. Müzik istediğinizde açıl
 startup-recommended-turnOff = Kapat
 startup-recommended-card = Bekleyebilecek başlangıç programları: { $n }
 startup-recommended-review = Gözden geçir
+settings-tabs-modules = Modüller
+modules-duplicates = Birbirinin birebir kopyası olan dosyaları bulun.
+modules-quarantine = Prune’un kenara ayırdıklarını görün ve geri koyun. Bu anahtar dosyaların nasıl kaldırıldığını değiştirmez.

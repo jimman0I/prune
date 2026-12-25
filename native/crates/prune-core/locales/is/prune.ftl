@@ -1692,3 +1692,6 @@ startup-recommended-music = Tónlistarforrit. Það opnast þegar þú vilt tón
 startup-recommended-turnOff = Slökkva
 startup-recommended-card = Ræsiforrit sem geta beðið: { $n }
 startup-recommended-review = Yfirfara
+settings-tabs-modules = Einingar
+modules-duplicates = Finna skrár sem eru nákvæm afrit hver af annarri.
+modules-quarantine = Sjáðu það sem Prune lagði til hliðar og settu það aftur. Þessi rofi breytir ekki því hvernig skrár eru fjarlægðar.

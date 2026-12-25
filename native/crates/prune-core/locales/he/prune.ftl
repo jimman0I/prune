@@ -1836,3 +1836,6 @@ startup-recommended-music = אפליקציית מוזיקה. היא נפתחת �
 startup-recommended-turnOff = כיבוי
 startup-recommended-card = תוכניות הפעלה שיכולות לחכות: { $n }
 startup-recommended-review = סקירה
+settings-tabs-modules = מודולים
+modules-duplicates = מציאת קבצים שהם עותקים מדויקים זה של זה.
+modules-quarantine = צפייה במה ש‑Prune הניח בצד והחזרתו. המתג הזה לא משנה את אופן הסרת הקבצים.

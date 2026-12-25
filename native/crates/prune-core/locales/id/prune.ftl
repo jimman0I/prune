@@ -1586,3 +1586,6 @@ startup-recommended-music = Aplikasi musik. Dibuka saat Anda ingin musik.
 startup-recommended-turnOff = Matikan
 startup-recommended-card = Program awal yang bisa menunggu: { $n }
 startup-recommended-review = Tinjau
+settings-tabs-modules = Modul
+modules-duplicates = Temukan file yang merupakan salinan persis satu sama lain.
+modules-quarantine = Lihat apa yang disisihkan Prune, lalu kembalikan. Sakelar ini tidak mengubah cara file dihapus.

@@ -1780,3 +1780,6 @@ startup-recommended-music = Εφαρμογή μουσικής. Ανοίγει ό
 startup-recommended-turnOff = Απενεργοποίηση
 startup-recommended-card = Προγράμματα εκκίνησης που μπορούν να περιμένουν: { $n }
 startup-recommended-review = Έλεγχος
+settings-tabs-modules = Ενότητες
+modules-duplicates = Βρείτε αρχεία που είναι ακριβή αντίγραφα μεταξύ τους.
+modules-quarantine = Δείτε τι έβαλε στην άκρη το Prune και επαναφέρετέ το. Αυτός ο διακόπτης δεν αλλάζει τον τρόπο αφαίρεσης των αρχείων.

@@ -1586,3 +1586,6 @@ startup-recommended-music = 음악 앱입니다. 음악을 듣고 싶을 때 열
 startup-recommended-turnOff = 끄기
 startup-recommended-card = 나중에 켜도 되는 시작 프로그램: { $n }
 startup-recommended-review = 검토
+settings-tabs-modules = 모듈
+modules-duplicates = 내용이 똑같은 파일을 찾습니다.
+modules-quarantine = Prune이 따로 보관한 항목을 보고 되돌립니다. 이 스위치는 파일 제거 방식을 바꾸지 않습니다.

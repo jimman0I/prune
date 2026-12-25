@@ -28,7 +28,7 @@ use iced::{Background, Element, Event, Length, Point, Size, Subscription, Task, 
 use serde_json::Value;
 
 use prune_core::i18n::Catalog;
-use prune_core::interface::{self, Mode};
+use prune_core::interface::{self, Mode, Modules};
 use prune_core::open_request::{OpenRequest, StartMode};
 
 use crate::toast::{NewToast, ToastAction, Toasts, Tone};
@@ -390,7 +390,7 @@ impl App {
         // One settings key and the date: nothing is read until the screen opens.
         let applications = Applications::new(&settings, settings::settings_path());
         let screen = Screen::Dashboard;
-        let (top, share) = rail::mark_anchor(screen, interface::mode(&settings));
+        let (top, share) = rail::mark_anchor(screen, interface::mode(&settings), interface::modules(&settings));
         App {
             screen,
             catalog: Catalog::load(&settings.language),
@@ -765,7 +765,7 @@ impl App {
             catalog: &self.catalog,
             palette: self.palette(),
             units: self.applications.units,
-            screens: Screen::listed(self.mode()).len(),
+            screens: Screen::listed(self.mode(), self.modules()).len(),
             glass: crate::rail::glass(self.palette(), self.dark),
         }
     }
@@ -1192,12 +1192,17 @@ impl App {
         interface::mode(&self.settings)
     }
 
+    /// The screens a person has switched on.
+    pub fn modules(&self) -> Modules {
+        interface::modules(&self.settings)
+    }
+
     /// Moves the side bar's mark to the open screen's row, where it has one.
     fn anchor_mark(&mut self) {
-        if !Screen::listed(self.mode()).contains(&self.screen) {
+        if !Screen::listed(self.mode(), self.modules()).contains(&self.screen) {
             return;
         }
-        let (top, share) = rail::mark_anchor(self.screen, self.mode());
+        let (top, share) = rail::mark_anchor(self.screen, self.mode(), self.modules());
         let d = Duration::from_millis(MARK_MS);
         self.mark_top.set(top, d, Duration::ZERO, STANDARD, self.reduced_motion);
         self.mark_share.set(share, d, Duration::ZERO, STANDARD, self.reduced_motion);
@@ -1338,7 +1343,7 @@ impl App {
         };
         match match_shortcut(&press) {
             Some(Shortcut::Settings) => self.go(Screen::Settings),
-            Some(Shortcut::Screen(n)) => match Screen::listed(self.mode()).get(n - 1) {
+            Some(Shortcut::Screen(n)) => match Screen::listed(self.mode(), self.modules()).get(n - 1) {
                 Some(screen) => self.go(*screen),
                 None => Task::none(),
             },
@@ -2443,6 +2448,7 @@ impl App {
             Rail {
                 active: self.screen,
                 mode: self.mode(),
+                modules: self.modules(),
                 focus: self.focus,
                 hover: self.item_hover,
                 width: self.rail_width.value(),

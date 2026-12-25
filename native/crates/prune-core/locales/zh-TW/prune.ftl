@@ -1586,3 +1586,6 @@ startup-recommended-music = 音樂應用程式。想聽音樂時再開啟。
 startup-recommended-turnOff = 關閉
 startup-recommended-card = 可以稍後再開的啟動項目：{ $n }
 startup-recommended-review = 檢視
+settings-tabs-modules = 模組
+modules-duplicates = 尋找內容完全相同的檔案。
+modules-quarantine = 查看 Prune 暫存的內容並將其還原。此開關不會改變檔案的移除方式。

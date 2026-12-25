@@ -98,6 +98,7 @@ pub fn panels(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
         Tab::General => general(s, c),
         Tab::Uninstall => uninstall(c),
         Tab::Cleanup => cleanup(s, c),
+        Tab::Modules => vec![modules(c)],
         Tab::About => vec![about(c)],
     }
 }
@@ -152,6 +153,23 @@ fn notes(panel: &mut Panel, first: f32, between: f32, size: f32, notes: Vec<(Str
 
 fn date(ms: i64) -> String {
     u64::try_from(ms).ok().and_then(format_short_date_time).unwrap_or_else(|| "\u{2014}".into())
+}
+
+/* ------------------------------------------------------------- modules */
+
+fn modules(c: &Ctx) -> Panel {
+    let on = interface::modules(c.settings);
+    let mut panel = Panel::default();
+    let listed = [
+        ("nav.duplicates", "modules.duplicates", interface::DUPLICATES, on.duplicates),
+        ("nav.quarantine", "modules.quarantine", interface::QUARANTINE, on.quarantine),
+    ];
+    for (name, about, key, on) in listed {
+        let about = vec![(c.t(about), Tone::Quiet)];
+        let control = Some(flips(key, on));
+        panel.row(Row { title: c.t(name), size: 13.5, tone: Tone::Plain, about, control });
+    }
+    panel
 }
 
 /* ------------------------------------------------------------- general */

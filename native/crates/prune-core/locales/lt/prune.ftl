@@ -2751,3 +2751,6 @@ startup-recommended-music = Muzikos programa. Ji atsiveria, kai norite muzikos.
 startup-recommended-turnOff = Išjungti
 startup-recommended-card = Paleisties programos, galinčios palaukti: { $n }
 startup-recommended-review = Peržiūrėti
+settings-tabs-modules = Moduliai
+modules-duplicates = Raskite failus, kurie yra tikslios vienas kito kopijos.
+modules-quarantine = Peržiūrėkite, ką „Prune“ atidėjo, ir grąžinkite. Šis jungiklis nekeičia, kaip šalinami failai.

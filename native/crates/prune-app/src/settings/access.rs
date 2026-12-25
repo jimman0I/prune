@@ -1,4 +1,6 @@
 //! What Settings says to a screen reader: the same blocks the page draws.
+use prune_core::interface;
+
 use super::blocks::{Block, Check, Choice, Control, Entry, Pick, Press, Row};
 use super::state::{Msg, SettingsPage, Tab};
 use super::tabs::{Ctx, panels};
@@ -9,9 +11,9 @@ use crate::admin_restart;
 const SHORT: usize = 7;
 
 pub fn page(s: &SettingsPage, c: &Ctx) -> Vec<Item<Msg>> {
-    let tabs =
-        Tab::ALL.map(|t| Item::radio(c.t(&format!("settings.tabs.{}", t.key())), t == s.tab, Some(Msg::Show(t))));
-    let mut out = vec![Item::group(c.t("settings.title"), tabs.into())];
+    let tabs = Tab::listed(interface::mode(c.settings))
+        .map(|t| Item::radio(c.t(&format!("settings.tabs.{}", t.key())), t == s.tab, Some(Msg::Show(t))));
+    let mut out = vec![Item::group(c.t("settings.title"), tabs.collect())];
     let error = s.save_error.as_ref().map(|why| c.with("settings.saveError", why));
     out.push(Item::live(error.unwrap_or_default()));
     for panel in panels(s, c) {

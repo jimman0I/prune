@@ -1744,3 +1744,6 @@ startup-recommended-music = 'n Musiekprogram. Dit maak oop wanneer jy musiek wil
 startup-recommended-turnOff = Skakel af
 startup-recommended-card = Opstartprogramme wat kan wag: { $n }
 startup-recommended-review = Gaan na
+settings-tabs-modules = Modules
+modules-duplicates = Vind lêers wat presiese kopieë van mekaar is.
+modules-quarantine = Sien wat Prune opsy gesit het en sit dit terug. Hierdie skakelaar verander nie hoe lêers verwyder word nie.
