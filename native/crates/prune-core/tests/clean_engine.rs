@@ -446,7 +446,9 @@ impl Drop for Denied {
 fn a_denied_folder_reads_present_not_empty() {
     let sc = Scratch::new("e3");
     sc.file("locked/inner/x", 5);
-    let _denied = Denied::new(sc.p("locked"));
+    // The inner one too: it may have permissions of its own rather than what
+    // it would inherit, and then the outer one does not keep anyone out of it.
+    let _denied = [Denied::new(sc.p(r"locked\inner")), Denied::new(sc.p("locked"))];
     let r = delete_rule("r", &[sc.p(r"locked\inner")]);
     assert!(rule_paths_exist(&r, &CleanGuards::default()), "denied is there, not absent");
     let s = scan(&r, &CleanGuards::default());

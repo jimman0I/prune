@@ -20,7 +20,7 @@ use prune_core::leftovers::services::ServiceRecord;
 use prune_core::leftovers::tasks::TaskRecord;
 use prune_core::leftovers::traces::{TraceFindings, load_trace_findings};
 use prune_core::programs::model::Program;
-use prune_core::programs::protection::Env;
+use prune_core::programs::protection::{Env, canonical};
 use serde_json::json;
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW,
@@ -45,7 +45,8 @@ fn base(tag: &str) -> Base {
     ));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p).unwrap();
-    Base(p)
+    // In full: the temp folder can be given as `C:\Users\LONGNA~1\...`.
+    Base(canonical(&p.display().to_string()).into())
 }
 fn folder(b: &Base, parts: &[&str]) -> String {
     let mut p = b.0.clone();

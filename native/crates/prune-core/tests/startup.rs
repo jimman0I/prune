@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use prune_core::leftovers::{services::ServiceRecord, tasks::TaskRecord};
+use prune_core::programs::protection::canonical;
 use prune_core::programs::running::ProcessInfo;
 use prune_core::removal::model::RegistryTarget;
 use prune_core::startup::approved::{self, bytes, is_enabled, kind_for};
@@ -50,7 +51,9 @@ impl Temp {
         let dir = std::env::temp_dir().join(format!("prune-startup-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Temp(dir)
+        // In full, as Windows writes it in a shortcut: the temp folder can be
+        // given as `C:\Users\LONGNA~1\...`.
+        Temp(canonical(&dir.display().to_string()).into())
     }
     fn file(&self, name: &str) -> String {
         let path = self.0.join(name);
