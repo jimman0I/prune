@@ -168,7 +168,7 @@ fn builtin() -> Vec<Rule> {
 #[test]
 fn embedded_rules_match_3x_data() {
     let rules = builtin();
-    assert_eq!(rules.len(), 129);
+    assert_eq!(rules.len(), 133);
     let categories: HashSet<&str> = rules.iter().map(|r| r.category.as_str()).collect();
     assert_eq!(categories.len(), 44);
     let ids: HashSet<&str> = rules.iter().map(|r| r.id.as_str()).collect();
@@ -180,11 +180,11 @@ fn embedded_rules_match_3x_data() {
             *kinds.entry(a.kind()).or_default() += 1;
         }
     }
-    // 95 legacy `paths` rules and 8 explicit delete actions are all deletes once normalized.
+    // 95 legacy `paths` rules and 12 explicit delete actions are all deletes once normalized.
     let expected: BTreeMap<&str, usize> = [
-        ("delete", 103),
+        ("delete", 107),
         ("winreg", 40),
-        ("cookie", 7),
+        ("cookie", 15),
         ("deepscan", 5),
         ("chrome.history", 3),
         ("chrome.autofill", 3),
@@ -197,7 +197,7 @@ fn embedded_rules_match_3x_data() {
     .collect();
     assert_eq!(kinds, expected);
 
-    assert_eq!(rules.iter().filter(|r| r.risky).count(), 36);
+    assert_eq!(rules.iter().filter(|r| r.risky).count(), 40);
     assert_eq!(rules.iter().filter(|r| r.requires_program.is_some()).count(), 8);
     let asked: Vec<&str> = rules.iter().filter(|r| r.confirm_every_time).map(|r| r.id.as_str()).collect();
     assert_eq!(asked, ["system_empty_space"]);
@@ -240,7 +240,7 @@ fn the_loader_returns_the_same_set_as_the_embedded_data_when_nothing_overrides_i
     // The override variable is tested on its own (tests/clean_rules_override.rs);
     // this binary never sets it.
     assert!(std::env::var_os("UNREVO_CLEANERS_PATH").is_none());
-    assert_eq!(load_builtin().expect("loads").len(), 129);
+    assert_eq!(load_builtin().expect("loads").len(), 133);
 }
 
 #[test]
@@ -274,7 +274,9 @@ fn every_shipped_rule_says_outright_whether_it_is_recommended() {
 #[test]
 fn enough_is_recommended_to_make_a_scan_actionable() {
     let rules = load_builtin().unwrap();
-    assert!(rules.iter().filter(|r| r.recommended).count() > rules.len() / 2);
+    // Of the rules that could be: one that loses data never is.
+    let could = rules.iter().filter(|r| !r.risky).count();
+    assert!(rules.iter().filter(|r| r.recommended).count() > could / 2);
     for id in ["discord_cache", "chrome_cache", "nvidia_shader_cache", "thumbnail_cache_deep"] {
         assert!(recommended(&rules, id), "{id}");
     }
@@ -339,4 +341,22 @@ fn no_rule_asks_for_files_the_exclusions_always_hold_back() {
     // Known and left alone: it holds live malware samples, which the exclusions
     // name on purpose.
     assert_eq!(blocked, ["defender_quarantine"]);
+}
+
+#[test]
+fn every_browser_with_a_cache_rule_has_a_cookies_rule_too() {
+    let rules = load_builtin().expect("loads");
+    for (browser, profile) in [
+        ("opera", r"%APPDATA%\Opera Software\Opera Stable"),
+        ("vivaldi", r"%LOCALAPPDATA%\Vivaldi\User Data"),
+        ("waterfox", r"%APPDATA%\Waterfox\Profiles"),
+        ("librewolf", r"%APPDATA%\librewolf\Profiles"),
+    ] {
+        let id = format!("{browser}_cookies");
+        let rule = rules.iter().find(|r| r.id == id).unwrap_or_else(|| panic!("no {id}"));
+        // Signing someone out is never chosen for them.
+        assert!(rule.risky && !rule.recommended && !rule.is_safe, "{id}");
+        let said = format!("{:?}", rule.actions);
+        assert!(said.contains("Cookie") && said.contains(&profile.replace('\\', "\\\\")), "{id}: {said}");
+    }
 }

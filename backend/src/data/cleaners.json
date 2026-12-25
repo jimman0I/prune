@@ -872,6 +872,22 @@
     "recommended": true
   },
   {
+    "id": "librewolf_cookies",
+    "category": "LibreWolf",
+    "name": "Cookies",
+    "description": "Signs you out of every site that remembered you.",
+    "actions": [
+      { "type": "cookie", "path": "%APPDATA%\\librewolf\\Profiles\\*\\cookies.sqlite" },
+      { "type": "delete", "paths": [
+        "%APPDATA%\\librewolf\\Profiles\\*\\cookies.sqlite-wal",
+        "%APPDATA%\\librewolf\\Profiles\\*\\cookies.sqlite-shm"
+      ] }
+    ],
+    "is_safe": false,
+    "risky": true,
+    "recommended": false
+  },
+  {
     "id": "waterfox_cache",
     "category": "Waterfox",
     "name": "Cache",
@@ -883,6 +899,22 @@
     ],
     "is_safe": true,
     "recommended": true
+  },
+  {
+    "id": "waterfox_cookies",
+    "category": "Waterfox",
+    "name": "Cookies",
+    "description": "Signs you out of every site that remembered you.",
+    "actions": [
+      { "type": "cookie", "path": "%APPDATA%\\Waterfox\\Profiles\\*\\cookies.sqlite" },
+      { "type": "delete", "paths": [
+        "%APPDATA%\\Waterfox\\Profiles\\*\\cookies.sqlite-wal",
+        "%APPDATA%\\Waterfox\\Profiles\\*\\cookies.sqlite-shm"
+      ] }
+    ],
+    "is_safe": false,
+    "risky": true,
+    "recommended": false
   },
   {
     "id": "zen_cache",
@@ -939,6 +971,27 @@
     "recommended": true
   },
   {
+    "id": "opera_cookies",
+    "category": "Opera",
+    "name": "Cookies",
+    "description": "Signs you out of every site that remembered you.",
+    "actions": [
+      { "type": "cookie", "path": "%APPDATA%\\Opera Software\\Opera Stable\\Network\\Cookies" },
+      { "type": "cookie", "path": "%APPDATA%\\Opera Software\\Opera Stable\\Cookies" },
+      { "type": "cookie", "path": "%APPDATA%\\Opera Software\\Opera Stable\\*\\Network\\Cookies" },
+      { "type": "cookie", "path": "%APPDATA%\\Opera Software\\Opera Stable\\*\\Cookies" },
+      { "type": "delete", "paths": [
+        "%APPDATA%\\Opera Software\\Opera Stable\\Network\\Cookies-journal",
+        "%APPDATA%\\Opera Software\\Opera Stable\\Cookies-journal",
+        "%APPDATA%\\Opera Software\\Opera Stable\\*\\Network\\Cookies-journal",
+        "%APPDATA%\\Opera Software\\Opera Stable\\*\\Cookies-journal"
+      ] }
+    ],
+    "is_safe": false,
+    "risky": true,
+    "recommended": false
+  },
+  {
     "id": "vivaldi_cache",
     "category": "Vivaldi",
     "name": "Vivaldi Cache",
@@ -953,6 +1006,23 @@
     ],
     "is_safe": true,
     "recommended": true
+  },
+  {
+    "id": "vivaldi_cookies",
+    "category": "Vivaldi",
+    "name": "Cookies",
+    "description": "Signs you out of every site that remembered you.",
+    "actions": [
+      { "type": "cookie", "path": "%LOCALAPPDATA%\\Vivaldi\\User Data\\*\\Network\\Cookies" },
+      { "type": "cookie", "path": "%LOCALAPPDATA%\\Vivaldi\\User Data\\*\\Cookies" },
+      { "type": "delete", "paths": [
+        "%LOCALAPPDATA%\\Vivaldi\\User Data\\*\\Network\\Cookies-journal",
+        "%LOCALAPPDATA%\\Vivaldi\\User Data\\*\\Cookies-journal"
+      ] }
+    ],
+    "is_safe": false,
+    "risky": true,
+    "recommended": false
   },
   {
     "id": "firefox_deep_cache",

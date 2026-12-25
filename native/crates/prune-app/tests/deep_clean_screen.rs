@@ -306,15 +306,16 @@ fn a_reader_can_do_a_whole_clean() {
 fn what_happens_is_said_once_and_not_rule_by_rule() {
     let mut app = at(Shot::Scanning);
     let running = said(&app);
-    assert!(running.contains("129"), "{running}");
+    assert!(running.contains("133"), "{running}");
     let row = app.deep_clean().rows().nth(40).expect("a rule").rule.id.clone();
     send(&mut app, Msg::Scanning(1, Event::Scanned(Box::new(scan(&row)))));
     assert_eq!(said(&app), running, "one more rule is not news");
     assert_ne!(said(&at(Shot::Scanned)), running);
 
     let done = said(&at(Shot::CleanedToQuarantine));
-    assert!(done.contains("Moved 3.9 GB to Quarantine."), "{done}");
-    assert!(said(&at(Shot::Confirm)).contains("Move 50 items (3.9 GB) to Quarantine?"));
+    assert!(done.contains("Moved 4.3 GB to Quarantine."), "{done}");
+    let ask = said(&at(Shot::Confirm));
+    assert!(ask.contains("Move 49 items (4.3 GB) to Quarantine?"), "{ask}");
 }
 
 #[test]

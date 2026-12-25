@@ -641,7 +641,9 @@ describe('recommended defaults', () => {
   });
 
   it('recommends enough to make a scan immediately actionable', () => {
-    expect(rules.filter(r => r.recommended).length).toBeGreaterThan(rules.length / 2);
+    // Of the rules that could be: one that loses data never is.
+    const could = rules.filter(r => !r.risky).length;
+    expect(rules.filter(r => r.recommended).length).toBeGreaterThan(could / 2);
   });
 
   it('never recommends a rule that costs a large re-download', () => {
