@@ -1770,3 +1770,6 @@ whatsNewV40-cards-idle-title = هادئ في الخلفية
 whatsNewV40-cards-idle-description = عندما لا يحدث شيء، يترك Prune المعالج وشأنه.
 whatsNewV40-cards-kept-title = كل شيء حيث تركته
 whatsNewV40-cards-kept-description = انتقلت إعداداتك والحجر الصحي والنسخ الاحتياطية والسجل من الإصدار السابق.
+freeUp-reviewEverything = مراجعة كل شيء
+freeUp-recentlyRemoved = المحذوف مؤخرًا
+freeUp-recommendedOnly = عرض الموصى به فقط

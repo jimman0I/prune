@@ -1573,3 +1573,6 @@ whatsNewV40-cards-idle-title = 백그라운드에서는 조용히
 whatsNewV40-cards-idle-description = 아무 일도 없을 때 Prune은 프로세서를 쓰지 않습니다.
 whatsNewV40-cards-kept-title = 모든 것이 그대로
 whatsNewV40-cards-kept-description = 설정, 격리, 백업, 기록이 이전 버전에서 그대로 이어집니다.
+freeUp-reviewEverything = 모두 검토
+freeUp-recentlyRemoved = 최근 삭제한 항목
+freeUp-recommendedOnly = 권장 항목만 보기

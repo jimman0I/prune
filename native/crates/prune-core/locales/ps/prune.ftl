@@ -1740,3 +1740,6 @@ whatsNewV40-cards-idle-title = په شالید کې غلی
 whatsNewV40-cards-idle-description = کله چې هېڅ نه پېښېږي، Prune پروسېسر نه بوختوي.
 whatsNewV40-cards-kept-title = هر څه هلته دي چې پرېښي مو وو
 whatsNewV40-cards-kept-description = ستاسو ترتیبات، قرنطین، بېک اپونه او تاریخچه له مخکنۍ نسخې راوړل شوي دي.
+freeUp-reviewEverything = ټول وګورئ
+freeUp-recentlyRemoved = وروستي لرې شوي
+freeUp-recommendedOnly = یوازې وړاندیز شوي وښایاست

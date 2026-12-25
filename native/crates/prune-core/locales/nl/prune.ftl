@@ -1761,3 +1761,6 @@ whatsNewV40-cards-idle-title = Stil op de achtergrond
 whatsNewV40-cards-idle-description = Als er niets gebeurt, laat Prune de processor met rust.
 whatsNewV40-cards-kept-title = Alles is waar je het achterliet
 whatsNewV40-cards-kept-description = Je instellingen, Quarantaine, back-ups en geschiedenis zijn meegekomen uit de vorige versie.
+freeUp-reviewEverything = Alles bekijken
+freeUp-recentlyRemoved = Onlangs verwijderd
+freeUp-recommendedOnly = Alleen aanbevolen tonen

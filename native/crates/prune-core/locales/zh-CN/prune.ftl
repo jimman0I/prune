@@ -1573,3 +1573,6 @@ whatsNewV40-cards-idle-title = 后台安静运行
 whatsNewV40-cards-idle-description = 没有任务时，Prune 不会占用处理器。
 whatsNewV40-cards-kept-title = 一切都在原处
 whatsNewV40-cards-kept-description = 你的设置、隔离区、备份和历史记录都已从上一版本沿用过来。
+freeUp-reviewEverything = 查看全部
+freeUp-recentlyRemoved = 最近删除
+freeUp-recommendedOnly = 仅显示推荐项

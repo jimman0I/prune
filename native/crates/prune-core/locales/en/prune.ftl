@@ -1779,3 +1779,6 @@ whatsNewV40-cards-idle-title = Quiet in the background
 whatsNewV40-cards-idle-description = While nothing is happening, Prune leaves the processor alone.
 whatsNewV40-cards-kept-title = Everything is where you left it
 whatsNewV40-cards-kept-description = Your settings, Quarantine, backups and history are carried over from the version before.
+freeUp-reviewEverything = Review everything
+freeUp-recentlyRemoved = Recently removed
+freeUp-recommendedOnly = Show recommended only

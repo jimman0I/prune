@@ -1823,3 +1823,6 @@ whatsNewV40-cards-idle-title = שקט ברקע
 whatsNewV40-cards-idle-description = כשלא קורה דבר, Prune מניח למעבד.
 whatsNewV40-cards-kept-title = הכול נמצא היכן שהשארת
 whatsNewV40-cards-kept-description = ההגדרות, ההסגר, הגיבויים וההיסטוריה שלך הועברו מהגרסה הקודמת.
+freeUp-reviewEverything = סקירת הכול
+freeUp-recentlyRemoved = הוסרו לאחרונה
+freeUp-recommendedOnly = הצגת המומלצים בלבד

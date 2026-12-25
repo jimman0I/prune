@@ -213,7 +213,10 @@ fn every_state_reads_as_a_valid_tree() {
         let dialog = all.iter().any(|(_, n)| n.role() == Role::Dialog);
         assert_eq!(dialog, shot == Shot::Warning, "{}", shot.name());
         if !dialog {
-            assert!(has(&app, Role::Heading, "Deep Clean"), "{}", shot.name());
+            // Simple mode calls the screen what it does.
+            let short = matches!(shot, Shot::Short | Shot::ShortConfirm);
+            let heading = if short { "Free up space" } else { "Deep Clean" };
+            assert!(has(&app, Role::Heading, heading), "{}", shot.name());
         }
         for (id, node) in &all {
             let control = matches!(node.role(), Role::Button | Role::CheckBox | Role::RadioButton);

@@ -1573,3 +1573,6 @@ whatsNewV40-cards-idle-title = Arka planda sessiz
 whatsNewV40-cards-idle-description = Hiçbir şey olmuyorken Prune işlemciyi rahat bırakır.
 whatsNewV40-cards-kept-title = Her şey bıraktığınız yerde
 whatsNewV40-cards-kept-description = Ayarlarınız, Karantina, yedekleriniz ve geçmişiniz önceki sürümden taşındı.
+freeUp-reviewEverything = Her şeyi incele
+freeUp-recentlyRemoved = Son kaldırılanlar
+freeUp-recommendedOnly = Yalnızca önerilenleri göster

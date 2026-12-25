@@ -8,6 +8,7 @@ use prune_core::relative_time;
 
 use super::ends::ends;
 use super::parts::stop;
+use super::simple;
 use super::state::{DeepClean, Mode, Msg, saved_mode};
 use super::tree::Ctx;
 use crate::applications::widgets::{ghost, label, mono_plain, plain};
@@ -121,7 +122,8 @@ fn picked<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     if let Some(missing) = missing {
         sum = sum.push(label(missing.trim_start().to_owned(), 13.0, p.text_muted));
     }
-    if s.groups.is_none() {
+    // The short list has its own ticks, so only the sum belongs to it.
+    if s.groups.is_none() || simple::shows(s, c.settings) {
         return sum.into();
     }
     let idle = !s.cleaning;

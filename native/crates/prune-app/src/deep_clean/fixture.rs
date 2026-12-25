@@ -31,9 +31,13 @@ pub enum Shot {
     /// The question before a rule that loses something.
     Warning,
     Filtered,
+    /// Simple mode's short list, after a scan.
+    Short,
+    /// Its question, before anything moves.
+    ShortConfirm,
 }
 
-pub const SHOTS: [Shot; 11] = [
+pub const SHOTS: [Shot; 13] = [
     Shot::Rules,
     Shot::Scanning,
     Shot::Scanned,
@@ -45,6 +49,8 @@ pub const SHOTS: [Shot; 11] = [
     Shot::CleanedDeleted,
     Shot::Warning,
     Shot::Filtered,
+    Shot::Short,
+    Shot::ShortConfirm,
 ];
 
 impl Shot {
@@ -61,6 +67,8 @@ impl Shot {
             Shot::CleanedDeleted => "cleaned-deleted",
             Shot::Warning => "warning",
             Shot::Filtered => "filtered",
+            Shot::Short => "short",
+            Shot::ShortConfirm => "short-confirm",
         }
     }
 }
@@ -159,6 +167,10 @@ pub fn clean(app: &mut App, ticked: &[(String, u64)], half: bool, delete: bool) 
 
 /// Takes the open screen to `shot`.
 pub fn show(app: &mut App, shot: Shot) {
+    if matches!(shot, Shot::Short | Shot::ShortConfirm) {
+        let simple = crate::settings::Msg::Set("interfaceMode", "simple".into());
+        let _ = app.update(Message::Settings(simple));
+    }
     list(app);
     if shot == Shot::Rules {
         send(app, Msg::StopScan);
@@ -179,6 +191,8 @@ pub fn show(app: &mut App, shot: Shot) {
             return;
         }
         Shot::Filtered => return send(app, Msg::Filter("cache".into())),
+        Shot::Short => return,
+        Shot::ShortConfirm => return send(app, Msg::AskRecommended),
         _ => {}
     }
     send(app, Msg::Ask);

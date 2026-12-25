@@ -3,11 +3,12 @@
 use iced::widget::{column, container, responsive, row, space, text};
 use iced::{Element, Length, Padding, font};
 use prune_core::i18n::count;
+use prune_core::interface;
 
 use super::ends::{ends, under};
 use super::state::{DeepClean, Env, Mode, Msg, saved_mode};
 use super::tree::{self, Ctx};
-use super::{banners, footer, log, parts};
+use super::{banners, footer, log, parts, simple};
 use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
 use crate::applications::widgets::ghost;
 use crate::rail::COLLAPSED_WIDTH;
@@ -33,6 +34,9 @@ pub fn tree_width(width: f32, narrow: f32) -> f32 {
 }
 
 pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64, narrow: f32) -> Element<'a, Msg> {
+    if simple::shows(s, c.settings) {
+        return simple::view(s, c, now_ms);
+    }
     let body = responsive(move |size| {
         let (pad, bottom) = (PAGE_PAD_X, 24.0);
         let width = size.width - 2.0 * pad;
@@ -54,7 +58,7 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64, narrow: f32) -> Eleme
 /// Everything above the tree.
 fn top<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
-    let title = text(c.t("deepClean.title"))
+    let title = text(simple::title(c))
         .size(30)
         .line_height(1.0)
         .color(p.text_primary)
@@ -63,7 +67,11 @@ fn top<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     // Tools, not rules: they act on what the person picks, so they stand by the
     // title and not in a list that "Select everything" could reach.
     let tool = |key: &str, msg: Msg| ghost(c.t(key), 12.5, true, (!s.cleaning).then_some(msg), p);
-    let tools = row![tool("junkFiles.open", Msg::OpenJunk), tool("deepCleanV3.shred.open", Msg::OpenShred)].spacing(8);
+    let mut tools =
+        row![tool("junkFiles.open", Msg::OpenJunk), tool("deepCleanV3.shred.open", Msg::OpenShred)].spacing(8);
+    if s.everything && interface::mode(c.settings) == interface::Mode::Simple {
+        tools = tools.push(tool("freeUp.recommendedOnly", Msg::ReviewEverything(false)));
+    }
     let about = reading(label(subtitle(c), 13.0, p.text_secondary), 780.0);
     let mut out = column![ends(title, tools, 16.0, 8.0), space().height(8), about, space().height(24)];
     if let Some(banners) = banners::view(s, *c) {

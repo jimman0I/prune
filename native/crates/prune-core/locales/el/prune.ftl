@@ -1767,3 +1767,6 @@ whatsNewV40-cards-idle-title = Ήσυχο στο παρασκήνιο
 whatsNewV40-cards-idle-description = Όταν δεν συμβαίνει τίποτα, το Prune αφήνει τον επεξεργαστή στην ησυχία του.
 whatsNewV40-cards-kept-title = Όλα είναι εκεί που τα αφήσατε
 whatsNewV40-cards-kept-description = Οι ρυθμίσεις, η Καραντίνα, τα αντίγραφα ασφαλείας και το ιστορικό σας μεταφέρθηκαν από την προηγούμενη έκδοση.
+freeUp-reviewEverything = Έλεγχος όλων
+freeUp-recentlyRemoved = Αφαιρέθηκαν πρόσφατα
+freeUp-recommendedOnly = Μόνο τα προτεινόμενα

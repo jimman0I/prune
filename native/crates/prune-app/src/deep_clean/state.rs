@@ -231,6 +231,12 @@ pub enum Msg {
     OpenQuarantine,
     OpenJunk,
     OpenShred,
+    /// Simple mode: tick or untick a rule of the short list.
+    LeaveOut(String),
+    /// Simple mode's "Clean recommended": the same question, about the short list.
+    AskRecommended,
+    /// Simple mode: the whole tree instead of the short list, or back.
+    ReviewEverything(bool),
     /// An Undo brought these Quarantine batches back.
     Restored(Vec<String>),
 }
@@ -314,6 +320,13 @@ pub struct DeepClean {
     pub groups: Option<Vec<Group>>,
     pub load_error: Option<String>,
     pub selected: BTreeSet<String>,
+    /// Simple mode: rules of the short list the person unticked.
+    pub left_out: BTreeSet<String>,
+    /// Simple mode: "Review everything" was pressed.
+    pub everything: bool,
+    /// What a clean asked about from the short list takes, so that the ticks of
+    /// Full mode are neither used nor changed.
+    short: Option<BTreeSet<String>>,
     pub folded: BTreeSet<String>,
     pub query: String,
     /// Rules whose file list is open.
@@ -399,14 +412,35 @@ impl DeepClean {
         if !self.has_scanned {
             return plan;
         }
-        let safe = |r: &&Row| r.rule.recommended && !r.rule.risky && !r.rule.confirm_every_time && r.cleanable();
-        for row in self.rows().filter(safe) {
-            let Some(bytes) = row.size().filter(|b| *b > 0) else { continue };
+        for row in self.safe_rows() {
+            let bytes = row.size().unwrap_or(0);
             plan.ids.push(row.rule.id.clone());
             plan.bytes += bytes;
             plan.from_cache |= row.from_cache;
         }
         plan
+    }
+
+    /// The rules that lose nothing, are never asked about and hold something.
+    pub fn safe_rows(&self) -> impl Iterator<Item = &Row> {
+        let safe = |r: &&Row| r.rule.recommended && !r.rule.risky && !r.rule.confirm_every_time && r.cleanable();
+        self.rows().filter(move |r| self.has_scanned && safe(r) && r.size().is_some_and(|b| b > 0))
+    }
+
+    /// What "Clean recommended" takes in Simple mode: the plan less what was unticked.
+    pub fn recommended_plan(&self) -> Plan {
+        let mut plan = Plan::default();
+        for row in self.safe_rows().filter(|r| !self.left_out.contains(&r.rule.id)) {
+            plan.ids.push(row.rule.id.clone());
+            plan.bytes += row.size().unwrap_or(0);
+            plan.from_cache |= row.from_cache;
+        }
+        plan
+    }
+
+    /// The rules a question or a clean is about: the short list's, else the ticks.
+    fn chosen(&self) -> &BTreeSet<String> {
+        self.short.as_ref().filter(|_| self.confirming).unwrap_or(&self.selected)
     }
 
     pub fn busy(&self) -> bool {
@@ -432,7 +466,7 @@ impl DeepClean {
 
     pub fn total(&self) -> Total {
         let mut t = Total::default();
-        for row in self.rows().filter(|r| self.selected.contains(&r.rule.id)) {
+        for row in self.rows().filter(|r| self.chosen().contains(&r.rule.id)) {
             match row.size() {
                 Some(bytes) => {
                     t.bytes += bytes;
@@ -445,7 +479,7 @@ impl DeepClean {
     }
 
     pub fn wipe_selected(&self) -> bool {
-        self.rows().any(|r| r.rule.confirm_every_time && self.selected.contains(&r.rule.id))
+        self.rows().any(|r| r.rule.confirm_every_time && self.chosen().contains(&r.rule.id))
     }
 
     /// Clean needs a measured size among the ticked rules, or the wipe, which
@@ -454,13 +488,13 @@ impl DeepClean {
         self.groups.is_some()
             && self.has_scanned
             && !self.busy()
-            && !self.selected.is_empty()
+            && !self.chosen().is_empty()
             && (self.total().measured > 0 || self.wipe_selected())
     }
 
     /// A ticked size is from an earlier scan: the confirm bar says so.
     pub fn selected_from_cache(&self) -> bool {
-        self.rows().any(|r| r.from_cache && self.selected.contains(&r.rule.id))
+        self.rows().any(|r| r.from_cache && self.chosen().contains(&r.rule.id))
     }
 
     /// The rules Windows would not let the scan look into.
@@ -470,7 +504,7 @@ impl DeepClean {
 
     /// The biggest files among the ticked rules: named where a clean cannot be undone.
     pub fn biggest(&self, n: usize) -> Vec<&TopFile> {
-        let ticked = self.rows().filter(|r| self.selected.contains(&r.rule.id));
+        let ticked = self.rows().filter(|r| self.chosen().contains(&r.rule.id));
         let mut files: Vec<&TopFile> = ticked.filter_map(|r| r.files.as_ref()).flatten().collect();
         files.sort_by_key(|f| std::cmp::Reverse(f.size_bytes));
         files.truncate(n);
@@ -619,7 +653,36 @@ impl DeepClean {
                 }
             }
 
+            Msg::LeaveOut(id) => {
+                if !self.cleaning {
+                    if !self.left_out.remove(&id) {
+                        self.left_out.insert(id);
+                    }
+                    // The question follows the list, and goes with the last tick.
+                    if self.short.is_some() {
+                        let ids: BTreeSet<String> = self.recommended_plan().ids.into_iter().collect();
+                        self.confirming &= !ids.is_empty();
+                        self.short = self.confirming.then_some(ids);
+                    }
+                }
+            }
+            Msg::AskRecommended => {
+                let ids: BTreeSet<String> = self.recommended_plan().ids.into_iter().collect();
+                if !ids.is_empty() && !self.busy() {
+                    self.short = Some(ids);
+                    self.confirming = true;
+                    self.delete_now = saved_mode(env.settings) == Mode::Delete;
+                }
+            }
+            Msg::ReviewEverything(yes) => {
+                if !self.cleaning {
+                    self.everything = yes;
+                    self.confirming = false;
+                    self.short = None;
+                }
+            }
             Msg::Ask => {
+                self.short = None;
                 if self.can_clean() {
                     self.confirming = true;
                     self.delete_now = saved_mode(env.settings) == Mode::Delete;
@@ -628,6 +691,7 @@ impl DeepClean {
             Msg::CancelAsk => {
                 if !self.cleaning {
                     self.confirming = false;
+                    self.short = None;
                 }
             }
             Msg::DeleteNow(yes) => {
@@ -641,6 +705,7 @@ impl DeepClean {
                 let ids: BTreeSet<String> = ids.into_iter().filter(|id| self.row(id).is_some()).collect();
                 if !ids.is_empty() && !self.busy() {
                     self.confirming = false;
+                    self.short = None;
                     self.quick = true;
                     self.quick_result = None;
                     self.run_clean(ids, None, out);
@@ -935,7 +1000,7 @@ impl DeepClean {
             _ => None,
         };
         self.quick = false;
-        self.run_clean(self.selected.clone(), removal, out);
+        self.run_clean(self.chosen().clone(), removal, out);
     }
 
     fn run_clean(&mut self, chosen: BTreeSet<String>, removal: Option<&'static str>, out: &mut Vec<Effect>) {
@@ -961,13 +1026,14 @@ impl DeepClean {
             Event::CleanDone(done) => {
                 let result = CleanResult::of(done.results, done.aborted);
                 let deletes = self.mode(env.settings) == Mode::Delete;
+                let short = self.short.take().is_some();
                 self.end_clean();
                 self.settle(&result, deletes, out);
                 if std::mem::take(&mut self.quick) {
                     self.quick_result = Some(Ok(result));
                     return;
                 }
-                if !result.stopped {
+                if !result.stopped && !short {
                     self.selected.clear();
                 }
                 self.result = Some(result);

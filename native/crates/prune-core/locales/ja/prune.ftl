@@ -1573,3 +1573,6 @@ whatsNewV40-cards-idle-title = バックグラウンドでは静かに
 whatsNewV40-cards-idle-description = 何もしていないとき、Prune はプロセッサを使いません。
 whatsNewV40-cards-kept-title = すべて元の場所に
 whatsNewV40-cards-kept-description = 設定、隔離、バックアップ、履歴は前のバージョンから引き継がれています。
+freeUp-reviewEverything = すべて確認
+freeUp-recentlyRemoved = 最近削除した項目
+freeUp-recommendedOnly = おすすめのみ表示

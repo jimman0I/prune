@@ -1573,3 +1573,6 @@ whatsNewV40-cards-idle-title = Yên lặng trong nền
 whatsNewV40-cards-idle-description = Khi không có gì xảy ra, Prune để bộ xử lý nghỉ.
 whatsNewV40-cards-kept-title = Mọi thứ vẫn ở chỗ cũ
 whatsNewV40-cards-kept-description = Cài đặt, Khu cách ly, bản sao lưu và lịch sử của bạn được chuyển từ phiên bản trước.
+freeUp-reviewEverything = Xem lại tất cả
+freeUp-recentlyRemoved = Mới xóa gần đây
+freeUp-recommendedOnly = Chỉ hiện mục đề xuất

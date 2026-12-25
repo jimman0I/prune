@@ -1679,3 +1679,6 @@ whatsNewV40-cards-idle-title = Hljóðlátt í bakgrunni
 whatsNewV40-cards-idle-description = Þegar ekkert er að gerast lætur Prune örgjörvann í friði.
 whatsNewV40-cards-kept-title = Allt er þar sem þú skildir við það
 whatsNewV40-cards-kept-description = Stillingarnar þínar, Sóttkví, öryggisafrit og ferill fylgdu með úr fyrri útgáfu.
+freeUp-reviewEverything = Fara yfir allt
+freeUp-recentlyRemoved = Nýlega fjarlægt
+freeUp-recommendedOnly = Sýna aðeins það sem mælt er með

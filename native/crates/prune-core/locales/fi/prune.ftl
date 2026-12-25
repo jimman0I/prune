@@ -1693,3 +1693,6 @@ whatsNewV40-cards-idle-title = Hiljaa taustalla
 whatsNewV40-cards-idle-description = Kun mitään ei tapahdu, Prune jättää suorittimen rauhaan.
 whatsNewV40-cards-kept-title = Kaikki on siellä, mihin sen jätit
 whatsNewV40-cards-kept-description = Asetuksesi, Karanteeni, varmuuskopiot ja historia siirtyivät edellisestä versiosta.
+freeUp-reviewEverything = Tarkista kaikki
+freeUp-recentlyRemoved = Äskettäin poistetut
+freeUp-recommendedOnly = Näytä vain suositellut

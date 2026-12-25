@@ -1851,3 +1851,6 @@ whatsNewV40-cards-idle-title = Silencioso em segundo plano
 whatsNewV40-cards-idle-description = Quando não acontece nada, o Prune deixa o processador em paz.
 whatsNewV40-cards-kept-title = Está tudo onde deixou
 whatsNewV40-cards-kept-description = As suas definições, a Quarentena, as cópias de segurança e o histórico vieram da versão anterior.
+freeUp-reviewEverything = Rever tudo
+freeUp-recentlyRemoved = Removidos recentemente
+freeUp-recommendedOnly = Mostrar só o recomendado

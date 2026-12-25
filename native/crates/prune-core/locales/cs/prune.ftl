@@ -1711,3 +1711,6 @@ whatsNewV40-cards-idle-title = Na pozadí v klidu
 whatsNewV40-cards-idle-description = Když se nic neděje, nechává Prune procesor na pokoji.
 whatsNewV40-cards-kept-title = Všechno je tam, kde jste to nechali
 whatsNewV40-cards-kept-description = Nastavení, Karanténa, zálohy a historie se přenesly z předchozí verze.
+freeUp-reviewEverything = Zkontrolovat vše
+freeUp-recentlyRemoved = Nedávno odstraněné
+freeUp-recommendedOnly = Zobrazit jen doporučené

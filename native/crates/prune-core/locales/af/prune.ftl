@@ -1731,3 +1731,6 @@ whatsNewV40-cards-idle-title = Stil in die agtergrond
 whatsNewV40-cards-idle-description = Terwyl niks gebeur nie, laat Prune die verwerker met rus.
 whatsNewV40-cards-kept-title = Alles is waar jy dit gelos het
 whatsNewV40-cards-kept-description = Jou instellings, Karantyn, rugsteune en geskiedenis is van die vorige weergawe oorgedra.
+freeUp-reviewEverything = Kyk na alles
+freeUp-recentlyRemoved = Onlangs verwyder
+freeUp-recommendedOnly = Wys net die aanbevole

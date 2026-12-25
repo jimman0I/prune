@@ -2137,3 +2137,6 @@ whatsNewV40-cards-idle-title = Liniștit în fundal
 whatsNewV40-cards-idle-description = Când nu se întâmplă nimic, Prune lasă procesorul în pace.
 whatsNewV40-cards-kept-title = Totul e unde l-ai lăsat
 whatsNewV40-cards-kept-description = Setările, Carantina, copiile de rezervă și istoricul tău au fost preluate din versiunea anterioară.
+freeUp-reviewEverything = Verifică tot
+freeUp-recentlyRemoved = Eliminate recent
+freeUp-recommendedOnly = Arată doar recomandările

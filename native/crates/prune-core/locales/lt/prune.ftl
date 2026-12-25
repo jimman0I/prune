@@ -2738,3 +2738,6 @@ whatsNewV40-cards-idle-title = Tyli fone
 whatsNewV40-cards-idle-description = Kai nieko nevyksta, „Prune“ palieka procesorių ramybėje.
 whatsNewV40-cards-kept-title = Viskas ten, kur palikote
 whatsNewV40-cards-kept-description = Jūsų nustatymai, Karantinas, atsarginės kopijos ir istorija perkelti iš ankstesnės versijos.
+freeUp-reviewEverything = Peržiūrėti viską
+freeUp-recentlyRemoved = Neseniai pašalinta
+freeUp-recommendedOnly = Rodyti tik rekomenduojamus

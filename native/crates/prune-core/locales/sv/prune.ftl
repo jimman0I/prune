@@ -1689,3 +1689,6 @@ whatsNewV40-cards-idle-title = Tyst i bakgrunden
 whatsNewV40-cards-idle-description = När inget händer låter Prune processorn vara i fred.
 whatsNewV40-cards-kept-title = Allt är där du lämnade det
 whatsNewV40-cards-kept-description = Dina inställningar, Karantän, säkerhetskopior och historik följde med från den förra versionen.
+freeUp-reviewEverything = Granska allt
+freeUp-recentlyRemoved = Nyligen borttaget
+freeUp-recommendedOnly = Visa bara rekommenderade

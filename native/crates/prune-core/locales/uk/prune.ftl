@@ -1618,3 +1618,6 @@ whatsNewV40-cards-idle-title = Тихо у фоні
 whatsNewV40-cards-idle-description = Коли нічого не відбувається, Prune не чіпає процесор.
 whatsNewV40-cards-kept-title = Усе там, де ви залишили
 whatsNewV40-cards-kept-description = Налаштування, Карантин, резервні копії та історію перенесено з попередньої версії.
+freeUp-reviewEverything = Переглянути все
+freeUp-recentlyRemoved = Нещодавно видалені
+freeUp-recommendedOnly = Лише рекомендоване

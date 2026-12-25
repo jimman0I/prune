@@ -1757,3 +1757,6 @@ whatsNewV40-cards-idle-title = Тих у позадини
 whatsNewV40-cards-idle-description = Кад се ништа не дешава, Prune оставља процесор на миру.
 whatsNewV40-cards-kept-title = Све је тамо где сте оставили
 whatsNewV40-cards-kept-description = Подешавања, Карантин, резервне копије и историја пренети су из претходне верзије.
+freeUp-reviewEverything = Прегледај све
+freeUp-recentlyRemoved = Недавно уклоњено
+freeUp-recommendedOnly = Прикажи само препоручено

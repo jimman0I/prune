@@ -1711,3 +1711,6 @@ whatsNewV40-cards-idle-title = I qetë në sfond
 whatsNewV40-cards-idle-description = Kur nuk ndodh asgjë, Prune e lë procesorin të qetë.
 whatsNewV40-cards-kept-title = Gjithçka është aty ku e le
 whatsNewV40-cards-kept-description = Cilësimet, Karantina, kopjet rezervë dhe historiku yt u sollën nga versioni i mëparshëm.
+freeUp-reviewEverything = Shqyrto gjithçka
+freeUp-recentlyRemoved = Hequr së fundmi
+freeUp-recommendedOnly = Shfaq vetëm të rekomanduarat

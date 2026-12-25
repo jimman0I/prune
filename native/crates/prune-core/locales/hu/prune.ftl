@@ -1577,3 +1577,6 @@ whatsNewV40-cards-idle-title = Csendes a háttérben
 whatsNewV40-cards-idle-description = Amikor nem történik semmi, a Prune békén hagyja a processzort.
 whatsNewV40-cards-kept-title = Minden ott van, ahol hagytad
 whatsNewV40-cards-kept-description = A beállításaid, a Karantén, a biztonsági mentések és az előzmények átjöttek az előző verzióból.
+freeUp-reviewEverything = Minden áttekintése
+freeUp-recentlyRemoved = Nemrég eltávolítva
+freeUp-recommendedOnly = Csak az ajánlottak

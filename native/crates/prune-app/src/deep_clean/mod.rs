@@ -34,6 +34,7 @@ pub mod page;
 pub mod parts;
 pub mod sections;
 pub mod shred_dialog;
+pub mod simple;
 pub mod state;
 pub mod tree;
 pub mod warning;

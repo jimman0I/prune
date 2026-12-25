@@ -1573,3 +1573,6 @@ whatsNewV40-cards-idle-title = เงียบอยู่เบื้องห�
 whatsNewV40-cards-idle-description = เมื่อไม่มีอะไรเกิดขึ้น Prune จะไม่รบกวนตัวประมวลผล
 whatsNewV40-cards-kept-title = ทุกอย่างอยู่ที่เดิม
 whatsNewV40-cards-kept-description = การตั้งค่า กักกัน ข้อมูลสำรอง และประวัติของคุณถูกนำมาจากเวอร์ชันก่อนหน้า
+freeUp-reviewEverything = ตรวจดูทั้งหมด
+freeUp-recentlyRemoved = ที่เพิ่งลบ
+freeUp-recommendedOnly = แสดงเฉพาะที่แนะนำ

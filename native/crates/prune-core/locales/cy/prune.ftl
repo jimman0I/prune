@@ -1605,3 +1605,6 @@ whatsNewV40-cards-idle-title = Tawel yn y cefndir
 whatsNewV40-cards-idle-description = Pan nad oes dim yn digwydd, mae Prune yn gadael llonydd i'r prosesydd.
 whatsNewV40-cards-kept-title = Mae popeth lle gadawoch chi ef
 whatsNewV40-cards-kept-description = Daeth eich gosodiadau, Cwarantin, copïau wrth gefn a hanes drosodd o'r fersiwn flaenorol.
+freeUp-reviewEverything = Adolygu popeth
+freeUp-recentlyRemoved = Dilëwyd yn ddiweddar
+freeUp-recommendedOnly = Dangos yr argymelledig yn unig

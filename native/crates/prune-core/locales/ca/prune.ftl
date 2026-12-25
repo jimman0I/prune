@@ -1743,3 +1743,6 @@ whatsNewV40-cards-idle-title = Silenciós en segon pla
 whatsNewV40-cards-idle-description = Quan no passa res, el Prune deixa tranquil el processador.
 whatsNewV40-cards-kept-title = Tot és on ho vas deixar
 whatsNewV40-cards-kept-description = La configuració, la Quarantena, les còpies de seguretat i l'historial venen de la versió anterior.
+freeUp-reviewEverything = Revisa-ho tot
+freeUp-recentlyRemoved = Eliminats recentment
+freeUp-recommendedOnly = Mostra només els recomanats

@@ -1715,3 +1715,6 @@ whatsNewV40-cards-idle-title = Taustal vaikne
 whatsNewV40-cards-idle-description = Kui midagi ei toimu, jätab Prune protsessori rahule.
 whatsNewV40-cards-kept-title = Kõik on seal, kuhu sa selle jätsid
 whatsNewV40-cards-kept-description = Sinu seaded, Karantiin, varukoopiad ja ajalugu tulid eelmisest versioonist kaasa.
+freeUp-reviewEverything = Vaata kõik üle
+freeUp-recentlyRemoved = Hiljuti eemaldatud
+freeUp-recommendedOnly = Näita ainult soovitatud

@@ -2,6 +2,7 @@
 //! words the views draw, from the same functions, and the same messages.
 use accesskit::Toggled;
 use prune_core::i18n::{Catalog, FluentValue, count, grouped, grouped_count};
+use prune_core::interface;
 use prune_core::programs::view::{format_bytes, format_short_date_time};
 
 use super::junk_dialog::{self, Junk, Phase, ROWS_PER_GROUP};
@@ -10,7 +11,7 @@ use super::state::{DeepClean, Env, Mode, Msg, Tick};
 use super::tree::{Ctx, figure, tags};
 use super::wipe_dialog::{self, Wipe};
 use super::words::{category_name, rule_description, rule_name};
-use super::{banners, footer, log, page, warning};
+use super::{banners, footer, log, page, simple, warning};
 use crate::access::{Item, MAX_ROWS};
 use crate::uninstall::view::Ctx as DialogCtx;
 
@@ -25,13 +26,19 @@ fn toggled(tick: Tick) -> Toggled {
 /// The page under its heading.
 pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
-    let mut out = vec![
-        Item::button(t("junkFiles.open"), (!s.cleaning).then_some(Msg::OpenJunk)),
-        Item::button(t("deepCleanV3.shred.open"), (!s.cleaning).then_some(Msg::OpenShred)),
-        // Always there, so that a change in them is a change and not a new thing.
-        Item::live(log::announcement(s, c).unwrap_or_default()),
-        Item::live(banners::failures(s, c).join(" ")),
-    ];
+    let short = simple::shows(s, c.settings);
+    let mut out = Vec::new();
+    if !short {
+        out.push(Item::button(t("junkFiles.open"), (!s.cleaning).then_some(Msg::OpenJunk)));
+        out.push(Item::button(t("deepCleanV3.shred.open"), (!s.cleaning).then_some(Msg::OpenShred)));
+        if s.everything && interface::mode(c.settings) == interface::Mode::Simple {
+            let back = (!s.cleaning).then_some(Msg::ReviewEverything(false));
+            out.push(Item::button(t("freeUp.recommendedOnly"), back));
+        }
+    }
+    // Always there, so that a change in them is a change and not a new thing.
+    out.push(Item::live(log::announcement(s, c).unwrap_or_default()));
+    out.push(Item::live(banners::failures(s, c).join(" ")));
     let said = s.result.as_ref().map(|r| banners::outcome(r, c));
     let words = said.as_ref().map(|o| [Some(o.words.clone()), o.schedule_refused.clone()]);
     out.push(Item::live(words.into_iter().flatten().flatten().collect::<Vec<_>>().join(" ")));
@@ -44,6 +51,10 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
             let key = if s.elevating { "deepClean.confirm.cleaning" } else { "deepClean.cleanAsAdmin" };
             out.push(Item::button(t(key), (!s.busy()).then_some(Msg::CleanElevated)));
         }
+    }
+    if short {
+        out.extend(short_list(s, c));
+        return out;
     }
     out.extend(page::hidden_note(s, c).map(Item::text));
     if s.groups.is_some() && !s.cleaning {
@@ -75,6 +86,50 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
     out
 }
 
+/// Simple mode's screen: the two links, the total, its buttons and the list.
+fn short_list(s: &DeepClean, c: &Ctx) -> Vec<Item<Msg>> {
+    let t = |key: &str| c.t(key);
+    let link = |key: &str, msg: Msg| Item::button(t(key), (!s.cleaning).then_some(msg));
+    let mut out = vec![
+        link("freeUp.reviewEverything", Msg::ReviewEverything(true)),
+        link("freeUp.recentlyRemoved", Msg::OpenQuarantine),
+        Item::live(simple::headline(s, c)),
+    ];
+    out.extend(simple::actions(s, c).into_iter().map(|a| Item::button(a.word, a.says)));
+    out.push(Item::text(footer::mode_words(super::state::saved_mode(c.settings), c)));
+    for line in simple::lines(s, c) {
+        let ticked = if line.ticked { Toggled::True } else { Toggled::False };
+        let about = format!("{}. {}", line.size, line.reason);
+        out.push(Item::check(line.name, ticked, line.toggle).about(about));
+    }
+    if s.confirming {
+        out.extend(asking(s, c));
+    }
+    out
+}
+
+/// The question Clean asks, and what answers it.
+fn asking(s: &DeepClean, c: &Ctx) -> Vec<Item<Msg>> {
+    let t = |key: &str| c.t(key);
+    let q = footer::question(s, c);
+    // Asked where the button was: said, since nothing else moves there.
+    let asked: Vec<String> = std::iter::once(q.prompt).chain(q.notes).collect();
+    let mut out = vec![Item::live(asked.join(" "))];
+    if s.cleaning {
+        let key = if s.stopping { "batchUninstallModal.stopping" } else { "deepClean.stop" };
+        out.push(Item::button(t(key), (!s.stopping).then_some(Msg::StopClean)));
+    } else {
+        let delete = s.mode(c.settings) == Mode::Delete;
+        let recycle = super::state::saved_mode(c.settings) == Mode::Recycle;
+        let keep = if recycle { "deepCleanRunRemovalV1.recycle" } else { "deepCleanRunRemovalV1.quarantine" };
+        out.push(Item::radio(t(keep), !delete, Some(Msg::DeleteNow(false))));
+        out.push(Item::radio(t("deepCleanRunRemovalV1.deleteNow"), delete, Some(Msg::DeleteNow(true))));
+        out.push(Item::button(t("deepClean.confirm.cancel"), Some(Msg::CancelAsk)));
+        out.push(Item::button(q.yes, Some(Msg::Clean)));
+    }
+    out
+}
+
 /// The bar under the tree.
 fn bar(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
@@ -89,22 +144,7 @@ fn bar(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
         out.push(Item::text(c.catalog.t("deepClean.footer.selectedCount", &n)));
     }
     if s.confirming {
-        let q = footer::question(s, c);
-        // Asked where the button was: said, since nothing else moves there.
-        let asked: Vec<String> = std::iter::once(q.prompt).chain(q.notes).collect();
-        out.push(Item::live(asked.join(" ")));
-        if s.cleaning {
-            let key = if s.stopping { "batchUninstallModal.stopping" } else { "deepClean.stop" };
-            out.push(Item::button(t(key), (!s.stopping).then_some(Msg::StopClean)));
-        } else {
-            let delete = s.mode(c.settings) == Mode::Delete;
-            let recycle = super::state::saved_mode(c.settings) == Mode::Recycle;
-            let keep = if recycle { "deepCleanRunRemovalV1.recycle" } else { "deepCleanRunRemovalV1.quarantine" };
-            out.push(Item::radio(t(keep), !delete, Some(Msg::DeleteNow(false))));
-            out.push(Item::radio(t("deepCleanRunRemovalV1.deleteNow"), delete, Some(Msg::DeleteNow(true))));
-            out.push(Item::button(t("deepClean.confirm.cancel"), Some(Msg::CancelAsk)));
-            out.push(Item::button(q.yes, Some(Msg::Clean)));
-        }
+        out.extend(asking(s, c));
         return out;
     }
     out.push(Item::live(""));

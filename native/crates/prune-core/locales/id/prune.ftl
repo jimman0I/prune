@@ -1573,3 +1573,6 @@ whatsNewV40-cards-idle-title = Tenang di latar belakang
 whatsNewV40-cards-idle-description = Saat tidak ada yang terjadi, Prune membiarkan prosesor beristirahat.
 whatsNewV40-cards-kept-title = Semua ada di tempat Anda meninggalkannya
 whatsNewV40-cards-kept-description = Pengaturan, Karantina, cadangan, dan riwayat Anda dibawa dari versi sebelumnya.
+freeUp-reviewEverything = Tinjau semuanya
+freeUp-recentlyRemoved = Baru saja dihapus
+freeUp-recommendedOnly = Tampilkan yang disarankan saja

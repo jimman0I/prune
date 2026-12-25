@@ -666,7 +666,13 @@ impl App {
         };
         let mut snap = crate::access::Snapshot { heading: t(heading), ..Default::default() };
         if self.screen == Screen::DeepClean {
-            snap.summary = crate::deep_clean::page::subtitle(&self.deep_clean_ctx());
+            let c = self.deep_clean_ctx();
+            snap.heading = crate::deep_clean::simple::title(&c);
+            snap.summary = if crate::deep_clean::simple::shows(&self.deep_clean, c.settings) {
+                t("dashboardQolV3.clean.intro")
+            } else {
+                crate::deep_clean::page::subtitle(&c)
+            };
         }
         snap.title = "Prune".into();
         let update = self.offered_update();
