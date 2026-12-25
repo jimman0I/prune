@@ -1682,3 +1682,4 @@ whatsNewV40-cards-kept-description = Stillingarnar þínar, Sóttkví, öryggisa
 freeUp-reviewEverything = Fara yfir allt
 freeUp-recentlyRemoved = Nýlega fjarlægt
 freeUp-recommendedOnly = Sýna aðeins það sem mælt er með
+freeUp-biggestFolders = Stærstu möppurnar

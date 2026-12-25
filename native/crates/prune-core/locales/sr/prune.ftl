@@ -1760,3 +1760,4 @@ whatsNewV40-cards-kept-description = Подешавања, Карантин, р�
 freeUp-reviewEverything = Прегледај све
 freeUp-recentlyRemoved = Недавно уклоњено
 freeUp-recommendedOnly = Прикажи само препоручено
+freeUp-biggestFolders = Највеће фасцикле

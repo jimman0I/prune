@@ -1827,3 +1827,4 @@ whatsNewV40-cards-kept-description = Vos paramètres, la Quarantaine, les sauveg
 freeUp-reviewEverything = Tout passer en revue
 freeUp-recentlyRemoved = Supprimés récemment
 freeUp-recommendedOnly = Afficher seulement le recommandé
+freeUp-biggestFolders = Plus gros dossiers

@@ -1621,3 +1621,4 @@ whatsNewV40-cards-kept-description = Налаштування, Карантин,
 freeUp-reviewEverything = Переглянути все
 freeUp-recentlyRemoved = Нещодавно видалені
 freeUp-recommendedOnly = Лише рекомендоване
+freeUp-biggestFolders = Найбільші теки

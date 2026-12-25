@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = 設定、隔離、バックアップ、履�
 freeUp-reviewEverything = すべて確認
 freeUp-recentlyRemoved = 最近削除した項目
 freeUp-recommendedOnly = おすすめのみ表示
+freeUp-biggestFolders = 大きいフォルダー

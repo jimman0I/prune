@@ -1826,3 +1826,4 @@ whatsNewV40-cards-kept-description = ההגדרות, ההסגר, הגיבויי�
 freeUp-reviewEverything = סקירת הכול
 freeUp-recentlyRemoved = הוסרו לאחרונה
 freeUp-recommendedOnly = הצגת המומלצים בלבד
+freeUp-biggestFolders = התיקיות הגדולות ביותר

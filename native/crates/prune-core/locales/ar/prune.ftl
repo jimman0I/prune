@@ -1773,3 +1773,4 @@ whatsNewV40-cards-kept-description = انتقلت إعداداتك والحجر 
 freeUp-reviewEverything = مراجعة كل شيء
 freeUp-recentlyRemoved = المحذوف مؤخرًا
 freeUp-recommendedOnly = عرض الموصى به فقط
+freeUp-biggestFolders = أكبر المجلدات

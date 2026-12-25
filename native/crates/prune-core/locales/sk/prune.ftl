@@ -1690,3 +1690,4 @@ whatsNewV40-cards-kept-description = Nastavenia, Karanténa, zálohy a história
 freeUp-reviewEverything = Skontrolovať všetko
 freeUp-recentlyRemoved = Nedávno odstránené
 freeUp-recommendedOnly = Zobraziť len odporúčané
+freeUp-biggestFolders = Najväčšie priečinky

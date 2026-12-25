@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = 설정, 격리, 백업, 기록이 이전 �
 freeUp-reviewEverything = 모두 검토
 freeUp-recentlyRemoved = 최근 삭제한 항목
 freeUp-recommendedOnly = 권장 항목만 보기
+freeUp-biggestFolders = 가장 큰 폴더

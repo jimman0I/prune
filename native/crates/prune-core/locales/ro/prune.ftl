@@ -2140,3 +2140,4 @@ whatsNewV40-cards-kept-description = Setările, Carantina, copiile de rezervă �
 freeUp-reviewEverything = Verifică tot
 freeUp-recentlyRemoved = Eliminate recent
 freeUp-recommendedOnly = Arată doar recomandările
+freeUp-biggestFolders = Cele mai mari foldere

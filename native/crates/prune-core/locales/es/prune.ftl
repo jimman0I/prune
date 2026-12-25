@@ -1775,3 +1775,4 @@ whatsNewV40-cards-kept-description = Tu configuración, la Cuarentena, las copia
 freeUp-reviewEverything = Revisar todo
 freeUp-recentlyRemoved = Eliminado recientemente
 freeUp-recommendedOnly = Mostrar solo lo recomendado
+freeUp-biggestFolders = Carpetas más grandes

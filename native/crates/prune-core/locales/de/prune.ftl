@@ -1738,3 +1738,4 @@ whatsNewV40-cards-kept-description = Deine Einstellungen, Quarantäne, Sicherung
 freeUp-reviewEverything = Alles überprüfen
 freeUp-recentlyRemoved = Kürzlich entfernt
 freeUp-recommendedOnly = Nur Empfohlenes anzeigen
+freeUp-biggestFolders = Größte Ordner

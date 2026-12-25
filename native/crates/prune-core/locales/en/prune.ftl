@@ -1782,3 +1782,4 @@ whatsNewV40-cards-kept-description = Your settings, Quarantine, backups and hist
 freeUp-reviewEverything = Review everything
 freeUp-recentlyRemoved = Recently removed
 freeUp-recommendedOnly = Show recommended only
+freeUp-biggestFolders = Biggest folders

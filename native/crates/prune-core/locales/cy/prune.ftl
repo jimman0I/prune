@@ -1608,3 +1608,4 @@ whatsNewV40-cards-kept-description = Daeth eich gosodiadau, Cwarantin, copïau w
 freeUp-reviewEverything = Adolygu popeth
 freeUp-recentlyRemoved = Dilëwyd yn ddiweddar
 freeUp-recommendedOnly = Dangos yr argymelledig yn unig
+freeUp-biggestFolders = Ffolderi mwyaf

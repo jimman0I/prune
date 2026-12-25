@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = 你的設定、隔離區、備份和歷史�
 freeUp-reviewEverything = 檢視全部
 freeUp-recentlyRemoved = 最近移除
 freeUp-recommendedOnly = 僅顯示建議項目
+freeUp-biggestFolders = 最大的資料夾

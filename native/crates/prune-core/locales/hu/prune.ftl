@@ -1580,3 +1580,4 @@ whatsNewV40-cards-kept-description = A beállításaid, a Karantén, a biztonsá
 freeUp-reviewEverything = Minden áttekintése
 freeUp-recentlyRemoved = Nemrég eltávolítva
 freeUp-recommendedOnly = Csak az ajánlottak
+freeUp-biggestFolders = Legnagyobb mappák

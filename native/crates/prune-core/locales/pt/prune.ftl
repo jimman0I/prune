@@ -1854,3 +1854,4 @@ whatsNewV40-cards-kept-description = As suas definições, a Quarentena, as cóp
 freeUp-reviewEverything = Rever tudo
 freeUp-recentlyRemoved = Removidos recentemente
 freeUp-recommendedOnly = Mostrar só o recomendado
+freeUp-biggestFolders = Maiores pastas

@@ -1743,3 +1743,4 @@ whatsNewV40-cards-kept-description = ستاسو ترتیبات، قرنطین، 
 freeUp-reviewEverything = ټول وګورئ
 freeUp-recentlyRemoved = وروستي لرې شوي
 freeUp-recommendedOnly = یوازې وړاندیز شوي وښایاست
+freeUp-biggestFolders = ترټولو لوی پوښۍ

@@ -1705,3 +1705,4 @@ whatsNewV40-cards-kept-description = Twoje ustawienia, Kwarantanna, kopie zapaso
 freeUp-reviewEverything = Przejrzyj wszystko
 freeUp-recentlyRemoved = Ostatnio usunięte
 freeUp-recommendedOnly = Pokaż tylko zalecane
+freeUp-biggestFolders = Największe foldery

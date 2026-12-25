@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 pub mod archive;
+pub mod biggest;
 pub mod colors;
 pub mod compare;
 pub mod duplicates;

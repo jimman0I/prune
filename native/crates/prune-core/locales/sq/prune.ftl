@@ -1714,3 +1714,4 @@ whatsNewV40-cards-kept-description = Cilësimet, Karantina, kopjet rezervë dhe 
 freeUp-reviewEverything = Shqyrto gjithçka
 freeUp-recentlyRemoved = Hequr së fundmi
 freeUp-recommendedOnly = Shfaq vetëm të rekomanduarat
+freeUp-biggestFolders = Dosjet më të mëdha

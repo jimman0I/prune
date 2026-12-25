@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = Pengaturan, Karantina, cadangan, dan riwaya
 freeUp-reviewEverything = Tinjau semuanya
 freeUp-recentlyRemoved = Baru saja dihapus
 freeUp-recommendedOnly = Tampilkan yang disarankan saja
+freeUp-biggestFolders = Folder terbesar

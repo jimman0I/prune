@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = Tetapan, Kuarantin, sandaran dan sejarah an
 freeUp-reviewEverything = Semak semua
 freeUp-recentlyRemoved = Baru dialih keluar
 freeUp-recommendedOnly = Tunjukkan yang disyorkan sahaja
+freeUp-biggestFolders = Folder terbesar

@@ -214,7 +214,7 @@ fn every_state_reads_as_a_valid_tree() {
         assert_eq!(dialog, shot == Shot::Warning, "{}", shot.name());
         if !dialog {
             // Simple mode calls the screen what it does.
-            let short = matches!(shot, Shot::Short | Shot::ShortConfirm);
+            let short = matches!(shot, Shot::Short | Shot::ShortConfirm | Shot::ShortFolders);
             let heading = if short { "Free up space" } else { "Deep Clean" };
             assert!(has(&app, Role::Heading, heading), "{}", shot.name());
         }

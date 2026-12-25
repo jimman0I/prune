@@ -1692,3 +1692,4 @@ whatsNewV40-cards-kept-description = Dina inställningar, Karantän, säkerhetsk
 freeUp-reviewEverything = Granska allt
 freeUp-recentlyRemoved = Nyligen borttaget
 freeUp-recommendedOnly = Visa bara rekommenderade
+freeUp-biggestFolders = Största mapparna

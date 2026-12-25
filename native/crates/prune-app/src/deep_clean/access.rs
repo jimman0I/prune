@@ -5,6 +5,7 @@ use prune_core::i18n::{Catalog, FluentValue, count, grouped, grouped_count};
 use prune_core::interface;
 use prune_core::programs::view::{format_bytes, format_short_date_time};
 
+use super::biggest::Biggest;
 use super::junk_dialog::{self, Junk, Phase, ROWS_PER_GROUP};
 use super::shred_dialog::{self, Shred, Stage};
 use super::state::{DeepClean, Env, Mode, Msg, Tick};
@@ -97,6 +98,15 @@ fn short_list(s: &DeepClean, c: &Ctx) -> Vec<Item<Msg>> {
     ];
     out.extend(simple::actions(s, c).into_iter().map(|a| Item::button(a.word, a.says)));
     out.push(Item::text(footer::mode_words(super::state::saved_mode(c.settings), c)));
+    out.extend(simple::biggest_words(s, c).map(Item::live));
+    if let Biggest::Found(found) = &s.biggest {
+        for folder in found {
+            out.push(Item::text(format!("{} {}", folder.path, c.size(folder.size))));
+            let open = Some(Msg::OpenFolder(folder.path.clone()));
+            out.push(Item::button(t("applications.openFolder"), open).about(folder.path.clone()));
+        }
+    }
+    out.extend(simple::biggest_actions(s, c).into_iter().map(|(word, says)| Item::button(word, Some(says))));
     for line in simple::lines(s, c) {
         let ticked = if line.ticked { Toggled::True } else { Toggled::False };
         let about = format!("{}. {}", line.size, line.reason);

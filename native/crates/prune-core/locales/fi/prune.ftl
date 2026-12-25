@@ -1696,3 +1696,4 @@ whatsNewV40-cards-kept-description = Asetuksesi, Karanteeni, varmuuskopiot ja hi
 freeUp-reviewEverything = Tarkista kaikki
 freeUp-recentlyRemoved = Äskettäin poistetut
 freeUp-recommendedOnly = Näytä vain suositellut
+freeUp-biggestFolders = Suurimmat kansiot

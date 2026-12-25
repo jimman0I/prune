@@ -1621,3 +1621,4 @@ whatsNewV40-cards-kept-description = Настройки, Карантин, ре�
 freeUp-reviewEverything = Проверить всё
 freeUp-recentlyRemoved = Недавно удалённые
 freeUp-recommendedOnly = Только рекомендуемое
+freeUp-biggestFolders = Самые большие папки

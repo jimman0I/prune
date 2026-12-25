@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = Ayarlarınız, Karantina, yedekleriniz ve g
 freeUp-reviewEverything = Her şeyi incele
 freeUp-recentlyRemoved = Son kaldırılanlar
 freeUp-recommendedOnly = Yalnızca önerilenleri göster
+freeUp-biggestFolders = En büyük klasörler

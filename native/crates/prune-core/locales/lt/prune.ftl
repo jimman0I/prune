@@ -2741,3 +2741,4 @@ whatsNewV40-cards-kept-description = Jūsų nustatymai, Karantinas, atsarginės 
 freeUp-reviewEverything = Peržiūrėti viską
 freeUp-recentlyRemoved = Neseniai pašalinta
 freeUp-recommendedOnly = Rodyti tik rekomenduojamus
+freeUp-biggestFolders = Didžiausi aplankai

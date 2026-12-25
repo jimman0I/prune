@@ -1714,3 +1714,4 @@ whatsNewV40-cards-kept-description = Nastavení, Karanténa, zálohy a historie 
 freeUp-reviewEverything = Zkontrolovat vše
 freeUp-recentlyRemoved = Nedávno odstraněné
 freeUp-recommendedOnly = Zobrazit jen doporučené
+freeUp-biggestFolders = Největší složky

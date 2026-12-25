@@ -24,6 +24,7 @@ use prune_core::uninstall::options::UninstallOptions;
 
 pub mod access;
 pub mod banners;
+pub mod biggest;
 pub mod ends;
 pub mod fixture;
 pub mod footer;

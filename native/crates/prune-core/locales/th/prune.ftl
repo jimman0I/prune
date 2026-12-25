@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = การตั้งค่า กักก
 freeUp-reviewEverything = ตรวจดูทั้งหมด
 freeUp-recentlyRemoved = ที่เพิ่งลบ
 freeUp-recommendedOnly = แสดงเฉพาะที่แนะนำ
+freeUp-biggestFolders = โฟลเดอร์ที่ใหญ่ที่สุด

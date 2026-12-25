@@ -1576,3 +1576,4 @@ whatsNewV40-cards-kept-description = Cài đặt, Khu cách ly, bản sao lưu v
 freeUp-reviewEverything = Xem lại tất cả
 freeUp-recentlyRemoved = Mới xóa gần đây
 freeUp-recommendedOnly = Chỉ hiện mục đề xuất
+freeUp-biggestFolders = Thư mục lớn nhất

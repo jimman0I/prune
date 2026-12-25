@@ -1764,3 +1764,4 @@ whatsNewV40-cards-kept-description = Je instellingen, Quarantaine, back-ups en g
 freeUp-reviewEverything = Alles bekijken
 freeUp-recentlyRemoved = Onlangs verwijderd
 freeUp-recommendedOnly = Alleen aanbevolen tonen
+freeUp-biggestFolders = Grootste mappen

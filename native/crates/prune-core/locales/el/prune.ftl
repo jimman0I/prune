@@ -1770,3 +1770,4 @@ whatsNewV40-cards-kept-description = Οι ρυθμίσεις, η Καραντί�
 freeUp-reviewEverything = Έλεγχος όλων
 freeUp-recentlyRemoved = Αφαιρέθηκαν πρόσφατα
 freeUp-recommendedOnly = Μόνο τα προτεινόμενα
+freeUp-biggestFolders = Μεγαλύτεροι φάκελοι

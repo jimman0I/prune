@@ -1734,3 +1734,4 @@ whatsNewV40-cards-kept-description = Jou instellings, Karantyn, rugsteune en ges
 freeUp-reviewEverything = Kyk na alles
 freeUp-recentlyRemoved = Onlangs verwyder
 freeUp-recommendedOnly = Wys net die aanbevole
+freeUp-biggestFolders = Grootste vouers

@@ -1756,3 +1756,4 @@ whatsNewV40-cards-kept-description = Innstillingene, Karantene, sikkerhetskopien
 freeUp-reviewEverything = Se gjennom alt
 freeUp-recentlyRemoved = Nylig fjernet
 freeUp-recommendedOnly = Vis bare anbefalte
+freeUp-biggestFolders = Største mapper

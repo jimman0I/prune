@@ -334,6 +334,8 @@ pub struct App {
     clean_stop: crate::deep_clean::Stopper,
     /// The junk scan or the shred of the open dialog.
     tool_stop: crate::deep_clean::Stopper,
+    /// Ends the look for the biggest folders.
+    biggest_stop: prune_core::clean::cancel::Cancel,
     /// How far the tree has narrowed beside the log: 0 while choosing, 1 while a
     /// clean runs.
     clean_split: Tween,
@@ -454,6 +456,7 @@ impl App {
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
+            biggest_stop: Default::default(),
             clean_split: Tween::at(0.0),
             freed_count: Tween::at(1.0),
             elevated,
@@ -1756,6 +1759,16 @@ impl App {
         use prune_core::data_dirs::deep_clean_ui_file;
         let units = self.applications.units;
         match effect {
+            Effect::FindBiggest(number) => {
+                self.biggest_stop = Default::default();
+                let stop = self.biggest_stop.clone();
+                deep_clean::biggest::find(number, stop, &self.settings).map(Message::DeepClean)
+            }
+            Effect::StopBiggest => {
+                self.biggest_stop.cancel();
+                Task::none()
+            }
+            Effect::Reveal(path) => crate::modal::reveal(path),
             Effect::Load => deep_clean::load(deep_clean_ui_file()).map(Message::DeepClean),
             Effect::LoadIcons => deep_clean::icons().map(Message::DeepClean),
             Effect::StartScan(number) => {

@@ -1718,3 +1718,4 @@ whatsNewV40-cards-kept-description = Sinu seaded, Karantiin, varukoopiad ja ajal
 freeUp-reviewEverything = Vaata kõik üle
 freeUp-recentlyRemoved = Hiljuti eemaldatud
 freeUp-recommendedOnly = Näita ainult soovitatud
+freeUp-biggestFolders = Suurimad kaustad
