@@ -13,6 +13,7 @@ use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts;
 use crate::disk_map::Ctx;
 use crate::measure;
+use crate::reading::reading;
 use crate::screen::geist;
 use crate::uninstall::view::{danger, label};
 
@@ -24,7 +25,7 @@ pub(super) fn view<'a>(q: &'a Quarantine, c: &Ctx<'a>, width: f32) -> El<'a> {
     if q.backups.loading() {
         return said(c.t("quarantine.loading"), p.text_secondary, p);
     }
-    let intro = container(label(c.t("uninstallerV3.backups.intro"), 13.0, p.text_secondary)).max_width(640);
+    let intro = reading(label(c.t("uninstallerV3.backups.intro"), 13.0, p.text_secondary), 640.0);
     let mut out = column![intro, space().height(20)];
     if let Some(o) = &q.outcome {
         let tone = if o.result.restored > 0 { p.success } else { p.warning };

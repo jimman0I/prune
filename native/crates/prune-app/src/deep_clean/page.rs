@@ -11,10 +11,10 @@ use super::{banners, footer, log, parts};
 use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
 use crate::applications::widgets::ghost;
 use crate::rail::COLLAPSED_WIDTH;
+use crate::reading::reading;
 use crate::screen::geist;
 use crate::uninstall::view::label;
 
-const PAGE_MAX: f32 = 1600.0;
 /// 3.x's `lg`, of the whole window: from here the log stands beside the tree.
 const WIDE: f32 = 1024.0;
 const GAP: f32 = 20.0;
@@ -35,7 +35,7 @@ pub fn tree_width(width: f32, narrow: f32) -> f32 {
 pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64, narrow: f32) -> Element<'a, Msg> {
     let body = responsive(move |size| {
         let (pad, bottom) = (PAGE_PAD_X, 24.0);
-        let width = size.width.min(PAGE_MAX) - 2.0 * pad;
+        let width = size.width - 2.0 * pad;
         let beside = size.width + COLLAPSED_WIDTH >= WIDE;
         let least = if beside { TREE_MIN } else { TREE_MIN + GAP + LOG_HEIGHT };
         let split: Element<'a, Msg> = if beside {
@@ -44,10 +44,8 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64, narrow: f32) -> Eleme
             column![listing(s, c), container(log::view(s, c)).height(LOG_HEIGHT)].spacing(GAP).into()
         };
         let page = under(top(s, &c), split, size.height - PAGE_PAD_Y - bottom, least);
-        let page = container(page)
-            .padding(Padding { top: PAGE_PAD_Y, right: pad, bottom, left: pad })
-            .max_width(PAGE_MAX)
-            .width(Length::Fill);
+        let page =
+            container(page).padding(Padding { top: PAGE_PAD_Y, right: pad, bottom, left: pad }).width(Length::Fill);
         parts::scroll(page, c.palette).height(Length::Fill).into()
     });
     column![container(body).height(Length::Fill), footer::view(s, c, now_ms)].into()
@@ -66,7 +64,7 @@ fn top<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     // title and not in a list that "Select everything" could reach.
     let tool = |key: &str, msg: Msg| ghost(c.t(key), 12.5, true, (!s.cleaning).then_some(msg), p);
     let tools = row![tool("junkFiles.open", Msg::OpenJunk), tool("deepCleanV3.shred.open", Msg::OpenShred)].spacing(8);
-    let about = container(label(subtitle(c), 13.0, p.text_secondary)).max_width(780);
+    let about = reading(label(subtitle(c), 13.0, p.text_secondary), 780.0);
     let mut out = column![ends(title, tools, 16.0, 8.0), space().height(8), about, space().height(24)];
     if let Some(banners) = banners::view(s, *c) {
         out = out.push(banners).push(space().height(20));

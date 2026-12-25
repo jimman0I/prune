@@ -7,7 +7,7 @@ use prune_core::relative_time::ago;
 use super::gauge::{self, ring};
 use super::state::{Dashboard, Msg, TOP, breakdown, largest};
 use super::words::{self, Button, Data, Kind, Line, Look, Part, Quiet};
-use crate::applications::view::{PAGE_MAX, PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
 use crate::applications::widgets::{icon, mono_label, mono_plain, plain, with_alpha};
 use crate::breath;
 use crate::deep_clean::ends::ends;
@@ -34,8 +34,8 @@ type El<'a> = Element<'a, Msg>;
 
 pub fn view<'a>(d: &'a Dashboard, data: Data<'a>, c: Ctx<'a>) -> El<'a> {
     responsive(move |size| {
-        let width = size.width.min(PAGE_MAX) - 2.0 * PAGE_PAD_X;
-        let page = container(body(d, &data, &c, width)).padding([PAGE_PAD_Y, PAGE_PAD_X]).max_width(PAGE_MAX);
+        let width = size.width - 2.0 * PAGE_PAD_X;
+        let page = container(body(d, &data, &c, width)).padding([PAGE_PAD_Y, PAGE_PAD_X]);
         parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
     })
     .into()

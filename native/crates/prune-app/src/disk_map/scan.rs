@@ -19,6 +19,7 @@ use crate::applications::widgets::{
 };
 use crate::deep_clean::motion::{spinner, wash};
 use crate::measure;
+use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::theme::Palette;
 use crate::uninstall::view::{label, primary};
@@ -173,7 +174,7 @@ pub fn chooser<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32) -> Element<'a, Msg> {
     let cards: Element<'a, Msg> =
         if width >= 560.0 { row![fast, crawl].spacing(16).into() } else { column![fast, crawl].spacing(16).into() };
     let heading = label(c.t("diskMap.driveRootPrompt.heading"), 18.0, p.text_primary);
-    container(column![heading.font(geist(font::Weight::Semibold)), space().height(16), cards]).max_width(860).into()
+    reading(column![heading.font(geist(font::Weight::Semibold)), space().height(16), cards], 860.0)
 }
 
 /* ------------------------------------------------------------ under way */

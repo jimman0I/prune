@@ -7,7 +7,7 @@ use prune_core::removal::quarantine::Manifest;
 use super::state::{FILES_COLLAPSED, Msg, Quarantine, Tab, Work};
 use super::words::{self, Rules};
 use super::{backups, history};
-use crate::applications::view::{PAGE_MAX, PAGE_PAD_X, PAGE_PAD_Y, chip, group};
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y, chip, group};
 use crate::applications::widgets::{ghost, mono_label, plain, with_alpha};
 use crate::dashboard::page::small;
 use crate::deep_clean::ends::ends;
@@ -39,10 +39,8 @@ const LEAD: f32 = 700.0;
 
 pub fn view<'a>(q: &'a Quarantine, rules: Rules, c: Ctx<'a>) -> El<'a> {
     responsive(move |size| {
-        let width = size.width.min(PAGE_MAX) - 2.0 * PAGE_PAD_X;
-        let page = |content: El<'a>| {
-            container(content).padding([PAGE_PAD_Y, PAGE_PAD_X]).max_width(PAGE_MAX).width(Length::Fill)
-        };
+        let width = size.width - 2.0 * PAGE_PAD_X;
+        let page = |content: El<'a>| container(content).padding([PAGE_PAD_Y, PAGE_PAD_X]).width(Length::Fill);
         let top = column![header(&c), space().height(24), tabs(q, &c), space().height(24)];
         let body: El<'a> = match q.tab {
             Tab::Quarantine => top.push(batches(q, rules, &c, width, size.height)).into(),

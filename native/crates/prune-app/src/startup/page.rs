@@ -7,7 +7,7 @@ use prune_core::startup::model::{Group, Item};
 
 use super::state::{Msg, Startup, Which};
 use crate::applications::grid::share;
-use crate::applications::view::{PAGE_MAX, PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
 use crate::applications::widgets::{
     ARROW_DOWN, BadgeKind, LINE, SEARCH, TICK, badge, ghost, ghost_box, icon, mono_label, mono_plain, plain, tile,
     with_alpha,
@@ -19,6 +19,7 @@ use crate::disk_map::Ctx;
 use crate::lit::lit;
 use crate::measure;
 use crate::rail::COLLAPSED_WIDTH;
+use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::theme::Palette;
 use crate::uninstall::view::label;
@@ -64,9 +65,9 @@ pub fn widths(width: f32, wide: bool) -> Widths {
 
 pub fn view<'a>(s: &'a Startup, c: Ctx<'a>) -> Element<'a, Msg> {
     responsive(move |size| {
-        let width = size.width.min(PAGE_MAX) - 2.0 * PAGE_PAD_X;
+        let width = size.width - 2.0 * PAGE_PAD_X;
         let columns = widths(width, size.width + COLLAPSED_WIDTH >= WIDE);
-        let page = container(body(s, c, columns)).padding([PAGE_PAD_Y, PAGE_PAD_X]).max_width(PAGE_MAX);
+        let page = container(body(s, c, columns)).padding([PAGE_PAD_Y, PAGE_PAD_X]);
         parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
     })
     .into()
@@ -80,7 +81,7 @@ fn body<'a>(s: &'a Startup, c: Ctx<'a>, w: Widths) -> Element<'a, Msg> {
         .color(p.text_primary)
         .font(geist(font::Weight::Semibold))
         .shaping(text::Shaping::Advanced);
-    let about = container(label(c.t("startup.subtitle"), 13.0, p.text_secondary)).max_width(780);
+    let about = reading(label(c.t("startup.subtitle"), 13.0, p.text_secondary), 780.0);
     let out = column![title, space().height(8), about, space().height(24)];
     if let Some(error) = &s.error {
         return out.push(panel(label(load_error(error, &c), 13.0, p.danger_ink), p).padding(24)).into();
@@ -102,7 +103,7 @@ fn body<'a>(s: &'a Startup, c: Ctx<'a>, w: Widths) -> Element<'a, Msg> {
     } else {
         table(s, &c, groups, w)
     };
-    let note = |key: &str| container(label(c.t(key), 11.5, p.text_muted)).max_width(480);
+    let note = |key: &str| reading(label(c.t(key), 11.5, p.text_muted), 480.0);
     out.push(totals(s, &c))
         .push(space().height(16))
         .push(tools(s, &c))

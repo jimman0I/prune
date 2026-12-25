@@ -25,16 +25,17 @@ use super::widgets::{
 };
 use super::{Applications, Msg, SEARCH_ID, Tool};
 use crate::breath;
+use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 
 pub const TABLE_ID: &str = "applications-table";
 
-/// 3.x's `Page`: `px-12 py-10 max-w-[1400px]`.
+/// 3.x's `Page`: `px-12 py-10`. Its `max-w-[1400px]` is left out: a maximized
+/// window was used on the left only.
 pub const PAGE_PAD_X: f32 = 48.0;
 pub const PAGE_PAD_Y: f32 = 40.0;
-pub const PAGE_MAX: f32 = 1400.0;
 
 /// The header row: 32 px of button and a 1 px rule (`grid::HEADER_HEIGHT`).
 const HEADER_ROW: f32 = 32.0;
@@ -133,12 +134,7 @@ pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
         parts.push(responsive(move |size| panel(s, &c, size))).height(Length::Fill).into()
     };
     let page = column![head(s, &c), space().height(24), body].width(Length::Fill).height(Length::Fill);
-    container(page)
-        .padding([PAGE_PAD_Y, PAGE_PAD_X])
-        .max_width(PAGE_MAX)
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+    container(page).padding([PAGE_PAD_Y, PAGE_PAD_X]).width(Length::Fill).height(Length::Fill).into()
 }
 
 /// The tools beside the heading; the last goes to its own screen.
@@ -300,13 +296,13 @@ fn definition<'a>(s: &'a Applications, c: &Ctx<'a>) -> Option<Element<'a, Msg>> 
         .color(c.palette.text_secondary)
         .font(geist(font::Weight::Normal))
         .shaping(text::Shaping::Advanced);
-    let sentence = container(sentence).max_width(72.0 * 0.663 * 12.0);
+    let sentence = reading(sentence, 72.0 * 0.663 * 12.0);
     if s.filter == Filter::OtherUsers {
         // Reading other accounts is 2c.
         let again = ghost(t(c, "otherV7.readAgain"), 11.5, true, Some(Msg::Inert(Tool::OtherAccounts)), c.palette);
         return Some(row![sentence, again].spacing(16).align_y(Alignment::Start).into());
     }
-    Some(sentence.into())
+    Some(sentence)
 }
 
 /* --------------------------------------------------------------- table */

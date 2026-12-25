@@ -9,10 +9,11 @@ use super::state::{Msg, SettingsPage, Slot, Tab};
 use super::switch::switch;
 use super::tabs::{Ctx, panels};
 use crate::admin_restart;
-use crate::applications::view::{PAGE_MAX, PAGE_PAD_X, PAGE_PAD_Y, chip, group};
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y, chip, group};
 use crate::applications::widgets::{BadgeKind, LINE, badge, checkbox, icon, mono_label, plain, with_alpha};
 use crate::dashboard::page::{small, small_primary};
 use crate::deep_clean::parts::{self, cross, hairline, radio};
+use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::soft::{Face, Look as SoftLook, SoftButton};
 use crate::theme::Palette;
@@ -46,7 +47,6 @@ pub fn view<'a>(s: &'a SettingsPage, c: Ctx<'a>) -> El<'a> {
     let cards = panels(s, &c).into_iter().map(|panel| card(panel, s, &c));
     let page = container(out.push(Column::with_children(cards).spacing(16)))
         .padding([PAGE_PAD_Y, PAGE_PAD_X])
-        .max_width(PAGE_MAX)
         .width(Length::Fill);
     parts::scroll(page, p).id(PAGE_ID).height(Length::Fill).into()
 }
@@ -114,7 +114,7 @@ fn ink(tone: Tone, p: &'static Palette) -> Color {
 
 /// Sentences, no wider than can be read.
 fn words<'a>(words: String, size: f32, tone: Tone, p: &'static Palette) -> El<'a> {
-    container(label(words, size, ink(tone, p)).line_height(1.6)).max_width(WORDS).into()
+    reading(label(words, size, ink(tone, p)).line_height(1.6), WORDS)
 }
 
 fn draw<'a>(block: Block, s: &'a SettingsPage, c: &Ctx<'a>) -> El<'a> {

@@ -28,6 +28,7 @@ pub mod notices_fixture;
 pub mod overflow;
 pub mod quarantine;
 pub mod rail;
+pub mod reading;
 pub mod render;
 pub mod render_dialogs;
 pub mod schedule;

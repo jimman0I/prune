@@ -8,11 +8,12 @@ use prune_core::i18n::grouped_count;
 use super::state::{DiskMap, Msg, View};
 use super::table::{Ctx, files, folder_table, legend, panel, types};
 use super::{map, scan};
-use crate::applications::view::{PAGE_MAX, PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
 use crate::applications::widgets::{SEARCH, ghost, icon, mono_label, mono_plain, plain, with_alpha};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts;
 use crate::rail::COLLAPSED_WIDTH;
+use crate::reading::reading;
 use crate::screen::geist;
 use crate::uninstall::view::label;
 
@@ -25,10 +26,9 @@ const GAP: f32 = 16.0;
 
 pub fn view<'a>(s: &'a DiskMap, c: Ctx<'a>) -> Element<'a, Msg> {
     responsive(move |size| {
-        let width = size.width.min(PAGE_MAX) - 2.0 * PAGE_PAD_X;
+        let width = size.width - 2.0 * PAGE_PAD_X;
         let page = container(body(s, c, width, size.width + COLLAPSED_WIDTH >= WIDE))
             .padding(Padding { top: PAGE_PAD_Y, right: PAGE_PAD_X, bottom: PAGE_PAD_Y, left: PAGE_PAD_X })
-            .max_width(PAGE_MAX)
             .width(Length::Fill);
         parts::scroll(page, c.palette).id(PAGE_ID).height(Length::Fill).into()
     })
@@ -144,7 +144,7 @@ fn header<'a>(s: &'a DiskMap, c: Ctx<'a>) -> Element<'a, Msg> {
     let mut out = column![ends(title, tools, 16.0, 8.0), space().height(8)];
     let mut lines = about(s, &c).into_iter();
     if let Some(first) = lines.next() {
-        out = out.push(container(label(first, 13.0, p.text_secondary)).max_width(780));
+        out = out.push(reading(label(first, 13.0, p.text_secondary), 780.0));
     }
     if s.stats().is_some_and(|stats| !stats.complete) {
         out = out.push(label(c.t("diskMap.indexIncomplete"), 13.0, p.warning));
@@ -154,7 +154,7 @@ fn header<'a>(s: &'a DiskMap, c: Ctx<'a>) -> Element<'a, Msg> {
         out = out.push(space().height(6)).push(line);
     }
     for line in lines {
-        let line = container(label(line, 12.0, p.text_muted)).max_width(780);
+        let line = reading(label(line, 12.0, p.text_muted), 780.0);
         out = out.push(space().height(6)).push(line);
     }
     out.into()

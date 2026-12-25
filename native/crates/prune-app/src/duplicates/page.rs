@@ -7,7 +7,7 @@ use prune_core::i18n::{FluentValue, count, grouped_count};
 use prune_core::programs::view::format_short_date_time;
 
 use super::state::{Duplicates, Msg};
-use crate::applications::view::{PAGE_MAX, PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
 use crate::applications::widgets::{checkbox, chip_box, ghost, mono_label, mono_plain, plain, with_alpha};
 use crate::breath;
 use crate::deep_clean::ends::ends;
@@ -16,6 +16,7 @@ use crate::deep_clean::parts;
 use crate::disk_map::Ctx;
 use crate::disk_map::words::clock;
 use crate::measure;
+use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::theme::Palette;
 use crate::uninstall::view::{danger, label, primary};
@@ -46,11 +47,9 @@ pub fn in_sight(n: usize, top: f32, from: f32, to: f32) -> (usize, usize) {
 
 pub fn view<'a>(s: &'a Duplicates, recent: &'a [String], c: Ctx<'a>) -> Element<'a, Msg> {
     responsive(move |size| {
-        let width = size.width.min(PAGE_MAX) - 2.0 * PAGE_PAD_X;
-        let page = container(body(s, recent, c, width, size.height))
-            .padding([PAGE_PAD_Y, PAGE_PAD_X])
-            .max_width(PAGE_MAX)
-            .width(Length::Fill);
+        let width = size.width - 2.0 * PAGE_PAD_X;
+        let page =
+            container(body(s, recent, c, width, size.height)).padding([PAGE_PAD_Y, PAGE_PAD_X]).width(Length::Fill);
         let page = parts::scroll(page, c.palette)
             .id(PAGE_ID)
             .on_scroll(|v| Msg::Scrolled(v.absolute_offset().y))
@@ -60,9 +59,8 @@ pub fn view<'a>(s: &'a Duplicates, recent: &'a [String], c: Ctx<'a>) -> Element<
         }
         // 3.x's bar sticks to the bottom of the window; here it stands under the
         // part that scrolls.
-        let bar = container(footer(s, &c))
-            .padding(Padding { top: 0.0, right: PAGE_PAD_X, bottom: 20.0, left: PAGE_PAD_X })
-            .max_width(PAGE_MAX);
+        let bar =
+            container(footer(s, &c)).padding(Padding { top: 0.0, right: PAGE_PAD_X, bottom: 20.0, left: PAGE_PAD_X });
         column![page, bar].into()
     })
     .into()
@@ -80,13 +78,13 @@ fn body<'a>(s: &'a Duplicates, recent: &'a [String], c: Ctx<'a>, width: f32, hei
         .color(p.text_primary)
         .font(geist(font::Weight::Semibold))
         .shaping(text::Shaping::Advanced);
-    let about = container(label(c.t("duplicates.subtitle"), 13.0, p.text_secondary)).max_width(780);
+    let about = reading(label(c.t("duplicates.subtitle"), 13.0, p.text_secondary), 780.0);
     let mut out = column![
         title,
         space().height(8),
         about,
         space().height(24),
-        container(folder(s, &c)).max_width(640),
+        reading(folder(s, &c), 640.0),
         space().height(8),
         label(c.t("duplicates.compareNote"), 11.5, p.text_muted),
         space().height(24),
