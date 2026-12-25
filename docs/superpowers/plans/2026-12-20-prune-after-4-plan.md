@@ -105,7 +105,7 @@ Added 2026-12-21, approved by the owner. Built before the modules, so every modu
 
 ## First: hardening and trust (not features)
 
-1. **Junction hardening for the elevated copy.** Turn on Windows' redirection-trust process policy at the start of the `--elevated` run, so it never follows a folder link made without admin rights. Closes the "junction ancestors" item in `native/perf/phase2b-review.md`. It cannot be undone within a process, so a leftover behind such a link fails with an error instead of being followed. Needs a UAC test run by the owner.
+1. **Junction hardening for the elevated copy.** (**Built 2026-12-26**, checked against a link made without admin rights.) Turn on Windows' redirection-trust process policy at the start of the `--elevated` run, so it never follows a folder link made without admin rights. Closes the "junction ancestors" item in `native/perf/phase2b-review.md`. It cannot be undone within a process, so a leftover behind such a link fails with an error instead of being followed. Needs a UAC test run by the owner.
 2. **Where the elevated exe lives.** Decide in Phase 6: install to Program Files so the elevated exe is not a per-user file, or keep the accepted limit and say so.
 3. **Screen-reader support** (AccessKit), after the spike and the owner's decision.
 4. **An updater people can trust** (Phase 6).

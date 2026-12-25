@@ -294,11 +294,23 @@ fn run_path(path: &Path, args: &[String], hidden: bool) -> Result<i64, String> {
 /// `{ "error": ... }` and the code is 1. 3 when the request file is not the
 /// one the launch named (nothing is done and nothing is written).
 pub fn serve(request: &Path, response: &Path, expected_sha256: &str) -> i32 {
+    serve_guarded(request, response, expected_sha256, || {})
+}
+
+/// [`serve`], with `guard` run once the request is known to be the one this copy
+/// was started for, before anything is done with it.
+pub fn serve_guarded(request: &Path, response: &Path, expected_sha256: &str, guard: impl FnOnce()) -> i32 {
     // Read once: what is hashed is what is parsed, so the file cannot change
     // between the check and the use.
     let Ok(bytes) = std::fs::read(request) else { return 2 };
     if !hashes_match(&request_hash(&bytes), expected_sha256) {
         return 3;
+    }
+    guard();
+    // Work whose answer cannot be written would be done and then reported as
+    // failed: where the guard cuts the answer's folder off, nothing is started.
+    if response.parent().is_some_and(|dir| std::fs::metadata(dir).is_err()) {
+        return 2;
     }
     let outcome =
         serde_json::from_slice::<ElevatedRequest>(&bytes).map_err(|e| e.to_string()).and_then(|req| handle(&req));

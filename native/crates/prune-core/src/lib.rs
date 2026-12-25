@@ -21,6 +21,8 @@ pub mod monitor;
 pub mod notify;
 pub mod open_request;
 pub mod programs;
+#[cfg(windows)]
+pub mod redirection_guard;
 pub mod relative_time;
 pub mod relaunch;
 pub mod removal;

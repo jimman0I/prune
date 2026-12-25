@@ -41,10 +41,15 @@ fn main() -> iced::Result {
         let (Some(request), Some(response), Some(sha256)) = (args.get(2), args.get(3), args.get(4)) else {
             std::process::exit(2)
         };
-        std::process::exit(prune_core::uninstall::elevate::serve(
+        std::process::exit(prune_core::uninstall::elevate::serve_guarded(
             std::path::Path::new(request),
             std::path::Path::new(response),
             sha256,
+            // Nothing this copy does as an administrator follows a folder link
+            // that was made without those rights.
+            || {
+                prune_core::redirection_guard::enable();
+            },
         ));
     }
     // A render needs no window and must not claim the single-instance
