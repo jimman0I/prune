@@ -31,10 +31,15 @@ pub fn describe_error(message: &str, code: u32) -> String {
     if message.is_empty() { format!("Windows error 0x{code:08X}") } else { format!("{message} (0x{code:08X})") }
 }
 
+/// The reason when System Protection is off, which the app offers to turn on.
+pub const PROTECTION_OFF: &str = "System Protection may be turned off for the Windows drive.";
+
 /// The answer as the uninstall reports it.
 pub fn restore_point_outcome(answer: Result<u32, String>) -> RestorePointResult {
     match answer {
         Ok(0) => RestorePointResult { created: true, reason: None },
+        // ERROR_SERVICE_DISABLED.
+        Ok(1058) => RestorePointResult { created: false, reason: Some(PROTECTION_OFF.into()) },
         Ok(code) => RestorePointResult {
             created: false,
             reason: Some(format!("System Restore did not create a restore point (error {code}).")),
@@ -66,7 +71,7 @@ pub fn confirm(said: RestorePointResult, newest_age: Result<Option<Duration>, St
         Ok(Some(age)) if age < Duration::from_secs(10 * 60) => RestorePointResult { created: true, reason: None },
         Ok(_) if !said.created => said,
         Ok(Some(age)) if age < Duration::from_secs(24 * 3600) => failed(ONE_A_DAY),
-        Ok(_) => failed("System Protection may be turned off for the Windows drive."),
+        Ok(_) => failed(PROTECTION_OFF),
     }
 }
 
@@ -81,8 +86,9 @@ pub struct Guard {
     pub reason: String,
 }
 
-/// Judged by the newest restore point, not by the call: Windows' one-a-day
-/// limit makes the call fail while yesterday's point still covers the change.
+/// Judged by the newest restore point, not by the call: under Windows' one-a-day
+/// limit the call succeeds without making one, and yesterday's still covers the
+/// change.
 pub fn judge(create_error: Option<String>, newest_age: Result<Option<Duration>, String>) -> Guard {
     let mut g = Guard { reason: create_error.unwrap_or_default(), ..Guard::default() };
     match newest_age {
@@ -96,7 +102,7 @@ pub fn judge(create_error: Option<String>, newest_age: Result<Option<Duration>, 
         }
     }
     if !g.created && !g.recent && g.reason.is_empty() {
-        g.reason = "System Protection may be turned off for the Windows drive.".into();
+        g.reason = PROTECTION_OFF.into();
     }
     g
 }
@@ -140,6 +146,43 @@ fn newest_age() -> Result<Option<Duration>, String> {
 
 #[cfg(windows)]
 fn create(description: &str, kind: Kind) -> Result<u32, String> {
+    use windows::Win32::System::Variant::VARIANT;
+    use windows::core::BSTR;
+
+    system_restore(
+        "CreateRestorePoint",
+        vec![
+            ("Description", VARIANT::from(BSTR::from(description))),
+            ("RestorePointType", VARIANT::from(kind as i32)),
+            // BEGIN_SYSTEM_CHANGE.
+            ("EventType", VARIANT::from(100i32)),
+        ],
+    )
+}
+
+/// Turns System Protection on for the Windows drive. Needs administrator.
+/// Windows then keeps restore points there.
+#[cfg(windows)]
+pub fn enable() -> Result<(), String> {
+    use windows::Win32::System::Variant::VARIANT;
+    use windows::core::BSTR;
+
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    let drive = VARIANT::from(BSTR::from(format!("{drive}\\")));
+    match system_restore("Enable", vec![("Drive", drive)])? {
+        0 => Ok(()),
+        code => Err(describe_error("", code)),
+    }
+}
+
+#[cfg(not(windows))]
+pub fn enable() -> Result<(), String> {
+    Err("Windows only".into())
+}
+
+/// Calls a static method of WMI's `SystemRestore` and returns its answer.
+#[cfg(windows)]
+fn system_restore(method: &str, args: Vec<(&str, windows::Win32::System::Variant::VARIANT)>) -> Result<u32, String> {
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoSetProxyBlanket,
         CoUninitialize, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE,
@@ -149,7 +192,7 @@ fn create(description: &str, kind: Kind) -> Result<u32, String> {
     use windows::Win32::System::Wmi::{IWbemClassObject, IWbemLocator, WBEM_FLAG_RETURN_WBEM_COMPLETE, WbemLocator};
     use windows::core::{BSTR, HSTRING};
 
-    fn call(description: &str, kind: Kind) -> Result<u32, String> {
+    fn call(method: &str, args: Vec<(&str, VARIANT)>) -> Result<u32, String> {
         let err = |e: windows::core::Error| describe_error(&e.message(), e.code().0 as u32);
         // SAFETY: COM is initialized by the caller; every interface and
         // VARIANT lives only inside this function, and each VARIANT is cleared.
@@ -183,24 +226,17 @@ fn create(description: &str, kind: Kind) -> Result<u32, String> {
                 .map_err(err)?;
             let class = class.ok_or("System Restore is not available.")?;
             let mut signature: Option<IWbemClassObject> = None;
-            class
-                .GetMethod(&HSTRING::from("CreateRestorePoint"), 0, &mut signature, std::ptr::null_mut())
-                .map_err(err)?;
+            class.GetMethod(&HSTRING::from(method), 0, &mut signature, std::ptr::null_mut()).map_err(err)?;
             let input = signature.ok_or("System Restore is not available.")?.SpawnInstance(0).map_err(err)?;
-            let mut text = VARIANT::from(BSTR::from(description));
-            let mut kind = VARIANT::from(kind as i32);
-            let mut event = VARIANT::from(100i32);
-            input.Put(&HSTRING::from("Description"), 0, &text, 0).map_err(err)?;
-            input.Put(&HSTRING::from("RestorePointType"), 0, &kind, 0).map_err(err)?;
-            input.Put(&HSTRING::from("EventType"), 0, &event, 0).map_err(err)?;
-            let _ = VariantClear(&mut text);
-            let _ = VariantClear(&mut kind);
-            let _ = VariantClear(&mut event);
+            for (name, mut value) in args {
+                input.Put(&HSTRING::from(name), 0, &value, 0).map_err(err)?;
+                let _ = VariantClear(&mut value);
+            }
             let mut output: Option<IWbemClassObject> = None;
             services
                 .ExecMethod(
                     &BSTR::from("SystemRestore"),
-                    &BSTR::from("CreateRestorePoint"),
+                    &BSTR::from(method),
                     WBEM_FLAG_RETURN_WBEM_COMPLETE,
                     None,
                     &input,
@@ -220,7 +256,7 @@ fn create(description: &str, kind: Kind) -> Result<u32, String> {
     // SAFETY: balanced below, as in programs::windows_items.
     unsafe {
         let initialized = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
-        let out = call(description, kind);
+        let out = call(method, args);
         if initialized {
             CoUninitialize();
         }

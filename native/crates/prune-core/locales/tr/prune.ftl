@@ -1591,3 +1591,7 @@ modules-duplicates = Birbirinin birebir kopyası olan dosyaları bulun.
 modules-quarantine = Prune’un kenara ayırdıklarını görün ve geri koyun. Bu anahtar dosyaların nasıl kaldırıldığını değiştirmez.
 uninstallModal-restorePointFirst = Önce bir geri yükleme noktası oluştur
 uninstallModal-restorePointToday = Windows günde bir geri yükleme noktasına izin verir ve son 24 saatten kalan bir tane zaten var.
+uninstallModal-protectionOff = Geri yükleme noktası oluşturulmadı: Windows sürücüsü için Sistem Koruması kapalı görünüyor. Açılırsa Windows, geri yükleme noktaları için biraz disk alanı kullanır.
+uninstallModal-protectionTurnOn = Sistem Korumasını aç
+uninstallModal-protectionOn = Sistem Koruması açık. Bir sonraki kaldırmada geri yükleme noktası oluşturulabilir.
+uninstallModal-protectionFailed = Windows açamadı: { $reason }

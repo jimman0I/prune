@@ -1753,3 +1753,7 @@ modules-duplicates = Dateien finden, die exakte Kopien voneinander sind.
 modules-quarantine = Ansehen, was Prune beiseitegelegt hat, und es zurücklegen. Dieser Schalter ändert nicht, wie Dateien entfernt werden.
 uninstallModal-restorePointFirst = Zuerst einen Wiederherstellungspunkt erstellen
 uninstallModal-restorePointToday = Windows erlaubt einen Wiederherstellungspunkt pro Tag, und aus den letzten 24 Stunden gibt es bereits einen.
+uninstallModal-protectionOff = Kein Wiederherstellungspunkt erstellt: Der Computerschutz scheint für das Windows-Laufwerk ausgeschaltet zu sein. Ist er an, nutzt Windows etwas Speicherplatz für Wiederherstellungspunkte.
+uninstallModal-protectionTurnOn = Computerschutz einschalten
+uninstallModal-protectionOn = Der Computerschutz ist eingeschaltet. Bei der nächsten Deinstallation kann ein Wiederherstellungspunkt erstellt werden.
+uninstallModal-protectionFailed = Windows konnte ihn nicht einschalten: { $reason }

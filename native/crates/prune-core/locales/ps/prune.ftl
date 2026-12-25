@@ -1758,3 +1758,7 @@ modules-duplicates = هغه فایلونه ومومئ چې د یو بل دقیق
 modules-quarantine = وګورئ چې Prune څه په څنګ کې ایښي دي، او بېرته یې کېږدئ. دا سویچ د فایلونو د لرې کولو طریقه نه بدلوي.
 uninstallModal-restorePointFirst = لومړی د بیا رغونې ټکی جوړ کړئ
 uninstallModal-restorePointToday = Windows په ورځ کې د بیا رغونې یو ټکی مني، او د وروستیو ۲۴ ساعتونو یو لا دمخه شته.
+uninstallModal-protectionOff = د بیا رغونې ټکی جوړ نه شو: داسې ښکاري چې د Windows ډرایو لپاره د سیسټم ساتنه بنده ده. که چالانه شي، Windows به د بیا رغونې ټکو لپاره د ډیسک یو څه ځای وکاروي.
+uninstallModal-protectionTurnOn = د سیسټم ساتنه چالانه کړئ
+uninstallModal-protectionOn = د سیسټم ساتنه چالانه ده. راتلونکی لرې کول د بیا رغونې ټکی ترلاسه کولی شي.
+uninstallModal-protectionFailed = Windows یې چالانه نه کړای شوه: { $reason }

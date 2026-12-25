@@ -1595,3 +1595,7 @@ modules-duplicates = Egymás pontos másolatait képező fájlok keresése.
 modules-quarantine = Megnézheti, mit tett félre a Prune, és visszateheti. Ez a kapcsoló nem változtat a fájlok eltávolításának módján.
 uninstallModal-restorePointFirst = Előbb visszaállítási pont létrehozása
 uninstallModal-restorePointToday = A Windows naponta egy visszaállítási pontot engedélyez, és az elmúlt 24 órából már van egy.
+uninstallModal-protectionOff = Nem készült visszaállítási pont: a rendszervédelem a Windows meghajtóján kikapcsoltnak tűnik. Bekapcsolva a Windows némi lemezterületet használ a visszaállítási pontokhoz.
+uninstallModal-protectionTurnOn = Rendszervédelem bekapcsolása
+uninstallModal-protectionOn = A rendszervédelem be van kapcsolva. A következő eltávolításnál készülhet visszaállítási pont.
+uninstallModal-protectionFailed = A Windows nem tudta bekapcsolni: { $reason }

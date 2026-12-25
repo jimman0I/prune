@@ -1720,3 +1720,7 @@ modules-duplicates = Znajdź pliki, które są dokładnymi kopiami.
 modules-quarantine = Zobacz, co Prune odłożył, i przywróć to. Ten przełącznik nie zmienia sposobu usuwania plików.
 uninstallModal-restorePointFirst = Najpierw utwórz punkt przywracania
 uninstallModal-restorePointToday = Windows pozwala na jeden punkt przywracania dziennie, a z ostatnich 24 godzin jeden już istnieje.
+uninstallModal-protectionOff = Nie utworzono punktu przywracania: ochrona systemu dla dysku z Windows wygląda na wyłączoną. Po włączeniu Windows przeznaczy część miejsca na dysku na punkty przywracania.
+uninstallModal-protectionTurnOn = Włącz ochronę systemu
+uninstallModal-protectionOn = Ochrona systemu jest włączona. Przy następnym odinstalowaniu można utworzyć punkt przywracania.
+uninstallModal-protectionFailed = Windows nie mógł jej włączyć: { $reason }

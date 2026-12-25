@@ -1591,3 +1591,7 @@ modules-duplicates = 内容がまったく同じファイルを探します。
 modules-quarantine = Prune が退避したものを確認して元に戻せます。このスイッチを切り替えても、ファイルの削除方法は変わりません。
 uninstallModal-restorePointFirst = 先に復元ポイントを作成する
 uninstallModal-restorePointToday = Windows で作成できる復元ポイントは 1 日 1 つです。過去 24 時間以内のものがすでにあります。
+uninstallModal-protectionOff = 復元ポイントは作成されませんでした。Windows ドライブのシステムの保護がオフになっているようです。オンにすると、Windows は復元ポイント用にディスク領域を使います。
+uninstallModal-protectionTurnOn = システムの保護をオンにする
+uninstallModal-protectionOn = システムの保護はオンです。次のアンインストールでは復元ポイントを作成できます。
+uninstallModal-protectionFailed = Windows はオンにできませんでした: { $reason }

@@ -483,3 +483,39 @@ fn a_restore_point_that_was_not_made_is_said_so() {
     made.update(Msg::Event(G, E::RestorePoint(RestorePointResult { created: true, reason: None })));
     assert_eq!(made.restore_point_missing(), None);
 }
+
+fn without_point(reason: &str) -> Uninstall {
+    let mut d = dialog();
+    d.update(Msg::Start);
+    let missing = RestorePointResult { created: false, reason: Some(reason.into()) };
+    d.update(Msg::Event(G, E::RestorePoint(missing)));
+    d
+}
+
+#[test]
+fn protection_is_offered_only_when_it_is_what_is_wrong() {
+    use prune_app::uninstall::dialog::Protect;
+    use prune_core::uninstall::restore_point::PROTECTION_OFF;
+    let mut other = without_point("Windows would not let Prune make one");
+    assert!(other.update(Msg::TurnOnProtection).is_empty());
+
+    let mut d = without_point(PROTECTION_OFF);
+    assert_eq!(d.update(Msg::TurnOnProtection), [Effect::TurnOnProtection { generation: G }]);
+    assert_eq!(d.protect, Protect::Turning);
+    assert!(d.update(Msg::TurnOnProtection).is_empty(), "once at a time");
+    d.update(Msg::ProtectionAnswer(G, Err("access denied".into())));
+    assert_eq!(d.protect, Protect::Failed("access denied".into()));
+    assert!(!d.update(Msg::TurnOnProtection).is_empty(), "can be tried again");
+    d.update(Msg::ProtectionAnswer(G, Ok(())));
+    assert_eq!(d.protect, Protect::On);
+    assert!(d.update(Msg::TurnOnProtection).is_empty());
+}
+
+#[test]
+fn an_answer_for_an_earlier_dialog_changes_nothing() {
+    use prune_app::uninstall::dialog::Protect;
+    let mut d = without_point(prune_core::uninstall::restore_point::PROTECTION_OFF);
+    d.update(Msg::TurnOnProtection);
+    d.update(Msg::ProtectionAnswer(G + 1, Ok(())));
+    assert_eq!(d.protect, Protect::Turning);
+}

@@ -1729,3 +1729,7 @@ modules-duplicates = Gjej skedarë që janë kopje të sakta të njëri-tjetrit.
 modules-quarantine = Shiko çfarë ka lënë mënjanë Prune dhe ktheje. Ky çelës nuk e ndryshon mënyrën si hiqen skedarët.
 uninstallModal-restorePointFirst = Krijo më parë një pikë rikthimi
 uninstallModal-restorePointToday = Windows lejon një pikë rikthimi në ditë dhe ka tashmë një nga 24 orët e fundit.
+uninstallModal-protectionOff = Nuk u krijua pikë rikthimi: mbrojtja e sistemit duket e çaktivizuar për diskun e Windows. Nëse aktivizohet, Windows përdor pak hapësirë në disk për pikat e rikthimit.
+uninstallModal-protectionTurnOn = Aktivizo mbrojtjen e sistemit
+uninstallModal-protectionOn = Mbrojtja e sistemit është aktive. Çinstalimi tjetër mund të ketë një pikë rikthimi.
+uninstallModal-protectionFailed = Windows nuk mundi ta aktivizonte: { $reason }

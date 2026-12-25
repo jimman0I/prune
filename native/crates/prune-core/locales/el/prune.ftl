@@ -1785,3 +1785,7 @@ modules-duplicates = Βρείτε αρχεία που είναι ακριβή α
 modules-quarantine = Δείτε τι έβαλε στην άκρη το Prune και επαναφέρετέ το. Αυτός ο διακόπτης δεν αλλάζει τον τρόπο αφαίρεσης των αρχείων.
 uninstallModal-restorePointFirst = Δημιουργία σημείου επαναφοράς πρώτα
 uninstallModal-restorePointToday = Τα Windows επιτρέπουν ένα σημείο επαναφοράς την ημέρα και υπάρχει ήδη ένα από τις τελευταίες 24 ώρες.
+uninstallModal-protectionOff = Δεν δημιουργήθηκε σημείο επαναφοράς: η Προστασία συστήματος φαίνεται απενεργοποιημένη για τη μονάδα των Windows. Αν ενεργοποιηθεί, τα Windows θα χρησιμοποιούν χώρο στον δίσκο για σημεία επαναφοράς.
+uninstallModal-protectionTurnOn = Ενεργοποίηση Προστασίας συστήματος
+uninstallModal-protectionOn = Η Προστασία συστήματος είναι ενεργή. Η επόμενη απεγκατάσταση μπορεί να έχει σημείο επαναφοράς.
+uninstallModal-protectionFailed = Τα Windows δεν μπόρεσαν να την ενεργοποιήσουν: { $reason }

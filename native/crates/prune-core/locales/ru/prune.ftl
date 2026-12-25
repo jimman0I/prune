@@ -1636,3 +1636,7 @@ modules-duplicates = Поиск файлов, которые являются т
 modules-quarantine = Просмотрите, что Prune отложил, и верните это. Этот переключатель не меняет способ удаления файлов.
 uninstallModal-restorePointFirst = Сначала создать точку восстановления
 uninstallModal-restorePointToday = Windows разрешает одну точку восстановления в день, и за последние 24 часа она уже есть.
+uninstallModal-protectionOff = Точка восстановления не создана: защита системы для диска Windows, похоже, выключена. Если её включить, Windows будет использовать часть места на диске для точек восстановления.
+uninstallModal-protectionTurnOn = Включить защиту системы
+uninstallModal-protectionOn = Защита системы включена. При следующем удалении можно будет создать точку восстановления.
+uninstallModal-protectionFailed = Windows не удалось её включить: { $reason }

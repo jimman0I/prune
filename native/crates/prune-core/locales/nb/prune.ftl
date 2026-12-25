@@ -1771,3 +1771,7 @@ modules-duplicates = Finn filer som er nøyaktige kopier av hverandre.
 modules-quarantine = Se hva Prune har lagt til side, og legg det tilbake. Denne bryteren endrer ikke hvordan filer fjernes.
 uninstallModal-restorePointFirst = Lag et gjenopprettingspunkt først
 uninstallModal-restorePointToday = Windows tillater ett gjenopprettingspunkt om dagen, og det finnes allerede ett fra de siste 24 timene.
+uninstallModal-protectionOff = Ingen gjenopprettingspunkt ble laget: Systembeskyttelse ser ut til å være slått av for Windows-stasjonen. Slås den på, bruker Windows noe diskplass til gjenopprettingspunkter.
+uninstallModal-protectionTurnOn = Slå på systembeskyttelse
+uninstallModal-protectionOn = Systembeskyttelse er på. Neste avinstallering kan få et gjenopprettingspunkt.
+uninstallModal-protectionFailed = Windows kunne ikke slå den på: { $reason }

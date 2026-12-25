@@ -1775,3 +1775,7 @@ modules-duplicates = Пронађите датотеке које су тачн�
 modules-quarantine = Погледајте шта је Prune склонио и вратите то. Овај прекидач не мења начин уклањања датотека.
 uninstallModal-restorePointFirst = Прво направи тачку враћања
 uninstallModal-restorePointToday = Windows дозвољава једну тачку враћања дневно, а из последња 24 сата већ постоји једна.
+uninstallModal-protectionOff = Тачка враћања није направљена: изгледа да је заштита система искључена за Windows диск. Ако се укључи, Windows ће користити део простора на диску за тачке враћања.
+uninstallModal-protectionTurnOn = Укључи заштиту система
+uninstallModal-protectionOn = Заштита система је укључена. Следеће деинсталирање може добити тачку враћања.
+uninstallModal-protectionFailed = Windows није успео да је укључи: { $reason }

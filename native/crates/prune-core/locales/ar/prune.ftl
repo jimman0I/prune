@@ -1788,3 +1788,7 @@ modules-duplicates = اعثر على الملفات المتطابقة تمام�
 modules-quarantine = اطّلع على ما وضعه Prune جانبًا وأعده. لا يغيّر هذا المفتاح طريقة إزالة الملفات.
 uninstallModal-restorePointFirst = أنشئ نقطة استعادة أولاً
 uninstallModal-restorePointToday = يسمح Windows بنقطة استعادة واحدة في اليوم، وتوجد بالفعل نقطة من آخر 24 ساعة.
+uninstallModal-protectionOff = لم تُنشأ نقطة استعادة: يبدو أن حماية النظام متوقفة لمحرك Windows. عند تشغيلها يستخدم Windows بعض مساحة القرص لنقاط الاستعادة.
+uninstallModal-protectionTurnOn = تشغيل حماية النظام
+uninstallModal-protectionOn = حماية النظام قيد التشغيل. يمكن لإلغاء التثبيت التالي أن يحصل على نقطة استعادة.
+uninstallModal-protectionFailed = تعذّر على Windows تشغيلها: { $reason }

@@ -19,6 +19,7 @@ use prune_core::removal::leftovers::RemovalOutcome;
 use prune_core::removal::model::{Destination, RemovalRequest};
 use prune_core::uninstall::model::{PreStep, RestorePointResult, UninstallEvent};
 use prune_core::uninstall::options::UninstallOptions;
+use prune_core::uninstall::restore_point::PROTECTION_OFF;
 use prune_core::uninstall::wizard::WizardEvent;
 use serde_json::{Map, Value, json};
 
@@ -37,6 +38,34 @@ pub enum Step {
     Review,
     Removing,
     Done,
+}
+
+/// Turning System Protection on, offered where it being off cost a restore point.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Protect {
+    #[default]
+    Unasked,
+    Turning,
+    On,
+    Failed(String),
+}
+
+impl Protect {
+    /// Asks, when `point` is missing for that reason and nothing is under way.
+    pub(super) fn ask(&mut self, point: Option<&RestorePointResult>) -> bool {
+        let off = point.is_some_and(|p| p.reason.as_deref() == Some(PROTECTION_OFF));
+        let free = matches!(self, Protect::Unasked | Protect::Failed(_));
+        if off && free {
+            *self = Protect::Turning;
+        }
+        off && free
+    }
+
+    pub(super) fn answer(&mut self, answer: Result<(), String>) {
+        if *self == Protect::Turning {
+            *self = answer.map_or_else(Protect::Failed, |()| Protect::On);
+        }
+    }
 }
 
 /// A leftover scan to run.
@@ -72,6 +101,9 @@ pub enum Effect {
     },
     /// Wake the dialog after `STALL` while the uninstaller runs.
     Stall {
+        generation: u64,
+    },
+    TurnOnProtection {
         generation: u64,
     },
     Scan {
@@ -114,6 +146,8 @@ pub enum Msg {
     Event(u64, UninstallEvent),
     Uninstalled(u64, Result<(), String>),
     Stall(u64),
+    TurnOnProtection,
+    ProtectionAnswer(u64, Result<(), String>),
     Scan,
     ForcedScan,
     Scanned(u64, Result<Box<ScanResult>, String>),
@@ -162,6 +196,7 @@ pub struct Uninstall {
     pub stalled: bool,
     history_id: Option<String>,
     restore_point: Option<RestorePointResult>,
+    pub protect: Protect,
     registry_backup: Option<String>,
     still_installed: bool,
     failure: Option<String>,
@@ -207,6 +242,7 @@ impl Uninstall {
             stalled: false,
             history_id: None,
             restore_point: None,
+            protect: Protect::Unasked,
             registry_backup: None,
             still_installed: false,
             failure: None,
@@ -550,6 +586,14 @@ impl Uninstall {
                 if self.step == Step::Confirm {
                     self.opts.restore_point_before_uninstall = on;
                 }
+                vec![]
+            }
+            Msg::TurnOnProtection => {
+                let point = self.restore_point.as_ref().filter(|r| !r.created);
+                if self.protect.ask(point) { vec![Effect::TurnOnProtection { generation: current }] } else { vec![] }
+            }
+            Msg::ProtectionAnswer(g, answer) if g == current => {
+                self.protect.answer(answer);
                 vec![]
             }
             Msg::ChooseScanMode(mode) => {

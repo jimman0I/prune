@@ -443,8 +443,9 @@ pub fn view<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
     };
     let glass = ctx.glass;
     let mut parts = column![header, rule];
-    if let Some(words) = super::result::missing_note(d, &ctx) {
-        parts = parts.push(container(warning(words, p)).padding(Padding { top: 16.0, ..Padding::from([0.0, 24.0]) }));
+    if let Some(note) = super::result::missing_note(d, &ctx) {
+        let note = super::result::note_view(note, Msg::TurnOnProtection, ctx);
+        parts = parts.push(container(note).padding(Padding { top: 16.0, ..Padding::from([0.0, 24.0]) }));
     }
     container(parts.push(content))
         .max_width(680)

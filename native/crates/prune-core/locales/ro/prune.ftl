@@ -2155,3 +2155,7 @@ modules-duplicates = Găsiți fișiere care sunt copii exacte unele ale altora.
 modules-quarantine = Vedeți ce a pus deoparte Prune și puneți la loc. Acest comutator nu schimbă modul în care sunt eliminate fișierele.
 uninstallModal-restorePointFirst = Creați mai întâi un punct de restaurare
 uninstallModal-restorePointToday = Windows permite un punct de restaurare pe zi și există deja unul din ultimele 24 de ore.
+uninstallModal-protectionOff = Nu s-a creat niciun punct de restaurare: protecția sistemului pare dezactivată pentru unitatea Windows. Dacă este activată, Windows folosește o parte din spațiul pe disc pentru puncte de restaurare.
+uninstallModal-protectionTurnOn = Activați protecția sistemului
+uninstallModal-protectionOn = Protecția sistemului este activată. La următoarea dezinstalare se poate crea un punct de restaurare.
+uninstallModal-protectionFailed = Windows nu a putut-o activa: { $reason }

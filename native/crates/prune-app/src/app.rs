@@ -2147,6 +2147,9 @@ impl App {
             Effect::Stall { generation } => {
                 after(crate::uninstall::flow::STALL, Message::Modal(ModalMsg::Uninstall(Msg::Stall(generation))))
             }
+            Effect::TurnOnProtection { generation } => crate::modal::turn_on_protection(move |a| {
+                Message::Modal(ModalMsg::Uninstall(Msg::ProtectionAnswer(generation, a)))
+            }),
             Effect::Scan { job, generation } => crate::modal::scan(job, opts.clone(), generation),
             Effect::ForcedScan { job, generation } => crate::modal::forced_scan(job, opts.clone(), generation),
             Effect::Remove { request, generation } => {
@@ -2178,6 +2181,9 @@ impl App {
             Effect::Stall { id, generation } => {
                 after(crate::uninstall::flow::STALL, Message::Modal(ModalMsg::Batch(Msg::Stall(generation, id))))
             }
+            Effect::TurnOnProtection { generation } => crate::modal::turn_on_protection(move |a| {
+                Message::Modal(ModalMsg::Batch(Msg::ProtectionAnswer(generation, a)))
+            }),
             Effect::ScanAll { jobs, generation } => crate::modal::scan_all(jobs, opts.clone(), generation),
             Effect::Remove { request, generation } => {
                 crate::modal::remove(request, opts.clone(), batch_removed, generation)

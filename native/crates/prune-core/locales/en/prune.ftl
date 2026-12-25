@@ -1797,3 +1797,7 @@ modules-duplicates = Find files that are exact copies of each other.
 modules-quarantine = See what Prune set aside, and put it back. This switch does not change how files are removed.
 uninstallModal-restorePointFirst = Make a restore point first
 uninstallModal-restorePointToday = Windows allows one restore point a day, and there is already one from the last 24 hours.
+uninstallModal-protectionOff = No restore point was made: System Protection seems to be off for the Windows drive. Turning it on lets Windows use some disk space for restore points.
+uninstallModal-protectionTurnOn = Turn on System Protection
+uninstallModal-protectionOn = System Protection is on. The next uninstall can get a restore point.
+uninstallModal-protectionFailed = Windows could not turn it on: { $reason }

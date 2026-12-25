@@ -1591,3 +1591,7 @@ modules-duplicates = 查找内容完全相同的文件。
 modules-quarantine = 查看 Prune 暂存的内容并将其还原。此开关不会改变文件的移除方式。
 uninstallModal-restorePointFirst = 先创建还原点
 uninstallModal-restorePointToday = Windows 每天只允许创建一个还原点，过去 24 小时内已经有一个。
+uninstallModal-protectionOff = 未创建还原点：Windows 驱动器的系统保护似乎已关闭。开启后，Windows 会使用部分磁盘空间保存还原点。
+uninstallModal-protectionTurnOn = 开启系统保护
+uninstallModal-protectionOn = 系统保护已开启。下次卸载可以创建还原点。
+uninstallModal-protectionFailed = Windows 无法开启：{ $reason }

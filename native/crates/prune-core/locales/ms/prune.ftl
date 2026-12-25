@@ -1591,3 +1591,7 @@ modules-duplicates = Cari fail yang merupakan salinan tepat antara satu sama lai
 modules-quarantine = Lihat apa yang Prune ketepikan, dan kembalikannya. Suis ini tidak mengubah cara fail dibuang.
 uninstallModal-restorePointFirst = Buat titik pemulihan dahulu
 uninstallModal-restorePointToday = Windows membenarkan satu titik pemulihan sehari, dan sudah ada satu daripada 24 jam yang lalu.
+uninstallModal-protectionOff = Tiada titik pemulihan dibuat: Perlindungan Sistem nampaknya dimatikan untuk pemacu Windows. Jika dihidupkan, Windows menggunakan sedikit ruang cakera untuk titik pemulihan.
+uninstallModal-protectionTurnOn = Hidupkan Perlindungan Sistem
+uninstallModal-protectionOn = Perlindungan Sistem dihidupkan. Nyahpasang seterusnya boleh mendapat titik pemulihan.
+uninstallModal-protectionFailed = Windows tidak dapat menghidupkannya: { $reason }

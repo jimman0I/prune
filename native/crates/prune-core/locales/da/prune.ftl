@@ -1767,3 +1767,7 @@ modules-duplicates = Find filer, der er nøjagtige kopier af hinanden.
 modules-quarantine = Se, hvad Prune har lagt til side, og læg det tilbage. Denne kontakt ændrer ikke, hvordan filer fjernes.
 uninstallModal-restorePointFirst = Opret først et gendannelsespunkt
 uninstallModal-restorePointToday = Windows tillader ét gendannelsespunkt om dagen, og der er allerede et fra de seneste 24 timer.
+uninstallModal-protectionOff = Der blev ikke oprettet et gendannelsespunkt: Systembeskyttelse ser ud til at være slået fra for Windows-drevet. Slås den til, bruger Windows noget diskplads til gendannelsespunkter.
+uninstallModal-protectionTurnOn = Slå systembeskyttelse til
+uninstallModal-protectionOn = Systembeskyttelse er slået til. Næste afinstallation kan få et gendannelsespunkt.
+uninstallModal-protectionFailed = Windows kunne ikke slå den til: { $reason }

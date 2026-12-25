@@ -1591,3 +1591,7 @@ modules-duplicates = Temukan file yang merupakan salinan persis satu sama lain.
 modules-quarantine = Lihat apa yang disisihkan Prune, lalu kembalikan. Sakelar ini tidak mengubah cara file dihapus.
 uninstallModal-restorePointFirst = Buat titik pemulihan dahulu
 uninstallModal-restorePointToday = Windows mengizinkan satu titik pemulihan per hari, dan sudah ada satu dari 24 jam terakhir.
+uninstallModal-protectionOff = Titik pemulihan tidak dibuat: Perlindungan Sistem tampaknya nonaktif untuk drive Windows. Jika diaktifkan, Windows memakai sebagian ruang disk untuk titik pemulihan.
+uninstallModal-protectionTurnOn = Aktifkan Perlindungan Sistem
+uninstallModal-protectionOn = Perlindungan Sistem aktif. Penghapusan berikutnya bisa mendapat titik pemulihan.
+uninstallModal-protectionFailed = Windows tidak dapat mengaktifkannya: { $reason }

@@ -329,3 +329,17 @@ fn store_apps_alone_offer_no_restore_point_because_none_is_made() {
     assert!(!batch(&[store("x"), store("y")], opts(json!({}))).restore_point_offered());
     assert!(batch(&[store("x"), prog("a", "A", "a.exe")], opts(json!({}))).restore_point_offered());
 }
+
+#[test]
+fn a_batch_offers_protection_the_same_way() {
+    use prune_app::uninstall::dialog::Protect;
+    use prune_core::uninstall::restore_point::PROTECTION_OFF;
+    let mut b = batch(&[prog("a", "A", "a.exe")], opts(json!({})));
+    b.update(Msg::Start);
+    assert!(b.update(Msg::TurnOnProtection).is_empty(), "nothing is known yet");
+    let missing = RestorePointResult { created: false, reason: Some(PROTECTION_OFF.into()) };
+    b.update(Msg::Event(G, "a".into(), UninstallEvent::RestorePoint(missing)));
+    assert_eq!(b.update(Msg::TurnOnProtection), [Effect::TurnOnProtection { generation: G }]);
+    b.update(Msg::ProtectionAnswer(G, Ok(())));
+    assert_eq!(b.protect, Protect::On);
+}

@@ -9,11 +9,14 @@ use prune_core::programs::view::format_bytes;
 use prune_core::removal::leftovers::RemovalOutcome;
 use prune_core::removal::model::Destination;
 use prune_core::uninstall::model::RestorePointResult;
+use prune_core::uninstall::restore_point::{ONE_A_DAY, PROTECTION_OFF};
 
-use super::dialog::{Msg, Step, Uninstall};
+use super::dialog::{Msg, Protect, Step, Uninstall};
 use super::flow::{item_total, removal_counts_of, split_size};
 use super::view::label;
+use super::view::warning;
 use super::view::{Ctx, primary};
+use crate::applications::widgets::ghost;
 use crate::applications::widgets::{icon, mono_label, plain};
 use crate::theme::Palette;
 
@@ -135,25 +138,56 @@ pub(super) fn task_words(removal: &RemovalOutcome, ctx: &Ctx) -> Vec<(String, In
     out
 }
 
+/// What stands above a dialog's steps about the restore point it asked for.
+pub(super) struct Note {
+    pub words: String,
+    /// The button that turns System Protection on, and whether it can be pressed.
+    pub turn_on: Option<bool>,
+}
+
 /// That the restore point asked for before the uninstaller was not made.
-fn missing_words(point: &RestorePointResult, ctx: &Ctx) -> String {
+fn note(point: &RestorePointResult, protect: &Protect, ctx: &Ctx) -> Note {
+    let t = |key: &str| ctx.catalog.t(key, &[]);
+    let said = |key: &str, reason: &str| ctx.catalog.t(key, &[("reason", FluentValue::from(reason.to_owned()))]);
+    let plain = |words: String| Note { words, turn_on: None };
     let reason = point.reason.clone().unwrap_or_default();
-    if reason == prune_core::uninstall::restore_point::ONE_A_DAY {
-        return ctx.catalog.t("uninstallModal.restorePointToday", &[]);
+    if reason == ONE_A_DAY {
+        return plain(t("uninstallModal.restorePointToday"));
     }
-    ctx.catalog.t("uninstallModal.noRestorePoint", &[("reason", FluentValue::from(reason))])
+    if reason != PROTECTION_OFF {
+        return plain(said("uninstallModal.noRestorePoint", &reason));
+    }
+    match protect {
+        Protect::On => plain(t("uninstallModal.protectionOn")),
+        Protect::Failed(why) => Note { words: said("uninstallModal.protectionFailed", why), turn_on: Some(true) },
+        _ => Note { words: t("uninstallModal.protectionOff"), turn_on: Some(*protect != Protect::Turning) },
+    }
 }
 
 /// The note above the dialog's steps. Not twice: the done step has its own
-/// line when the removal got no restore point either.
-pub(super) fn missing_note(d: &Uninstall, ctx: &Ctx) -> Option<String> {
+/// line when the removal got no restore point either, unless there is
+/// something to press.
+pub(super) fn missing_note(d: &Uninstall, ctx: &Ctx) -> Option<Note> {
     let below = d.step == Step::Done && d.removal.as_ref().is_some_and(|r| !r.restore_point.created);
-    d.restore_point_missing().filter(|_| !below).map(|point| missing_words(point, ctx))
+    let note = note(d.restore_point_missing()?, &d.protect, ctx);
+    (!below || note.turn_on.is_some()).then_some(note)
 }
 
-pub(super) fn batch_missing_note(b: &Batch, ctx: &Ctx) -> Option<String> {
+pub(super) fn batch_missing_note(b: &Batch, ctx: &Ctx) -> Option<Note> {
     let below = b.phase == Phase::Done && b.removal.as_ref().is_some_and(|r| !r.restore_point.created);
-    b.restore_point_missing().filter(|_| !below).map(|point| missing_words(point, ctx))
+    let note = note(b.restore_point_missing()?, &b.protect, ctx);
+    (!below || note.turn_on.is_some()).then_some(note)
+}
+
+/// The note, with its button under it.
+pub(super) fn note_view<'a, M: Clone + 'a>(note: Note, turn_on: M, ctx: Ctx<'a>) -> Element<'a, M> {
+    let p = ctx.palette;
+    let mut out = column![warning(note.words, p)].spacing(8);
+    if let Some(ready) = note.turn_on {
+        let word = ctx.catalog.t("uninstallModal.protectionTurnOn", &[]);
+        out = out.push(ghost(word, 12.5, true, ready.then_some(turn_on), p));
+    }
+    out.into()
 }
 
 /// That there is no restore point, and why.

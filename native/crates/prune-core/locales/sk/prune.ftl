@@ -1705,3 +1705,7 @@ modules-duplicates = Nájde súbory, ktoré sú presnými kópiami.
 modules-quarantine = Pozrite si, čo Prune odložil, a vráťte to. Tento prepínač nemení spôsob odstraňovania súborov.
 uninstallModal-restorePointFirst = Najprv vytvoriť bod obnovenia
 uninstallModal-restorePointToday = Windows povoľuje jeden bod obnovenia denne a z posledných 24 hodín už jeden existuje.
+uninstallModal-protectionOff = Bod obnovenia nevznikol: ochrana systému je pre disk s Windows zrejme vypnutá. Po zapnutí bude Windows na body obnovenia využívať časť miesta na disku.
+uninstallModal-protectionTurnOn = Zapnúť ochranu systému
+uninstallModal-protectionOn = Ochrana systému je zapnutá. Pri ďalšom odinštalovaní možno vytvoriť bod obnovenia.
+uninstallModal-protectionFailed = Windows ju nedokázal zapnúť: { $reason }

@@ -1785,3 +1785,7 @@ modules-duplicates = Trova i file che sono copie esatte l’uno dell’altro.
 modules-quarantine = Guarda cosa Prune ha messo da parte e rimettilo a posto. Questo interruttore non cambia il modo in cui i file vengono rimossi.
 uninstallModal-restorePointFirst = Crea prima un punto di ripristino
 uninstallModal-restorePointToday = Windows consente un punto di ripristino al giorno e ne esiste già uno delle ultime 24 ore.
+uninstallModal-protectionOff = Nessun punto di ripristino creato: la Protezione sistema sembra disattivata per l’unità di Windows. Se attivata, Windows usa un po’ di spazio su disco per i punti di ripristino.
+uninstallModal-protectionTurnOn = Attiva Protezione sistema
+uninstallModal-protectionOn = La Protezione sistema è attiva. La prossima disinstallazione potrà avere un punto di ripristino.
+uninstallModal-protectionFailed = Windows non è riuscito ad attivarla: { $reason }

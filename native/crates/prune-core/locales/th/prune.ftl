@@ -1591,3 +1591,7 @@ modules-duplicates = ค้นหาไฟล์ที่เป็นสำเ�
 modules-quarantine = ดูสิ่งที่ Prune เก็บแยกไว้และนำกลับคืน สวิตช์นี้ไม่เปลี่ยนวิธีลบไฟล์
 uninstallModal-restorePointFirst = สร้างจุดคืนค่าก่อน
 uninstallModal-restorePointToday = Windows อนุญาตจุดคืนค่าวันละหนึ่งจุด และมีจุดจาก 24 ชั่วโมงที่ผ่านมาอยู่แล้ว
+uninstallModal-protectionOff = ไม่ได้สร้างจุดคืนค่า: ดูเหมือนว่าการป้องกันระบบของไดรฟ์ Windows จะปิดอยู่ เมื่อเปิดแล้ว Windows จะใช้พื้นที่ดิสก์บางส่วนสำหรับจุดคืนค่า
+uninstallModal-protectionTurnOn = เปิดการป้องกันระบบ
+uninstallModal-protectionOn = การป้องกันระบบเปิดอยู่ การถอนการติดตั้งครั้งถัดไปจะสร้างจุดคืนค่าได้
+uninstallModal-protectionFailed = Windows ไม่สามารถเปิดได้: { $reason }

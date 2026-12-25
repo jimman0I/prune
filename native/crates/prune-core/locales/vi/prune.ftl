@@ -1591,3 +1591,7 @@ modules-duplicates = Tìm các tệp là bản sao y hệt nhau.
 modules-quarantine = Xem những gì Prune đã để riêng và đưa chúng trở lại. Công tắc này không thay đổi cách tệp bị xóa.
 uninstallModal-restorePointFirst = Tạo điểm khôi phục trước
 uninstallModal-restorePointToday = Windows chỉ cho phép một điểm khôi phục mỗi ngày và đã có một điểm trong 24 giờ qua.
+uninstallModal-protectionOff = Chưa tạo điểm khôi phục: Bảo vệ Hệ thống có vẻ đang tắt cho ổ đĩa Windows. Khi bật, Windows sẽ dùng một phần dung lượng đĩa cho các điểm khôi phục.
+uninstallModal-protectionTurnOn = Bật Bảo vệ Hệ thống
+uninstallModal-protectionOn = Bảo vệ Hệ thống đang bật. Lần gỡ cài đặt tiếp theo có thể có điểm khôi phục.
+uninstallModal-protectionFailed = Windows không thể bật: { $reason }

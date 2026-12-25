@@ -1733,3 +1733,7 @@ modules-duplicates = Leidke failid, mis on üksteise täpsed koopiad.
 modules-quarantine = Vaadake, mida Prune kõrvale pani, ja pange see tagasi. See lüliti ei muuda failide eemaldamise viisi.
 uninstallModal-restorePointFirst = Loo esmalt taastepunkt
 uninstallModal-restorePointToday = Windows lubab ühe taastepunkti päevas ja viimase 24 tunni jooksul on see juba loodud.
+uninstallModal-protectionOff = Taastepunkti ei loodud: süsteemikaitse näib olevat Windowsi draivil välja lülitatud. Sisselülitamisel kasutab Windows taastepunktide jaoks osa kettaruumist.
+uninstallModal-protectionTurnOn = Lülita süsteemikaitse sisse
+uninstallModal-protectionOn = Süsteemikaitse on sees. Järgmisel desinstallimisel saab luua taastepunkti.
+uninstallModal-protectionFailed = Windows ei saanud seda sisse lülitada: { $reason }

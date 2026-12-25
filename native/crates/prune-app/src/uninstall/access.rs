@@ -15,7 +15,7 @@ use super::forced::{self, Forced};
 use super::hunter::{self, Hunter};
 use super::monitor::{self, MonitorDialog};
 use super::other_accounts::{self, OtherAccounts};
-use super::result::{batch_missing_note, destination_word, item_phrase, missing_note, restore_words, task_words};
+use super::result::{Note, batch_missing_note, destination_word, item_phrase, missing_note, restore_words, task_words};
 use super::review::{
     REMOVABLE, Review, TIERS, failed_groups, group_label_key, is_group_open, offer_bulk_select, row_text, rows,
     selected_size, tier_keys, tier_word, total_items,
@@ -126,6 +126,16 @@ fn review<M: Clone>(r: Review<'_, M>, c: &Ctx) -> Vec<Item<M>> {
     out
 }
 
+/// The restore point's note, with its button.
+fn protection<M>(note: Note, turn_on: M, c: &Ctx) -> Vec<Item<M>> {
+    let mut out = vec![Item::text(note.words)];
+    if let Some(ready) = note.turn_on {
+        let word = c.catalog.t("uninstallModal.protectionTurnOn", &[]);
+        out.push(Item::button(word, ready.then_some(turn_on)));
+    }
+    out
+}
+
 /// What a removal did, after its headline.
 fn done<M>(removal: &RemovalOutcome, c: &Ctx) -> Vec<Item<M>> {
     let counts = removal_counts_of(removal);
@@ -222,7 +232,9 @@ pub fn single(d: &Uninstall, c: &Ctx) -> Vec<Item<dialog::Msg>> {
     let t = |key: &str| c.catalog.t(key, &[]);
     let named = |key: &str| said(key, "name", &d.program.name, c);
     let mut out = vec![Item::live(single_news(d, c))];
-    out.extend(missing_note(d, c).map(Item::text));
+    if let Some(note) = missing_note(d, c) {
+        out.extend(protection(note, dialog::Msg::TurnOnProtection, c));
+    }
     match d.step {
         Step::Confirm => {
             if d.running {
@@ -309,7 +321,9 @@ pub fn several(b: &Batch, c: &Ctx) -> Vec<Item<batch::Msg>> {
     use batch::{Msg, Phase, Status};
     let t = |key: &str| c.catalog.t(key, &[]);
     let mut out = vec![Item::live(batch_news(b, c))];
-    out.extend(batch_missing_note(b, c).map(Item::text));
+    if let Some(note) = batch_missing_note(b, c) {
+        out.extend(protection(note, batch::Msg::TurnOnProtection, c));
+    }
     match b.phase {
         Phase::Confirm => {
             out.extend(texts(b.intro_words(c)));

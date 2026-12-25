@@ -1711,3 +1711,7 @@ modules-duplicates = Etsi tiedostot, jotka ovat toistensa tarkkoja kopioita.
 modules-quarantine = Katso, mitä Prune siirsi sivuun, ja palauta se. Tämä kytkin ei muuta sitä, miten tiedostot poistetaan.
 uninstallModal-restorePointFirst = Luo ensin palautuspiste
 uninstallModal-restorePointToday = Windows sallii yhden palautuspisteen päivässä, ja viimeisten 24 tunnin ajalta sellainen on jo olemassa.
+uninstallModal-protectionOff = Palautuspistettä ei luotu: järjestelmän suojaus näyttää olevan pois käytöstä Windows-asemalla. Kun se otetaan käyttöön, Windows käyttää levytilaa palautuspisteille.
+uninstallModal-protectionTurnOn = Ota järjestelmän suojaus käyttöön
+uninstallModal-protectionOn = Järjestelmän suojaus on käytössä. Seuraava poisto voi saada palautuspisteen.
+uninstallModal-protectionFailed = Windows ei voinut ottaa sitä käyttöön: { $reason }

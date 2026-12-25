@@ -1697,3 +1697,7 @@ modules-duplicates = Finna skrár sem eru nákvæm afrit hver af annarri.
 modules-quarantine = Sjáðu það sem Prune lagði til hliðar og settu það aftur. Þessi rofi breytir ekki því hvernig skrár eru fjarlægðar.
 uninstallModal-restorePointFirst = Búa fyrst til endurheimtarpunkt
 uninstallModal-restorePointToday = Windows leyfir einn endurheimtarpunkt á dag og það er þegar til einn frá síðustu 24 klukkustundum.
+uninstallModal-protectionOff = Enginn endurheimtarpunktur var búinn til: kerfisvörn virðist vera slökkt fyrir Windows-drifið. Sé kveikt á henni notar Windows hluta af diskplássi fyrir endurheimtarpunkta.
+uninstallModal-protectionTurnOn = Kveikja á kerfisvörn
+uninstallModal-protectionOn = Kveikt er á kerfisvörn. Næsta fjarlæging getur fengið endurheimtarpunkt.
+uninstallModal-protectionFailed = Windows gat ekki kveikt á henni: { $reason }

@@ -1591,3 +1591,7 @@ modules-duplicates = 내용이 똑같은 파일을 찾습니다.
 modules-quarantine = Prune이 따로 보관한 항목을 보고 되돌립니다. 이 스위치는 파일 제거 방식을 바꾸지 않습니다.
 uninstallModal-restorePointFirst = 먼저 복원 지점 만들기
 uninstallModal-restorePointToday = Windows는 하루에 복원 지점 하나만 허용하며, 지난 24시간 안에 만든 것이 이미 있습니다.
+uninstallModal-protectionOff = 복원 지점을 만들지 못했습니다. Windows 드라이브의 시스템 보호가 꺼져 있는 것 같습니다. 켜면 Windows가 복원 지점에 디스크 공간을 사용합니다.
+uninstallModal-protectionTurnOn = 시스템 보호 켜기
+uninstallModal-protectionOn = 시스템 보호가 켜져 있습니다. 다음 제거부터 복원 지점을 만들 수 있습니다.
+uninstallModal-protectionFailed = Windows에서 켜지 못했습니다: { $reason }

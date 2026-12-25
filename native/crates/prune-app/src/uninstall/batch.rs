@@ -5,6 +5,7 @@
 //!
 //! Like the single dialog, `update` answers `Effect`s and every worker's
 //! answer carries the dialog's `generation`.
+use super::dialog::Protect;
 use prune_core::uninstall::model::RestorePointResult;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -193,6 +194,9 @@ pub enum Effect {
         id: String,
         generation: u64,
     },
+    TurnOnProtection {
+        generation: u64,
+    },
     /// Scan for each program's leftovers, one after another.
     ScanAll {
         jobs: Vec<(String, ScanJob)>,
@@ -221,6 +225,8 @@ pub enum Msg {
     Event(u64, String, UninstallEvent),
     ProgramDone(u64, String, Result<(), String>),
     Stall(u64, String),
+    TurnOnProtection,
+    ProtectionAnswer(u64, Result<(), String>),
     Stop,
     Scan,
     Scanned(u64, Result<Vec<(String, ScanResult)>, String>),
@@ -240,6 +246,7 @@ pub struct Batch {
     pub opts: UninstallOptions,
     restore_made: bool,
     restore_missing: Option<RestorePointResult>,
+    pub protect: Protect,
     pub generation: u64,
     /// "Batch uninstall: N programs", the removal's and the Undo's name.
     pub history_label: String,
@@ -270,6 +277,7 @@ impl Batch {
             opts,
             restore_made: false,
             restore_missing: None,
+            protect: Protect::Unasked,
             generation,
             history_label,
             phase: Phase::Confirm,
@@ -396,6 +404,14 @@ impl Batch {
             Msg::RestorePoint(on) if self.phase == Phase::Confirm => {
                 self.opts.restore_point_before_uninstall = on;
                 Vec::new()
+            }
+            Msg::TurnOnProtection => {
+                let point = self.restore_missing.as_ref().filter(|_| !self.restore_made);
+                if self.protect.ask(point) { vec![Effect::TurnOnProtection { generation: current }] } else { vec![] }
+            }
+            Msg::ProtectionAnswer(g, answer) if g == current => {
+                self.protect.answer(answer);
+                vec![]
             }
             Msg::Start if self.phase == Phase::Confirm => {
                 self.phase = Phase::Running;
@@ -847,8 +863,9 @@ pub fn view<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
     };
     let glass = ctx.glass;
     let mut parts = column![header];
-    if let Some(words) = super::result::batch_missing_note(b, &ctx) {
-        parts = parts.push(container(super::view::warning(words, p)).padding(Padding::from([0.0, 24.0])));
+    if let Some(note) = super::result::batch_missing_note(b, &ctx) {
+        let note = super::result::note_view(note, Msg::TurnOnProtection, ctx);
+        parts = parts.push(container(note).padding(Padding::from([0.0, 24.0])));
     }
     container(parts.push(content))
         .max_width(680)

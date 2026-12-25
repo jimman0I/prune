@@ -2756,3 +2756,7 @@ modules-duplicates = Raskite failus, kurie yra tikslios vienas kito kopijos.
 modules-quarantine = Peržiūrėkite, ką „Prune“ atidėjo, ir grąžinkite. Šis jungiklis nekeičia, kaip šalinami failai.
 uninstallModal-restorePointFirst = Pirmiausia sukurti atkūrimo tašką
 uninstallModal-restorePointToday = Windows leidžia vieną atkūrimo tašką per dieną, o per pastarąsias 24 valandas toks jau sukurtas.
+uninstallModal-protectionOff = Atkūrimo taškas nesukurtas: panašu, kad Windows disko sistemos apsauga išjungta. Ją įjungus, Windows naudos dalį disko vietos atkūrimo taškams.
+uninstallModal-protectionTurnOn = Įjungti sistemos apsaugą
+uninstallModal-protectionOn = Sistemos apsauga įjungta. Kitą kartą šalinant gali būti sukurtas atkūrimo taškas.
+uninstallModal-protectionFailed = Windows nepavyko jos įjungti: { $reason }

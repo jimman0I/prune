@@ -268,6 +268,11 @@ fn many(m: batch::Msg) -> Message {
     Message::Modal(ModalMsg::Batch(m))
 }
 
+/// System Protection, turned on because the person pressed for it.
+pub fn turn_on_protection(answer: impl Fn(Result<(), String>) -> Message + Send + 'static) -> Task<Message> {
+    worker_or(move |send| send(answer(prune_core::uninstall::restore_point::enable())), None)
+}
+
 /// The program's own uninstaller, its events as they happen.
 pub fn run_uninstall(program_id: String, opts: UninstallOptions, generation: u64) -> Task<Message> {
     worker_or(

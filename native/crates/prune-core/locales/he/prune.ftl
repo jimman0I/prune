@@ -1841,3 +1841,7 @@ modules-duplicates = מציאת קבצים שהם עותקים מדויקים ז
 modules-quarantine = צפייה במה ש‑Prune הניח בצד והחזרתו. המתג הזה לא משנה את אופן הסרת הקבצים.
 uninstallModal-restorePointFirst = ליצור קודם נקודת שחזור
 uninstallModal-restorePointToday = Windows מאפשרת נקודת שחזור אחת ביום, וכבר קיימת אחת מ-24 השעות האחרונות.
+uninstallModal-protectionOff = לא נוצרה נקודת שחזור: נראה שהגנת המערכת כבויה בכונן Windows. הפעלתה מאפשרת ל-Windows להשתמש בשטח דיסק לנקודות שחזור.
+uninstallModal-protectionTurnOn = הפעלת הגנת המערכת
+uninstallModal-protectionOn = הגנת המערכת פועלת. בהסרה הבאה אפשר יהיה ליצור נקודת שחזור.
+uninstallModal-protectionFailed = Windows לא הצליחה להפעיל אותה: { $reason }

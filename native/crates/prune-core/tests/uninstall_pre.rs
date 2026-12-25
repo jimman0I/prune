@@ -215,8 +215,8 @@ fn makes_the_restore_point_before_the_registry_backup() {
 #[test]
 fn restore_point_answers_are_mapped_and_never_fail() {
     assert_eq!(restore_point_outcome(Ok(0)), RestorePointResult { created: true, reason: None });
-    let refused = restore_point_outcome(Ok(1058));
-    assert!(!refused.created && refused.reason.as_deref().is_some_and(|r| r.contains("1058")));
+    let refused = restore_point_outcome(Ok(87));
+    assert!(!refused.created && refused.reason.as_deref().is_some_and(|r| r.contains("87")));
     assert_eq!(
         restore_point_outcome(Err("Access is denied.".into())),
         RestorePointResult { created: false, reason: Some("Access is denied.".into()) }
@@ -375,4 +375,15 @@ fn a_point_counts_as_made_only_when_the_newest_one_is_new() {
     let refused = RestorePointResult { created: false, reason: Some("why".into()) };
     assert_eq!(confirm(refused.clone(), age(5 * 60)), refused);
     assert!(confirm(refused, age(2)).created);
+}
+
+#[test]
+fn protection_being_off_has_a_reason_of_its_own() {
+    use prune_core::uninstall::restore_point::{PROTECTION_OFF, confirm, restore_point_outcome};
+    // ERROR_SERVICE_DISABLED, or a success that left no point at all.
+    let disabled = restore_point_outcome(Ok(1058));
+    assert_eq!(disabled.reason.as_deref(), Some(PROTECTION_OFF));
+    let empty = confirm(RestorePointResult { created: true, reason: None }, Ok(None));
+    assert_eq!(empty.reason.as_deref(), Some(PROTECTION_OFF));
+    assert_ne!(restore_point_outcome(Ok(5)).reason.as_deref(), Some(PROTECTION_OFF));
 }

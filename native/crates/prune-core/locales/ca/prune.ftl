@@ -1761,3 +1761,7 @@ modules-duplicates = Troba fitxers que són còpies exactes entre si.
 modules-quarantine = Mira què ha apartat el Prune i torna-ho al seu lloc. Aquest interruptor no canvia com s’eliminen els fitxers.
 uninstallModal-restorePointFirst = Crea primer un punt de restauració
 uninstallModal-restorePointToday = El Windows permet un punt de restauració al dia, i ja n'hi ha un de les darreres 24 hores.
+uninstallModal-protectionOff = No s'ha creat cap punt de restauració: sembla que la protecció del sistema està desactivada a la unitat del Windows. Si s'activa, el Windows farà servir espai de disc per als punts de restauració.
+uninstallModal-protectionTurnOn = Activa la protecció del sistema
+uninstallModal-protectionOn = La protecció del sistema està activada. La propera desinstal·lació pot tenir un punt de restauració.
+uninstallModal-protectionFailed = El Windows no l'ha pogut activar: { $reason }
