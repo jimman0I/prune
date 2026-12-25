@@ -1,0 +1,4 @@
+# The same compiler here and on GitHub, so a new lint shows up before a push.
+[toolchain]
+channel = "1.101.0"
+components = ["clippy", "rustfmt"]

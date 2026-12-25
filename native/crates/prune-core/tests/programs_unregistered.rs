@@ -39,7 +39,7 @@ fn windows_and_the_microsoft_container_are_never_a_leftover() {
     // A Microsoft PRODUCT is exactly what an uninstall of it leaves behind.
     assert_eq!(os_component_refusal(r"C:\Program Files\Microsoft Office", &e), None);
     assert_eq!(os_component_refusal(r"C:\Users\u\AppData\Local\Microsoft\VSCode", &e), None);
-    assert_eq!(os_component_refusal(r"C:\Windows Kits\10", &e), Some("That belongs to Windows.").filter(|_| false));
+    assert_eq!(os_component_refusal(r"C:\Windows Kits\10", &e), None);
 }
 
 #[test]

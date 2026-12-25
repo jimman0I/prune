@@ -112,7 +112,7 @@ A native Windows app in Rust, in [`native/`](native/): one crate for the engine,
 
 ## Build it yourself
 
-Needs [Rust](https://rustup.rs) 1.90 or newer and the Visual Studio C++ build tools.
+Needs [Rust](https://rustup.rs) (the version in `native/rust-toolchain.toml`, fetched by itself) and the Visual Studio C++ build tools.
 
 ```bash
 cd native

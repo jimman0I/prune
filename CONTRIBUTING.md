@@ -15,7 +15,7 @@ be. A change that argues with it is a conversation, not a patch.
 
 ## Running it
 
-Prune is the Rust workspace in `native/`. Rust 1.90 or newer, and the
+Prune is the Rust workspace in `native/`. Rust (the version in `native/rust-toolchain.toml`, which rustup fetches by itself), and the
 Visual Studio C++ build tools.
 
 ```bash

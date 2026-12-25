@@ -92,8 +92,8 @@ impl Window {
         let mut pixels = tiny_skia::PixmapMut::from_bytes(&mut whole, size.width, size.height).expect("pixels");
         let all = [Rectangle::with_size(viewport.logical_size())];
         self.renderer.draw(&mut pixels, &viewport, &all, app.palette().bg_base);
-        let apart = |(a, b): (&[u8], &[u8])| a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
-        let (was, is) = (self.pixels.chunks_exact(4), whole.chunks_exact(4));
+        let apart = |(a, b): (&[u8; 4], &[u8; 4])| a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
+        let (was, is) = (self.pixels.as_chunks::<4>().0.iter(), whole.as_chunks::<4>().0.iter());
         let wrong: Vec<(usize, u8)> = was.zip(is).map(apart).enumerate().filter(|(_, by)| *by > 6).collect();
         if wrong.len() < 10 && wrong.iter().all(|(_, by)| *by <= 32) {
             return Vec::new();

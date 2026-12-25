@@ -396,9 +396,9 @@ mod windows_only {
         let image = extract_icon(&format!(r"{system}\System32\notepad.exe"), 0).expect("notepad has an icon");
         assert_eq!((image.width, image.height), (64, 64));
         assert_eq!(image.rgba.len(), 64 * 64 * 4);
-        let pixels: std::collections::HashSet<&[u8]> = image.rgba.chunks_exact(4).collect();
+        let pixels: std::collections::HashSet<&[u8; 4]> = image.rgba.as_chunks::<4>().0.iter().collect();
         assert!(pixels.len() > 8, "an icon is a picture, not one colour");
-        assert!(image.rgba.chunks_exact(4).any(|p| p[3] > 0), "and it is visible");
+        assert!(image.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0), "and it is visible");
         assert!(extract_icon(r"C:\no\such.exe", 0).is_none());
     }
 
@@ -566,7 +566,7 @@ mod windows_only {
         drop(writer);
         let image = decode_raster(&path).unwrap();
         assert_eq!((image.width, image.height), (64, 64));
-        let visible: Vec<&[u8]> = image.rgba.chunks_exact(4).filter(|p| p[3] > 0).collect();
+        let visible: Vec<&[u8; 4]> = image.rgba.as_chunks::<4>().0.iter().filter(|p| p[3] > 0).collect();
         // The odd offset leaves partly covered edge pixels, which is what the check is about.
         assert!(visible.iter().any(|p| p[3] < 255), "no partial-alpha edge to check");
         for p in visible {
