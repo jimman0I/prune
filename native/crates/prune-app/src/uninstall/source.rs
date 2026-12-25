@@ -3,7 +3,7 @@
 //! an update (3.x `SourceRemovalDialog.jsx`, with its second question when
 //! no restore point could be made).
 use iced::widget::{column, container, row, text};
-use iced::{Border, Element, Length};
+use iced::{Alignment, Border, Element, Length};
 use prune_core::i18n::{Catalog, FluentValue};
 use prune_core::programs::model::{Program, Source};
 use prune_core::uninstall::sources::SourceOutcome;
@@ -259,11 +259,13 @@ pub fn view<'a>(d: &'a SourceRemove, ctx: Ctx<'a>) -> Element<'a, Msg> {
         c = c.push(label(e.as_str(), 12.0, p.danger));
     }
     let confirm = confirm_words(d, &ctx);
-    let mut buttons = row![ghost(close_words(d, &ctx), 13.0, true, (!d.busy()).then_some(Msg::Close), p)].spacing(10);
+    let mut buttons = row![ghost(close_words(d, &ctx), 13.0, true, (!d.busy()).then_some(Msg::Close), p)]
+        .spacing(10)
+        .align_y(Alignment::Center);
     if d.state != State::Done {
         let action = (!d.busy()).then_some(Msg::Confirm);
         buttons = buttons.push(if d.kind == Kind::Store || d.state == State::Consent {
-            crate::applications::widgets::remove(confirm, Msg::Confirm, p)
+            super::view::danger(confirm, 13.0, [9.0, 17.0], action, p)
         } else {
             primary(confirm, action, p)
         });

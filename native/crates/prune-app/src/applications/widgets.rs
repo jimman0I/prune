@@ -491,6 +491,15 @@ mod tests {
     use super::{BadgeKind, badge, flex_wrap_plan, ghost, laid_out, remove};
     use crate::theme::palette;
 
+    /// "Cancel" and the red button beside it in a dialog.
+    #[test]
+    fn a_dialogs_two_buttons_are_equally_tall() {
+        let p = palette(true);
+        let height = |e| laid_out::<()>(e).height;
+        let red = crate::uninstall::view::danger("Remove app".into(), 13.0, [9.0, 17.0], Some(()), p);
+        assert_eq!(height(red), height(ghost("Cancel", 13.0, true, Some(()), p)));
+    }
+
     /// 3.x's outlined boxes are CSS border-box: the 1 px border sits outside
     /// the padding and adds 2 px each way. Measured on 3.x at 1264 x 800: the
     /// tool buttons 42 px tall, a row's Folder button 34.5, "Other accounts"

@@ -324,7 +324,7 @@ pub fn view<'a, M: Clone + 'a>(r: Review<'a, M>, ctx: Ctx<'a>) -> Element<'a, M>
     // `disabled={selectedCount === 0}`). Permanent's used to stay live and
     // closed the dialog with an empty request.
     let action = if destination == Destination::Permanent && selected > 0 {
-        crate::applications::widgets::remove(action_word, on.confirm.clone(), p)
+        super::view::danger(action_word, 13.0, [9.0, 17.0], Some(on.confirm.clone()), p)
     } else {
         super::view::primary(action_word, (selected > 0).then_some(on.confirm.clone()), p)
     };
