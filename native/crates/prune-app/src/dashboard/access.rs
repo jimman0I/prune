@@ -66,6 +66,10 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
     let notes = [words::freed(d, c), words::last_clean(d, data.now_ms, c)];
     clean.extend(notes.into_iter().flatten().map(Item::text));
     out.push(Item::group(c.t("dashboardQolV3.clean.title"), clean));
+    if data.waiting > 0 {
+        let (title, review) = words::waiting(data.waiting, c);
+        out.push(Item::group(title, vec![Item::button(review, Some(Msg::ReviewStartup))]));
+    }
 
     for quiet in words::quiet(d, data, c) {
         let mut items = vec![Item::text(joined(quiet.lines))];

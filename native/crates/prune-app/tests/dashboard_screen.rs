@@ -57,6 +57,7 @@ fn short(effects: &[Effect]) -> Vec<&'static str> {
             Effect::Go(_) => "go",
             Effect::OpenHistory => "history",
             Effect::OpenTools => "tools",
+            Effect::ReviewStartup => "startup",
         })
         .collect()
 }

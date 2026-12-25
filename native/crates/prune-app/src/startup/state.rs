@@ -65,6 +65,8 @@ pub enum Msg {
     /// Something that says nothing when it works.
     Done(Result<(), String>),
     Add,
+    /// The known programs that can wait, listed to be turned off.
+    Recommended,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,6 +99,7 @@ pub enum Effect {
     Remove(Taken, Batch),
     Export(Format),
     AskToAdd,
+    AskPicks,
     Say(Said),
 }
 
@@ -342,6 +345,7 @@ impl Startup {
             Msg::Done(Ok(())) => {}
             Msg::Done(Err(why)) => return vec![Effect::Say(Said::Failed(why))],
             Msg::Add => return vec![Effect::AskToAdd],
+            Msg::Recommended => return vec![Effect::AskPicks],
         }
         Vec::new()
     }

@@ -69,6 +69,8 @@ pub enum Msg {
     Go(Screen),
     OpenHistory,
     OpenTools,
+    /// Simple mode: the startup programs that can wait.
+    ReviewStartup,
     DriveDetails,
     Activity,
     ReadWear,
@@ -95,6 +97,7 @@ pub enum Effect {
     Go(Screen),
     OpenHistory,
     OpenTools,
+    ReviewStartup,
 }
 
 /// What the "Clean recommended" card shows.
@@ -184,6 +187,7 @@ impl Dashboard {
             Msg::Go(screen) => return vec![Effect::Go(screen)],
             Msg::OpenHistory => return vec![Effect::OpenHistory],
             Msg::OpenTools => return vec![Effect::OpenTools],
+            Msg::ReviewStartup => return vec![Effect::ReviewStartup],
             Msg::DriveDetails => self.drive_open = !self.drive_open,
             Msg::Activity => self.activity_folded = !self.activity_folded,
             Msg::ReadWear => {

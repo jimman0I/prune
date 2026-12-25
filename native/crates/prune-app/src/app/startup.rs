@@ -4,6 +4,7 @@ use std::time::Duration;
 use iced::Task;
 use iced::widget::operation;
 use prune_core::i18n::{FluentValue, count};
+use prune_core::interface::{self, Mode};
 use prune_core::startup::export::{Format, Words, write};
 use prune_core::startup::model::Item as Entry;
 
@@ -12,6 +13,7 @@ use crate::access::{Laid, lay};
 use crate::applications::RowMove;
 use crate::modal::{Modal, ModalMsg};
 use crate::startup::add::{self, Add};
+use crate::startup::picks::{self, Picks};
 use crate::startup::state::{Said, Taken, Which};
 use crate::startup::{Effect, Msg, Startup, access, effects, page};
 use crate::toast::{NewToast, ToastAction, Tone};
@@ -36,6 +38,30 @@ impl App {
     pub(super) fn startup_opened(&mut self) -> Task<Message> {
         let effects = self.startup.opened();
         self.startup_effects(effects)
+    }
+
+    /// Simple mode says on the Dashboard what can wait, so it reads the list.
+    pub(super) fn startup_for_dashboard(&mut self) -> Task<Message> {
+        match interface::mode(&self.settings) {
+            Mode::Simple => self.startup_opened(),
+            Mode::Full => Task::none(),
+        }
+    }
+
+    pub(super) fn open_picks(&mut self) {
+        if let Some(picks) = Picks::of(self.startup.list()) {
+            self.modal = Some(Modal::StartupPicks(picks));
+        }
+    }
+
+    /// Through the same switch as one entry, so each can be turned back on.
+    pub(super) fn turn_off_picks(&mut self) -> Task<Message> {
+        let Some(Modal::StartupPicks(picks)) = &self.modal else { return Task::none() };
+        let on = picks::lines(self.startup.list());
+        let ids: Vec<String> = picks.ticked().into_iter().filter(|id| on.iter().any(|l| &l.id == id)).collect();
+        let closed = self.close_modal(false);
+        let switched = ids.into_iter().map(|id| self.startup_update(Msg::Toggle(id))).collect::<Vec<_>>();
+        Task::batch(switched.into_iter().chain([closed]))
     }
 
     /// Something elsewhere brought entries back.
@@ -102,6 +128,10 @@ impl App {
                 let kind = format.extension();
                 let name = prune_core::disk::export::file_name("startup", kind, unix_ms());
                 effects::export(name, kind, self.startup_export(format)).map(Message::Startup)
+            }
+            Effect::AskPicks => {
+                self.open_picks();
+                Task::none()
             }
             Effect::AskToAdd => {
                 let number = self.generation();

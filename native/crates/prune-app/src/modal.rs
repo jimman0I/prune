@@ -57,6 +57,7 @@ pub enum Modal {
     BugReport(Box<bug_report::BugReport>),
     WhatsNew(whats_new::WhatsNew),
     ModeChoice(crate::mode_choice::ModeChoice),
+    StartupPicks(crate::startup::picks::Picks),
     Shortcuts,
 }
 
@@ -80,6 +81,7 @@ pub enum ModalMsg {
     BugReport(bug_report::Msg),
     WhatsNew(whats_new::Msg),
     ModeChoice(crate::mode_choice::Msg),
+    StartupPicks(crate::startup::picks::Msg),
     Shortcuts(shortcuts::Msg),
 }
 
@@ -100,7 +102,9 @@ impl Modal {
             Modal::AddStartup(a) => a.busy,
             Modal::BugReport(b) => b.busy(),
             Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) => false,
-            Modal::Tools(_) | Modal::WhatsNew(_) | Modal::ModeChoice(_) | Modal::Shortcuts => false,
+            Modal::Tools(_) | Modal::WhatsNew(_) | Modal::ModeChoice(_) | Modal::StartupPicks(_) | Modal::Shortcuts => {
+                false
+            }
         }
     }
 
@@ -124,13 +128,17 @@ impl Modal {
             Modal::BugReport(_) => ModalMsg::BugReport(bug_report::Msg::Close),
             Modal::WhatsNew(_) => ModalMsg::WhatsNew(whats_new::Msg::Close),
             Modal::ModeChoice(_) => ModalMsg::ModeChoice(crate::mode_choice::Msg::Close),
+            Modal::StartupPicks(_) => ModalMsg::StartupPicks(crate::startup::picks::Msg::Close),
             Modal::Shortcuts => ModalMsg::Shortcuts(shortcuts::Msg::Close),
         }
     }
 
     /// A click beside it closes it: nothing is asked and nothing would be lost.
     pub fn closes_beside(&self) -> bool {
-        matches!(self, Modal::Tools(_) | Modal::WhatsNew(_) | Modal::ModeChoice(_) | Modal::Shortcuts)
+        matches!(
+            self,
+            Modal::Tools(_) | Modal::WhatsNew(_) | Modal::ModeChoice(_) | Modal::StartupPicks(_) | Modal::Shortcuts
+        )
     }
 
     /// The dialog's name, as its title reads.
@@ -154,6 +162,7 @@ impl Modal {
             Modal::BugReport(_) => catalog.t("bugReport.title", &[]),
             Modal::WhatsNew(w) => w.title(catalog),
             Modal::ModeChoice(_) => catalog.t("modeChoice.title", &[]),
+            Modal::StartupPicks(_) => catalog.t("startup.recommended.title", &[]),
             Modal::Shortcuts => shortcuts::title(catalog),
         }
     }
@@ -184,6 +193,7 @@ impl Modal {
             Modal::BugReport(d) => all(bug_report::access(d, ctx), ModalMsg::BugReport),
             Modal::WhatsNew(d) => all(whats_new::access(d, ctx), ModalMsg::WhatsNew),
             Modal::ModeChoice(d) => all(crate::mode_choice::access(d, ctx), ModalMsg::ModeChoice),
+            Modal::StartupPicks(d) => all(crate::startup::picks::access(d, ctx), ModalMsg::StartupPicks),
             Modal::Shortcuts => all(shortcuts::access(ctx), ModalMsg::Shortcuts),
         }
     }
@@ -208,6 +218,7 @@ impl Modal {
             Modal::BugReport(d) => bug_report::view(d, ctx).map(ModalMsg::BugReport),
             Modal::WhatsNew(d) => whats_new::view(d, ctx).map(ModalMsg::WhatsNew),
             Modal::ModeChoice(d) => crate::mode_choice::view(d, ctx).map(ModalMsg::ModeChoice),
+            Modal::StartupPicks(d) => crate::startup::picks::view(d, ctx).map(ModalMsg::StartupPicks),
             Modal::Shortcuts => shortcuts::view(ctx).map(ModalMsg::Shortcuts),
         }
     }

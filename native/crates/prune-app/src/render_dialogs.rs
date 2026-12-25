@@ -63,9 +63,10 @@ pub enum Shot {
     FindWindows,
     UndoToast,
     ModeQuestion,
+    StartupPicks,
 }
 
-pub const SHOTS: [Shot; 35] = [
+pub const SHOTS: [Shot; 36] = [
     Shot::Confirm,
     Shot::ConfirmBroken,
     Shot::ConfirmRunning,
@@ -101,6 +102,7 @@ pub const SHOTS: [Shot; 35] = [
     Shot::FindWindows,
     Shot::UndoToast,
     Shot::ModeQuestion,
+    Shot::StartupPicks,
 ];
 
 pub fn shot_name(s: Shot) -> &'static str {
@@ -140,6 +142,7 @@ pub fn shot_name(s: Shot) -> &'static str {
         Shot::FindWindows => "find-windows",
         Shot::UndoToast => "undo-toast",
         Shot::ModeQuestion => "mode-question",
+        Shot::StartupPicks => "startup-picks",
     }
 }
 
@@ -481,6 +484,14 @@ pub fn dialog_app(shot: Shot, o: &Options) -> App {
         Shot::ModeQuestion => {
             let picked = prune_core::interface::Mode::Full;
             Some(Modal::ModeChoice(crate::mode_choice::ModeChoice { picked }))
+        }
+        Shot::StartupPicks => {
+            use crate::startup::picks::{Line, Picks};
+            use prune_core::startup::recommended::Why;
+            let made = [("Discord", Why::Chat), ("Steam", Why::Games), ("Spotify", Why::Music)];
+            let line =
+                |(name, why): (&str, Why)| Line { id: name.into(), name: name.into(), why, ticked: name != "Spotify" };
+            Some(Modal::StartupPicks(Picks { lines: made.map(line).to_vec() }))
         }
         other => Some(Modal::Uninstall(Box::new(single(other, &settings)))),
     };

@@ -61,12 +61,16 @@ fn body<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -> El<'a
     if !d.look.low.is_empty() {
         out = out.push(low_disk(d, c)).push(space().height(24));
     }
-    out.push(space_question(d, data, c, width))
+    out = out
+        .push(space_question(d, data, c, width))
         .push(space().height(40))
         .push(largest_programs(d, data, c, width))
         .push(space().height(40))
-        .push(clean_card(d, data, c, width))
-        .push(space().height(24))
+        .push(clean_card(d, data, c, width));
+    if data.waiting > 0 {
+        out = out.push(space().height(24)).push(waiting_card(data.waiting, c, width));
+    }
+    out.push(space().height(24))
         .push(quiet_items(d, data, c, width))
         .push(space().height(24))
         .push(activity(d, data, c))
@@ -401,6 +405,14 @@ fn clean_card<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) ->
         out = out.push(container(label(last, 12.0, p.text_muted)).padding(pad));
     }
     panel(out, p).padding(1).into()
+}
+
+fn waiting_card<'a>(n: usize, c: &Ctx<'a>, width: f32) -> El<'a> {
+    let p = c.palette;
+    let (title, review) = words::waiting(n, c);
+    let title = label(title, 13.0, p.text_primary).font(geist(font::Weight::Medium));
+    let button = small(review, Some(Msg::ReviewStartup), p);
+    panel(container(beside(title.into(), vec![button], width)).padding([20.0, 24.0]), p).padding(1).into()
 }
 
 fn quiet_items<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -> El<'a> {

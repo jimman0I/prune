@@ -14,7 +14,9 @@ use crate::deep_clean::state::saved_mode;
 use crate::disk_map::effects::answered;
 use crate::modal::{Modal, ModalMsg, PANICKED};
 use crate::screen::Screen;
+use crate::startup::picks;
 use crate::toast::{NewToast, Tone};
+use prune_core::interface;
 use prune_core::uninstall::elevate::Elevation;
 
 /// How often what is on the page is looked at again.
@@ -34,6 +36,10 @@ impl App {
             clean: &self.deep_clean,
             mode: saved_mode(&self.settings),
             now_ms: unix_ms(),
+            waiting: match interface::mode(&self.settings) {
+                prune_core::interface::Mode::Simple => picks::lines(self.startup.list()).len(),
+                prune_core::interface::Mode::Full => 0,
+            },
         }
     }
 
@@ -55,7 +61,8 @@ impl App {
         let programs = self.applications.preload().map(Message::Applications);
         let effects = self.dashboard.opened();
         let read = self.dashboard_effects(effects);
-        Task::batch([read, programs, after(ARM, Message::ReadRules)])
+        let startup = self.startup_for_dashboard();
+        Task::batch([read, programs, startup, after(ARM, Message::ReadRules)])
     }
 
     /// Deep Clean's rules and what it remembers of its last scan.
@@ -94,6 +101,10 @@ impl App {
             Effect::ReadWear => effects::read_wear().map(Message::Dashboard),
             Effect::Clean(msg) => self.deep_clean_update(msg),
             Effect::Go(screen) => self.go(screen),
+            Effect::ReviewStartup => {
+                self.open_picks();
+                Task::none()
+            }
             Effect::OpenHistory => self.open_kept(crate::quarantine::Tab::History),
             Effect::OpenTools => {
                 let number = self.generation();

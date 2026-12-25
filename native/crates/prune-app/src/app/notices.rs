@@ -88,7 +88,12 @@ impl App {
         interface::choose(&mut self.settings, mode);
         let saved = self.save_settings();
         self.anchor_mark();
-        Task::batch([saved, self.close_modal(false)])
+        let closed = self.close_modal(false);
+        let startup = match self.screen {
+            Screen::Dashboard if self.settings_path.is_some() => self.startup_for_dashboard(),
+            _ => Task::none(),
+        };
+        Task::batch([saved, closed, startup])
     }
 
     /// Its moment came. Behind a dialog or in the tray it waits for another one.

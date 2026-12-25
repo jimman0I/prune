@@ -2064,6 +2064,14 @@ impl App {
                     return self.answer_mode(offered);
                 }
             },
+            (Some(Modal::StartupPicks(d)), ModalMsg::StartupPicks(m)) => match m {
+                crate::startup::picks::Msg::Tick(id) => {
+                    d.tick(&id);
+                    return Task::none();
+                }
+                crate::startup::picks::Msg::TurnOff => return self.turn_off_picks(),
+                crate::startup::picks::Msg::Close => return self.close_modal(false),
+            },
             (Some(Modal::Shortcuts), ModalMsg::Shortcuts(crate::shortcuts::Msg::Close)) => {
                 return self.close_modal(false);
             }

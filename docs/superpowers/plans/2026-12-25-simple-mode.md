@@ -37,3 +37,5 @@ Each one starts with a failing test and ends with a commit.
 ## Not in this step
 
 Optional modules stay hidden by construction, since none exist yet. The mode never changes what is reviewed, quarantined or confirmed.
+
+Built (2026-12-25), tasks 6 and 7: the list is Discord, Telegram, Viber, Slack, Steam, Epic, Riot, Ubisoft, EA, GOG, Battle.net, Roblox and Spotify. A button appears on Startup only when one of them is on. A machine-wide entry turned off without administrator rights asks for them once per entry, as the single switch does.

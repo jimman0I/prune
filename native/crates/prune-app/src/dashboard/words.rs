@@ -22,6 +22,8 @@ pub struct Data<'a> {
     /// Where cleaned files go, by the setting.
     pub mode: Mode,
     pub now_ms: u64,
+    /// Startup programs that can wait, in Simple mode; 0 in Full.
+    pub waiting: usize,
 }
 
 /// How a line is written.
@@ -444,4 +446,9 @@ pub fn uncorrected(disk: &Disk, c: &Ctx) -> Option<String> {
 pub fn entry_size(entry: &super::state::Entry, c: &Ctx) -> String {
     let size = prune_core::programs::view::format_bytes(entry.bytes, c.units);
     format!("{size} {}", c.t("dashboard.recentActivity.freed"))
+}
+
+/// The title and the button of the card for startup programs that can wait.
+pub fn waiting(n: usize, c: &Ctx) -> (String, String) {
+    (c.ta("startup.recommended.card", &[("n", count(n))]), c.t("startup.recommended.review"))
 }

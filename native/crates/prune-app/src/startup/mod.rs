@@ -7,6 +7,7 @@ pub mod effects;
 pub mod fixture;
 pub mod menu;
 pub mod page;
+pub mod picks;
 pub mod state;
 
 pub use state::{Effect, Msg, Startup};
