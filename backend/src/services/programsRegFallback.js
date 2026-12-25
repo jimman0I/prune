@@ -10,18 +10,23 @@ import { runPowerShellText } from './powershell.js';
  * computer. Still run through powershell.exe (proven reachable, since
  * the primary attempt got a response at all) so the existing UTF-8 fix
  * for non-ASCII names and publishers applies here too. */
-const REG_QUERY_SCRIPT = `
-reg query "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall" /s 2>$null
-reg query "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall" /s 2>$null
-reg query "HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall" /s 2>$null
-`;
+const UNINSTALL_KEYS = [
+  'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+  'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
+];
+
+/** Exported so a test can read keys of its own. */
+export const regQueryScript = (keys = UNINSTALL_KEYS) =>
+  // `exit 0`: a key that is not there must not discard what the others held.
+  [...keys.map((key) => `reg query "${key}" /s 2>$null`), 'exit 0'].join('\n');
 
 const HIVE_ALIASES = ['HKEY_LOCAL_MACHINE', 'HKEY_CURRENT_USER'];
 const VALUE_LINE = /^\s+(\S+)\s+(REG_[A-Z_0-9]+)\s+(.*)$/;
 const KEY_LINE = new RegExp(`^(${HIVE_ALIASES.join('|')})\\\\(.+)$`, 'i');
 
 export async function listInstalledProgramsViaReg() {
-  const text = await runPowerShellText(REG_QUERY_SCRIPT);
+  const text = await runPowerShellText(regQueryScript());
   if (!text) return [];
   return parseRegQueryOutput(text);
 }

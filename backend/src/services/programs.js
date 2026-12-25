@@ -10,13 +10,20 @@ import { listInstalledProgramsViaReg } from './programsRegFallback.js';
 // spawn cost this pays on every program-list load. Store/UWP apps are NOT
 // read here (Get-AppxPackage, a different mechanism) — out of scope for
 // Phase A, see the design spec.
-const ENUMERATE_SCRIPT = `
-$paths = @(
-  'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\\*',
-  'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\\*',
-  'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\\*'
-)
-Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
+const UNINSTALL_PATHS = [
+  'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+  'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+  'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'
+];
+
+/** Exported so a test can read keys of its own. */
+export const enumerateScript = (paths = UNINSTALL_PATHS) => `
+$paths = @(${paths.map((p) => `'${p}'`).join(', ')})
+# Read into a variable first: a key that is not there (an account with nothing
+# of its own has no per-user one) would make powershell.exe end with code 1,
+# and everything it did read would be thrown away.
+$found = Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue
+$found |
   Where-Object { $_.DisplayName -and -not $_.SystemComponent } |
   Select-Object @{N='id';E={$_.PSChildName}}, @{N='name';E={$_.DisplayName}},
     @{N='publisher';E={$_.Publisher}}, @{N='version';E={$_.DisplayVersion}},
@@ -29,7 +36,7 @@ Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
 `;
 
 async function enumerateViaPowerShell() {
-  const raw = await runPowerShellJson(ENUMERATE_SCRIPT);
+  const raw = await runPowerShellJson(enumerateScript());
   if (!raw) return [];
   // PowerShell's ConvertTo-Json returns a single OBJECT (not an array)
   // when exactly one result matches — normalized to always return an array.
