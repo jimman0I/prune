@@ -110,7 +110,12 @@ const CONTAINER_FOLDERS = new Set([
  * when the path is somewhere no program owns: Windows, a drive root, Temp,
  * the shared installer cache. Anchoring on those would offer the system,
  * or every program's installer, as one program's folder. */
-export function anchorRootFromCommand(command, { env = process.env } = {}) {
+export function anchorRootFromCommand(command, options) {
+  return anchorFoldersFromCommand(command, options)?.root ?? null;
+}
+
+/** That folder, and the one the file itself is in (the same one, or below it). */
+export function anchorFoldersFromCommand(command, { env = process.env } = {}) {
   if (typeof command !== 'string' || !command.trim()) return null;
   const text = command.trim();
 
@@ -136,13 +141,13 @@ export function anchorRootFromCommand(command, { env = process.env } = {}) {
     if (!root || !isAtOrUnder(dir, root) || norm(dir) === norm(root)) continue;
     const first = dir.slice(root.length + 1).split('\\')[0];
     if (!first || CONTAINER_FOLDERS.has(first.toLowerCase()) || /^windows(?: |$)/i.test(first)) return null;
-    return `${root}\\${first}`;
+    return { root: `${root}\\${first}`, dir };
   }
 
   // Not under a root a program installs into: the folder of the file itself,
   // unless that is a Windows component by its own name.
   if (osComponentRefusal(dir, { env })) return null;
-  return dir;
+  return { root: dir, dir };
 }
 
 function cleanFolder(value) {
@@ -152,15 +157,20 @@ function cleanFolder(value) {
 }
 
 /** Every folder one installed program says is its own: the InstallLocation it
- * registered and the folders its icon and uninstaller live in. */
+ * registered and the folders its icon and uninstaller live in, both the
+ * first one under a programs root and the file's own: two products of one
+ * maker can share an uninstaller below the maker's folder. */
 export function footprintsOf(program, { env = process.env } = {}) {
   const found = [];
   const add = (dir) => {
     if (dir && !found.some((known) => norm(known) === norm(dir))) found.push(dir);
   };
   add(cleanFolder(program?.installLocation));
-  add(anchorRootFromCommand(program?.displayIcon, { env }));
-  add(anchorRootFromCommand(program?.uninstallString, { env }));
+  for (const command of [program?.displayIcon, program?.uninstallString]) {
+    const folders = anchorFoldersFromCommand(command, { env });
+    add(folders?.root);
+    add(folders?.dir);
+  }
   return found;
 }
 

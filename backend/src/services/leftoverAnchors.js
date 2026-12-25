@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { permanentDeletionRefusal } from './leftoverRemoval.js';
-import { anchorRootFromCommand, osComponentRefusal } from './leftoverProtection.js';
+import { anchorFoldersFromCommand, osComponentRefusal } from './leftoverProtection.js';
 
 /** The folders a program itself says are its own.
  *
@@ -29,10 +29,56 @@ function cleanDirectory(value) {
   return trimmed;
 }
 
+/** A folder inside a program's own, by its name: `bin`, `Installer`, `1.2.3`. */
+const INNER_FOLDERS = new Set([
+  'app', 'application', 'bin', 'bin32', 'bin64', 'client', 'current', 'data', 'files', 'install', 'installer', 'lib',
+  'program', 'resources', 'setup', 'tools', 'uninst', 'uninstall', 'uninstaller', 'versions', 'win32', 'x64', 'x86'
+]);
+
+function isInnerFolder(name) {
+  const plain = name.toLowerCase().replace(/^_+/, '');
+  return INNER_FOLDERS.has(plain) || plain.startsWith('version-') || /^\d[\d.]*$/.test(plain.replace(/^app-/, '').replace(/^v/, ''));
+}
+
+/** Whether a folder holds nothing besides `child`. One that cannot be read
+ * may hold anything. */
+function holdsOnly(folder, child) {
+  try {
+    return readdirSync(folder).every((name) => name.toLowerCase() === child.toLowerCase());
+  } catch (err) {
+    return err.code === 'ENOENT';
+  }
+}
+
+/** The uninstall hands off to another program: a URL scheme
+ * (`steam://uninstall/1`) or an argument naming one app inside a host
+ * (`--uninstall-app-id=`). The folder of that command is the host's. */
+export function delegates(uninstall) {
+  const text = String(uninstall || '');
+  return /(^|[^a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\//i.test(text) || /--uninstall-app(-id)?=/i.test(text);
+}
+
+/** The program's own folder, from the one its file is in up to the first one
+ * under a programs root. That first one is often the maker's (`Canon\IJPLM`,
+ * `AMD\RyzenMaster\bin`) and holds things no installed program answers for,
+ * so it is only taken when nothing else is in it. */
+function ownFolder(command, env) {
+  const folders = anchorFoldersFromCommand(command, { env });
+  if (!folders) return null;
+  const top = folders.root;
+  let { dir } = folders;
+  while (dir.length > top.length) {
+    const [, parent, name] = /^(.*)[\\/]([^\\/]*)$/.exec(dir.replace(/[\\/]+$/, ''));
+    if (!isInnerFolder(name) && !holdsOnly(parent, name)) break;
+    dir = parent.replace(/[\\/]+$/, '');
+  }
+  return dir.length <= top.length ? top : dir;
+}
+
 /** The authoritative folders for one program. `existing: true` keeps only
  * those that are still on disk -- what a scan wants, since a folder that is
  * gone is not a leftover. */
-export function anchorDirectories(anchors, { existing = false } = {}) {
+export function anchorDirectories(anchors, { existing = false, env = process.env } = {}) {
   const found = [];
   const add = (value) => {
     const dir = cleanDirectory(value);
@@ -42,8 +88,8 @@ export function anchorDirectories(anchors, { existing = false } = {}) {
     found.push(dir);
   };
   add(anchors?.installLocation);
-  add(anchorRootFromCommand(anchors?.displayIcon));
-  add(anchorRootFromCommand(anchors?.uninstallString));
+  add(ownFolder(anchors?.displayIcon, env));
+  if (!delegates(anchors?.uninstallString)) add(ownFolder(anchors?.uninstallString, env));
   return found;
 }
 

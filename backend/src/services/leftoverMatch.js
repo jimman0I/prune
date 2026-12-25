@@ -71,6 +71,12 @@ export function buildMatchers({ name, publisher, tokens }) {
   };
 }
 
+/** The publisher as a term to search for. "Microsoft" alone is no such term:
+ * it is in the name of thousands of Windows' own keys and files. */
+export function searchPublisher(publisher) {
+  return String(publisher || '').trim().toLowerCase() === 'microsoft' ? '' : publisher;
+}
+
 /** How sure a name match is. The product's own name is likely; only the
  * publisher's name, or a single word of the product's, is merely possible --
  * a publisher folder is shared by everything the publisher makes, and a
