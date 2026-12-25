@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { anchorDirectories, virtualStoreMirrors } from './leftoverAnchors.js';
 import { walkForLeftovers, measureDirectory } from './leftoverWalk.js';
 import { scanCrashArtifacts } from './crashArtifacts.js';
-import { productTokens, buildTokenPattern, buildMatchers, classifyLabel } from './leftoverMatch.js';
+import { productTokens, buildTokenPattern, buildMatchers, classifyLabel, searchPublisher } from './leftoverMatch.js';
 import { permanentDeletionRefusal } from './leftoverRemoval.js';
 import { osComponentRefusal, buildFootprints, otherPrograms, footprintRefusal } from './leftoverProtection.js';
 
@@ -117,12 +117,14 @@ export async function scanForLeftovers({
   for (const mirror of virtualStoreMirrors(referencedDirs)) {
     if (existsSync(mirror) && !anchorDirs.some((d) => d.toLowerCase() === mirror.toLowerCase())) anchorDirs.push(mirror);
   }
-  const tokens = scanMode === 'advanced' ? productTokens(name, publisher) : [];
-  const matchers = buildMatchers({ name, publisher, tokens });
+  const searched = searchPublisher(publisher);
+  const tokens = scanMode === 'advanced' ? productTokens(name, searched) : [];
+  const matchers = buildMatchers({ name, publisher: searched, tokens });
   const others = await loadOtherPrograms(installedPrograms, { selfId, selfRegistryKey: anchors?.registryKey });
   const ctx = {
     anchorDirs, referencedDirs, matchers, registryKey: anchors?.registryKey, extraFiles,
     footprints: buildFootprints(others),
+    otherNames: others.flatMap((program) => [asWords(program.name), asWords(program.publisher)]),
     otherKeys: new Set(others.map((program) => program.registryKey).filter(Boolean).map(canonicalKeyPath))
   };
 
@@ -144,13 +146,13 @@ export async function scanForLeftovers({
 
   const [filesFound, registryKeys, scheduledTasks, services] = await Promise.all([
     (advanced
-      ? scanFilesAdvanced(name, publisher, tokens, { fileRoots, walkOptions })
-      : scanFiles(name, publisher)).catch(FAILED),
-    scanRegistryLeftovers(name, publisher, {
+      ? scanFilesAdvanced(name, searched, tokens, { fileRoots, walkOptions })
+      : scanFiles(name, searched)).catch(FAILED),
+    scanRegistryLeftovers(name, searched, {
       advanced, extraPattern: buildTokenPattern(tokens), anchorDirs: referencedDirs
     }).catch(FAILED),
     scanScheduledTasks(name, referencedDirs).catch(FAILED),
-    advanced ? scanServices(name, publisher, tokens, referencedDirs).catch(FAILED) : Promise.resolve(null)
+    advanced ? scanServices(name, searched, tokens, referencedDirs).catch(FAILED) : Promise.resolve(null)
   ]);
 
   const files = await withAnchorFiles(filesFound, anchorDirs);
@@ -221,6 +223,19 @@ async function loadOtherPrograms(installedPrograms, options) {
 
 /* ----------------------------------------------------- tiering and guards */
 
+/** Lower case, every word with a space on each side: one text is made of
+ * whole words of another exactly when this form of it is inside the other's. */
+function asWords(text) {
+  return ` ${String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')} `;
+}
+
+/** Whether another installed program goes by this name too: the maker's own
+ * key or folder, which that program is still using. */
+function shared(label, ctx) {
+  const words = asWords(label);
+  return words.trim() !== '' && ctx.otherNames.some((name) => name.includes(words));
+}
+
 function finishFiles(group, ctx) {
   if (!group?.ok) return group;
   const items = [];
@@ -233,6 +248,7 @@ function finishFiles(group, ctx) {
     // A name match in the person's own Documents or saves is never more than
     // possible, whatever it is called: the folder may hold their own work.
     const confidence = certain ? 'certain' : userData ? 'possible' : classifyLabel(label, ctx.matchers);
+    if (confidence === 'possible' && !userData && shared(label, ctx)) { withheld += 1; continue; }
     items.push({ ...item, confidence });
   }
   return { ...group, items, ...(withheld > 0 ? { protected: withheld } : {}) };
@@ -245,7 +261,7 @@ function finishRegistry(group, ctx) {
   const items = [];
   let withheld = 0;
   for (const raw of group.items) {
-    const { anchored, text, ...item } = raw;
+    const { anchored, text, ofWindows, ...item } = raw;
     if (item.isUninstallEntry && !item.valueName && ctx.otherKeys.has(canonicalKeyPath(item.path))) { withheld += 1; continue; }
     const isOwnKey = ctx.registryKey && canonicalKeyPath(item.path) === canonicalKeyPath(ctx.registryKey);
     const label = text || (item.valueName ?? leafOf(item.path));
@@ -255,6 +271,8 @@ function finishRegistry(group, ctx) {
     // word is not enough to call it this program's: found live, "Windows
     // Team Extension SDK" was offered as a Notepad++ leftover.
     if (item.isUninstallEntry && !item.valueName && confidence === 'possible') { withheld += 1; continue; }
+    const makers = !item.valueName && confidence === 'possible' && shared(leafOf(item.path), ctx);
+    if (ofWindows || makers) { withheld += 1; continue; }
     items.push({ ...item, confidence });
   }
   return { ...group, items, ...(withheld > 0 ? { protected: withheld } : {}) };

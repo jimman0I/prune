@@ -239,44 +239,48 @@ function psArray(paths) {
  *    so they are matched on their label and on the path of the server they
  *    load, which is where the program's name actually appears.
  *  - RegisteredApplications, a list of values rather than keys. */
-const advancedRegistryPasses = ({ firewallRoots, eventLogRoots }) => `
+const advancedRegistryPasses = ({ firewallRoots, eventLogRoots, softwareRoots, clsidRoots, registeredApplicationsRoots }) => `
 # Advanced: Vendor\\Product\\Sub, still without entering Microsoft.
-foreach ($root in ${psArray(SOFTWARE_ROOTS)}) {
+foreach ($root in ${psArray(softwareRoots)}) {
   foreach ($vendor in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     if ($vendor.PSChildName -match '^(Classes|WOW6432Node|Microsoft|Policies)$') { continue }
     foreach ($product in (Get-ChildItem -Path $vendor.PSPath -ErrorAction SilentlyContinue)) {
       foreach ($key in (Get-ChildItem -Path $product.PSPath -ErrorAction SilentlyContinue)) {
-        if ($key.PSChildName -match $pattern) { Add-Found $key.Name $null $false }
+        if (Test-Under $vendor.PSChildName $key.PSChildName) { Add-Found $key.Name $null $false }
       }
     }
   }
 }
 
 # Advanced: COM registrations, on the label and on the server they load.
-foreach ($root in ${psArray(CLSID_ROOTS)}) {
+foreach ($root in ${psArray(clsidRoots)}) {
   foreach ($key in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     $label = [string]$key.GetValue('')
-    $hit = $label -match $pattern
+    $hit = Test-Named $label
     $how = 'name'
+    $ofWindows = $false
     foreach ($server in 'InprocServer32','LocalServer32') {
       $sub = $key.OpenSubKey($server)
       if ($sub) {
         $command = [string]$sub.GetValue('')
         $sub.Close()
         if (Test-Anchored $command) { $hit = $true; $how = 'anchor'; break }
-        if (-not $hit -and $command -match $pattern) { $hit = $true }
+        if (-not $hit -and (Test-Named $command)) { $hit = $true }
+        # A sync client's folder in File Explorer's sidebar is its own, though
+        # Windows serves every one of them.
+        if ($hit -and $null -eq $key.GetValue('System.IsPinnedToNamespaceTree') -and (Test-ServedByWindows $command ([string]$key.OpenSubKey($server).GetValue('Assembly')))) { $ofWindows = $true }
       }
     }
-    if ($hit) { Add-Found $key.Name $null $false $how $label }
+    if ($hit) { Add-Found $key.Name $null $false $how $label $null ($ofWindows -and $how -ne 'anchor') }
   }
 }
 
 # Advanced: RegisteredApplications values.
-foreach ($root in ${psArray(REGISTERED_APPLICATIONS_ROOTS)}) {
+foreach ($root in ${psArray(registeredApplicationsRoots)}) {
   $key = Get-Item -Path $root -ErrorAction SilentlyContinue
   if ($key) {
     foreach ($valueName in $key.GetValueNames()) {
-      if ($valueName -match $pattern -or ([string]$key.GetValue($valueName)) -match $pattern) {
+      if ((Test-Named $valueName) -or (Test-Named $key.GetValue($valueName))) {
         Add-Found $key.Name $valueName $false 'name' $valueName
       }
     }
@@ -450,7 +454,9 @@ foreach ($root in ${psArray(roots.radar)}) {
 export function buildRegistryScript(pattern, {
   advanced = false, anchors = [], sharedDllRoots = SHARED_DLL_ROOTS,
   firewallRoots = FIREWALL_RULE_ROOTS, msconfigRoots = MSCONFIG_STARTUP_ROOTS, eventLogRoots = EVENT_LOG_ROOTS,
-  pathCacheRoots = PATH_CACHE_ROOTS, classesPattern = pattern
+  pathCacheRoots = PATH_CACHE_ROOTS, classesPattern = pattern,
+  softwareRoots = SOFTWARE_ROOTS, clsidRoots = CLSID_ROOTS, registeredApplicationsRoots = REGISTERED_APPLICATIONS_ROOTS,
+  runRoots = RUN_ROOTS, appPathRoots = APP_PATH_ROOTS, ownPattern = pattern, ownNames = []
 } = {}) {
   return `
 $ErrorActionPreference = 'SilentlyContinue'
@@ -464,9 +470,32 @@ $classesPattern = '${psQuote(classesPattern)}'
 # command line merely CONTAINING one is anchored and "...\\foo\\" never matches
 # "...\\foobar\\".
 $anchors = ${anchors.length > 0 ? `@(${anchors.map((a) => `'${psQuote(String(a).toLowerCase().replace(/[\\/]+$/, ''))}\\'`).join(',')})` : '@()'}
+# The program's own name and nothing looser, for the lists that are mostly
+# Windows' and for keys inside somebody else's.
+$ownPattern = '${psQuote(ownPattern)}'
+$ownNames = @(${ownNames.map((n) => `'${psQuote(n)}'`).join(',')})
+function Test-Named($text) { return ([string]$text) -match $ownPattern }
+# A key inside a vendor's own. One word is enough only where the vendor is this
+# program's. The vendor's name is often left off (Microsoft\\Edge); then the rest
+# must be the whole name, or Edge would take EdgeWebView.
+function Test-Under($vendor, $child) {
+  if ($vendor -notmatch '^(Microsoft|ODBC|Clients|Policies)$' -and $vendor -match $pattern) { return $child -match $pattern }
+  return (Test-Named $child) -or ($ownNames -contains "$vendor $child")
+}
+# Whether the file that serves a COM class or an App Paths name is one of
+# Windows'. A bare file name is looked up in System32. mscoree.dll serves every
+# .NET class, so there the assembly it names decides.
+$windowsDir = ([string]$env:SystemRoot).ToLowerInvariant().TrimEnd('\\') + '\\'
+function Test-ServedByWindows($command, $assembly) {
+  $path = [Environment]::ExpandEnvironmentVariables(([string]$command).Trim()).TrimStart('"')
+  if (-not $path) { return $false }
+  $file = ($path -split '"')[0].ToLowerInvariant()
+  if (($file -split '[\\\\/]')[-1] -eq 'mscoree.dll') { return ([string]$assembly) -match 'b77a5c561934e089|b03f5f7f11d50a3a|31bf3856ad364e35' }
+  return ($file -notmatch '[\\\\/]') -or $file.StartsWith($windowsDir)
+}
 $found = New-Object System.Collections.ArrayList
-function Add-Found($path, $valueName, $isUninstall, $how, $text, $label) {
-  [void]$found.Add([pscustomobject]@{ path = $path; valueName = $valueName; isUninstallEntry = $isUninstall; how = $how; text = $text; label = $label })
+function Add-Found($path, $valueName, $isUninstall, $how, $text, $label, $ofWindows) {
+  [void]$found.Add([pscustomobject]@{ path = $path; valueName = $valueName; isUninstallEntry = $isUninstall; how = $how; text = $text; label = $label; ofWindows = [bool]$ofWindows })
 }
 function Test-Anchored($value) {
   if (-not $value) { return $false }
@@ -478,7 +507,7 @@ function Test-Anchored($value) {
 }
 
 # Vendor and product keys named for the program, one level down.
-foreach ($root in ${psArray(SOFTWARE_ROOTS)}) {
+foreach ($root in ${psArray(softwareRoots)}) {
   foreach ($key in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     if ($key.PSChildName -match $pattern) { Add-Found $key.Name $null $false }
   }
@@ -492,16 +521,16 @@ foreach ($root in ${psArray(CLASSES_ROOTS)}) {
 # And two levels down, for software that nests its product under its
 # vendor. WOW6432Node and Classes are skipped here only because they are
 # already roots in their own right above.
-foreach ($root in ${psArray(SOFTWARE_ROOTS)}) {
+foreach ($root in ${psArray(softwareRoots)}) {
   foreach ($vendor in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     if ($vendor.PSChildName -match '^(Classes|WOW6432Node)$') { continue }
     foreach ($key in (Get-ChildItem -Path $vendor.PSPath -ErrorAction SilentlyContinue)) {
-      if ($key.PSChildName -match $pattern) { Add-Found $key.Name $null $false }
+      if (Test-Under $vendor.PSChildName $key.PSChildName) { Add-Found $key.Name $null $false }
     }
   }
 }
 ${pathCachePasses(pathCacheRoots)}
-${advanced ? advancedRegistryPasses({ firewallRoots, eventLogRoots }) + pathCacheNamePasses(pathCacheRoots) : ''}
+${advanced ? advancedRegistryPasses({ firewallRoots, eventLogRoots, softwareRoots, clsidRoots, registeredApplicationsRoots }) + pathCacheNamePasses(pathCacheRoots) : ''}
 # The Add/Remove Programs entry. GetValue on the key object rather than
 # Get-ItemProperty: this runs for every one of several hundred entries, and
 # the cmdlet costs far more per call than the method it wraps.
@@ -516,24 +545,25 @@ foreach ($root in ${psArray(UNINSTALL_ROOTS)}) {
   }
 }
 
-foreach ($root in ${psArray(APP_PATH_ROOTS)}) {
+foreach ($root in ${psArray(appPathRoots)}) {
   foreach ($key in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     if (Test-Anchored $key.GetValue('')) { Add-Found $key.Name $null $false 'anchor' $null }
-    elseif ($key.PSChildName -match $pattern) { Add-Found $key.Name $null $false 'name' $null }
+    elseif ($key.PSChildName -match $pattern) { Add-Found $key.Name $null $false 'name' $null $null (Test-ServedByWindows $key.GetValue('') '') }
   }
 }
 
 # Startup entries, which are values rather than keys. Matched on the
 # command line as well as the value name: roughly half are named for the
 # vendor and half for the executable they launch.
-foreach ($root in ${psArray(RUN_ROOTS)}) {
+foreach ($root in ${psArray(runRoots)}) {
   $key = Get-Item -Path $root -ErrorAction SilentlyContinue
   if ($key) {
     foreach ($valueName in $key.GetValueNames()) {
       $data = [string]$key.GetValue($valueName)
       if (Test-Anchored $data) {
         Add-Found $key.Name $valueName $false 'anchor' ($valueName + ' ' + $data)
-      } elseif ($valueName -match $pattern -or $data -match $pattern) {
+      } elseif ($valueName -match $pattern -or (Test-Named $data)) {
+        # One word is not enough in a command: "process" is in --processStart.
         Add-Found $key.Name $valueName $false 'name' ($valueName + ' ' + $data)
       }
     }
@@ -618,6 +648,8 @@ export function normalizeRegistryItems(raw) {
     // program's own folder is named in it; `text` is the label or command
     // that matched. Both are consumed by leftoverScan and not shown.
     if (entry.how === 'anchor') item.anchored = true;
+    // A file of Windows answers for it; the scan holds it back.
+    else if (entry.ofWindows === true) item.ofWindows = true;
     if (typeof entry.text === 'string' && entry.text.trim() !== '') item.text = entry.text.slice(0, 300);
     // A readable form of a value name stored encoded (UserAssist's ROT13).
     // Shown in the review; removal still uses the raw valueName.
@@ -644,7 +676,11 @@ export async function scanRegistryLeftovers(name, publisher, { advanced = false,
   // The Advanced sweep reads thousands of COM keys; the default 15 seconds
   // and a retry would time it out and then do the whole thing over again.
   const options = advanced ? { timeoutMs: 120000, retries: 0 } : undefined;
-  const raw = await runPowerShellJson(buildRegistryScript(pattern, { advanced, anchors: anchorDirs, classesPattern: named }), options);
+  const own = buildSearchPattern(...nameTerms(name)) ?? '(?!)';
+  const script = buildRegistryScript(pattern, {
+    advanced, anchors: anchorDirs, classesPattern: named, ownPattern: own, ownNames: nameTerms(name).filter(Boolean)
+  });
+  const raw = await runPowerShellJson(script, options);
   const list = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
   return { ok: true, items: normalizeRegistryItems(list) };
 }
