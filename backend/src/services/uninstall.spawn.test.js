@@ -52,6 +52,31 @@ describe.skipIf(!onWindows)('runUninstaller with a real cmd.exe', () => {
     expect(readFileSync(marker, 'utf8')).toContain('--uninstall-product=valorant --uninstall-patchline=live');
   }, 30000);
 
+  /* Windows' own list tries ever longer paths for an unquoted entry, so such a
+   * program uninstalls from there. cmd.exe cuts at the first space: nothing
+   * started (13 programs on one PC, found 2026-12-25). */
+  it('starts an uninstaller registered without quotes although its path has spaces', async () => {
+    rmSync(marker, { force: true });
+    // A file at a shorter cut of the path must never be taken for it.
+    writeFileSync(join(dir, '..', 'has.cmd'), '@echo off\r\nexit /b 7\r\n');
+    const result = await runUninstaller({ uninstallString: `${script} --remove` }, () => {});
+
+    expect(result).toEqual({ code: 0 });
+    expect(readFileSync(marker, 'utf8')).toContain('--remove');
+  }, 30000);
+
+  it('quotes a path written with an environment variable too', async () => {
+    rmSync(marker, { force: true });
+    process.env.PRUNE_SPAWN_DIR = dir;
+    try {
+      const result = await runUninstaller({ uninstallString: '%PRUNE_SPAWN_DIR%\\fake uninstaller.cmd /x' }, () => {});
+      expect(result).toEqual({ code: 0 });
+      expect(readFileSync(marker, 'utf8')).toContain('/x');
+    } finally {
+      delete process.env.PRUNE_SPAWN_DIR;
+    }
+  }, 30000);
+
   it('passes a quoted argument that itself contains a space and an ampersand', async () => {
     const result = await runUninstaller(
       { uninstallString: `"${script}" "C:\\Some Folder\\a & b.txt"` },
