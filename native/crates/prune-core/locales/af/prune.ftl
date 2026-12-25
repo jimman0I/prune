@@ -1747,3 +1747,5 @@ startup-recommended-review = Gaan na
 settings-tabs-modules = Modules
 modules-duplicates = Vind lêers wat presiese kopieë van mekaar is.
 modules-quarantine = Sien wat Prune opsy gesit het en sit dit terug. Hierdie skakelaar verander nie hoe lêers verwyder word nie.
+uninstallModal-restorePointFirst = Maak eers 'n herstelpunt
+uninstallModal-restorePointToday = Windows laat een herstelpunt per dag toe, en daar is reeds een van die afgelope 24 uur.

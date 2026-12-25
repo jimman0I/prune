@@ -114,7 +114,7 @@ fn never_prunes_the_backup_it_just_made_or_anything_it_did_not_make() {
 
 fn opts(restore: bool, backup: bool) -> UninstallOptions {
     let mut s = Settings::default();
-    s.set_rest("restorePointBeforeUninstall", json!(restore));
+    s.set_rest("restorePointEveryUninstall", json!(restore));
     s.set_rest("registryBackupBeforeUninstall", json!(backup));
     from_settings(&s)
 }
@@ -139,9 +139,9 @@ fn does_nothing_at_all_with_both_settings_off() {
 }
 
 #[test]
-fn treats_anything_but_an_explicit_true_as_off() {
+fn the_backup_needs_an_explicit_true() {
     let mut s = Settings::default();
-    s.set_rest("restorePointBeforeUninstall", json!("true"));
+    s.set_rest("restorePointEveryUninstall", json!(false));
     s.set_rest("registryBackupBeforeUninstall", json!(1));
     let out = run_pre_uninstall_with("Acme", &from_settings(&s), &|_| {}, &|_| panic!(), &|_| panic!());
     assert!(out.proceed);
@@ -349,4 +349,30 @@ fn chocolatey_runs_as_an_administrator_only_from_a_protected_folder() {
     let program_data = std::env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into());
     assert!(in_protected_folder(&std::path::Path::new(&program_data).join(r"chocolatey\bin\choco.exe")));
     assert!(!in_protected_folder(std::path::Path::new(&program_data)), "the folder itself is not enough");
+}
+
+// ------------------------------------- only a new point counts as a new point
+
+#[test]
+fn a_point_counts_as_made_only_when_the_newest_one_is_new() {
+    use prune_core::uninstall::restore_point::{ONE_A_DAY, confirm};
+    use std::time::Duration;
+    let made = RestorePointResult { created: true, reason: None };
+    let age = |minutes: u64| Ok(Some(Duration::from_secs(minutes * 60)));
+
+    assert!(confirm(made.clone(), age(1)).created);
+    // Windows answered "fine" and made nothing: the newest one is hours old.
+    let skipped = confirm(made.clone(), age(5 * 60));
+    assert_eq!((skipped.created, skipped.reason.as_deref()), (false, Some(ONE_A_DAY)));
+    // No point at all, or none for a day: System Restore is not keeping any.
+    for newest in [Ok(None), age(25 * 60)] {
+        let none = confirm(made.clone(), newest);
+        assert!(!none.created && none.reason.unwrap().contains("System Protection"));
+    }
+    // The points could not be read: what the call said stands.
+    assert_eq!(confirm(made.clone(), Err("no".into())), made);
+    // A refusal keeps its own reason, unless one was made moments ago.
+    let refused = RestorePointResult { created: false, reason: Some("why".into()) };
+    assert_eq!(confirm(refused.clone(), age(5 * 60)), refused);
+    assert!(confirm(refused, age(2)).created);
 }

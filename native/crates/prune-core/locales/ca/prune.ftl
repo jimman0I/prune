@@ -1759,3 +1759,5 @@ startup-recommended-review = Revisa
 settings-tabs-modules = Mòduls
 modules-duplicates = Troba fitxers que són còpies exactes entre si.
 modules-quarantine = Mira què ha apartat el Prune i torna-ho al seu lloc. Aquest interruptor no canvia com s’eliminen els fitxers.
+uninstallModal-restorePointFirst = Crea primer un punt de restauració
+uninstallModal-restorePointToday = El Windows permet un punt de restauració al dia, i ja n'hi ha un de les darreres 24 hores.

@@ -1589,3 +1589,5 @@ startup-recommended-review = 검토
 settings-tabs-modules = 모듈
 modules-duplicates = 내용이 똑같은 파일을 찾습니다.
 modules-quarantine = Prune이 따로 보관한 항목을 보고 되돌립니다. 이 스위치는 파일 제거 방식을 바꾸지 않습니다.
+uninstallModal-restorePointFirst = 먼저 복원 지점 만들기
+uninstallModal-restorePointToday = Windows는 하루에 복원 지점 하나만 허용하며, 지난 24시간 안에 만든 것이 이미 있습니다.

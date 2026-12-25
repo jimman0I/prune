@@ -10,7 +10,7 @@ use prune_core::programs::model::{Program, Source};
 use prune_core::removal::leftovers::RemovalOutcome;
 use prune_core::removal::model::{Destination, MovedFile};
 use prune_core::settings::Settings;
-use prune_core::uninstall::model::UninstallEvent;
+use prune_core::uninstall::model::{RestorePointResult, UninstallEvent};
 use prune_core::uninstall::options::{UninstallOptions, from_settings};
 use serde_json::json;
 
@@ -284,4 +284,48 @@ fn a_program_that_is_still_installed_is_neither_recorded_nor_scanned() {
     b.update(Msg::Event(G, "b".into(), still(false)));
     finish(&mut b, "b", true);
     assert_eq!(b.scannable, ["b"]);
+}
+
+#[test]
+fn one_tick_decides_the_restore_point_for_the_whole_batch() {
+    let mut b = batch(&[prog("a", "A", r#""C:\A\u.exe""#), prog("b", "B", r#""C:\B\u.exe""#)], opts(json!({})));
+    assert!(b.opts.restore_point_before_uninstall);
+    b.update(Msg::RestorePoint(false));
+    assert!(!b.opts.restore_point_before_uninstall);
+    b.update(Msg::Start);
+    b.update(Msg::RestorePoint(true));
+    assert!(!b.opts.restore_point_before_uninstall, "not once it runs");
+}
+
+#[test]
+fn every_program_of_a_batch_is_run_with_the_batch_choice() {
+    let mut b = batch(&[prog("a", "A", r#""C:\A\u.exe""#), prog("b", "B", r#""C:\B\u.exe""#)], opts(json!({})));
+    b.update(Msg::RestorePoint(false));
+    let mut fx = b.update(Msg::Start);
+    for id in ["a", "b"] {
+        assert!(fx.iter().any(|e| matches!(e, Effect::RunProgram { restore_point: false, .. })), "{id}: {fx:?}");
+        fx = finish(&mut b, id, true);
+    }
+}
+
+#[test]
+fn a_batch_says_so_only_when_no_program_got_a_restore_point() {
+    let point = |created| {
+        UninstallEvent::RestorePoint(RestorePointResult { created, reason: (!created).then(|| "off".into()) })
+    };
+    let two = [prog("a", "A", "a.exe"), prog("b", "B", "b.exe")];
+    for (first, second, missing) in [(false, false, true), (true, false, false), (false, true, false)] {
+        let mut b = batch(&two, opts(json!({})));
+        b.update(Msg::Start);
+        b.update(Msg::Event(G, "a".into(), point(first)));
+        finish(&mut b, "a", true);
+        b.update(Msg::Event(G, "b".into(), point(second)));
+        assert_eq!(b.restore_point_missing().is_some(), missing, "{first} {second}");
+    }
+}
+
+#[test]
+fn store_apps_alone_offer_no_restore_point_because_none_is_made() {
+    assert!(!batch(&[store("x"), store("y")], opts(json!({}))).restore_point_offered());
+    assert!(batch(&[store("x"), prog("a", "A", "a.exe")], opts(json!({}))).restore_point_offered());
 }

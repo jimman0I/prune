@@ -1731,3 +1731,5 @@ startup-recommended-review = Vaata üle
 settings-tabs-modules = Moodulid
 modules-duplicates = Leidke failid, mis on üksteise täpsed koopiad.
 modules-quarantine = Vaadake, mida Prune kõrvale pani, ja pange see tagasi. See lüliti ei muuda failide eemaldamise viisi.
+uninstallModal-restorePointFirst = Loo esmalt taastepunkt
+uninstallModal-restorePointToday = Windows lubab ühe taastepunkti päevas ja viimase 24 tunni jooksul on see juba loodud.

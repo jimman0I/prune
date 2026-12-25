@@ -1783,3 +1783,5 @@ startup-recommended-review = Controlla
 settings-tabs-modules = Moduli
 modules-duplicates = Trova i file che sono copie esatte l’uno dell’altro.
 modules-quarantine = Guarda cosa Prune ha messo da parte e rimettilo a posto. Questo interruttore non cambia il modo in cui i file vengono rimossi.
+uninstallModal-restorePointFirst = Crea prima un punto di ripristino
+uninstallModal-restorePointToday = Windows consente un punto di ripristino al giorno e ne esiste già uno delle ultime 24 ore.

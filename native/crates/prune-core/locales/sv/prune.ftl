@@ -1705,3 +1705,5 @@ startup-recommended-review = Granska
 settings-tabs-modules = Moduler
 modules-duplicates = Hitta filer som är exakta kopior av varandra.
 modules-quarantine = Se vad Prune har lagt undan och lägg tillbaka det. Det här reglaget ändrar inte hur filer tas bort.
+uninstallModal-restorePointFirst = Skapa en återställningspunkt först
+uninstallModal-restorePointToday = Windows tillåter en återställningspunkt om dagen, och det finns redan en från de senaste 24 timmarna.

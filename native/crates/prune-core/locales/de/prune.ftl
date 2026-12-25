@@ -1751,3 +1751,5 @@ startup-recommended-review = Ansehen
 settings-tabs-modules = Module
 modules-duplicates = Dateien finden, die exakte Kopien voneinander sind.
 modules-quarantine = Ansehen, was Prune beiseitegelegt hat, und es zurücklegen. Dieser Schalter ändert nicht, wie Dateien entfernt werden.
+uninstallModal-restorePointFirst = Zuerst einen Wiederherstellungspunkt erstellen
+uninstallModal-restorePointToday = Windows erlaubt einen Wiederherstellungspunkt pro Tag, und aus den letzten 24 Stunden gibt es bereits einen.

@@ -23,7 +23,8 @@ fn defaults_are_3x_defaults() {
     assert_eq!(o.destination, Destination::Quarantine);
     assert!(!o.preselect);
     assert!(o.scan_after);
-    assert!(!o.restore_point_before_uninstall);
+    // The one deliberate difference: 4.0 makes a restore point unless told not to.
+    assert!(o.restore_point_before_uninstall);
     assert!(!o.registry_backup_before_uninstall);
     assert!(!o.answer_wizards);
     assert!(o.restore_point_before_removal);
@@ -57,10 +58,15 @@ fn switches_read_as_3x_reads_them() {
     assert!(with(&[("preselectLeftovers", json!(true))]).preselect);
     assert!(!with(&[("preselectLeftovers", json!("true"))]).preselect);
     assert!(with(&[("answerUninstallWizards", json!(true))]).answer_wizards);
-    assert!(with(&[("restorePointBeforeUninstall", json!(true))]).restore_point_before_uninstall);
     assert!(with(&[("registryBackupBeforeUninstall", json!(true))]).registry_backup_before_uninstall);
     assert!(with(&[("deleteLockedFilesOnRestart", json!(true))]).delete_locked_on_restart);
-    // `!== false` switches: only a real false turns them off.
+    // `!== false` switches: only a real false turns them off. The restore point
+    // before an uninstall is one now; 3.x had it off until switched on.
+    assert!(with(&[]).restore_point_before_uninstall);
+    assert!(with(&[("restorePointEveryUninstall", json!("false"))]).restore_point_before_uninstall);
+    assert!(!with(&[("restorePointEveryUninstall", json!(false))]).restore_point_before_uninstall);
+    // 3.x's own key says false in every file it wrote, chosen or not.
+    assert!(with(&[("restorePointBeforeUninstall", json!(false))]).restore_point_before_uninstall);
     assert!(!with(&[("scanLeftoversAfterUninstall", json!(false))]).scan_after);
     assert!(with(&[("scanLeftoversAfterUninstall", json!(0))]).scan_after);
     assert!(!with(&[("createRestorePoint", json!(false))]).restore_point_before_removal);

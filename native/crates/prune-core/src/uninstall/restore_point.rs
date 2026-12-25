@@ -49,7 +49,25 @@ pub fn restore_point_outcome(answer: Result<u32, String>) -> RestorePointResult 
 
 /// Before an uninstall or a forced removal.
 pub fn try_create(description: &str) -> RestorePointResult {
-    restore_point_outcome(create(description, Kind::ApplicationUninstall))
+    let said = restore_point_outcome(create(description, Kind::ApplicationUninstall));
+    confirm(said, newest_age())
+}
+
+/// The reason when the only restore point is an older one from the same day;
+/// the app says this one in the person's language.
+pub const ONE_A_DAY: &str = "Windows allows one restore point a day, and there is already one";
+
+/// What the call said, checked against the newest point there is: Windows'
+/// one-a-day limit lets the call succeed without making anything.
+pub fn confirm(said: RestorePointResult, newest_age: Result<Option<Duration>, String>) -> RestorePointResult {
+    let failed = |reason: &str| RestorePointResult { created: false, reason: Some(reason.into()) };
+    match newest_age {
+        Err(_) => said,
+        Ok(Some(age)) if age < Duration::from_secs(10 * 60) => RestorePointResult { created: true, reason: None },
+        Ok(_) if !said.created => said,
+        Ok(Some(age)) if age < Duration::from_secs(24 * 3600) => failed(ONE_A_DAY),
+        Ok(_) => failed("System Protection may be turned off for the Windows drive."),
+    }
 }
 
 /// Whether a Windows feature or update change is protected (3.x's

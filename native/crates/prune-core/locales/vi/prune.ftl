@@ -1589,3 +1589,5 @@ startup-recommended-review = Xem lại
 settings-tabs-modules = Mô-đun
 modules-duplicates = Tìm các tệp là bản sao y hệt nhau.
 modules-quarantine = Xem những gì Prune đã để riêng và đưa chúng trở lại. Công tắc này không thay đổi cách tệp bị xóa.
+uninstallModal-restorePointFirst = Tạo điểm khôi phục trước
+uninstallModal-restorePointToday = Windows chỉ cho phép một điểm khôi phục mỗi ngày và đã có một điểm trong 24 giờ qua.

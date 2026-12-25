@@ -1777,3 +1777,5 @@ startup-recommended-review = Bekijken
 settings-tabs-modules = Modules
 modules-duplicates = Zoek bestanden die exacte kopieën van elkaar zijn.
 modules-quarantine = Bekijk wat Prune apart heeft gezet en zet het terug. Deze schakelaar verandert niet hoe bestanden worden verwijderd.
+uninstallModal-restorePointFirst = Eerst een herstelpunt maken
+uninstallModal-restorePointToday = Windows staat één herstelpunt per dag toe, en er is er al een van de afgelopen 24 uur.

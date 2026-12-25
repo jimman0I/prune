@@ -1589,3 +1589,5 @@ startup-recommended-review = Semak
 settings-tabs-modules = Modul
 modules-duplicates = Cari fail yang merupakan salinan tepat antara satu sama lain.
 modules-quarantine = Lihat apa yang Prune ketepikan, dan kembalikannya. Suis ini tidak mengubah cara fail dibuang.
+uninstallModal-restorePointFirst = Buat titik pemulihan dahulu
+uninstallModal-restorePointToday = Windows membenarkan satu titik pemulihan sehari, dan sudah ada satu daripada 24 jam yang lalu.

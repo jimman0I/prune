@@ -1867,3 +1867,5 @@ startup-recommended-review = Rever
 settings-tabs-modules = Módulos
 modules-duplicates = Encontrar ficheiros que são cópias exatas uns dos outros.
 modules-quarantine = Veja o que o Prune pôs de parte e reponha-o. Este interruptor não altera a forma como os ficheiros são removidos.
+uninstallModal-restorePointFirst = Criar primeiro um ponto de restauro
+uninstallModal-restorePointToday = O Windows permite um ponto de restauro por dia e já existe um das últimas 24 horas.

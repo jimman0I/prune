@@ -15,7 +15,7 @@ use super::forced::{self, Forced};
 use super::hunter::{self, Hunter};
 use super::monitor::{self, MonitorDialog};
 use super::other_accounts::{self, OtherAccounts};
-use super::result::{destination_word, item_phrase, restore_words, task_words};
+use super::result::{batch_missing_note, destination_word, item_phrase, missing_note, restore_words, task_words};
 use super::review::{
     REMOVABLE, Review, TIERS, failed_groups, group_label_key, is_group_open, offer_bulk_select, row_text, rows,
     selected_size, tier_keys, tier_word, total_items,
@@ -222,6 +222,7 @@ pub fn single(d: &Uninstall, c: &Ctx) -> Vec<Item<dialog::Msg>> {
     let t = |key: &str| c.catalog.t(key, &[]);
     let named = |key: &str| said(key, "name", &d.program.name, c);
     let mut out = vec![Item::live(single_news(d, c))];
+    out.extend(missing_note(d, c).map(Item::text));
     match d.step {
         Step::Confirm => {
             if d.running {
@@ -246,6 +247,9 @@ pub fn single(d: &Uninstall, c: &Ctx) -> Vec<Item<dialog::Msg>> {
                     let press = Some(Msg::AutoRemove(!d.auto_remove));
                     out.push(Item::check(t("uninstallModal.autoRemoveLeftovers"), d.auto_remove.into(), press));
                 }
+                let on = d.opts.restore_point_before_uninstall;
+                let press = Some(Msg::RestorePoint(!on));
+                out.push(Item::check(t("uninstallModal.restorePointFirst"), on.into(), press));
                 out.push(Item::button(t("uninstallModal.startButton"), d.has_command().then_some(Msg::Start)));
             }
         }
@@ -305,6 +309,7 @@ pub fn several(b: &Batch, c: &Ctx) -> Vec<Item<batch::Msg>> {
     use batch::{Msg, Phase, Status};
     let t = |key: &str| c.catalog.t(key, &[]);
     let mut out = vec![Item::live(batch_news(b, c))];
+    out.extend(batch_missing_note(b, c).map(Item::text));
     match b.phase {
         Phase::Confirm => {
             out.extend(texts(b.intro_words(c)));
@@ -316,6 +321,11 @@ pub fn several(b: &Batch, c: &Ctx) -> Vec<Item<batch::Msg>> {
             out.push(Item::text(b.size_words(c)));
             out.extend(texts(b.store_words(c)));
             out.push(Item::button(t("batchUninstallModal.cancel"), Some(Msg::Close)));
+            if b.restore_point_offered() {
+                let on = b.opts.restore_point_before_uninstall;
+                let press = Some(batch::Msg::RestorePoint(!on));
+                out.push(Item::check(t("uninstallModal.restorePointFirst"), on.into(), press));
+            }
             out.push(Item::button(t("batchUninstallModal.startButton"), Some(Msg::Start)));
         }
         Phase::Running | Phase::Scanning | Phase::Removing => {

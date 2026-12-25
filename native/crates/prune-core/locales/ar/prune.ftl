@@ -1786,3 +1786,5 @@ startup-recommended-review = مراجعة
 settings-tabs-modules = الوحدات
 modules-duplicates = اعثر على الملفات المتطابقة تمامًا.
 modules-quarantine = اطّلع على ما وضعه Prune جانبًا وأعده. لا يغيّر هذا المفتاح طريقة إزالة الملفات.
+uninstallModal-restorePointFirst = أنشئ نقطة استعادة أولاً
+uninstallModal-restorePointToday = يسمح Windows بنقطة استعادة واحدة في اليوم، وتوجد بالفعل نقطة من آخر 24 ساعة.

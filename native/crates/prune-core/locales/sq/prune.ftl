@@ -1727,3 +1727,5 @@ startup-recommended-review = Shqyrto
 settings-tabs-modules = Modulet
 modules-duplicates = Gjej skedarë që janë kopje të sakta të njëri-tjetrit.
 modules-quarantine = Shiko çfarë ka lënë mënjanë Prune dhe ktheje. Ky çelës nuk e ndryshon mënyrën si hiqen skedarët.
+uninstallModal-restorePointFirst = Krijo më parë një pikë rikthimi
+uninstallModal-restorePointToday = Windows lejon një pikë rikthimi në ditë dhe ka tashmë një nga 24 orët e fundit.

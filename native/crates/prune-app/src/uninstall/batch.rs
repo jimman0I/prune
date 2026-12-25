@@ -5,10 +5,11 @@
 //!
 //! Like the single dialog, `update` answers `Effect`s and every worker's
 //! answer carries the dialog's `generation`.
+use prune_core::uninstall::model::RestorePointResult;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use iced::widget::{column, container, row, scrollable, text};
+use iced::widget::{Space, column, container, row, scrollable, text};
 use iced::{Alignment, Border, Element, Length, Padding};
 use prune_core::i18n::Catalog;
 use prune_core::i18n::{FluentValue, count};
@@ -184,6 +185,8 @@ pub enum Effect {
     /// Run one program's uninstaller (a Store app through Windows).
     RunProgram {
         program: Box<Program>,
+        /// The dialog's tick: it wins over the setting for this run.
+        restore_point: bool,
         generation: u64,
     },
     Stall {
@@ -212,6 +215,8 @@ pub enum Effect {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
+    /// Whether this batch makes restore points; the setting is not touched.
+    RestorePoint(bool),
     Start,
     Event(u64, String, UninstallEvent),
     ProgramDone(u64, String, Result<(), String>),
@@ -233,6 +238,8 @@ pub struct Batch {
     pub programs: Vec<Program>,
     pub runs_before: BTreeMap<String, String>,
     pub opts: UninstallOptions,
+    restore_made: bool,
+    restore_missing: Option<RestorePointResult>,
     pub generation: u64,
     /// "Batch uninstall: N programs", the removal's and the Undo's name.
     pub history_label: String,
@@ -261,6 +268,8 @@ impl Batch {
             programs: ordered,
             runs_before,
             opts,
+            restore_made: false,
+            restore_missing: None,
             generation,
             history_label,
             phase: Phase::Confirm,
@@ -317,7 +326,11 @@ impl Batch {
                 self.statuses.insert(program.id.clone(), Status::Running);
                 let id = program.id.clone();
                 vec![
-                    Effect::RunProgram { program: Box::new(program), generation: self.generation },
+                    Effect::RunProgram {
+                        program: Box::new(program),
+                        restore_point: self.opts.restore_point_before_uninstall,
+                        generation: self.generation,
+                    },
                     Effect::Stall { id, generation: self.generation },
                 ]
             }
@@ -367,15 +380,35 @@ impl Batch {
         Effect::ScanAll { jobs, generation: self.generation }
     }
 
+    /// Store apps are removed by Windows itself, with no restore point.
+    pub fn restore_point_offered(&self) -> bool {
+        self.programs.iter().any(|p| p.source != Source::Store)
+    }
+
+    /// Why there is none, when no program of the batch got one.
+    pub fn restore_point_missing(&self) -> Option<&RestorePointResult> {
+        self.restore_missing.as_ref().filter(|_| !self.restore_made)
+    }
+
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
         let current = self.generation;
         match msg {
+            Msg::RestorePoint(on) if self.phase == Phase::Confirm => {
+                self.opts.restore_point_before_uninstall = on;
+                Vec::new()
+            }
             Msg::Start if self.phase == Phase::Confirm => {
                 self.phase = Phase::Running;
                 self.advance()
             }
             Msg::Event(g, id, event) if g == current && self.running_id() == Some(id.as_str()) => {
                 match event {
+                    UninstallEvent::RestorePoint(r) => {
+                        self.restore_made |= r.created;
+                        if !r.created {
+                            self.restore_missing = Some(r);
+                        }
+                    }
                     UninstallEvent::Wizard(w) => {
                         self.wizard.insert(id, w);
                     }
@@ -659,6 +692,8 @@ fn program_list<'a>(b: &'a Batch, ctx: Ctx<'a>, with_status: bool) -> Element<'a
         .into()
 }
 
+use super::view::restore_tick;
+
 fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let p = ctx.palette;
     let t = |k: &str| ctx.catalog.t(k, &[]);
@@ -674,6 +709,11 @@ fn body<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
             }
             c = c.push(program_list(b, ctx, false));
             c.push(label(b.size_words(&ctx), 12.0, p.text_muted))
+                .push(if b.restore_point_offered() {
+                    restore_tick(b.opts.restore_point_before_uninstall, Msg::RestorePoint, ctx)
+                } else {
+                    Space::new().into()
+                })
                 .push(
                     row![
                         ghost(t("batchUninstallModal.cancel"), 13.0, true, Some(Msg::Close), p),
@@ -806,7 +846,11 @@ pub fn view<'a>(b: &'a Batch, ctx: Ctx<'a>) -> Element<'a, Msg> {
         scrollable(container(body(b, ctx)).width(Length::Fill).padding(Padding::from([20.0, 24.0]))).into()
     };
     let glass = ctx.glass;
-    container(column![header, content])
+    let mut parts = column![header];
+    if let Some(words) = super::result::batch_missing_note(b, &ctx) {
+        parts = parts.push(container(super::view::warning(words, p)).padding(Padding::from([0.0, 24.0])));
+    }
+    container(parts.push(content))
         .max_width(680)
         .width(Length::Fill)
         .max_height(720)

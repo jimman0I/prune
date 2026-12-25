@@ -1621,3 +1621,5 @@ startup-recommended-review = Adolygu
 settings-tabs-modules = Modiwlau
 modules-duplicates = Dod o hyd i ffeiliau sy'n gopïau union o'i gilydd.
 modules-quarantine = Gweld beth mae Prune wedi'i roi o'r neilltu, a'i roi'n ôl. Nid yw'r switsh hwn yn newid sut mae ffeiliau'n cael eu tynnu.
+uninstallModal-restorePointFirst = Creu pwynt adfer yn gyntaf
+uninstallModal-restorePointToday = Mae Windows yn caniatáu un pwynt adfer y dydd, ac mae un eisoes o'r 24 awr ddiwethaf.

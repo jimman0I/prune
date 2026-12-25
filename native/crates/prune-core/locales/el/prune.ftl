@@ -1783,3 +1783,5 @@ startup-recommended-review = Έλεγχος
 settings-tabs-modules = Ενότητες
 modules-duplicates = Βρείτε αρχεία που είναι ακριβή αντίγραφα μεταξύ τους.
 modules-quarantine = Δείτε τι έβαλε στην άκρη το Prune και επαναφέρετέ το. Αυτός ο διακόπτης δεν αλλάζει τον τρόπο αφαίρεσης των αρχείων.
+uninstallModal-restorePointFirst = Δημιουργία σημείου επαναφοράς πρώτα
+uninstallModal-restorePointToday = Τα Windows επιτρέπουν ένα σημείο επαναφοράς την ημέρα και υπάρχει ήδη ένα από τις τελευταίες 24 ώρες.

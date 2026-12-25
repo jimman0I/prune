@@ -419,7 +419,7 @@ fn uninstall(c: &Ctx) -> Vec<Panel> {
     };
     let mut before = headed("settings.uninstallTab.beforeHeading");
     before
-        .row(opt_in(c, "settings.uninstallTab.restorePointUninstall", "restorePointBeforeUninstall"))
+        .row(opt_out(c, "settings.uninstallTab.restorePointUninstall", "restorePointEveryUninstall"))
         .row(opt_in(c, "settings.restorePointCleanup", "createRestorePoint"))
         .row(opt_in(c, "settings.uninstallTab.registryBackup", "registryBackupBeforeUninstall"));
     let mut during = headed("wizardV5.setting.heading");

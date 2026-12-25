@@ -1589,3 +1589,5 @@ startup-recommended-review = 檢視
 settings-tabs-modules = 模組
 modules-duplicates = 尋找內容完全相同的檔案。
 modules-quarantine = 查看 Prune 暫存的內容並將其還原。此開關不會改變檔案的移除方式。
+uninstallModal-restorePointFirst = 先建立還原點
+uninstallModal-restorePointToday = Windows 每天只允許建立一個還原點，過去 24 小時內已經有一個。

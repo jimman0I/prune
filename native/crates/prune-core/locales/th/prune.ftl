@@ -1589,3 +1589,5 @@ startup-recommended-review = ตรวจดู
 settings-tabs-modules = โมดูล
 modules-duplicates = ค้นหาไฟล์ที่เป็นสำเนาเหมือนกันทุกประการ
 modules-quarantine = ดูสิ่งที่ Prune เก็บแยกไว้และนำกลับคืน สวิตช์นี้ไม่เปลี่ยนวิธีลบไฟล์
+uninstallModal-restorePointFirst = สร้างจุดคืนค่าก่อน
+uninstallModal-restorePointToday = Windows อนุญาตจุดคืนค่าวันละหนึ่งจุด และมีจุดจาก 24 ชั่วโมงที่ผ่านมาอยู่แล้ว

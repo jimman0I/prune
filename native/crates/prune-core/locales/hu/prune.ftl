@@ -1593,3 +1593,5 @@ startup-recommended-review = Áttekintés
 settings-tabs-modules = Modulok
 modules-duplicates = Egymás pontos másolatait képező fájlok keresése.
 modules-quarantine = Megnézheti, mit tett félre a Prune, és visszateheti. Ez a kapcsoló nem változtat a fájlok eltávolításának módján.
+uninstallModal-restorePointFirst = Előbb visszaállítási pont létrehozása
+uninstallModal-restorePointToday = A Windows naponta egy visszaállítási pontot engedélyez, és az elmúlt 24 órából már van egy.

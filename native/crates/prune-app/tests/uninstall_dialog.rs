@@ -102,7 +102,10 @@ fn starts_the_uninstaller_once_and_waits_for_it() {
     let mut d = dialog();
     assert_eq!(
         d.update(Msg::Start),
-        [Effect::Uninstall { program_id: "Thing".into(), generation: G }, Effect::Stall { generation: G }]
+        [
+            Effect::Uninstall { program_id: "Thing".into(), restore_point: true, generation: G },
+            Effect::Stall { generation: G }
+        ]
     );
     assert_eq!(d.step, Step::Uninstalling);
     assert!(d.busy());
@@ -430,4 +433,53 @@ fn a_standalone_folder_is_scanned_advanced_and_its_mode_never_saved() {
     assert_eq!(d.scan_mode(), ScanMode::Advanced);
     assert!(d.update(Msg::ChooseScanMode(ScanMode::Safe)).is_empty());
     assert_eq!(d.scan_mode(), ScanMode::Safe);
+}
+
+// ------------------------------------------------- the restore point's tick
+
+#[test]
+fn a_restore_point_is_ticked_and_can_be_left_out_of_one_run() {
+    let mut d = dialog();
+    assert!(d.opts.restore_point_before_uninstall, "ticked unless switched off in Settings");
+    assert!(d.update(Msg::RestorePoint(false)).is_empty(), "nothing is saved");
+    assert!(!d.opts.restore_point_before_uninstall);
+    d.update(Msg::RestorePoint(true));
+    assert!(d.opts.restore_point_before_uninstall);
+    let off = opts(json!({ "restorePointEveryUninstall": false }));
+    assert!(!Uninstall::new(program(), false, off, None, G).opts.restore_point_before_uninstall);
+}
+
+#[test]
+fn the_tick_cannot_change_once_the_uninstaller_runs() {
+    let mut d = dialog();
+    d.update(Msg::Start);
+    d.update(Msg::RestorePoint(false));
+    assert!(d.opts.restore_point_before_uninstall);
+}
+
+#[test]
+fn the_run_is_told_whether_to_make_the_restore_point() {
+    for tick in [true, false] {
+        let mut d = dialog();
+        d.update(Msg::RestorePoint(tick));
+        let fx = d.update(Msg::Start);
+        assert!(
+            fx.iter().any(|e| matches!(e, Effect::Uninstall { restore_point, .. } if *restore_point == tick)),
+            "{tick}: {fx:?}"
+        );
+    }
+}
+
+#[test]
+fn a_restore_point_that_was_not_made_is_said_so() {
+    let missing = RestorePointResult { created: false, reason: Some("System Protection is off".into()) };
+    let mut d = dialog();
+    d.update(Msg::Start);
+    d.update(Msg::Event(G, E::RestorePoint(missing.clone())));
+    assert_eq!(d.restore_point_missing(), Some(&missing));
+
+    let mut made = dialog();
+    made.update(Msg::Start);
+    made.update(Msg::Event(G, E::RestorePoint(RestorePointResult { created: true, reason: None })));
+    assert_eq!(made.restore_point_missing(), None);
 }

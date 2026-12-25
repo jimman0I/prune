@@ -2153,3 +2153,5 @@ startup-recommended-review = Revizuiți
 settings-tabs-modules = Module
 modules-duplicates = Găsiți fișiere care sunt copii exacte unele ale altora.
 modules-quarantine = Vedeți ce a pus deoparte Prune și puneți la loc. Acest comutator nu schimbă modul în care sunt eliminate fișierele.
+uninstallModal-restorePointFirst = Creați mai întâi un punct de restaurare
+uninstallModal-restorePointToday = Windows permite un punct de restaurare pe zi și există deja unul din ultimele 24 de ore.

@@ -66,6 +66,8 @@ pub struct ForcedJob {
 pub enum Effect {
     Uninstall {
         program_id: String,
+        /// The dialog's tick: it wins over the setting for this run.
+        restore_point: bool,
         generation: u64,
     },
     /// Wake the dialog after `STALL` while the uninstaller runs.
@@ -126,6 +128,8 @@ pub enum Msg {
     HistoryId(u64, Option<String>),
     SearchTerm(String),
     AutoRemove(bool),
+    /// Whether this run makes a restore point first; the setting is not touched.
+    RestorePoint(bool),
     ChooseScanMode(ScanMode),
     Close,
 }
@@ -167,6 +171,11 @@ pub struct Uninstall {
 }
 
 impl Uninstall {
+    /// The restore point this run asked for and did not get.
+    pub fn restore_point_missing(&self) -> Option<&RestorePointResult> {
+        self.restore_point.as_ref().filter(|r| !r.created)
+    }
+
     pub fn new(
         program: Program,
         running: bool,
@@ -355,7 +364,11 @@ impl Uninstall {
                 self.failure = None;
                 self.go(Step::Uninstalling);
                 vec![
-                    Effect::Uninstall { program_id: self.program.id.clone(), generation: current },
+                    Effect::Uninstall {
+                        program_id: self.program.id.clone(),
+                        restore_point: self.opts.restore_point_before_uninstall,
+                        generation: current,
+                    },
                     Effect::Stall { generation: current },
                 ]
             }
@@ -531,6 +544,12 @@ impl Uninstall {
             }
             Msg::AutoRemove(on) => {
                 self.auto_remove = on && self.auto_remove_offered();
+                vec![]
+            }
+            Msg::RestorePoint(on) => {
+                if self.step == Step::Confirm {
+                    self.opts.restore_point_before_uninstall = on;
+                }
                 vec![]
             }
             Msg::ChooseScanMode(mode) => {

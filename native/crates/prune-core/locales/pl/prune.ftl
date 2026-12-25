@@ -1718,3 +1718,5 @@ startup-recommended-review = Przejrzyj
 settings-tabs-modules = Moduły
 modules-duplicates = Znajdź pliki, które są dokładnymi kopiami.
 modules-quarantine = Zobacz, co Prune odłożył, i przywróć to. Ten przełącznik nie zmienia sposobu usuwania plików.
+uninstallModal-restorePointFirst = Najpierw utwórz punkt przywracania
+uninstallModal-restorePointToday = Windows pozwala na jeden punkt przywracania dziennie, a z ostatnich 24 godzin jeden już istnieje.

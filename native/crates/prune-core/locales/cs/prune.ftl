@@ -1727,3 +1727,5 @@ startup-recommended-review = Zkontrolovat
 settings-tabs-modules = Moduly
 modules-duplicates = Najde soubory, které jsou přesnými kopiemi.
 modules-quarantine = Prohlédněte si, co Prune odložil, a vraťte to. Tento přepínač nemění způsob odstraňování souborů.
+uninstallModal-restorePointFirst = Nejdříve vytvořit bod obnovení
+uninstallModal-restorePointToday = Windows povoluje jeden bod obnovení denně a z posledních 24 hodin už jeden existuje.

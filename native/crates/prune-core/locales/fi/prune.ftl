@@ -1709,3 +1709,5 @@ startup-recommended-review = Tarkista
 settings-tabs-modules = Moduulit
 modules-duplicates = Etsi tiedostot, jotka ovat toistensa tarkkoja kopioita.
 modules-quarantine = Katso, mitä Prune siirsi sivuun, ja palauta se. Tämä kytkin ei muuta sitä, miten tiedostot poistetaan.
+uninstallModal-restorePointFirst = Luo ensin palautuspiste
+uninstallModal-restorePointToday = Windows sallii yhden palautuspisteen päivässä, ja viimeisten 24 tunnin ajalta sellainen on jo olemassa.

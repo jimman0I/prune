@@ -2138,9 +2138,11 @@ impl App {
     ) -> Task<Message> {
         use crate::modal::{ModalMsg, single_removed};
         use crate::uninstall::dialog::{Effect, Msg};
+        use prune_core::uninstall::options::UninstallOptions;
         match e {
-            Effect::Uninstall { program_id, generation } => {
-                crate::modal::run_uninstall(program_id, opts.clone(), generation)
+            Effect::Uninstall { program_id, restore_point, generation } => {
+                let opts = UninstallOptions { restore_point_before_uninstall: restore_point, ..opts.clone() };
+                crate::modal::run_uninstall(program_id, opts, generation)
             }
             Effect::Stall { generation } => {
                 after(crate::uninstall::flow::STALL, Message::Modal(ModalMsg::Uninstall(Msg::Stall(generation))))
@@ -2167,9 +2169,11 @@ impl App {
     ) -> Task<Message> {
         use crate::modal::{ModalMsg, batch_removed};
         use crate::uninstall::batch::{Effect, Msg};
+        use prune_core::uninstall::options::UninstallOptions;
         match e {
-            Effect::RunProgram { program, generation } => {
-                crate::modal::run_batch_program(*program, opts.clone(), generation)
+            Effect::RunProgram { program, restore_point, generation } => {
+                let opts = UninstallOptions { restore_point_before_uninstall: restore_point, ..opts.clone() };
+                crate::modal::run_batch_program(*program, opts, generation)
             }
             Effect::Stall { id, generation } => {
                 after(crate::uninstall::flow::STALL, Message::Modal(ModalMsg::Batch(Msg::Stall(generation, id))))

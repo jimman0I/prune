@@ -1,14 +1,16 @@
 //! What a leftover removal did (3.x 3.3.0 `RemovalResult.jsx`), and the
 //! done step around it: failures listed by name below the figures, never
 //! folded into them.
+use super::batch::{Batch, Phase};
 use iced::widget::{column, container, row, text};
 use iced::{Alignment, Background, Border, Element, Length};
 use prune_core::i18n::{FluentValue, count, grouped, grouped_count};
 use prune_core::programs::view::format_bytes;
 use prune_core::removal::leftovers::RemovalOutcome;
 use prune_core::removal::model::Destination;
+use prune_core::uninstall::model::RestorePointResult;
 
-use super::dialog::Msg;
+use super::dialog::{Msg, Step, Uninstall};
 use super::flow::{item_total, removal_counts_of, split_size};
 use super::view::label;
 use super::view::{Ctx, primary};
@@ -131,6 +133,27 @@ pub(super) fn task_words(removal: &RemovalOutcome, ctx: &Ctx) -> Vec<(String, In
         out.extend(tasks.failed.iter().map(|f| (format!("{}{} \u{2014} {}", f.path, f.name, f.reason), Ink::Path)));
     }
     out
+}
+
+/// That the restore point asked for before the uninstaller was not made.
+fn missing_words(point: &RestorePointResult, ctx: &Ctx) -> String {
+    let reason = point.reason.clone().unwrap_or_default();
+    if reason == prune_core::uninstall::restore_point::ONE_A_DAY {
+        return ctx.catalog.t("uninstallModal.restorePointToday", &[]);
+    }
+    ctx.catalog.t("uninstallModal.noRestorePoint", &[("reason", FluentValue::from(reason))])
+}
+
+/// The note above the dialog's steps. Not twice: the done step has its own
+/// line when the removal got no restore point either.
+pub(super) fn missing_note(d: &Uninstall, ctx: &Ctx) -> Option<String> {
+    let below = d.step == Step::Done && d.removal.as_ref().is_some_and(|r| !r.restore_point.created);
+    d.restore_point_missing().filter(|_| !below).map(|point| missing_words(point, ctx))
+}
+
+pub(super) fn batch_missing_note(b: &Batch, ctx: &Ctx) -> Option<String> {
+    let below = b.phase == Phase::Done && b.removal.as_ref().is_some_and(|r| !r.restore_point.created);
+    b.restore_point_missing().filter(|_| !below).map(|point| missing_words(point, ctx))
 }
 
 /// That there is no restore point, and why.

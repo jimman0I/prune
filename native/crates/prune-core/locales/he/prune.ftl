@@ -1839,3 +1839,5 @@ startup-recommended-review = סקירה
 settings-tabs-modules = מודולים
 modules-duplicates = מציאת קבצים שהם עותקים מדויקים זה של זה.
 modules-quarantine = צפייה במה ש‑Prune הניח בצד והחזרתו. המתג הזה לא משנה את אופן הסרת הקבצים.
+uninstallModal-restorePointFirst = ליצור קודם נקודת שחזור
+uninstallModal-restorePointToday = Windows מאפשרת נקודת שחזור אחת ביום, וכבר קיימת אחת מ-24 השעות האחרונות.

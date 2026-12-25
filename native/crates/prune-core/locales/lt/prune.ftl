@@ -2754,3 +2754,5 @@ startup-recommended-review = Peržiūrėti
 settings-tabs-modules = Moduliai
 modules-duplicates = Raskite failus, kurie yra tikslios vienas kito kopijos.
 modules-quarantine = Peržiūrėkite, ką „Prune“ atidėjo, ir grąžinkite. Šis jungiklis nekeičia, kaip šalinami failai.
+uninstallModal-restorePointFirst = Pirmiausia sukurti atkūrimo tašką
+uninstallModal-restorePointToday = Windows leidžia vieną atkūrimo tašką per dieną, o per pastarąsias 24 valandas toks jau sukurtas.

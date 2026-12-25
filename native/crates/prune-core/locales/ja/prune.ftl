@@ -1589,3 +1589,5 @@ startup-recommended-review = 確認
 settings-tabs-modules = モジュール
 modules-duplicates = 内容がまったく同じファイルを探します。
 modules-quarantine = Prune が退避したものを確認して元に戻せます。このスイッチを切り替えても、ファイルの削除方法は変わりません。
+uninstallModal-restorePointFirst = 先に復元ポイントを作成する
+uninstallModal-restorePointToday = Windows で作成できる復元ポイントは 1 日 1 つです。過去 24 時間以内のものがすでにあります。

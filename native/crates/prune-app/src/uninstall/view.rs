@@ -276,6 +276,18 @@ fn search_block<'a>(d: &'a Uninstall, ctx: Ctx<'a>, hint: bool) -> Element<'a, M
     c.push(primary(t("uninstallModal.searchButton"), go, p)).spacing(12).into()
 }
 
+/// The tick beside Start, for one uninstall or a batch of them.
+pub(super) fn restore_tick<'a, M: Clone + 'a>(on: bool, set: fn(bool) -> M, ctx: Ctx<'a>) -> Element<'a, M> {
+    let p = ctx.palette;
+    row![
+        checkbox(on, true, set(!on), p),
+        label(ctx.catalog.t("uninstallModal.restorePointFirst", &[]), 12.5, p.text_secondary)
+    ]
+    .spacing(10)
+    .align_y(Alignment::Center)
+    .into()
+}
+
 fn confirm<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let p = ctx.palette;
     let t = |k: &str| ctx.catalog.t(k, &[]);
@@ -321,6 +333,7 @@ fn confirm<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
             .align_y(Alignment::Center),
         );
     }
+    c = c.push(restore_tick(d.opts.restore_point_before_uninstall, Msg::RestorePoint, ctx));
     c.push(primary(t("uninstallModal.startButton"), d.has_command().then_some(Msg::Start), p)).into()
 }
 
@@ -429,7 +442,11 @@ pub fn view<'a>(d: &'a Uninstall, ctx: Ctx<'a>) -> Element<'a, Msg> {
         scrollable(container(body(d, ctx)).width(Length::Fill).padding(Padding::from([20.0, 24.0]))).into()
     };
     let glass = ctx.glass;
-    container(column![header, rule, content])
+    let mut parts = column![header, rule];
+    if let Some(words) = super::result::missing_note(d, &ctx) {
+        parts = parts.push(container(warning(words, p)).padding(Padding { top: 16.0, ..Padding::from([0.0, 24.0]) }));
+    }
+    container(parts.push(content))
         .max_width(680)
         .width(Length::Fill)
         .max_height(720)

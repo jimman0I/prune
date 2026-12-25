@@ -90,7 +90,10 @@ pub fn from_settings(s: &Settings) -> UninstallOptions {
         destination,
         preselect: is_true("preselectLeftovers"),
         scan_after: not_false("scanLeftoversAfterUninstall"),
-        restore_point_before_uninstall: is_true("restorePointBeforeUninstall"),
+        // On unless switched off: a restore point is what brings the program
+        // itself back. A new key: 3.x writes its own,
+        // `restorePointBeforeUninstall`, as false whether or not anyone chose it.
+        restore_point_before_uninstall: not_false("restorePointEveryUninstall"),
         registry_backup_before_uninstall: is_true("registryBackupBeforeUninstall"),
         answer_wizards: is_true("answerUninstallWizards"),
         restore_point_before_removal: not_false("createRestorePoint"),

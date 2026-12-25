@@ -1589,3 +1589,5 @@ startup-recommended-review = Gözden geçir
 settings-tabs-modules = Modüller
 modules-duplicates = Birbirinin birebir kopyası olan dosyaları bulun.
 modules-quarantine = Prune’un kenara ayırdıklarını görün ve geri koyun. Bu anahtar dosyaların nasıl kaldırıldığını değiştirmez.
+uninstallModal-restorePointFirst = Önce bir geri yükleme noktası oluştur
+uninstallModal-restorePointToday = Windows günde bir geri yükleme noktasına izin verir ve son 24 saatten kalan bir tane zaten var.

@@ -1773,3 +1773,5 @@ startup-recommended-review = Прегледај
 settings-tabs-modules = Модули
 modules-duplicates = Пронађите датотеке које су тачне копије једна друге.
 modules-quarantine = Погледајте шта је Prune склонио и вратите то. Овај прекидач не мења начин уклањања датотека.
+uninstallModal-restorePointFirst = Прво направи тачку враћања
+uninstallModal-restorePointToday = Windows дозвољава једну тачку враћања дневно, а из последња 24 сата већ постоји једна.

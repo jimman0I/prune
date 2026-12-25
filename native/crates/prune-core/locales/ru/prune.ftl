@@ -1634,3 +1634,5 @@ startup-recommended-review = Проверить
 settings-tabs-modules = Модули
 modules-duplicates = Поиск файлов, которые являются точными копиями друг друга.
 modules-quarantine = Просмотрите, что Prune отложил, и верните это. Этот переключатель не меняет способ удаления файлов.
+uninstallModal-restorePointFirst = Сначала создать точку восстановления
+uninstallModal-restorePointToday = Windows разрешает одну точку восстановления в день, и за последние 24 часа она уже есть.

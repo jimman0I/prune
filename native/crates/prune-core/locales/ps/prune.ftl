@@ -1756,3 +1756,5 @@ startup-recommended-review = کتنه
 settings-tabs-modules = ماډلونه
 modules-duplicates = هغه فایلونه ومومئ چې د یو بل دقیقې کاپي دي.
 modules-quarantine = وګورئ چې Prune څه په څنګ کې ایښي دي، او بېرته یې کېږدئ. دا سویچ د فایلونو د لرې کولو طریقه نه بدلوي.
+uninstallModal-restorePointFirst = لومړی د بیا رغونې ټکی جوړ کړئ
+uninstallModal-restorePointToday = Windows په ورځ کې د بیا رغونې یو ټکی مني، او د وروستیو ۲۴ ساعتونو یو لا دمخه شته.
