@@ -1,3 +1,32 @@
+import { statSync } from 'node:fs';
+
+function isFile(path) {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** The command with its program in quotes, when the vendor registered a path
+ * with a space or an `&` in it and left them out (`C:\Program Files
+ * (x86)\Steam\uninstall.exe`). Windows tries ever longer paths there, so such
+ * an entry works from its own list; cmd.exe cuts at the first space, and
+ * either nothing starts or whatever file sits at that shorter path does. The
+ * longest path that is a file is the program. Anything else stays as it is. */
+export function quoteProgram(command, { env = process.env } = {}) {
+  if (typeof command !== 'string') return command;
+  const text = command.trim().replace(/%([^%]+)%/g, (token, name) => env[name] ?? token);
+  if (!/^([a-z]:[\\/]|\\\\)/i.test(text)) return command;
+  const cuts = [text.length, ...[...text.matchAll(/\s/g)].map((space) => space.index).reverse()];
+  for (const cut of cuts) {
+    const path = text.slice(0, cut).trimEnd();
+    if (!isFile(path) && !isFile(`${path}.exe`)) continue;
+    return /[ \t&^(),;=]/.test(path) ? `"${path}"${text.slice(cut)}` : command;
+  }
+  return command;
+}
+
 /** Pulls the executable out of a registry UninstallString.
  *
  * These strings are command lines, not paths, and nothing enforces a

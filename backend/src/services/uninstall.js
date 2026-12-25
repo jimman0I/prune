@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { resolveSilentCommand, detectInstallerKind } from './silentUninstall.js';
 import { startWizardAutomation } from './wizardAutomation.js';
+import { quoteProgram } from './uninstallerPath.js';
 import { runPowerShellText } from './powershell.js';
 
 /** Finds the uninstaller's own window, wherever it ends up, and forces it
@@ -155,7 +156,7 @@ export async function runUninstaller({ uninstallString, quietUninstallString, ru
     // died with "not recognized" and exit 1 before starting anything. /s
     // makes cmd strip exactly the outer pair we add and leave the rest
     // untouched; /d skips AutoRun so a user's registry hook cannot run.
-    const child = spawn('cmd.exe', ['/d', '/s', '/c', `"${command}"`], {
+    const child = spawn('cmd.exe', ['/d', '/s', '/c', `"${quoteProgram(command)}"`], {
       windowsHide: true,
       windowsVerbatimArguments: true
     });
