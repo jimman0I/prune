@@ -246,7 +246,8 @@ foreach ($root in ${psArray(softwareRoots)}) {
     if ($vendor.PSChildName -match '^(Classes|WOW6432Node|Microsoft|Policies)$') { continue }
     foreach ($product in (Get-ChildItem -Path $vendor.PSPath -ErrorAction SilentlyContinue)) {
       foreach ($key in (Get-ChildItem -Path $product.PSPath -ErrorAction SilentlyContinue)) {
-        if (Test-Under $vendor.PSChildName $key.PSChildName) { Add-Found $key.Name $null $false }
+        $child = $key.PSChildName
+        if (($child -match $pattern -or $ownNames -contains "$($vendor.PSChildName) $child") -and (Test-Under $vendor.PSChildName $child)) { Add-Found $key.Name $null $false }
       }
     }
   }
@@ -256,7 +257,7 @@ foreach ($root in ${psArray(softwareRoots)}) {
 foreach ($root in ${psArray(clsidRoots)}) {
   foreach ($key in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     $label = [string]$key.GetValue('')
-    $hit = Test-Named $label
+    $hit = $label -match $ownPattern
     $how = 'name'
     $ofWindows = $false
     foreach ($server in 'InprocServer32','LocalServer32') {
@@ -265,7 +266,7 @@ foreach ($root in ${psArray(clsidRoots)}) {
         $command = [string]$sub.GetValue('')
         $sub.Close()
         if (Test-Anchored $command) { $hit = $true; $how = 'anchor'; break }
-        if (-not $hit -and (Test-Named $command)) { $hit = $true }
+        if (-not $hit -and $command -match $ownPattern) { $hit = $true }
         # A sync client's folder in File Explorer's sidebar is its own, though
         # Windows serves every one of them.
         if ($hit -and $null -eq $key.GetValue('System.IsPinnedToNamespaceTree') -and (Test-ServedByWindows $command ([string]$key.OpenSubKey($server).GetValue('Assembly')))) { $ofWindows = $true }
@@ -525,7 +526,8 @@ foreach ($root in ${psArray(softwareRoots)}) {
   foreach ($vendor in (Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
     if ($vendor.PSChildName -match '^(Classes|WOW6432Node)$') { continue }
     foreach ($key in (Get-ChildItem -Path $vendor.PSPath -ErrorAction SilentlyContinue)) {
-      if (Test-Under $vendor.PSChildName $key.PSChildName) { Add-Found $key.Name $null $false }
+      $child = $key.PSChildName
+      if (($child -match $pattern -or $ownNames -contains "$($vendor.PSChildName) $child") -and (Test-Under $vendor.PSChildName $child)) { Add-Found $key.Name $null $false }
     }
   }
 }
