@@ -13,7 +13,7 @@ pub struct Ends<'a, M> {
 }
 
 enum How {
-    Line { gap: f32, line_gap: f32 },
+    Line { gap: f32, line_gap: f32, top: bool },
     Under { height: f32, least: f32 },
 }
 
@@ -26,7 +26,18 @@ pub fn ends<'a, M: 'a>(
     gap: f32,
     line_gap: f32,
 ) -> Element<'a, M> {
-    Element::new(Ends { children: [first.into(), last.into()], how: How::Line { gap, line_gap } })
+    Element::new(Ends { children: [first.into(), last.into()], how: How::Line { gap, line_gap, top: false } })
+}
+
+/// As [`ends`], but two that share a line start at its top rather than being
+/// centred on each other.
+pub fn ends_at_top<'a, M: 'a>(
+    first: impl Into<Element<'a, M>>,
+    last: impl Into<Element<'a, M>>,
+    gap: f32,
+    line_gap: f32,
+) -> Element<'a, M> {
+    Element::new(Ends { children: [first.into(), last.into()], how: How::Line { gap, line_gap, top: true } })
 }
 
 /// `top`, and `rest` under it in what is left of `height`; `rest` is never less
@@ -68,8 +79,8 @@ impl<M> Widget<M, iced::Theme, iced::Renderer> for Ends<'_, M> {
     fn layout(&mut self, tree: &mut Tree, renderer: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
         let width = limits.max().width;
         let loose = layout::Limits::new(Size::ZERO, Size::new(width, f32::INFINITY));
-        let (gap, line_gap) = match self.how {
-            How::Line { gap, line_gap } => (gap, line_gap),
+        let (gap, line_gap, at_top) = match self.how {
+            How::Line { gap, line_gap, top } => (gap, line_gap, top),
             How::Under { height, least } => {
                 let [top, rest] = &mut self.children;
                 let top = top.as_widget_mut().layout(&mut tree.children[0], renderer, &loose);
@@ -88,7 +99,11 @@ impl<M> Widget<M, iced::Theme, iced::Renderer> for Ends<'_, M> {
         for (child, state) in self.children.iter_mut().zip(&mut tree.children) {
             nodes.push(child.as_widget_mut().layout(state, renderer, &loose));
         }
-        let (first, last, height) = places(width, nodes[0].size(), nodes[1].size(), gap, line_gap);
+        let (mut first, mut last, height) = places(width, nodes[0].size(), nodes[1].size(), gap, line_gap);
+        // One line: `last` is to the right of `first`, not under it.
+        if at_top && last.x > 0.0 {
+            (first.y, last.y) = (0.0, 0.0);
+        }
         let nodes = nodes.into_iter().zip([first, last]).map(|(node, at)| node.move_to(at)).collect();
         layout::Node::with_children(Size::new(width, height), nodes)
     }

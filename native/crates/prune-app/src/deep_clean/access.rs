@@ -32,6 +32,7 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
     if !short {
         out.push(Item::button(t("junkFiles.open"), (!s.cleaning).then_some(Msg::OpenJunk)));
         out.push(Item::button(t("deepCleanV3.shred.open"), (!s.cleaning).then_some(Msg::OpenShred)));
+        out.push(Item::button(t("freeUp.recentlyRemoved"), (!s.cleaning).then_some(Msg::OpenQuarantine)));
         if s.everything && interface::mode(c.settings) == interface::Mode::Simple {
             let back = (!s.cleaning).then_some(Msg::ReviewEverything(false));
             out.push(Item::button(t("freeUp.recommendedOnly"), back));

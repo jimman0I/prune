@@ -76,3 +76,15 @@ fn full_has_a_modules_tab_and_simple_does_not() {
     assert!(shown.contains("Modules") && shown.contains("exact copies") && shown.contains("set aside"), "{shown}");
     assert!(!settings_text("simple", Tab::General).contains("Modules"));
 }
+
+// The way back to what was removed does not depend on the module.
+#[test]
+fn past_cleanups_are_one_press_away_from_deep_clean_and_applications() {
+    for screen in [Screen::DeepClean, Screen::Applications] {
+        let mut a = app(begin("en-US", false));
+        let _ = a.update(Message::Settings(Set::Set("interfaceMode", "full".into())));
+        let _ = a.update(Message::Navigate(screen));
+        let page: String = a.access_snapshot().page.iter().map(|n| format!("{n:?}\n")).collect();
+        assert!(page.contains("Recently removed"), "{screen:?}: {page}");
+    }
+}

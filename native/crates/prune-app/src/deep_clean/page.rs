@@ -69,6 +69,7 @@ fn top<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let tool = |key: &str, msg: Msg| ghost(c.t(key), 12.5, true, (!s.cleaning).then_some(msg), p);
     let mut tools =
         row![tool("junkFiles.open", Msg::OpenJunk), tool("deepCleanV3.shred.open", Msg::OpenShred)].spacing(8);
+    tools = tools.push(tool("freeUp.recentlyRemoved", Msg::OpenQuarantine));
     if s.everything && interface::mode(c.settings) == interface::Mode::Simple {
         tools = tools.push(tool("freeUp.recommendedOnly", Msg::ReviewEverything(false)));
     }

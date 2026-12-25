@@ -25,6 +25,7 @@ use super::widgets::{
 };
 use super::{Applications, Msg, SEARCH_ID, Tool};
 use crate::breath;
+use crate::deep_clean::ends::ends_at_top;
 use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::soft::{Face, Look, SoftButton};
@@ -142,7 +143,7 @@ pub(super) const TOOLS: [(&str, Option<Tool>); 4] = [
     ("uninstallerV3.hunter.button", Some(Tool::Hunter)),
     ("uninstallerV3.monitor.button", Some(Tool::Monitor)),
     ("uninstallerV3.forced.button", Some(Tool::Forced)),
-    ("nav.quarantine", None),
+    ("freeUp.recentlyRemoved", None),
 ];
 
 /// The heading, its summary and the tools beside it (App.jsx: `flex
@@ -163,8 +164,10 @@ fn head<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     let tools =
         row(TOOLS
             .map(|(key, tool)| ghost(t(c, key), 16.0, false, Some(tool.map_or(Msg::OpenQuarantine, Msg::Inert)), p)))
-        .spacing(8);
-    row![heading, space().width(Length::Fill), tools].align_y(Alignment::Start).into()
+        .spacing(8)
+        .wrap();
+    // Under the title where the window has no room beside it.
+    ends_at_top(heading, tools, 16.0, 12.0)
 }
 
 /* ------------------------------------------------------------ controls */
