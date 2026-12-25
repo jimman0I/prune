@@ -12,4 +12,5 @@ pub mod model;
 pub mod places;
 pub mod processes;
 pub mod read;
+pub mod recommended;
 pub mod shortcut;
