@@ -186,6 +186,18 @@ fn remove_batch_dir(batch: &Path) -> io::Result<()> {
     std::fs::remove_dir(batch)
 }
 
+/// Whether the key a backup was made of reads exactly as the backup does.
+fn still_as_exported(reg: &Path) -> bool {
+    let Ok(backup) = std::fs::read(reg) else { return false };
+    let units: Vec<u16> = backup.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+    let text = String::from_utf16_lossy(&units);
+    let key = text.lines().find_map(|l| l.trim_end().strip_prefix('[')?.strip_suffix(']').map(str::to_owned));
+    let now = reg.with_extension("now");
+    let same = key.is_some_and(|k| export_key(&k, &now).is_ok()) && std::fs::read(&now).is_ok_and(|n| n == backup);
+    let _ = std::fs::remove_file(&now);
+    same
+}
+
 impl Store {
     pub fn system() -> Self {
         Store { root: crate::data_dirs::quarantine_root(), stats: crate::data_dirs::stats_file() }
@@ -476,6 +488,11 @@ impl Store {
     }
 
     /// Files back where they were, keys re-imported, the batch folder gone.
+    ///
+    /// Every key is tried: one that Windows refuses must not keep the ones
+    /// after it from coming back. A refused key that still is what its backup
+    /// says (it was never deleted) lacks nothing. If anything does, that is an
+    /// error and the batch stays.
     pub fn restore(&self, batch_dir: &Path) -> io::Result<Manifest> {
         let manifest: Manifest = serde_json::from_str(&std::fs::read_to_string(batch_dir.join("manifest.json"))?)
             .map_err(io::Error::other)?;
@@ -486,10 +503,16 @@ impl Store {
                 std::fs::rename(&f.quarantined_path, &f.original_path)?;
             }
         }
-        for reg in &manifest.reg_files {
-            if Path::new(reg).exists() {
-                import_file(Path::new(reg))?;
+        let mut refused = None;
+        for reg in manifest.reg_files.iter().map(Path::new).filter(|reg| reg.exists()) {
+            if let Err(e) = import_file(reg)
+                && !still_as_exported(reg)
+            {
+                refused.get_or_insert(e);
             }
+        }
+        if let Some(e) = refused {
+            return Err(e);
         }
         remove_batch_dir(batch_dir)?;
         Ok(manifest)

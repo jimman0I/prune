@@ -471,3 +471,59 @@ fn resolves_a_full_path_or_a_bare_name_under_the_root_never_outside_it() {
         );
     }
 }
+
+/// Lets a key be read and nothing else, as Windows' own are, until dropped.
+struct ReadOnly(String);
+impl ReadOnly {
+    fn acl(name: &str, change: &str) {
+        let script = format!(
+            "$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('{name}','ReadWriteSubTree','ChangePermissions,ReadPermissions');\
+             $a=$k.GetAccessControl('Access');\
+             $r=New-Object Security.AccessControl.RegistryAccessRule('Everyone','SetValue,CreateSubKey,Delete','Deny');\
+             $a.{change}($r);$k.SetAccessControl($a)"
+        );
+        let ok = std::process::Command::new("powershell.exe").args(["-NoProfile", "-Command", &script]).status();
+        assert!(ok.unwrap().success());
+    }
+    fn new(name: &str) -> ReadOnly {
+        Self::acl(name, "AddAccessRule");
+        ReadOnly(name.to_owned())
+    }
+}
+impl Drop for ReadOnly {
+    fn drop(&mut self) {
+        Self::acl(&self.0, "RemoveAccessRuleSpecific");
+    }
+}
+
+#[test]
+fn a_key_that_refuses_the_restore_does_not_stop_the_others() {
+    let reg = |args: &[&str]| std::process::Command::new("reg.exe").args(args).output().unwrap().status.success();
+    let e = setup("refused");
+    let k = Key::new("refused");
+    let (held, gone) = (format!(r"{}\held", k.name), format!(r"{}\gone", k.name));
+    let (held_path, gone_path) = (format!(r"HKCU\{held}"), format!(r"HKCU\{gone}"));
+    for path in [&held_path, &gone_path] {
+        assert!(reg(&["add", path, "/v", "Setting", "/d", "on", "/f"]));
+    }
+    let targets = [format!(r"HKCU:\{held}"), format!(r"HKCU:\{gone}")].map(RegistryTarget::Key);
+    let take = || e.store.quarantine_and_delete("T", &[], &targets, &opts());
+
+    // The first key never went, so nothing is missing once the second is back.
+    let locked = ReadOnly::new(&held);
+    let m = take();
+    assert_eq!((m.registry_keys.len(), m.failed_registry_keys.len()), (1, 1));
+    assert!(!reg(&["query", &gone_path]));
+    e.store.restore(&batch(&m)).unwrap();
+    assert!(reg(&["query", &gone_path, "/v", "Setting"]));
+    assert!(!batch(&m).exists());
+
+    // It has changed since: that is said, the batch stays, the second is back.
+    let m = take();
+    drop(locked);
+    assert!(reg(&["add", &held_path, "/v", "Setting", "/d", "off", "/f"]));
+    let _locked = ReadOnly::new(&held);
+    assert!(e.store.restore(&batch(&m)).is_err());
+    assert!(reg(&["query", &gone_path, "/v", "Setting"]));
+    assert!(batch(&m).join("manifest.json").exists());
+}
