@@ -6,6 +6,8 @@ Decided 2026-12-20 with the owner, and revised the same day.
 
 **Release rule (the owner, 2026-12-25).** 4.0 is the whole of this plan: it is released when there is nothing left on it to do. No 4.0 tag or release before that.
 
+**The cut (the owner, 2026-12-26; replaces the release rule above).** 4.0 ships sooner and the other modules come later, in ordinary app updates (4.1, 4.2 and on), each off until switched on. In 4.0: the Rust port, Simple mode and recommended settings, the safety nets (steps 1 to 4), the modules already built (Broken shortcuts, the Browser data gaps, Installer), a better-looking update button and panel, and the launch checks of step 7. After 4.0: the other modules of step 5 (Updates onwards, with the Game analyzer and Fresh PC setup) and step 6 (*mine:* to be confirmed). Publishing is still the owner's word.
+
 **Shape.** Prune's core stays what it is: see your storage, find what uses it, remove software, reclaim junk. Everything new that is not core is an **optional module**: built in, off by default, switched on in Settings, which adds its tab to the rail. Nothing is downloaded by turning a module on, except a module that says plainly that it needs a download (the local model).
 
 ## The order of work (the owner's roadmap, 2026-12-21)
@@ -118,6 +120,15 @@ Added 2026-12-21, approved by the owner. Built before the modules, so every modu
 5. **Drive health over time.** Free-space trend and a quiet tray alert when a drive crosses a threshold (builds on Phase 5 drive health). Shares its history with Storage watch (module 12).
 6. **Where did the space go?** (Disk Map.) Reconcile what Windows says is used against what the scan found, so "my drive is fuller than the scan" has an answer. Show logical size against space actually allocated (compression, sparse files), count hard links once, and list the system holders separately and without subtracting them from the gap, because they overlap: Recycle Bin, pagefile and hibernation file, shadow-copy storage and count, restore-point count, offline (cloud) files. Each row says why when it cannot be read; the administrator-only readings (shadow copies, restore points) are asked for by one button, never by default. It must say plainly that the gap is not the amount that can be reclaimed. 3.x already folds hard links and reads allocated sizes inside its NTFS scan, but no screen explains the gap. Also feeds the honest freed-space report below (Quarantine and restore points take real space).
 
+### Added on a voice call, 2026-12-26
+
+The owner agreed these two on the call. Not decided: whether 4.0 waits for them.
+
+- **Game analyzer** (after the Games shelf; its own optional module). Records real frame times while a game runs, says what is limiting it, and offers optional tweaks that fit, each with a preview and undo and with its measured before and after ("no measurable difference" included). Never a predicted frame rate. Games shelf and Game analyzer each offer the other once, when first switched on, and never again, whatever the answer; no "don't ask again" box.
+- **Fresh PC setup** (optional module). Debloating and Windows tweaks as tick boxes, nothing ticked for the person, each with a preview and undo, and a restore point made automatically before applying. Say plainly where a tweak cannot be fully undone or may need applying again after a Windows update. No "turn off all updates". Apps come from the Installer. This lifts, for this module only, the earlier "no Windows tweaks" line.
+
+Talked about and left out: driver debloating (the owner ended on "leave it"), a file manager and a task manager ("too much"), a laptop power check and a driver version row (not decided).
+
 ## Smarter existing screens
 
 Added 2026-12-20, approved by the owner. These make Applications smarter instead of adding a screen.
@@ -147,8 +158,8 @@ Added 2026-12-20, approved by the owner. A module is its own code unit with its 
 **The modules, in the order they are built:**
 
 1. **Broken shortcuts.** Find shortcuts whose target is gone; fix, remove or ignore each after review. Storage-adjacent tidying. The shortcut reader already exists (`programs/find.rs`). **Built 2026-12-26** (`native/`): desktops, Start menu and taskbar pins; off until switched on, with a preview. Unproven: the screen has not been used on a real PC (the scan was run read-only once and its five findings were checked by hand).
-2. **Browser data.** Caches and cookies per browser, with review and Undo. Prune never starts a browser.
-3. **Installer (winget).** Reinstall the apps from "Export my apps", or pick from winget. Prune never downloads or runs an installer itself: it calls winget, shows publisher, version and source for every item, and the person ticks what to install.
+2. **Browser data.** Caches and cookies per browser, with review and Undo. Prune never starts a browser. **Settled 2026-12-26** (the owner): no separate tab; the missing cookie cleaning was added to Deep Clean.
+3. **Installer (winget).** Reinstall the apps from "Export my apps", or pick from winget. Prune never downloads or runs an installer itself: it calls winget, shows publisher, version and source for every item, and the person ticks what to install. **Built 2026-12-26.**
 4. **Updates.** Show which installed programs have a newer version (read-only winget upgrade list), and update the ticked ones through winget. Pairs with the installer.
 5. **Games shelf.** Every game from Steam and the other launchers in one list: size, last played, and an Uninstall button that opens the normal review. Read-only until the person acts. Prune already reads the Steam library. **All-time hours** (owner asked 2026-12-26): Steam keeps each game's total and last-played date on the PC (`userdata/<account>/config/localconfig.vdf`; 82 games had a total on the owner's PC), so show those. Other launchers show nothing unless they prove to keep a total. No background tracker.
 6. **Restore points and shadow copies.** Show how much space System Restore and shadow copies take, list the points, and delete the ones the person chooses.
@@ -172,7 +183,7 @@ Added 2026-12-20, approved by the owner. A module is its own code unit with its 
 
 Demand check before building any of these: ask in a few storage and gaming communities, or put a "what would you want?" question on the 4.0 page.
 
-**Kept out, even as modules:** speed boosters, registry cleaners and Windows tweaks (they do not make a PC faster and are what antivirus flags), anything that ends processes or edits services without a review, a downloader of our own, and moving a program to another drive.
+**Kept out, even as modules:** speed boosters, registry cleaners and Windows tweaks (they do not make a PC faster and are what antivirus flags; the Fresh PC setup module of 2026-12-26 is the one exception), anything that ends processes or edits services without a review, a downloader of our own, and moving a program to another drive.
 
 **Honest costs.** Each module is roughly one to a few working days on top of the port (the platform about three; the shortcut, browser, update and report modules one to three each; the installer about four; the rules organizer about five; the local model a week or more because of the inference library, build size and testing). They are estimates. The release waits for the port and the modules chosen for 4.0; the owner decides where the cut line falls.
 
