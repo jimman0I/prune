@@ -14,6 +14,7 @@ pub mod dialog;
 pub mod disk_map;
 pub mod drop_zone;
 pub mod duplicates;
+pub mod glide;
 #[cfg(windows)]
 pub mod hunter_widget;
 pub mod into_view;

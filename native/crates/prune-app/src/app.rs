@@ -2439,6 +2439,12 @@ impl App {
             text_color: Some(p.text_primary),
             ..container::Style::default()
         });
+        let wheel = match &self.modal {
+            Some(crate::modal::Modal::BugReport(_)) => crate::glide::Wheel::Raw,
+            _ if self.reduced_motion => crate::glide::Wheel::Jumps,
+            _ => crate::glide::Wheel::Glides,
+        };
+        let root = crate::glide::glide(root, wheel);
         let first_frame_seen = self.first_frame_seen;
         listener(root, move |event, _captured, at| map_event(event, first_frame_seen, at)).into()
     }
