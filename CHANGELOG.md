@@ -3,6 +3,14 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
+## v3.3.1
+
+### Fixed
+
+- **Uninstallers registered without quotes now start.** A program whose uninstall command holds an unquoted path with spaces, as many under Program Files do, did nothing when uninstalled.
+- **The leftover scan offers only what is the program's own.** It could offer a maker's whole folder, another program's data (for a web app, the browser's whole profile) and Windows' own registry entries.
+- **Names written without spaces are found, and generic words no longer count.** `File Converter` now finds `FileConverter`, and a word such as "file" no longer matches other programs' keys.
+
 ## v3.3.0
 
 ### Added
