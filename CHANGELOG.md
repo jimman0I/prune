@@ -41,6 +41,14 @@ Prune is now a native Windows app. It was rewritten from the ground up in Rust: 
 - **Your data stays.** Settings, Quarantine, backups, saved scans and history are read from the same folder, and the installer replaces 3.x where it is. A scheduled clean, starting with Windows and the File Explorer menu keep working.
 - **Going back works too.** Everything 4.0 writes can be read by 3.2 and later.
 
+## v3.3.1
+
+### Fixed
+
+- **Uninstallers registered without quotes now start.** A program whose uninstall command holds an unquoted path with spaces, as many under Program Files do, did nothing when uninstalled.
+- **The leftover scan offers only what is the program's own.** It could offer a maker's whole folder, another program's data (for a web app, the browser's whole profile) and Windows' own registry entries.
+- **Names written without spaces are found, and generic words no longer count.** `File Converter` now finds `FileConverter`, and a word such as "file" no longer matches other programs' keys.
+
 ## v3.3.0
 
 ### Added
