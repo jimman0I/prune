@@ -8,7 +8,9 @@
 //! already agrees is installed. The read is never cached: every uninstall
 //! changes the registry, and a batch working from one snapshot would check
 //! each program against a list its own earlier removals had invalidated.
+use std::borrow::Cow;
 use std::io::{self, Read};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, mpsc};
@@ -21,6 +23,7 @@ use super::pre::{PreOutcome, run_pre_uninstall};
 use super::silent::{InstallerKind, chromium_application_folder, detect_installer_kind, resolve_silent_command};
 use super::wizard::WizardEvent;
 use crate::programs::model::Program;
+use crate::programs::paths::is_absolute_path;
 use crate::programs::registry::list_installed_programs;
 use crate::programs::running::is_running_under;
 
@@ -51,6 +54,27 @@ pub struct RunHooks<'a> {
     pub wizard: WizardStarter<'a>,
 }
 
+/// The command with its program in quotes, when the vendor registered a path
+/// with a space or an `&` in it and left them out (`C:\Program Files
+/// (x86)\Steam\uninstall.exe`). Windows tries ever longer paths there, so such
+/// an entry works from its own list; cmd.exe cuts at the first space and
+/// nothing starts. The longest path that is a file is the program, so a
+/// planted `C:\Program.exe` is never it. Anything else stays as it is.
+pub fn quote_program(command: &str) -> Cow<'_, str> {
+    let text = crate::winreg::expand_env(command.trim());
+    if !is_absolute_path(&text) {
+        return Cow::Borrowed(command);
+    }
+    let is_program = |path: &str| Path::new(path).is_file() || Path::new(&format!("{path}.exe")).is_file();
+    let spaces = text.char_indices().rev().filter(|(_, c)| c.is_whitespace()).map(|(i, _)| i);
+    match std::iter::once(text.len()).chain(spaces).find(|&end| is_program(text[..end].trim_end())) {
+        Some(end) if text[..end].trim_end().contains([' ', '\t', '&', '^', '(', ')', ',', ';', '=']) => {
+            Cow::Owned(format!("\"{}\"{}", text[..end].trim_end(), &text[end..]))
+        }
+        _ => Cow::Borrowed(command),
+    }
+}
+
 /// `cmd.exe /d /s /c "<command>"`, by full path. An `UninstallString` is a
 /// raw shell command line, not an executable plus arguments, and cmd.exe is
 /// what splits quoted paths and flags the way the registry entry expects.
@@ -58,6 +82,7 @@ pub struct RunHooks<'a> {
 /// list does) broke every quoted path with a space in 3.x before it was
 /// fixed. `/s` strips exactly the outer pair added here; `/d` skips AutoRun.
 pub fn cmd_spawn(command: &str) -> io::Result<Child> {
+    let command = quote_program(command);
     let cmd = crate::system::system_program("cmd.exe").ok_or_else(|| io::Error::other("cmd.exe was not found"))?;
     let mut c = Command::new(cmd);
     #[cfg(windows)]
@@ -67,7 +92,7 @@ pub fn cmd_spawn(command: &str) -> io::Result<Child> {
         c.raw_arg(format!("/d /s /c \"{command}\"")).creation_flags(CREATE_NO_WINDOW);
     }
     #[cfg(not(windows))]
-    c.args(["/d", "/s", "/c", command]);
+    c.args(["/d", "/s", "/c", &*command]);
     c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn()
 }
 

@@ -22,7 +22,8 @@ use prune_core::uninstall::model::{PreStep, UninstallEvent as E};
 use prune_core::uninstall::options::{UninstallOptions, from_settings};
 use prune_core::uninstall::pre::PreOutcome;
 use prune_core::uninstall::run::{
-    RunHooks, Settle, Target, UninstallSystem, cmd_spawn, run_uninstaller_with, uninstall_program_with, wizard_expected,
+    RunHooks, Settle, Target, UninstallSystem, cmd_spawn, quote_program, run_uninstaller_with, uninstall_program_with,
+    wizard_expected,
 };
 use prune_core::uninstall::wizard::{Handover, WizardEvent};
 use serde_json::json;
@@ -538,4 +539,48 @@ fn reads_answer_wizards_only_as_a_literal_true() {
     assert!(from_settings(&s).answer_wizards);
     s.set_rest("answerUninstallWizards", json!("yes"));
     assert!(!from_settings(&s).answer_wizards);
+}
+
+/// Steam, WinRAR and Canon register their path without quotes. cmd.exe cut it
+/// at the first space, so their uninstallers never started (2026-12-25).
+#[test]
+fn starts_an_uninstaller_whose_unquoted_path_contains_a_space() {
+    let d = dir();
+    let folder = d.0.join("Program Files (x86) & more");
+    fs::create_dir_all(&folder).unwrap();
+    let marker = d.0.join("args.txt");
+    let script = folder.join("un install.cmd");
+    fs::write(&script, format!("@echo %*> \"{}\"\r\n", marker.display())).unwrap();
+    // What Windows would try first, and must not be run instead.
+    fs::write(d.0.join("Program.cmd"), "@exit 7\r\n").unwrap();
+    let code = run_uninstaller_with(
+        &target(&format!(r#"{} -R "a b""#, script.display())),
+        false,
+        &|_| {},
+        &RunHooks { spawn: &cmd_spawn, foreground: &no_fg, wizard: &no_wizard },
+    );
+    assert_eq!(code.unwrap(), Some(0));
+    assert!(fs::read_to_string(&marker).unwrap().contains(r#"-R "a b""#));
+}
+
+#[test]
+fn quotes_only_a_program_that_is_there_and_needs_it() {
+    let d = dir();
+    let spaced = d.0.join("with space.exe");
+    fs::write(&spaced, "").unwrap();
+    let spaced = spaced.display().to_string();
+    let plain = format!(r"{}\System32\whoami.exe", std::env::var("SystemRoot").unwrap());
+    assert_eq!(quote_program(&format!("{spaced} /S")), format!("\"{spaced}\" /S"));
+    assert_eq!(quote_program(&spaced), format!("\"{spaced}\""));
+    let bare = spaced.trim_end_matches(".exe");
+    assert_eq!(quote_program(&format!("{bare} /S")), format!("\"{bare}\" /S"));
+    for as_it_is in [
+        format!("\"{spaced}\" /S"),
+        format!("{plain} /S {spaced}x"),
+        r"C:\No Such Folder\gone.exe /S".to_owned(),
+        "MsiExec.exe /X{90120000-0000-0000-0000-0000000FF1CE}".to_owned(),
+        r"rundll32.exe C:\Some Folder\x.dll,Uninstall".to_owned(),
+    ] {
+        assert_eq!(quote_program(&as_it_is), as_it_is);
+    }
 }
