@@ -411,7 +411,7 @@ pub fn run_items(items: &[TaskWork], mode: Mode) -> Vec<TaskOutcome> {
                     let bytes = std::fs::read(&w.file)
                         .map_err(|e| windows::core::Error::new(windows::core::HRESULT(-1), e.to_string()))?;
                     let body = bytes.strip_prefix(&[0xFF, 0xFE]).unwrap_or(&bytes);
-                    let wide: Vec<u16> = body.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+                    let wide: Vec<u16> = body.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes(*b)).collect();
                     let xml = String::from_utf16_lossy(&wide);
                     let root = service.GetFolder(&BSTR::from(r"\"))?;
                     let empty = VARIANT::default();

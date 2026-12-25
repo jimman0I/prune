@@ -141,7 +141,7 @@ pub fn parse_record(record: &mut [u8], bytes_per_sector: usize, bytes_per_cluste
         return Some(Record::Extension { base: base & 0x0000_ffff_ffff_ffff, size, allocation });
     }
     let (_, parent, utf16) = name?;
-    let units: Vec<u16> = utf16.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    let units: Vec<u16> = utf16.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
     Some(Record::Entry(Entry {
         name: String::from_utf16_lossy(&units).into_boxed_str(),
         parent,
