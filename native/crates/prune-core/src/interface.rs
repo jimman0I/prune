@@ -82,6 +82,7 @@ pub const STORAGE_WATCH: &str = "moduleStorageWatch";
 pub const STORAGE_REPORT: &str = "moduleStorageReport";
 pub const SIMILAR_PHOTOS: &str = "moduleSimilarPhotos";
 pub const GAME_ANALYZER: &str = "moduleGameAnalyzer";
+pub const FRESH_SETUP: &str = "moduleFreshSetup";
 
 /// The screens a person switches on. A switch only lists a screen in the side
 /// bar: files are set aside and can be put back either way.
@@ -100,6 +101,7 @@ pub struct Modules {
     pub storage_report: bool,
     pub similar_photos: bool,
     pub game_analyzer: bool,
+    pub fresh_setup: bool,
 }
 
 impl Modules {
@@ -117,6 +119,7 @@ impl Modules {
         storage_report: true,
         similar_photos: true,
         game_analyzer: true,
+        fresh_setup: true,
     };
 }
 
@@ -139,5 +142,6 @@ pub fn modules(s: &Settings) -> Modules {
         storage_report: added(STORAGE_REPORT),
         similar_photos: added(SIMILAR_PHOTOS),
         game_analyzer: added(GAME_ANALYZER),
+        fresh_setup: added(FRESH_SETUP),
     }
 }

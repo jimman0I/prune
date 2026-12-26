@@ -6,7 +6,7 @@ use prune_app::screen::Screen;
 use prune_app::settings::Msg as Set;
 use prune_core::settings::Settings;
 
-const ALL: [Screen; 20] = Screen::ORDER;
+const ALL: [Screen; 21] = Screen::ORDER;
 
 fn app(settings: Settings) -> App {
     App::new(Startup { settings, reduced_motion: true, ..Startup::default() })
@@ -52,6 +52,7 @@ fn explaining(a: &App, screen: Screen) -> bool {
         Screen::StorageReport => "Sums up your disk on one page",
         Screen::SimilarPhotos => "Compares pictures that look alike",
         Screen::GameAnalyzer => "Records how smoothly a game runs",
+        Screen::FreshSetup => "Ticks what you want changed on a new PC",
     };
     said(a).iter().any(|w| w.starts_with(start))
 }

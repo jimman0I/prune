@@ -13,6 +13,7 @@ use crate::broken_links::BrokenLinks;
 use crate::deep_clean::parts;
 use crate::disk_map::Ctx;
 use crate::duplicates::Duplicates;
+use crate::fresh::Fresh;
 use crate::games::Games;
 use crate::installer::Installer;
 use crate::organizer::Organizer;
@@ -54,6 +55,7 @@ pub enum Preview {
     Sheet(Box<Sheet>),
     Similar(Box<Similar>),
     Analyzer(Box<Analyzer>),
+    Fresh(Box<Fresh>),
 }
 
 impl Preview {
@@ -72,6 +74,7 @@ impl Preview {
             Screen::StorageReport => Preview::Sheet(Box::new(Sheet::preview())),
             Screen::SimilarPhotos => Preview::Similar(Box::new(Similar::preview())),
             Screen::GameAnalyzer => Preview::Analyzer(Box::new(Analyzer::preview())),
+            Screen::FreshSetup => Preview::Fresh(Box::new(Fresh::preview())),
             _ => return None,
         })
     }
@@ -91,12 +94,13 @@ impl Preview {
             Preview::Sheet(_) => Screen::StorageReport,
             Preview::Similar(_) => Screen::SimilarPhotos,
             Preview::Analyzer(_) => Screen::GameAnalyzer,
+            Preview::Fresh(_) => Screen::FreshSetup,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 13] = [
+pub const OPTIONAL: [Screen; 14] = [
     Screen::Quarantine,
     Screen::Duplicates,
     Screen::BrokenShortcuts,
@@ -110,6 +114,7 @@ pub const OPTIONAL: [Screen; 13] = [
     Screen::StorageReport,
     Screen::SimilarPhotos,
     Screen::GameAnalyzer,
+    Screen::FreshSetup,
 ];
 
 /// The setting that says whether `screen` was added.
@@ -128,6 +133,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::StorageReport => Some(interface::STORAGE_REPORT),
         Screen::SimilarPhotos => Some(interface::SIMILAR_PHOTOS),
         Screen::GameAnalyzer => Some(interface::GAME_ANALYZER),
+        Screen::FreshSetup => Some(interface::FRESH_SETUP),
         _ => None,
     }
 }
@@ -172,6 +178,10 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         Screen::GameAnalyzer => (
             "modules.gameAnalyzer",
             r#"<path d="M22 8h76v40H22z"/><path d="M30 30h14l8-12 10 24 9-16 5 4h14"/><path d="M48 56h24"/>"#,
+        ),
+        Screen::FreshSetup => (
+            "modules.freshSetup",
+            r#"<path d="M30 10h12v12H30z"/><path d="M33 16l3 3 4-6"/><path d="M50 16h40"/><path d="M30 30h12v12H30z"/><path d="M50 36h30"/><path d="M30 50h12v12H30z"/><path d="M50 56h36"/>"#,
         ),
         Screen::Games => (
             "modules.games",

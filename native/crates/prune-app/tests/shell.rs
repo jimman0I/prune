@@ -54,6 +54,7 @@ fn screen_order_and_ids_match_3x() {
             "storageReport",
             "similarPhotos",
             "gameAnalyzer",
+            "freshSetup",
             "features",
             "settings"
         ]
@@ -81,6 +82,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.storageReport",
             "nav.similarPhotos",
             "nav.gameAnalyzer",
+            "nav.freshSetup",
             "nav.features",
             "nav.settings"
         ]

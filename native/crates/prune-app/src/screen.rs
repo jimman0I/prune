@@ -35,13 +35,15 @@ pub enum Screen {
     SimilarPhotos,
     /// A minute of a game's frames, and what limits it.
     GameAnalyzer,
+    /// Windows settings and preinstalled apps, ticked by hand.
+    FreshSetup,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 20] = [
+    pub const ORDER: [Screen; 21] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -60,6 +62,7 @@ impl Screen {
         Screen::StorageReport,
         Screen::SimilarPhotos,
         Screen::GameAnalyzer,
+        Screen::FreshSetup,
         Screen::Features,
         Screen::Settings,
     ];
@@ -92,6 +95,7 @@ impl Screen {
             Screen::StorageReport => on.storage_report,
             Screen::SimilarPhotos => on.similar_photos,
             Screen::GameAnalyzer => on.game_analyzer,
+            Screen::FreshSetup => on.fresh_setup,
             _ => true,
         }
     }
@@ -126,6 +130,7 @@ impl Screen {
             Screen::StorageReport => "storageReport",
             Screen::SimilarPhotos => "similarPhotos",
             Screen::GameAnalyzer => "gameAnalyzer",
+            Screen::FreshSetup => "freshSetup",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -152,6 +157,7 @@ impl Screen {
             Screen::StorageReport => "nav.storageReport",
             Screen::SimilarPhotos => "nav.similarPhotos",
             Screen::GameAnalyzer => "nav.gameAnalyzer",
+            Screen::FreshSetup => "nav.freshSetup",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

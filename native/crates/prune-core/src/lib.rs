@@ -9,6 +9,7 @@ pub mod dialogs;
 #[cfg(windows)]
 pub mod digest;
 pub mod disk;
+pub mod fresh_setup;
 pub mod game_analyzer;
 pub mod games;
 pub mod health;

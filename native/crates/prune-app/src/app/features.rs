@@ -78,6 +78,7 @@ impl App {
             Preview::Sheet(s) => crate::report::page::view(s, c).map(|_| Message::Inert),
             Preview::Similar(s) => crate::similar::page::view(s, c).map(|_| Message::Inert),
             Preview::Analyzer(s) => crate::analyzer::page::view(s, c).map(|_| Message::Inert),
+            Preview::Fresh(s) => crate::fresh::page::view(s, c).map(|_| Message::Inert),
         };
         column![banner, screen].width(Length::Fill).height(Length::Fill).into()
     }
@@ -136,6 +137,10 @@ impl App {
             }
             Preview::Analyzer(s) => {
                 let items = crate::analyzer::access::page(s, &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+            Preview::Fresh(s) => {
+                let items = crate::fresh::access::page(s, &c);
                 items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
             }
         };

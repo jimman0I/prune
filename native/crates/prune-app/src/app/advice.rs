@@ -105,6 +105,7 @@ impl App {
             Screen::StorageReport => self.report_advice(),
             Screen::SimilarPhotos => self.similar_advice(),
             Screen::GameAnalyzer => self.analyzer_advice(),
+            Screen::FreshSetup => self.fresh_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -370,6 +371,15 @@ impl App {
         }
         let why = Some(self.word("advice.gameAnalyzerWhy"));
         vec![Line { why, ..Line::said(self.word("advice.gameAnalyzer")) }]
+    }
+
+    /// Nothing is chosen for anyone here; this only says so.
+    fn fresh_advice(&self) -> Vec<Line> {
+        if self.fresh.step != crate::fresh::Step::Choose {
+            return Vec::new();
+        }
+        let why = Some(self.word("advice.freshSetupWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.freshSetup")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {
