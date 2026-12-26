@@ -11,7 +11,6 @@ use prune_app::update_button::{Effect, Msg, Phase, UpdateButton};
 use prune_core::digest::{self, Hasher};
 use prune_core::http::Part;
 use prune_core::i18n::Catalog;
-use prune_core::interface::Mode;
 use prune_core::update_install::{Ready, prepare};
 use prune_core::updates::Found;
 
@@ -124,12 +123,12 @@ fn check(app: &mut App, on: bool, latest: [u64; 3], newer: bool) {
 #[test]
 fn the_row_is_there_only_while_the_check_is_on_and_found_something() {
     let mut a = app();
-    let usual = Stop::order(Mode::Full, false, a.modules());
+    let usual = Stop::order(false, a.modules());
     assert_eq!(a.stops(), usual);
     check(&mut a, true, [4, 0, 0], false);
     assert_eq!(a.stops(), usual, "this is the latest");
     check(&mut a, true, [4, 1, 0], true);
-    assert_eq!(a.stops(), Stop::order(Mode::Full, true, a.modules()));
+    assert_eq!(a.stops(), Stop::order(true, a.modules()));
     let names: Vec<String> = a.access_snapshot().nav.into_iter().map(|(name, _)| name).collect();
     assert_eq!(names[7..], ["Update to Prune 4.1.0", "Report a bug", "Settings"]);
     // A check that fails, or runs, takes nothing back; switching it off does.

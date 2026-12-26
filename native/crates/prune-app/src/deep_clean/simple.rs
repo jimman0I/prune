@@ -7,7 +7,6 @@ use prune_core::i18n::{FluentValue, count};
 use prune_core::interface::{self, Mode};
 use prune_core::settings::Settings;
 
-use super::biggest::Biggest;
 use super::ends::ends;
 use super::footer::{self, mode_words};
 use super::parts::stop;
@@ -142,8 +141,6 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64) -> Element<'a, Msg> {
         page = page.push(banners).push(space().height(20));
     }
     page = page.push(summary(s, &c)).push(space().height(12));
-    // Above the list: under forty lines nobody would find it.
-    page = page.push(biggest(s, &c)).push(space().height(12));
     let mut list = column![].spacing(2);
     for line in lines(s, &c) {
         list = list.push(entry(line, &c));
@@ -154,56 +151,6 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64) -> Element<'a, Msg> {
         .width(Length::Fill);
     let body = container(parts::scroll(page, p).height(Length::Fill)).height(Length::Fill);
     if s.confirming { column![body, footer::view(s, c, now_ms)].into() } else { body.into() }
-}
-
-/// What is said over the biggest folders while the drive is read, or after it
-/// could not be.
-pub fn biggest_words(s: &DeepClean, c: &Ctx) -> Option<String> {
-    match &s.biggest {
-        Biggest::Unasked | Biggest::Found(_) => None,
-        Biggest::Looking { percent, .. } => {
-            let so_far = percent.map(|p| format!(" {p}%")).unwrap_or_default();
-            Some(format!("{}{so_far}", c.t("diskMap.scanningDrive")))
-        }
-        Biggest::Failed(why) => {
-            Some(c.catalog.t("deepClean.scanErrorPrefix", &[("error", FluentValue::from(why.as_str()))]))
-        }
-    }
-}
-
-/// Its buttons: ask, stop, or ask again and put the list away.
-pub fn biggest_actions(s: &DeepClean, c: &Ctx) -> Vec<(String, Msg)> {
-    let action = |key: &str, says: Msg| (c.t(key), says);
-    match &s.biggest {
-        Biggest::Unasked => vec![action("freeUp.biggestFolders", Msg::FindBiggest)],
-        Biggest::Looking { .. } => vec![action("deepClean.stop", Msg::StopBiggest)],
-        Biggest::Found(_) | Biggest::Failed(_) => {
-            vec![action("deepClean.rescan", Msg::FindBiggest), action("dashboardQolV3.clean.done", Msg::StopBiggest)]
-        }
-    }
-}
-
-fn biggest<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
-    let p = c.palette;
-    let mut out = column![].spacing(8);
-    if let Biggest::Found(found) = &s.biggest {
-        out = out.push(sentence(c.t("freeUp.biggestFolders"), 15.0, p.text_primary));
-        for folder in found {
-            let path = sentence(folder.path.clone(), 13.0, p.text_primary).width(Length::Fill);
-            let size = mono_plain(c.size(folder.size), 12.0).color(p.text_secondary);
-            let open = Msg::OpenFolder(folder.path.clone());
-            let open = ghost(c.t("applications.openFolder"), 12.0, true, Some(open), p);
-            out = out.push(row![path, size, open].spacing(12).align_y(Alignment::Center));
-        }
-    }
-    if let Some(words) = biggest_words(s, c) {
-        out = out.push(label(words, 12.5, p.text_secondary));
-    }
-    let mut buttons = row![].spacing(8);
-    for (word, says) in biggest_actions(s, c) {
-        buttons = buttons.push(ghost(word, 12.5, true, Some(says), p));
-    }
-    out.push(buttons).into()
 }
 
 /// The total and what to do about it.

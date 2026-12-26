@@ -71,10 +71,11 @@ fn a_screen_that_is_switched_off_still_opens_by_a_link() {
 }
 
 #[test]
-fn full_has_a_modules_tab_and_simple_does_not() {
-    let shown = settings_text("full", Tab::Modules);
-    assert!(shown.contains("Modules") && shown.contains("exact copies") && shown.contains("set aside"), "{shown}");
-    assert!(!settings_text("simple", Tab::General).contains("Modules"));
+fn both_modes_have_a_modules_tab() {
+    for mode in ["full", "simple"] {
+        let shown = settings_text(mode, Tab::Modules);
+        assert!(shown.contains("Modules") && shown.contains("exact copies") && shown.contains("set aside"), "{shown}");
+    }
 }
 
 // The way back to what was removed does not depend on the module.
@@ -141,6 +142,6 @@ fn switching_a_module_on_from_its_preview_moves_the_side_bars_mark_to_it() {
         let _ = a.update(Message::Navigate(Screen::Settings));
         let _ = a.update(Message::Settings(Set::PreviewModule(screen)));
         let _ = a.update(on);
-        assert_eq!(a.mark(), prune_app::rail::mark_anchor(screen, a.mode(), a.modules()), "{screen:?}");
+        assert_eq!(a.mark(), prune_app::rail::mark_anchor(screen, a.modules()), "{screen:?}");
     }
 }

@@ -5,8 +5,6 @@
 //!
 //! The tree is on screen from the rule list alone. A size nobody has measured is
 //! `None` and is drawn as a dash, because "not measured" is not "empty".
-use super::biggest::Biggest;
-use prune_core::disk::biggest::Folder;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::Arc;
 
@@ -239,23 +237,12 @@ pub enum Msg {
     AskRecommended,
     /// Simple mode: the whole tree instead of the short list, or back.
     ReviewEverything(bool),
-    /// Look through the drive for its biggest folders.
-    FindBiggest,
-    /// Stop looking, or put the list away.
-    StopBiggest,
-    BiggestSoFar(u64, Option<u8>),
-    BiggestFound(u64, Result<Vec<Folder>, String>),
-    OpenFolder(String),
     /// An Undo brought these Quarantine batches back.
     Restored(Vec<String>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
-    FindBiggest(u64),
-    StopBiggest,
-    /// Show a folder in Explorer.
-    Reveal(String),
     /// Read the rules and the remembered scan.
     Load,
     /// Read the category icons, once.
@@ -337,9 +324,7 @@ pub struct DeepClean {
     pub left_out: BTreeSet<String>,
     /// Simple mode: "Review everything" was pressed.
     pub everything: bool,
-    pub biggest: Biggest,
     /// Numbers each look through the drive, apart from scans and cleans.
-    biggest_number: u64,
     /// What a clean asked about from the short list takes, so that the ticks of
     /// Full mode are neither used nor changed.
     short: Option<BTreeSet<String>>,
@@ -697,33 +682,6 @@ impl DeepClean {
                     self.short = None;
                 }
             }
-            Msg::FindBiggest => {
-                if !matches!(self.biggest, Biggest::Looking { .. }) {
-                    self.biggest_number += 1;
-                    self.biggest = Biggest::Looking { number: self.biggest_number, percent: None };
-                    out.push(Effect::FindBiggest(self.biggest_number));
-                }
-            }
-            Msg::StopBiggest => {
-                if matches!(self.biggest, Biggest::Looking { .. }) {
-                    out.push(Effect::StopBiggest);
-                }
-                self.biggest = Biggest::Unasked;
-            }
-            Msg::BiggestSoFar(number, so_far) => {
-                if let Biggest::Looking { number: asked, percent } = &mut self.biggest
-                    && *asked == number
-                {
-                    *percent = so_far;
-                }
-            }
-            Msg::BiggestFound(number, found) => {
-                // A stopped one still ends, and says nothing.
-                if matches!(self.biggest, Biggest::Looking { number: asked, .. } if asked == number) {
-                    self.biggest = found.map_or_else(Biggest::Failed, Biggest::Found);
-                }
-            }
-            Msg::OpenFolder(path) => out.push(Effect::Reveal(path)),
             Msg::Ask => {
                 self.short = None;
                 if self.can_clean() {

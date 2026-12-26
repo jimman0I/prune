@@ -340,8 +340,6 @@ pub struct App {
     clean_stop: crate::deep_clean::Stopper,
     /// The junk scan or the shred of the open dialog.
     tool_stop: crate::deep_clean::Stopper,
-    /// Ends the look for the biggest folders.
-    biggest_stop: prune_core::clean::cancel::Cancel,
     /// How far the tree has narrowed beside the log: 0 while choosing, 1 while a
     /// clean runs.
     clean_split: Tween,
@@ -396,7 +394,7 @@ impl App {
         // One settings key and the date: nothing is read until the screen opens.
         let applications = Applications::new(&settings, settings::settings_path());
         let screen = Screen::Dashboard;
-        let (top, share) = rail::mark_anchor(screen, interface::mode(&settings), interface::modules(&settings));
+        let (top, share) = rail::mark_anchor(screen, interface::modules(&settings));
         App {
             screen,
             catalog: Catalog::load(&settings.language),
@@ -464,7 +462,6 @@ impl App {
             scan_stop: Default::default(),
             clean_stop: Default::default(),
             tool_stop: Default::default(),
-            biggest_stop: Default::default(),
             clean_split: Tween::at(0.0),
             freed_count: Tween::at(1.0),
             elevated,
@@ -788,7 +785,7 @@ impl App {
             palette: self.palette(),
             units: self.applications.units,
             // Ctrl+digit reaches eight of them.
-            screens: Screen::listed(self.mode(), self.modules()).len().min(8),
+            screens: Screen::listed(self.modules()).len().min(8),
             glass: crate::rail::glass(self.palette(), self.dark),
         }
     }
@@ -1240,10 +1237,10 @@ impl App {
 
     /// Moves the side bar's mark to the open screen's row, where it has one.
     fn anchor_mark(&mut self) {
-        if !Screen::listed(self.mode(), self.modules()).contains(&self.screen) {
+        if !Screen::listed(self.modules()).contains(&self.screen) {
             return;
         }
-        let (top, share) = rail::mark_anchor(self.screen, self.mode(), self.modules());
+        let (top, share) = rail::mark_anchor(self.screen, self.modules());
         let d = Duration::from_millis(MARK_MS);
         self.mark_top.set(top, d, Duration::ZERO, STANDARD, self.reduced_motion);
         self.mark_share.set(share, d, Duration::ZERO, STANDARD, self.reduced_motion);
@@ -1433,7 +1430,7 @@ impl App {
         };
         match match_shortcut(&press) {
             Some(Shortcut::Settings) => self.go(Screen::Settings),
-            Some(Shortcut::Screen(n)) => match Screen::listed(self.mode(), self.modules()).get(n - 1) {
+            Some(Shortcut::Screen(n)) => match Screen::listed(self.modules()).get(n - 1) {
                 Some(screen) => self.go(*screen),
                 None => Task::none(),
             },
@@ -1828,16 +1825,6 @@ impl App {
         use prune_core::data_dirs::deep_clean_ui_file;
         let units = self.applications.units;
         match effect {
-            Effect::FindBiggest(number) => {
-                self.biggest_stop = Default::default();
-                let stop = self.biggest_stop.clone();
-                deep_clean::biggest::find(number, stop, &self.settings).map(Message::DeepClean)
-            }
-            Effect::StopBiggest => {
-                self.biggest_stop.cancel();
-                Task::none()
-            }
-            Effect::Reveal(path) => crate::modal::reveal(path),
             Effect::Load => deep_clean::load(deep_clean_ui_file()).map(Message::DeepClean),
             Effect::LoadIcons => deep_clean::icons().map(Message::DeepClean),
             Effect::StartScan(number) => {

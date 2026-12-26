@@ -2,11 +2,9 @@
 //! button, and the same question before anything moves as in Full mode.
 use prune_app::app::{App, Message, Startup};
 use prune_app::deep_clean::Msg;
-use prune_app::deep_clean::biggest::Biggest;
 use prune_app::deep_clean::fixture;
 use prune_app::screen::Screen;
 use prune_app::settings::Msg as Set;
-use prune_core::disk::biggest::Folder;
 
 fn app(mode: &str) -> App {
     let mut a = App::new(Startup { reduced_motion: true, ..Startup::default() });
@@ -120,51 +118,4 @@ fn full_mode_is_the_tree_as_it_was() {
     fixture::scan(&mut a, false, false);
     let said = words(&a);
     assert!(said.contains("Select everything") && !said.contains("Show recommended only"));
-}
-
-// ------------------------------------------------------------- biggest folders
-
-fn folder(path: &str, size: u64) -> Folder {
-    Folder { path: path.into(), size }
-}
-
-fn looking(a: &App) -> Option<u64> {
-    match a.deep_clean().biggest {
-        Biggest::Looking { number, .. } => Some(number),
-        _ => None,
-    }
-}
-
-#[test]
-fn the_drive_is_only_looked_through_when_asked() {
-    let mut a = scanned();
-    assert!(matches!(a.deep_clean().biggest, Biggest::Unasked));
-    assert!(words(&a).contains("Biggest folders"));
-    send(&mut a, Msg::FindBiggest);
-    assert!(looking(&a).is_some());
-    assert!(words(&a).contains("Scanning drive"));
-}
-
-#[test]
-fn what_is_found_is_listed_with_its_size_and_can_be_opened() {
-    let mut a = scanned();
-    send(&mut a, Msg::FindBiggest);
-    let number = looking(&a).expect("looking");
-    let found = vec![folder(r"C:\Games\Starforge", 93 * 1024 * 1024 * 1024), folder(r"C:\Windows", 1024)];
-    send(&mut a, Msg::BiggestFound(number, Ok(found)));
-    let said = words(&a);
-    for part in [r"C:\Games\Starforge", "93 GB", r"C:\Windows", "Open folder"] {
-        assert!(said.contains(part), "{part}: {said}");
-    }
-}
-
-#[test]
-fn a_stopped_search_says_nothing_later() {
-    let mut a = scanned();
-    send(&mut a, Msg::FindBiggest);
-    let number = looking(&a).expect("looking");
-    send(&mut a, Msg::StopBiggest);
-    send(&mut a, Msg::BiggestFound(number, Ok(vec![folder(r"C:\Late", 5)])));
-    assert!(matches!(a.deep_clean().biggest, Biggest::Unasked));
-    assert!(!words(&a).contains(r"C:\Late"));
 }

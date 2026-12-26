@@ -27,45 +27,43 @@ fn names(app: &App) -> Vec<String> {
 }
 
 #[test]
-fn simple_lists_four_screens_and_the_bug_report() {
+fn simple_lists_the_same_screens_as_full_and_names_one_plainly() {
     let mut a = app();
-    let full = Stop::order(Mode::Full, false, a.modules());
-    assert_eq!(a.stops(), full, "nobody has chosen: everything that is on");
+    let full = a.stops();
+    assert_eq!(full, Stop::order(false, a.modules()), "everything that is on");
+    let named = names(&a);
     choose(&mut a, "simple");
-    assert_eq!(names(&a), ["Dashboard", "Applications", "Free up space", "Report a bug", "Settings"]);
-    choose(&mut a, "full");
-    assert_eq!(a.stops(), full);
+    assert_eq!(a.stops(), full, "Simple differs in help, not in features");
+    let plain: Vec<String> = named.iter().map(|n| n.replace("Deep Clean", "Free up space")).collect();
+    assert_eq!(names(&a), plain);
+    assert!(plain.contains(&"Disk Map".to_owned()) && plain.contains(&"Startup".to_owned()));
 }
 
 #[test]
-fn ctrl_and_a_number_counts_the_rows_that_are_there() {
-    let mut a = app();
-    choose(&mut a, "simple");
-    ctrl(&mut a, 3);
-    assert_eq!(a.screen(), Screen::DeepClean);
-    ctrl(&mut a, 4);
-    assert_eq!(a.screen(), Screen::Settings);
-    ctrl(&mut a, 2);
-    ctrl(&mut a, 7);
-    assert_eq!(a.screen(), Screen::Applications, "there is no seventh row");
+fn ctrl_and_a_number_goes_to_the_same_screen_in_both() {
+    for mode in ["simple", "full"] {
+        let mut a = app();
+        choose(&mut a, mode);
+        let listed = Screen::listed(a.modules());
+        ctrl(&mut a, 2);
+        assert_eq!(a.screen(), listed[1], "{mode}");
+    }
 }
 
 #[test]
 fn a_screen_the_side_bar_leaves_out_can_still_be_opened() {
     let mut a = app();
-    choose(&mut a, "simple");
+    let _ = a.update(Message::Settings(Set::Set("moduleQuarantine", false.into())));
     let _ = a.update(Message::Navigate(Screen::Quarantine));
     assert_eq!(a.screen(), Screen::Quarantine);
     assert!(a.access_snapshot().nav.iter().all(|(_, open)| !open), "no row claims to be it");
 }
 
 #[test]
-fn every_mode_lists_its_screens_in_the_order_of_the_full_side_bar() {
-    for mode in [Mode::Simple, Mode::Full] {
-        let listed = Screen::listed(mode, Modules::ALL);
-        assert!(listed.windows(2).all(|w| w[0].index() < w[1].index()));
-        assert_eq!(listed.last(), Some(&Screen::Settings));
-    }
+fn the_side_bar_keeps_its_order() {
+    let listed = Screen::listed(Modules::ALL);
+    assert!(listed.windows(2).all(|w| w[0].index() < w[1].index()));
+    assert_eq!(listed.last(), Some(&Screen::Settings));
 }
 
 // ------------------------------------------------------------- the one question
@@ -103,7 +101,7 @@ fn the_answer_is_kept_and_not_asked_again() {
     assert_eq!((asked(&a), a.mode()), (Some(Mode::Simple), Mode::Full), "picking is not yet answering");
     answer(&mut a, mode_choice::Msg::Continue);
     assert!(a.modal().is_none());
-    assert_eq!((chosen(a.settings()), a.stops()), (Some(Mode::Simple), Stop::SIMPLE.to_vec()));
+    assert_eq!((chosen(a.settings()), a.mode()), (Some(Mode::Simple), Mode::Simple));
     let _ = a.update(Message::ModeQuestionDue);
     assert!(a.modal().is_none());
 }

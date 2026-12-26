@@ -39,12 +39,6 @@ pub enum Tab {
 impl Tab {
     pub const ALL: [Tab; 5] = [Tab::General, Tab::Uninstall, Tab::Cleanup, Tab::Modules, Tab::About];
 
-    /// The tabs of `mode`. Modules change the side bar of Full only.
-    pub fn listed(mode: prune_core::interface::Mode) -> impl Iterator<Item = Tab> {
-        let simple = mode == prune_core::interface::Mode::Simple;
-        Tab::ALL.into_iter().filter(move |t| !(simple && *t == Tab::Modules))
-    }
-
     pub fn key(self) -> &'static str {
         match self {
             Tab::General => "general",

@@ -10,7 +10,6 @@ use prune_core::clean::guards::Held;
 use prune_core::clean::rules::{Rule, load_builtin};
 use prune_core::clean::top_files::TopFile;
 use prune_core::clean::ui_memory::Memory;
-use prune_core::disk::biggest::Folder;
 
 use super::Msg;
 use super::state::Listed;
@@ -36,11 +35,9 @@ pub enum Shot {
     Short,
     /// Its question, before anything moves.
     ShortConfirm,
-    /// Its biggest folders, found.
-    ShortFolders,
 }
 
-pub const SHOTS: [Shot; 14] = [
+pub const SHOTS: [Shot; 13] = [
     Shot::Rules,
     Shot::Scanning,
     Shot::Scanned,
@@ -54,7 +51,6 @@ pub const SHOTS: [Shot; 14] = [
     Shot::Filtered,
     Shot::Short,
     Shot::ShortConfirm,
-    Shot::ShortFolders,
 ];
 
 impl Shot {
@@ -73,7 +69,6 @@ impl Shot {
             Shot::Filtered => "filtered",
             Shot::Short => "short",
             Shot::ShortConfirm => "short-confirm",
-            Shot::ShortFolders => "short-folders",
         }
     }
 }
@@ -172,7 +167,7 @@ pub fn clean(app: &mut App, ticked: &[(String, u64)], half: bool, delete: bool) 
 
 /// Takes the open screen to `shot`.
 pub fn show(app: &mut App, shot: Shot) {
-    if matches!(shot, Shot::Short | Shot::ShortConfirm | Shot::ShortFolders) {
+    if matches!(shot, Shot::Short | Shot::ShortConfirm) {
         let simple = crate::settings::Msg::Set("interfaceMode", "simple".into());
         let _ = app.update(Message::Settings(simple));
     }
@@ -198,24 +193,6 @@ pub fn show(app: &mut App, shot: Shot) {
         Shot::Filtered => return send(app, Msg::Filter("cache".into())),
         Shot::Short => return,
         Shot::ShortConfirm => return send(app, Msg::AskRecommended),
-        Shot::ShortFolders => {
-            send(app, Msg::FindBiggest);
-            let folder = |path: &str, mb: u64| Folder { path: path.into(), size: mb * MB };
-            let found = vec![
-                folder(r"C:\Games\Starforge", 95_232),
-                folder(r"C:\Program Files (x86)\Steam", 61_440),
-                folder(r"C:\Windows", 31_744),
-                folder(r"C:\Users\Alex\Videos", 12_288),
-                folder(r"C:\Users\Alex\Downloads", 7_168),
-                folder(r"C:\Program Files\Example Studio", 4_096),
-                folder(r"C:\Users\Alex\AppData\Local\Example", 3_072),
-                folder(r"C:\Users\Alex\Pictures", 2_048),
-                folder(r"C:\ProgramData\Example", 900),
-                folder(r"C:\Users\Alex\Documents", 512),
-            ];
-            // The made-up one is the first look.
-            return send(app, Msg::BiggestFound(1, Ok(found)));
-        }
         _ => {}
     }
     send(app, Msg::Ask);

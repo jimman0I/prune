@@ -34,17 +34,10 @@ impl Screen {
         Screen::Settings,
     ];
 
-    /// Simple's side bar: the plain jobs. The other screens open by a link.
-    const SIMPLE: [Screen; 4] = [Screen::Dashboard, Screen::Applications, Screen::DeepClean, Screen::Settings];
-
-    /// The screens the side bar lists in `mode` with the modules that are on,
-    /// in its order.
-    pub fn listed(mode: Mode, on: Modules) -> Vec<Screen> {
-        let base: &[Screen] = match mode {
-            Mode::Simple => &Screen::SIMPLE,
-            Mode::Full => &Screen::ORDER,
-        };
-        base.iter().copied().filter(|s| s.is_on(on)).collect()
+    /// The screens the side bar lists with the modules that are on, in its
+    /// order. Simple and Full list the same.
+    pub fn listed(on: Modules) -> Vec<Screen> {
+        Screen::ORDER.into_iter().filter(|s| s.is_on(on)).collect()
     }
 
     /// Not a module, or one that is switched on.

@@ -50,23 +50,23 @@ const RADIUS: f32 = 12.0;
 
 /// Where the mark sits for `screen`, as `(top, share)`: its offset from the
 /// panel's top is `top + share × content_height`.
-pub fn mark_anchor(screen: Screen, mode: Mode, on: Modules) -> (f32, f32) {
+pub fn mark_anchor(screen: Screen, on: Modules) -> (f32, f32) {
     match screen {
         Screen::Settings => (-(ROW_HEIGHT - RAIL_PAD), 1.0),
-        s => (RAIL_PAD + row_of(s, mode, on).unwrap_or(0) as f32 * (ROW_HEIGHT + ROW_GAP), 0.0),
+        s => (RAIL_PAD + row_of(s, on).unwrap_or(0) as f32 * (ROW_HEIGHT + ROW_GAP), 0.0),
     }
 }
 
-/// The row of `screen` in `mode`'s side bar, where it has one.
-fn row_of(screen: Screen, mode: Mode, on: Modules) -> Option<usize> {
-    Screen::listed(mode, on).iter().position(|s| *s == screen)
+/// The row of `screen` in the side bar, where it has one.
+fn row_of(screen: Screen, on: Modules) -> Option<usize> {
+    Screen::listed(on).iter().position(|s| *s == screen)
 }
 
 /// 3.x's `markOffset`: the mark's offset from the panel's top for `screen`,
 /// given the panel's content-box height (`100cqh`: the panel's height less
 /// `RAIL_PAD` above and below), with `rows` rows in the rail.
 pub fn mark_offset(screen: Screen, content_height: f32, rows: usize) -> f32 {
-    placed(mark_anchor(screen, Mode::Full, Modules::ALL), content_height, row_fit(content_height, rows))
+    placed(mark_anchor(screen, Modules::ALL), content_height, row_fit(content_height, rows))
 }
 
 /// How tall a row is and how far apart they are: less than 3.x's in a window too
@@ -151,28 +151,8 @@ impl Stop {
         [o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], Stop::Update, o[9], o[10]]
     };
 
-    /// Simple's rows.
-    pub const SIMPLE: [Stop; 5] = [
-        Stop::Screen(Screen::Dashboard),
-        Stop::Screen(Screen::Applications),
-        Stop::Screen(Screen::DeepClean),
-        Stop::Report,
-        Stop::Screen(Screen::Settings),
-    ];
-
-    /// Simple's rows while there is a newer Prune to offer.
-    pub const SIMPLE_WITH_UPDATE: [Stop; 6] = {
-        let o = Stop::SIMPLE;
-        [o[0], o[1], o[2], Stop::Update, o[3], o[4]]
-    };
-
-    pub fn order(mode: Mode, update: bool, on: Modules) -> Vec<Stop> {
-        let all: &[Stop] = match (mode, update) {
-            (Mode::Full, false) => &Stop::ORDER,
-            (Mode::Full, true) => &Stop::WITH_UPDATE,
-            (Mode::Simple, false) => &Stop::SIMPLE,
-            (Mode::Simple, true) => &Stop::SIMPLE_WITH_UPDATE,
-        };
+    pub fn order(update: bool, on: Modules) -> Vec<Stop> {
+        let all: &[Stop] = if update { &Stop::WITH_UPDATE } else { &Stop::ORDER };
         let shown = |s: &Stop| match s {
             Stop::Screen(screen) => screen.is_on(on),
             Stop::Report | Stop::Update => true,
@@ -287,8 +267,8 @@ pub fn view<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool) ->
 fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, height: f32) -> Element<'a, M> {
     let p = rail.palette;
     let content_height = (height - 2.0 * RAIL_PAD).max(0.0);
-    let order = Stop::order(rail.mode, rail.update.is_some(), rail.modules);
-    let listed = Screen::listed(rail.mode, rail.modules);
+    let order = Stop::order(rail.update.is_some(), rail.modules);
+    let listed = Screen::listed(rail.modules);
     let fit @ (row_height, gap) = row_fit(content_height, order.len());
 
     let mut rows = order.iter().map(|s| item(rail, events, *s, row_height));
@@ -342,8 +322,8 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
         chips.push(f);
     }
     let mut layer = stack![panel].width(Length::Fill).height(Length::Fill);
-    for (s, row) in chips.into_iter().filter_map(|s| Some((s, row_of(s, rail.mode, rail.modules)?))) {
-        let y = placed(mark_anchor(s, rail.mode, rail.modules), content_height, fit);
+    for (s, row) in chips.into_iter().filter_map(|s| Some((s, row_of(s, rail.modules)?))) {
+        let y = placed(mark_anchor(s, rail.modules), content_height, fit);
         let chip = pin(chip(row + 1, row_height, p)).x(rail.width - 4.0).y(y);
         layer = layer.push(chip.width(Length::Fill).height(Length::Fill));
     }
@@ -518,7 +498,7 @@ mod tests {
                 label_opacity: 1.0,
                 mode: Mode::Full,
                 modules: Modules::ALL,
-                mark: mark_anchor(Screen::Dashboard, Mode::Full, Modules::ALL),
+                mark: mark_anchor(Screen::Dashboard, Modules::ALL),
                 palette: crate::theme::palette(true),
                 catalog: &catalog,
                 update: None,

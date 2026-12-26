@@ -4,8 +4,6 @@ use iced::widget::{Column, Row, column, container, mouse_area, pick_list as list
 use iced::widget::{overlay, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Vector, font};
 
-use prune_core::interface;
-
 use super::blocks::{self, Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Tone};
 use super::state::{Msg, SettingsPage, Slot, Tab};
 use super::switch::switch;
@@ -68,7 +66,7 @@ fn tabs<'a>(s: &SettingsPage, c: &Ctx<'a>) -> El<'a> {
         let word = plain(c.t(&format!("settings.tabs.{}", tab.key())), 13.0).font(geist(font::Weight::Medium));
         SoftButton::new(word, look).padding([8.0, 16.0]).selected(tab == s.tab).on_press(Msg::Show(tab)).into()
     };
-    Row::with_children(Tab::listed(interface::mode(c.settings)).map(one)).spacing(6).wrap().vertical_spacing(6).into()
+    Row::with_children(Tab::ALL.into_iter().map(one)).spacing(6).wrap().vertical_spacing(6).into()
 }
 
 fn trouble<'a>(words: String, p: &'static Palette) -> El<'a> {
