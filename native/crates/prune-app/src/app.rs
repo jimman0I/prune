@@ -27,7 +27,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use iced::keyboard::{self, Key, Modifiers, key::Named};
-use iced::widget::{column, container, row, space, stack};
+use iced::widget::{column, container, operation, row, space, stack};
 use iced::{Background, Element, Event, Length, Point, Size, Subscription, Task, mouse, window};
 use serde_json::Value;
 
@@ -1261,7 +1261,8 @@ impl App {
         if was == Screen::Updates {
             self.updates.left();
         }
-        match screen {
+        let shown = self.rail_in_sight(screen);
+        let opened = match screen {
             Screen::Dashboard => self.dashboard_opened(),
             Screen::Applications => self.applications.opened().map(Message::Applications),
             Screen::DeepClean => {
@@ -1277,7 +1278,8 @@ impl App {
             Screen::Updates => self.installer_opened(crate::installer::Kind::Update),
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
-        }
+        };
+        Task::batch([shown, opened])
     }
 
     /// What a launch owes the schedule, and the checker if a schedule is on. Not
@@ -1340,6 +1342,16 @@ impl App {
         self.settings.set_rest(key, serde_json::Value::Bool(true));
         self.anchor_mark();
         self.save_settings()
+    }
+
+    /// A crowded side bar scrolls to `screen`'s row. Where the rows cannot be
+    /// too many, nothing is asked for.
+    fn rail_in_sight(&self, screen: Screen) -> Task<Message> {
+        let share = rail::list_share(screen, self.modules());
+        match share.filter(|_| rail::may_crowd(self.stops().len())) {
+            Some(y) => operation::snap_to(rail::LIST_ID, operation::RelativeOffset { x: None, y: Some(y) }),
+            None => Task::none(),
+        }
     }
 
     /// Moves the side bar's mark to the open screen's row, where it has one.
@@ -2477,6 +2489,9 @@ impl App {
                 };
                 self.focus = Some(stops[next]);
                 self.sync_rail();
+                if let Stop::Screen(screen) = stops[next] {
+                    return self.rail_in_sight(screen);
+                }
             }
             // A space or Enter typed into the search box is text, not a press.
             "Enter" | " " if !self.typing => {

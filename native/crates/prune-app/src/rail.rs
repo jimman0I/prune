@@ -15,10 +15,14 @@
 //! content height, so a position is kept as `top + share × content_height`
 //! and the slide blends those two numbers: it stays right while the window
 //! is resized mid-slide.
+//!
+//! With many features added and a low window the rows no longer fit at any
+//! height. The screens' part of the rail then scrolls, the rows at the foot
+//! stay, and each row draws its own mark.
 
 use std::sync::LazyLock;
 
-use iced::widget::{button, column, container, mouse_area, pin, responsive, row, space, stack, svg, text};
+use iced::widget::{button, column, container, mouse_area, pin, responsive, row, scrollable, space, stack, svg, text};
 use iced::{Background, Border, Color, Element, Length, Padding, Shadow, alignment, font};
 
 use prune_core::i18n::Catalog;
@@ -47,6 +51,38 @@ const ICON_GAP: f32 = 12.0;
 pub const ROW_CONTENT_WIDTH: f32 = ICON_SIZE + ICON_GAP + LABEL_WIDTH;
 /// `rounded-xl`.
 const RADIUS: f32 = 12.0;
+/// The scrolling part of a crowded rail, and its rows.
+pub const LIST_ID: &str = "rail-list";
+const CROWDED_HEIGHT: f32 = 36.0;
+const CROWDED_GAP: f32 = 4.0;
+/// The least a row and the space between two can be.
+const LEAST_HEIGHT: f32 = 28.0;
+const LEAST_GAP: f32 = 2.0;
+
+/// Too many rows for the panel even at their smallest.
+pub fn crowded(content_height: f32, rows: usize) -> bool {
+    let rows = rows as f32;
+    rows * LEAST_HEIGHT + (rows - 1.0) * LEAST_GAP > content_height
+}
+
+/// The panel's content height in the lowest window Prune allows: 560, less the
+/// title bar and the padding.
+const LOWEST: f32 = 560.0 - 40.0 - 2.0 * RAIL_PAD;
+
+/// Whether these rows could be too many in any window Prune allows.
+pub fn may_crowd(rows: usize) -> bool {
+    crowded(LOWEST, rows)
+}
+
+/// How far down a crowded rail's list to be, from 0 to 1, so that `screen`'s
+/// row is in sight. `None` for one that is not in the list.
+pub fn list_share(screen: Screen, on: Modules) -> Option<f32> {
+    let listed = Screen::listed(on);
+    // Settings is the last listed, and stays at the foot.
+    let list = listed.len() - 1;
+    let at = listed.iter().position(|s| *s == screen).filter(|i| *i < list)?;
+    Some(at as f32 / (list - 1).max(1) as f32)
+}
 
 /// Where the mark sits for `screen`, as `(top, share)`: its offset from the
 /// panel's top is `top + share × content_height`.
@@ -72,9 +108,8 @@ pub fn mark_offset(screen: Screen, content_height: f32, rows: usize) -> f32 {
 /// How tall a row is and how far apart they are: less than 3.x's in a window too
 /// low for all of them, where 3.x's rows run out of the panel.
 pub fn row_fit(content_height: f32, rows: usize) -> (f32, f32) {
-    const LEAST_GAP: f32 = 2.0;
     let (rows, gaps) = (rows as f32, rows as f32 - 1.0);
-    let height = ((content_height - gaps * LEAST_GAP) / rows).clamp(28.0, ROW_HEIGHT);
+    let height = ((content_height - gaps * LEAST_GAP) / rows).clamp(LEAST_HEIGHT, ROW_HEIGHT);
     (height, ((content_height - rows * height) / gaps).clamp(LEAST_GAP, ROW_GAP))
 }
 
@@ -275,17 +310,22 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
     let content_height = (height - 2.0 * RAIL_PAD).max(0.0);
     let order = Stop::order(rail.update.is_some(), rail.modules);
     let listed = Screen::listed(rail.modules);
-    let fit @ (row_height, gap) = row_fit(content_height, order.len());
+    let tight = crowded(content_height, order.len());
+    let fit @ (row_height, gap) =
+        if tight { (CROWDED_HEIGHT, CROWDED_GAP) } else { row_fit(content_height, order.len()) };
 
-    let mut rows = order.iter().map(|s| item(rail, events, *s, row_height));
+    let mut rows = order.iter().map(|s| item(rail, events, *s, row_height, tight));
     // Every screen but Settings, which sits with the rows at the bottom.
-    let list = column(rows.by_ref().take(listed.len() - 1))
-        .push(space().height(Length::Fill))
-        .extend(rows)
-        .spacing(gap)
-        .padding([RAIL_PAD, GUTTER])
-        .width(Length::Fill)
-        .height(Length::Fill);
+    let screens = column(rows.by_ref().take(listed.len() - 1)).spacing(gap).width(Length::Fill);
+    let middle: Element<'a, M> = if tight {
+        let hidden = scrollable::Scrollbar::new().width(0).scroller_width(0);
+        let scrolls = scrollable(screens).id(LIST_ID).direction(scrollable::Direction::Vertical(hidden));
+        scrolls.width(Length::Fill).height(Length::Fill).into()
+    } else {
+        column![screens, space().height(Length::Fill)].height(Length::Fill).into()
+    };
+    let list =
+        column![middle].extend(rows).spacing(gap).padding([RAIL_PAD, GUTTER]).width(Length::Fill).height(Length::Fill);
 
     let mark_y = placed(rail.mark, content_height, fit);
     let tint = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| container::Style {
@@ -308,8 +348,8 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
     .height(Length::Fill);
 
     let back = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| glass(p, dark));
-    // A screen with no row has no mark.
-    let mark = (listed.contains(&rail.active) && !rail.update_open).then_some(mark);
+    // A screen with no row has no mark, and a crowded rail marks the row.
+    let mark = (listed.contains(&rail.active) && !rail.update_open && !tight).then_some(mark);
     let panel = container(stack![back].extend(mark.map(Element::from)).push(list))
         .width(rail.width)
         .height(Length::Fill)
@@ -329,6 +369,8 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
     }
     let mut layer = stack![panel].width(Length::Fill).height(Length::Fill);
     let numbered = Screen::numbered(rail.modules);
+    // Where a row of a crowded rail stands is not known here.
+    chips.retain(|_| !tight);
     for (s, row) in chips.into_iter().filter_map(|s| Some((s, numbered.iter().position(|n| *n == s)?))) {
         let y = placed(mark_anchor(s, rail.modules), content_height, fit);
         let chip = pin(chip(row + 1, row_height, p)).x(rail.width - 4.0).y(y);
@@ -348,7 +390,8 @@ fn chip<'a, M: 'a>(number: usize, height: f32, p: &'static Palette) -> Element<'
     container(boxed).height(height).align_y(alignment::Vertical::Center).into()
 }
 
-fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop, height: f32) -> Element<'a, M> {
+/// `marks`: the row draws the mark itself, because it does not slide.
+fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop, height: f32, marks: bool) -> Element<'a, M> {
     let p = rail.palette;
     let active = match stop {
         Stop::Update => rail.update_open,
@@ -419,7 +462,14 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop, height
         },
         ..container::Style::default()
     });
-    let cell = stack![row_button, ring].width(Length::Fill).height(height);
+    let under = (marks && active).then(|| {
+        container(space().width(Length::Fill).height(Length::Fill)).style(move |_| container::Style {
+            background: Some(Background::Color(p.accent_primary_soft)),
+            border: Border { radius: RADIUS.into(), ..Border::default() },
+            ..container::Style::default()
+        })
+    });
+    let cell = stack![row_button].extend(under.map(Element::from)).push(ring).width(Length::Fill).height(height);
     mouse_area(cell).on_enter((events.item_hover)(stop, true)).on_exit((events.item_hover)(stop, false)).into()
 }
 
@@ -460,6 +510,17 @@ mod tests {
             assert!((mark_offset(Screen::Settings, content, rows) - (content + RAIL_PAD - height)).abs() < 0.01);
         }
         assert_eq!(row_fit(700.0, 10), (ROW_HEIGHT, ROW_GAP), "3.x's own, wherever there is room");
+    }
+
+    #[test]
+    fn a_rail_with_too_many_rows_scrolls_to_the_one_in_use() {
+        // The lowest window holds today's rows, and not twenty-three.
+        assert!(!may_crowd(14) && may_crowd(23));
+        assert!(!crowded(712.0, 23), "they all fit the window Prune opens in");
+        let share = |s| list_share(s, Modules::ALL);
+        assert_eq!(share(Screen::Dashboard), Some(0.0));
+        assert_eq!(share(Screen::Features), Some(1.0));
+        assert_eq!(share(Screen::Settings), None, "it stays at the foot");
     }
 
     #[test]
@@ -512,7 +573,7 @@ mod tests {
                 update_open: false,
             };
             let events = Events { press: |_| M, rail_hover: |_| M, item_hover: |_, _| M };
-            let mut element: Element<'_, M> = item(rail, events, Stop::Screen(Screen::Applications), ROW_HEIGHT);
+            let mut element: Element<'_, M> = item(rail, events, Stop::Screen(Screen::Applications), ROW_HEIGHT, false);
             let mut tree = Tree::new(element.as_widget());
             // The row's own box: the panel less its 12 px gutters.
             let limits = Limits::new(Size::ZERO, Size::new(width - 2.0 * GUTTER, 1000.0));
