@@ -19,13 +19,15 @@ pub enum Screen {
     Installer,
     /// Newer versions of the apps on this PC.
     Updates,
+    /// Every game the launchers have installed.
+    Games,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 12] = [
+    pub const ORDER: [Screen; 13] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -36,6 +38,7 @@ impl Screen {
         Screen::BrokenShortcuts,
         Screen::Installer,
         Screen::Updates,
+        Screen::Games,
         Screen::Features,
         Screen::Settings,
     ];
@@ -60,6 +63,7 @@ impl Screen {
             Screen::BrokenShortcuts => on.broken_shortcuts,
             Screen::Installer => on.installer,
             Screen::Updates => on.updates,
+            Screen::Games => on.games,
             _ => true,
         }
     }
@@ -86,6 +90,7 @@ impl Screen {
             Screen::BrokenShortcuts => "brokenshortcuts",
             Screen::Installer => "installer",
             Screen::Updates => "updates",
+            Screen::Games => "games",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -104,6 +109,7 @@ impl Screen {
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Installer => "nav.installer",
             Screen::Updates => "nav.updates",
+            Screen::Games => "nav.games",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

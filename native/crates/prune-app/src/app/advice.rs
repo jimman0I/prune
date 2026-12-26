@@ -90,6 +90,7 @@ impl App {
             Screen::BrokenShortcuts => self.shortcuts_advice(),
             Screen::Installer => self.installer_advice(),
             Screen::Updates => self.updates_advice(),
+            Screen::Games => self.games_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -281,6 +282,20 @@ impl App {
         }
         let left = list.rows.iter().any(|r| r.tickable());
         vec![Line::said(self.word(if left { "advice.updatesBig" } else { "advice.nothing" }))]
+    }
+
+    /// What has not been played for half a year, and what it takes.
+    fn games_advice(&self) -> Vec<Line> {
+        if self.games.found.is_none() {
+            return Vec::new();
+        }
+        let left = prune_core::games::left_alone(&self.games.shelf, unix_ms() / 1000);
+        if left.is_empty() {
+            return vec![Line::said(self.word("advice.nothing"))];
+        }
+        let size = left.iter().filter_map(|g| g.size).sum();
+        let title = self.said("advice.games", &[("n", count(left.len())), ("size", self.bytes(size).into())]);
+        vec![Line { why: Some(self.word("advice.gamesWhy")), ..Line::said(title) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {

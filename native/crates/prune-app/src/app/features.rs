@@ -49,6 +49,7 @@ impl App {
             }
             Preview::Broken(s) => crate::broken_links::page::view(s, c).map(|_| Message::Inert),
             Preview::Installer(s) | Preview::Updates(s) => crate::installer::page::view(s, c).map(|_| Message::Inert),
+            Preview::Games(s) => crate::games::page::view(s, c).map(|_| Message::Inert),
         };
         column![banner, screen].width(Length::Fill).height(Length::Fill).into()
     }
@@ -75,6 +76,10 @@ impl App {
             }
             Preview::Installer(s) | Preview::Updates(s) => {
                 let items = crate::installer::access::page(s, &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+            Preview::Games(s) => {
+                let items = crate::games::access::page(s, &c);
                 items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
             }
         };

@@ -46,6 +46,7 @@ fn screen_order_and_ids_match_3x() {
             "brokenshortcuts",
             "installer",
             "updates",
+            "games",
             "features",
             "settings"
         ]
@@ -65,6 +66,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.brokenShortcuts",
             "nav.installer",
             "nav.updates",
+            "nav.games",
             "nav.features",
             "nav.settings"
         ]

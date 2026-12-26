@@ -413,7 +413,8 @@ fn nothing_is_read_before_the_screen_is_first_opened() {
     let mut app = App::new(startup());
     let a = app.applications();
     assert!(a.table.loading() && !a.load_running() && !a.list_arrived(), "a fresh app has read nothing");
-    let others = [Screen::Dashboard, Screen::Applications];
+    // Games matches each game to its entry in the list, so it asks for it too.
+    let others = [Screen::Dashboard, Screen::Applications, Screen::Games];
     for screen in Screen::ORDER.iter().copied().filter(|s| !others.contains(s)) {
         let _ = app.update(Message::Navigate(screen));
         assert!(!app.applications().load_running(), "{screen:?}");

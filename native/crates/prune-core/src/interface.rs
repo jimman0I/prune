@@ -74,6 +74,7 @@ pub const QUARANTINE: &str = "moduleQuarantine";
 pub const BROKEN_SHORTCUTS: &str = "moduleBrokenShortcuts";
 pub const INSTALLER: &str = "moduleInstaller";
 pub const UPDATES: &str = "moduleUpdates";
+pub const GAMES: &str = "moduleGames";
 
 /// The screens a person switches on. A switch only lists a screen in the side
 /// bar: files are set aside and can be put back either way.
@@ -84,11 +85,18 @@ pub struct Modules {
     pub broken_shortcuts: bool,
     pub installer: bool,
     pub updates: bool,
+    pub games: bool,
 }
 
 impl Modules {
-    pub const ALL: Modules =
-        Modules { duplicates: true, quarantine: true, broken_shortcuts: true, installer: true, updates: true };
+    pub const ALL: Modules = Modules {
+        duplicates: true,
+        quarantine: true,
+        broken_shortcuts: true,
+        installer: true,
+        updates: true,
+        games: true,
+    };
 }
 
 /// Duplicates and Quarantine are on unless switched off, so that someone
@@ -102,5 +110,6 @@ pub fn modules(s: &Settings) -> Modules {
         broken_shortcuts: added(BROKEN_SHORTCUTS),
         installer: added(INSTALLER),
         updates: added(UPDATES),
+        games: added(GAMES),
     }
 }

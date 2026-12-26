@@ -14,6 +14,7 @@ mod disk;
 mod duplicates;
 mod entry;
 mod features;
+mod games;
 mod installer;
 mod notices;
 pub use notices::Notice;
@@ -238,6 +239,7 @@ pub enum Message {
     BrokenLinks(crate::broken_links::Msg),
     Installer(crate::installer::Msg),
     Updates(crate::installer::Msg),
+    Games(crate::games::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
     Settings(crate::settings::Msg),
@@ -346,6 +348,9 @@ pub struct App {
     broken: crate::broken_links::BrokenLinks,
     installer: crate::installer::Installer,
     updates: crate::installer::Installer,
+    games: crate::games::Games,
+    /// The read the Games screen wants once the program list has arrived.
+    games_waiting: Option<u64>,
     /// The feature being looked at on More features.
     preview: Option<crate::features::Preview>,
     dashboard: crate::dashboard::Dashboard,
@@ -481,6 +486,8 @@ impl App {
             broken: Default::default(),
             installer: Default::default(),
             updates: crate::installer::Installer::updates(),
+            games: Default::default(),
+            games_waiting: None,
             preview: None,
             dashboard: Default::default(),
             quarantine: Default::default(),
@@ -725,6 +732,7 @@ impl App {
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Installer => "nav.installer",
             Screen::Updates => "nav.updates",
+            Screen::Games => "nav.games",
             Screen::Features => "nav.features",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
@@ -832,6 +840,7 @@ impl App {
             Screen::BrokenShortcuts => (None, self.broken_access()),
             Screen::Installer => (None, self.installer_access()),
             Screen::Updates => (None, self.updates_access()),
+            Screen::Games => (None, self.games_access()),
             Screen::Features => (None, self.features_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
@@ -1105,6 +1114,7 @@ impl App {
             Message::BrokenLinks(m) => return self.broken_update(m),
             Message::Installer(m) => return self.installer_update(crate::installer::Kind::Install, m),
             Message::Updates(m) => return self.installer_update(crate::installer::Kind::Update, m),
+            Message::Games(m) => return self.games_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
             Message::Settings(m) => return self.settings_update(m),
@@ -1276,6 +1286,7 @@ impl App {
             Screen::BrokenShortcuts => self.broken_opened(),
             Screen::Installer => self.installer_opened(crate::installer::Kind::Install),
             Screen::Updates => self.installer_opened(crate::installer::Kind::Update),
+            Screen::Games => self.games_opened(),
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         };
@@ -1316,7 +1327,16 @@ impl App {
         if let applications::Msg::Query(_) = &m {
             self.typing = true;
         }
-        self.applications.update(m).map(Message::Applications)
+        let news = match &m {
+            applications::Msg::Stage(_) => Some(false),
+            applications::Msg::LoadDone(_) => Some(true),
+            _ => None,
+        };
+        let task = self.applications.update(m).map(Message::Applications);
+        match news.filter(|_| self.screen == Screen::Games) {
+            Some(finished) => Task::batch([task, self.games_programs_changed(finished)]),
+            None => task,
+        }
     }
 
     fn navigate(&mut self, screen: Screen) {
@@ -2605,6 +2625,8 @@ impl App {
             crate::installer::page::view(&self.installer, self.disk_map_ctx()).map(Message::Installer)
         } else if self.screen == Screen::Updates {
             crate::installer::page::view(&self.updates, self.disk_map_ctx()).map(Message::Updates)
+        } else if self.screen == Screen::Games {
+            crate::games::page::view(&self.games, self.disk_map_ctx()).map(Message::Games)
         } else if self.screen == Screen::Dashboard {
             crate::dashboard::page::view(&self.dashboard, self.dashboard_data(), self.disk_map_ctx())
                 .map(Message::Dashboard)

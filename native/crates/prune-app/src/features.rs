@@ -12,6 +12,7 @@ use crate::broken_links::BrokenLinks;
 use crate::deep_clean::parts;
 use crate::disk_map::Ctx;
 use crate::duplicates::Duplicates;
+use crate::games::Games;
 use crate::installer::Installer;
 use crate::quarantine::state::Quarantine;
 use crate::reading::reading;
@@ -38,6 +39,7 @@ pub enum Preview {
     Broken(Box<BrokenLinks>),
     Installer(Box<Installer>),
     Updates(Box<Installer>),
+    Games(Box<Games>),
 }
 
 impl Preview {
@@ -48,6 +50,7 @@ impl Preview {
             Screen::BrokenShortcuts => Preview::Broken(Box::new(BrokenLinks::preview())),
             Screen::Installer => Preview::Installer(Box::new(Installer::preview())),
             Screen::Updates => Preview::Updates(Box::new(Installer::preview_updates())),
+            Screen::Games => Preview::Games(Box::new(Games::preview())),
             _ => return None,
         })
     }
@@ -59,13 +62,20 @@ impl Preview {
             Preview::Broken(_) => Screen::BrokenShortcuts,
             Preview::Installer(_) => Screen::Installer,
             Preview::Updates(_) => Screen::Updates,
+            Preview::Games(_) => Screen::Games,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 5] =
-    [Screen::Quarantine, Screen::Duplicates, Screen::BrokenShortcuts, Screen::Installer, Screen::Updates];
+pub const OPTIONAL: [Screen; 6] = [
+    Screen::Quarantine,
+    Screen::Duplicates,
+    Screen::BrokenShortcuts,
+    Screen::Installer,
+    Screen::Updates,
+    Screen::Games,
+];
 
 /// The setting that says whether `screen` was added.
 pub fn setting(screen: Screen) -> Option<&'static str> {
@@ -75,6 +85,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::BrokenShortcuts => Some(interface::BROKEN_SHORTCUTS),
         Screen::Installer => Some(interface::INSTALLER),
         Screen::Updates => Some(interface::UPDATES),
+        Screen::Games => Some(interface::GAMES),
         _ => None,
     }
 }
@@ -93,6 +104,10 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         Screen::BrokenShortcuts => (
             "modules.brokenShortcuts",
             r#"<path d="M50 44h-8a12 12 0 0 1 0-24h8"/><path d="M70 20h8a12 12 0 0 1 0 24h-8"/><path d="M60 8v8M60 48v8M50 32h5M65 32h5" opacity="0.6"/>"#,
+        ),
+        Screen::Games => (
+            "modules.games",
+            r#"<rect x="24" y="18" width="72" height="32" rx="16"/><path d="M41 28v12M35 34h12"/><path d="M72 30v.5M83 39v.5" stroke-width="5"/>"#,
         ),
         Screen::Updates => (
             "modules.updates",
