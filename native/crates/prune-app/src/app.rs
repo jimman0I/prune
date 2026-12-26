@@ -18,6 +18,7 @@ mod games;
 mod installer;
 mod notices;
 pub use notices::Notice;
+mod analyzer;
 mod organizer;
 mod preferences;
 mod quarantine;
@@ -252,6 +253,7 @@ pub enum Message {
     StorageWatch(crate::watch::Msg),
     StorageReport(crate::report::Msg),
     SimilarPhotos(crate::similar::Msg),
+    GameAnalyzer(crate::analyzer::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
     Settings(crate::settings::Msg),
@@ -367,6 +369,7 @@ pub struct App {
     watch: crate::watch::Watch,
     report: crate::report::Sheet,
     similar: crate::similar::Similar,
+    analyzer: crate::analyzer::Analyzer,
     /// The read the Games screen wants once the program list has arrived.
     games_waiting: Option<u64>,
     /// The feature being looked at on More features.
@@ -511,6 +514,7 @@ impl App {
             watch: Default::default(),
             report: Default::default(),
             similar: Default::default(),
+            analyzer: Default::default(),
             games_waiting: None,
             preview: None,
             dashboard: Default::default(),
@@ -763,6 +767,7 @@ impl App {
             Screen::StorageWatch => "nav.storageWatch",
             Screen::StorageReport => "nav.storageReport",
             Screen::SimilarPhotos => "nav.similarPhotos",
+            Screen::GameAnalyzer => "nav.gameAnalyzer",
             Screen::Features => "nav.features",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
@@ -877,6 +882,7 @@ impl App {
             Screen::StorageWatch => (None, self.watch_access()),
             Screen::StorageReport => (None, self.report_access()),
             Screen::SimilarPhotos => (None, self.similar_access()),
+            Screen::GameAnalyzer => (None, self.analyzer_access()),
             Screen::Features => (None, self.features_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
@@ -1157,6 +1163,7 @@ impl App {
             Message::StorageWatch(m) => return self.watch_update(m),
             Message::StorageReport(m) => return self.report_update(m),
             Message::SimilarPhotos(m) => return self.similar_update(m),
+            Message::GameAnalyzer(m) => return self.analyzer_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
             Message::Settings(m) => return self.settings_update(m),
@@ -1335,6 +1342,7 @@ impl App {
             Screen::StorageWatch => self.watch_opened(),
             Screen::StorageReport => self.report_opened(),
             Screen::SimilarPhotos => self.similar_opened(),
+            Screen::GameAnalyzer => self.analyzer_opened(),
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         };
@@ -2676,6 +2684,8 @@ impl App {
             crate::installer::page::view(&self.updates, self.disk_map_ctx()).map(Message::Updates)
         } else if self.screen == Screen::Games {
             crate::games::page::view(&self.games, self.disk_map_ctx()).map(Message::Games)
+        } else if self.screen == Screen::GameAnalyzer {
+            crate::analyzer::page::view(&self.analyzer, self.disk_map_ctx()).map(Message::GameAnalyzer)
         } else if self.screen == Screen::SimilarPhotos {
             crate::similar::page::view(&self.similar, self.disk_map_ctx()).map(Message::SimilarPhotos)
         } else if self.screen == Screen::StorageReport {

@@ -6,6 +6,7 @@ use iced::{Alignment, Background, Border, Element, Length, font};
 use prune_core::interface::{self, Modules};
 
 use crate::access::Item;
+use crate::analyzer::Analyzer;
 use crate::applications::view::{PAGE_PAD_X, page_padding};
 use crate::applications::widgets::ghost;
 use crate::broken_links::BrokenLinks;
@@ -52,6 +53,7 @@ pub enum Preview {
     Watch(Box<Watch>),
     Sheet(Box<Sheet>),
     Similar(Box<Similar>),
+    Analyzer(Box<Analyzer>),
 }
 
 impl Preview {
@@ -69,6 +71,7 @@ impl Preview {
             Screen::StorageWatch => Preview::Watch(Box::new(Watch::preview())),
             Screen::StorageReport => Preview::Sheet(Box::new(Sheet::preview())),
             Screen::SimilarPhotos => Preview::Similar(Box::new(Similar::preview())),
+            Screen::GameAnalyzer => Preview::Analyzer(Box::new(Analyzer::preview())),
             _ => return None,
         })
     }
@@ -87,12 +90,13 @@ impl Preview {
             Preview::Watch(_) => Screen::StorageWatch,
             Preview::Sheet(_) => Screen::StorageReport,
             Preview::Similar(_) => Screen::SimilarPhotos,
+            Preview::Analyzer(_) => Screen::GameAnalyzer,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 12] = [
+pub const OPTIONAL: [Screen; 13] = [
     Screen::Quarantine,
     Screen::Duplicates,
     Screen::BrokenShortcuts,
@@ -105,6 +109,7 @@ pub const OPTIONAL: [Screen; 12] = [
     Screen::StorageWatch,
     Screen::StorageReport,
     Screen::SimilarPhotos,
+    Screen::GameAnalyzer,
 ];
 
 /// The setting that says whether `screen` was added.
@@ -122,6 +127,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::StorageWatch => Some(interface::STORAGE_WATCH),
         Screen::StorageReport => Some(interface::STORAGE_REPORT),
         Screen::SimilarPhotos => Some(interface::SIMILAR_PHOTOS),
+        Screen::GameAnalyzer => Some(interface::GAME_ANALYZER),
         _ => None,
     }
 }
@@ -162,6 +168,10 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         Screen::SimilarPhotos => (
             "modules.similarPhotos",
             r#"<path d="M14 16h28v24H14z"/><path d="M26 16V8h28v24H42"/><path d="M18 36l8-9 5 5 4-6 6 10"/>"#,
+        ),
+        Screen::GameAnalyzer => (
+            "modules.gameAnalyzer",
+            r#"<path d="M22 8h76v40H22z"/><path d="M30 30h14l8-12 10 24 9-16 5 4h14"/><path d="M48 56h24"/>"#,
         ),
         Screen::Games => (
             "modules.games",

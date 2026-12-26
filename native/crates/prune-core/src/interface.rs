@@ -81,6 +81,7 @@ pub const SCHEDULED_CLEAN: &str = "moduleScheduledClean";
 pub const STORAGE_WATCH: &str = "moduleStorageWatch";
 pub const STORAGE_REPORT: &str = "moduleStorageReport";
 pub const SIMILAR_PHOTOS: &str = "moduleSimilarPhotos";
+pub const GAME_ANALYZER: &str = "moduleGameAnalyzer";
 
 /// The screens a person switches on. A switch only lists a screen in the side
 /// bar: files are set aside and can be put back either way.
@@ -98,6 +99,7 @@ pub struct Modules {
     pub storage_watch: bool,
     pub storage_report: bool,
     pub similar_photos: bool,
+    pub game_analyzer: bool,
 }
 
 impl Modules {
@@ -114,6 +116,7 @@ impl Modules {
         storage_watch: true,
         storage_report: true,
         similar_photos: true,
+        game_analyzer: true,
     };
 }
 
@@ -135,5 +138,6 @@ pub fn modules(s: &Settings) -> Modules {
         storage_watch: added(STORAGE_WATCH),
         storage_report: added(STORAGE_REPORT),
         similar_photos: added(SIMILAR_PHOTOS),
+        game_analyzer: added(GAME_ANALYZER),
     }
 }

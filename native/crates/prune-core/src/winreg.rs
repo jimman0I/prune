@@ -4,13 +4,13 @@
 
 #![cfg(windows)]
 
-use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_NO_MORE_ITEMS, FILETIME};
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_NO_MORE_ITEMS, FILETIME};
 use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE, REG_BINARY,
     REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_OPTION_NON_VOLATILE, REG_QWORD, REG_SZ, REG_VALUE_TYPE, RegCloseKey,
-    RegCreateKeyExW, RegEnumKeyExW, RegEnumValueW, RegLoadAppKeyW, RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW,
-    RegSetValueExW,
+    RegCreateKeyExW, RegDeleteValueW, RegEnumKeyExW, RegEnumValueW, RegLoadAppKeyW, RegOpenKeyExW, RegQueryInfoKeyW,
+    RegQueryValueExW, RegSetValueExW,
 };
 use windows::core::{HSTRING, PWSTR};
 
@@ -142,6 +142,20 @@ impl Key {
     pub fn set_string(&self, name: &str, text: &str) -> Result<(), String> {
         let wide: Vec<u8> = text.encode_utf16().chain(std::iter::once(0)).flat_map(u16::to_le_bytes).collect();
         self.set(name, REG_SZ, &wide)
+    }
+
+    pub fn set_dword(&self, name: &str, number: u32) -> Result<(), String> {
+        self.set(name, REG_DWORD, &number.to_le_bytes())
+    }
+
+    /// Takes the value away; one that is already gone is no error.
+    pub fn delete_value(&self, name: &str) -> Result<(), String> {
+        // SAFETY: the handle is open for writing and the name is a wide string.
+        let status = unsafe { RegDeleteValueW(self.0, &HSTRING::from(name)) };
+        if status == ERROR_FILE_NOT_FOUND {
+            return Ok(());
+        }
+        status.ok().map_err(|e| e.message())
     }
 
     pub fn set_binary(&self, name: &str, bytes: &[u8]) -> Result<(), String> {

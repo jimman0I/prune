@@ -3,6 +3,7 @@
 
 pub mod access;
 pub mod admin_restart;
+pub mod analyzer;
 pub mod app;
 pub mod applications;
 pub mod aurora;

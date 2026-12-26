@@ -33,13 +33,15 @@ pub enum Screen {
     StorageReport,
     /// Pictures that look alike, side by side.
     SimilarPhotos,
+    /// A minute of a game's frames, and what limits it.
+    GameAnalyzer,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 19] = [
+    pub const ORDER: [Screen; 20] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -57,6 +59,7 @@ impl Screen {
         Screen::StorageWatch,
         Screen::StorageReport,
         Screen::SimilarPhotos,
+        Screen::GameAnalyzer,
         Screen::Features,
         Screen::Settings,
     ];
@@ -88,6 +91,7 @@ impl Screen {
             Screen::StorageWatch => on.storage_watch,
             Screen::StorageReport => on.storage_report,
             Screen::SimilarPhotos => on.similar_photos,
+            Screen::GameAnalyzer => on.game_analyzer,
             _ => true,
         }
     }
@@ -121,6 +125,7 @@ impl Screen {
             Screen::StorageWatch => "storageWatch",
             Screen::StorageReport => "storageReport",
             Screen::SimilarPhotos => "similarPhotos",
+            Screen::GameAnalyzer => "gameAnalyzer",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -146,6 +151,7 @@ impl Screen {
             Screen::StorageWatch => "nav.storageWatch",
             Screen::StorageReport => "nav.storageReport",
             Screen::SimilarPhotos => "nav.similarPhotos",
+            Screen::GameAnalyzer => "nav.gameAnalyzer",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

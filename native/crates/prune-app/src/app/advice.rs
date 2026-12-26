@@ -104,6 +104,7 @@ impl App {
             Screen::StorageWatch => self.watch_advice(),
             Screen::StorageReport => self.report_advice(),
             Screen::SimilarPhotos => self.similar_advice(),
+            Screen::GameAnalyzer => self.analyzer_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -360,6 +361,15 @@ impl App {
         }
         let why = Some(self.word("advice.similarPhotosWhy"));
         vec![Line { why, ..Line::said(self.word("advice.similarPhotos")) }]
+    }
+
+    /// Says where to start; Prune only measures.
+    fn analyzer_advice(&self) -> Vec<Line> {
+        if self.analyzer.busy || self.analyzer.capture.is_some() {
+            return Vec::new();
+        }
+        let why = Some(self.word("advice.gameAnalyzerWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.gameAnalyzer")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {
