@@ -2,6 +2,7 @@
 //! its reason. Nothing is switched until the person presses Turn off.
 use iced::widget::{column, container, mouse_area, row, space};
 use iced::{Alignment, Element, Length, font, mouse};
+use prune_core::i18n::Catalog;
 use prune_core::startup::model::Item as Entry;
 use prune_core::startup::recommended::{Why, why};
 
@@ -69,15 +70,13 @@ pub fn title(c: &Ctx) -> String {
     word(c, "title")
 }
 
-fn reason(c: &Ctx, why: Why) -> String {
-    word(
-        c,
-        match why {
-            Why::Chat => "chat",
-            Why::Games => "games",
-            Why::Music => "music",
-        },
-    )
+pub fn reason(catalog: &Catalog, why: Why) -> String {
+    let key = match why {
+        Why::Chat => "chat",
+        Why::Games => "games",
+        Why::Music => "music",
+    };
+    catalog.t(&format!("startup.recommended.{key}"), &[])
 }
 
 fn cancel(c: &Ctx) -> String {
@@ -94,7 +93,7 @@ pub fn view<'a>(d: &'a Picks, c: Ctx<'a>) -> Element<'a, Msg> {
     let list = column(d.lines.iter().map(|line| {
         let words = column![
             label(line.name.clone(), 13.5, p.text_primary).font(geist(font::Weight::Medium)),
-            label(reason(&c, line.why), 12.5, p.text_secondary),
+            label(reason(c.catalog, line.why), 12.5, p.text_secondary),
         ]
         .spacing(2)
         .width(Length::Fill);
@@ -119,7 +118,8 @@ pub fn view<'a>(d: &'a Picks, c: Ctx<'a>) -> Element<'a, Msg> {
 pub fn access(d: &Picks, c: &Ctx) -> Vec<Item<Msg>> {
     let mut out = vec![Item::live(word(c, "intro"))];
     out.extend(d.lines.iter().map(|line| {
-        Item::check(line.name.clone(), line.ticked.into(), Some(Msg::Tick(line.id.clone()))).about(reason(c, line.why))
+        Item::check(line.name.clone(), line.ticked.into(), Some(Msg::Tick(line.id.clone())))
+            .about(reason(c.catalog, line.why))
     }));
     out.push(Item::button(cancel(c), Some(Msg::Close)));
     out.push(Item::button(word(c, "turnOff"), (!d.ticked().is_empty()).then_some(Msg::TurnOff)));

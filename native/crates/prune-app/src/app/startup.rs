@@ -129,10 +129,6 @@ impl App {
                 let name = prune_core::disk::export::file_name("startup", kind, unix_ms());
                 effects::export(name, kind, self.startup_export(format)).map(Message::Startup)
             }
-            Effect::AskPicks => {
-                self.open_picks();
-                Task::none()
-            }
             Effect::AskToAdd => {
                 let number = self.generation();
                 self.modal = Some(Modal::AddStartup(Box::new(Add::new(number))));

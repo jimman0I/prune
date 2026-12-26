@@ -99,6 +99,8 @@ fn main() -> iced::Result {
         reduced_motion: motion::reduced_motion(),
         trace_startup: traced,
         settings_path: Some(settings_file.clone()),
+        downloads: std::env::var("USERPROFILE").ok().map(|home| format!(r"{home}\Downloads")),
+        opened: Some(prune_core::advice::opened()),
     };
     // iced asks for a boot function it may call more than once in
     // principle; it runs once, and takes the startup state when it does.

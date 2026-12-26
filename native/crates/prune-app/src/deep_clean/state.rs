@@ -834,6 +834,13 @@ impl DeepClean {
 
     // -------------------------------------------------------- the selection
 
+    /// Ticks the rules that lose nothing and are never asked about, and no
+    /// others: what "Recommended" does.
+    pub fn tick_recommended(&mut self) {
+        let safe = |r: &&Row| r.rule.recommended && !r.rule.risky && !r.rule.confirm_every_time && r.cleanable();
+        self.selected = self.rows().filter(safe).map(|r| r.rule.id.clone()).collect();
+    }
+
     fn recommended(&self) -> BTreeSet<String> {
         self.rows().filter(|r| r.rule.recommended && r.cleanable()).map(|r| r.rule.id.clone()).collect()
     }

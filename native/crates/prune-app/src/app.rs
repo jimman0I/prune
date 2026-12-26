@@ -7,6 +7,7 @@
 //! At rest [`App::subscription`] is empty, which is what lets an idle
 //! Prune sit at 0% CPU.
 
+mod advice;
 mod broken;
 mod dashboard;
 mod disk;
@@ -88,6 +89,10 @@ pub struct Startup {
     pub trace_startup: Option<Instant>,
     /// Where a changed setting is saved; `None` never writes (the tests).
     pub settings_path: Option<PathBuf>,
+    /// The person's Downloads folder, for what "Recommended" ticks.
+    pub downloads: Option<String>,
+    /// Windows' record of what was opened, and when (`prune_core::advice`).
+    pub opened: Option<Vec<(String, u64)>>,
 }
 
 /// A key press, in the shape 3.x's shortcut code reads (`event.key`,
@@ -361,6 +366,8 @@ pub struct App {
     settings: Settings,
     settings_path: Option<PathBuf>,
     guide: crate::guide::Guide,
+    downloads: String,
+    opened: Vec<(String, u64)>,
     /// The dialog over the page, if one is open.
     modal: Option<crate::modal::Modal>,
     /// What's new has been open since Prune started.
@@ -381,6 +388,8 @@ pub struct App {
 impl App {
     pub fn new(startup: Startup) -> Self {
         let Startup {
+            downloads,
+            opened,
             settings,
             window_state,
             window_state_path,
@@ -410,6 +419,8 @@ impl App {
             settings: settings.clone(),
             settings_path,
             guide: Default::default(),
+            downloads: downloads.unwrap_or_default(),
+            opened: opened.unwrap_or_default(),
             modal: None,
             whats_new_settled: false,
             start,
@@ -665,6 +676,11 @@ impl App {
         } else {
             task
         };
+        self.advise(false);
+        // What is named there leans on the startup list: read once.
+        let leans = matches!(self.screen, Screen::Dashboard | Screen::Applications);
+        let wanted = leans && self.recommending() && !self.startup.asked();
+        let task = if wanted { Task::batch([task, self.startup_opened()]) } else { task };
         let task = match self.next_request() {
             Some(open) => Task::batch([task, self.show_request(open)]),
             None => task,
@@ -744,7 +760,7 @@ impl App {
         if dialog.is_some() || self.update_is_open() {
             return (dialog, page);
         }
-        let items = crate::guide::access(&self.guide, self.screen, self.mode(), &self.catalog);
+        let items = crate::guide::access(&self.guide, self.screen, self.mode(), &self.catalog, &self.advice());
         let mut strip = crate::access::lay(items.into_iter().map(|i| i.map(&Message::Guide)).collect(), "guide");
         strip.nodes.extend(page.nodes);
         strip.top.extend(page.top);
@@ -836,7 +852,14 @@ impl App {
     fn update_inner(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Navigate(screen) => return self.go(screen),
-            Message::Guide(msg) => self.guide.update(msg),
+            Message::Guide(msg) => {
+                self.guide.update(&msg);
+                match msg {
+                    crate::guide::Msg::Recommend => self.advise(true),
+                    crate::guide::Msg::Do(act) => return self.act(act),
+                    _ => {}
+                }
+            }
             Message::ReportBug => return self.open_bug_report(),
             Message::WhatsNewDue => self.whats_new_comes(),
             Message::ModeQuestionDue => self.mode_question_comes(),
@@ -2520,7 +2543,8 @@ impl App {
         let content: Element<'_, Message> = if self.update_is_open() {
             content
         } else {
-            let strip = crate::guide::view(&self.guide, self.screen, self.mode(), &self.catalog, p);
+            let advice = self.advice();
+            let strip = crate::guide::view(&self.guide, self.screen, self.mode(), &self.catalog, &advice, p);
             column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill).into()
         };
         let menu: Element<'_, Message> = match &self.applications.menu {

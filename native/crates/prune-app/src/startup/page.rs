@@ -5,7 +5,6 @@ use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font}
 use prune_core::i18n::{FluentValue, count};
 use prune_core::startup::model::{Group, Item};
 
-use super::picks;
 use super::state::{Msg, Startup, Which};
 use crate::applications::grid::share;
 use crate::applications::view::{PAGE_PAD_X, page_padding};
@@ -174,9 +173,6 @@ fn tools<'a>(s: &'a Startup, c: &Ctx<'a>) -> Element<'a, Msg> {
     for (word, press) in removals(s, c) {
         let ink = if press.is_some() { p.danger_ink } else { p.danger_ink.scale_alpha(0.45) };
         buttons.push(ghost_box(plain(word, 12.5).color(ink).font(geist(font::Weight::Medium)), press, p));
-    }
-    if !picks::lines(s.list()).is_empty() {
-        buttons.push(ghost(c.t("startup.recommended.button"), 12.5, true, Some(Msg::Recommended), p));
     }
     buttons.push(ghost(c.t("startup.add.button"), 12.5, true, Some(Msg::Add), p));
     let export = row![

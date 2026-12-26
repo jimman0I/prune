@@ -6,7 +6,6 @@ use prune_core::startup::model::Item as Entry;
 use super::add::{self, Add, KINDS, SCOPES};
 use super::menu::Menu;
 use super::page::{group_enabled, group_label, load_error, no_matches, removals, status_key, total_words};
-use super::picks;
 use super::state::{Msg, Startup};
 use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
@@ -59,9 +58,6 @@ pub fn page(s: &Startup, c: &Ctx) -> Vec<Item<Msg>> {
     }
     out.push(Item::field(c.t("startup.search.placeholder"), s.query.clone(), Some(Msg::Search(String::new()))));
     out.extend(removals(s, c).into_iter().map(|(word, press)| Item::button(word, press)));
-    if !picks::lines(s.list()).is_empty() {
-        out.push(Item::button(c.t("startup.recommended.button"), Some(Msg::Recommended)));
-    }
     out.push(Item::button(c.t("startup.add.button"), Some(Msg::Add)));
     out.push(Item::button(c.t("startup.export.button"), Some(Msg::ExportMenu)));
     let mut room = MAX_ROWS / 2;

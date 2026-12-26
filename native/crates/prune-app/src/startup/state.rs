@@ -65,8 +65,6 @@ pub enum Msg {
     /// Something that says nothing when it works.
     Done(Result<(), String>),
     Add,
-    /// The known programs that can wait, listed to be turned off.
-    Recommended,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,7 +97,6 @@ pub enum Effect {
     Remove(Taken, Batch),
     Export(Format),
     AskToAdd,
-    AskPicks,
     Say(Said),
 }
 
@@ -164,6 +161,11 @@ impl Startup {
     }
 
     /// The screen was opened: what it shows is read again behind it.
+    /// The list was asked for, so it is here or on its way.
+    pub fn asked(&self) -> bool {
+        self.was_opened
+    }
+
     pub fn opened(&mut self) -> Vec<Effect> {
         self.was_opened = true;
         self.read()
@@ -345,7 +347,6 @@ impl Startup {
             Msg::Done(Ok(())) => {}
             Msg::Done(Err(why)) => return vec![Effect::Say(Said::Failed(why))],
             Msg::Add => return vec![Effect::AskToAdd],
-            Msg::Recommended => return vec![Effect::AskPicks],
         }
         Vec::new()
     }

@@ -10,6 +10,10 @@ use crate::screen::Screen;
 use crate::toast::{NewToast, Tone};
 
 impl App {
+    pub fn installer(&self) -> &crate::installer::Installer {
+        &self.installer
+    }
+
     pub(super) fn installer_access(&self) -> Laid<Message> {
         let items = access::page(&self.installer, &self.disk_map_ctx());
         lay(items.into_iter().map(|i| i.map(&Message::Installer)).collect(), self.screen.key())

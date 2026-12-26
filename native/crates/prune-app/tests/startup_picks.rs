@@ -7,7 +7,6 @@ use prune_app::app::{App, Message, Startup};
 use prune_app::dashboard::state::Msg as Board;
 use prune_app::modal::{Modal, ModalMsg};
 use prune_app::screen::Screen;
-use prune_app::settings::Msg as Set;
 use prune_app::startup::picks;
 use prune_app::startup::state::Msg;
 use prune_core::startup::model::{Item, Source};
@@ -38,9 +37,9 @@ fn items() -> Vec<Item> {
 }
 
 fn app(mode: &str) -> App {
-    let mut a = App::new(Startup { reduced_motion: true, ..Startup::default() });
-    let _ = a.update(Message::Settings(Set::Set("interfaceMode", mode.into())));
-    a
+    let mut settings = prune_core::settings::Settings::default();
+    settings.set_rest("interfaceMode", mode.into());
+    App::new(Startup { settings, reduced_motion: true, ..Startup::default() })
 }
 
 /// On `screen`, with the list read.
@@ -67,16 +66,9 @@ fn on(a: &App) -> Vec<&str> {
 }
 
 #[test]
-fn the_button_is_there_only_when_something_can_wait() {
-    assert!(names(&read("full", Screen::Startup, items())).contains("Recommended"));
-    let only_driver = vec![items().remove(2)];
-    assert!(!names(&read("full", Screen::Startup, only_driver)).contains("Recommended"));
-}
-
-#[test]
 fn the_list_says_why_and_changes_nothing_until_confirmed() {
     let mut a = read("full", Screen::Startup, items());
-    let _ = a.update(Message::Startup(Msg::Recommended));
+    let _ = a.update(Message::Dashboard(Board::ReviewStartup));
     let Some(Modal::StartupPicks(d)) = a.modal() else { panic!("no list") };
     let listed: Vec<(&str, bool)> = d.lines.iter().map(|l| (l.name.as_str(), l.ticked)).collect();
     assert_eq!(listed, [("Steam", true), ("Discord", true)], "the driver is never offered");
@@ -89,7 +81,7 @@ fn the_list_says_why_and_changes_nothing_until_confirmed() {
 #[test]
 fn only_the_ticked_ones_are_turned_off() {
     let mut a = read("full", Screen::Startup, items());
-    let _ = a.update(Message::Startup(Msg::Recommended));
+    let _ = a.update(Message::Dashboard(Board::ReviewStartup));
     ask(&mut a, picks::Msg::Tick("Discord".into()));
     ask(&mut a, picks::Msg::TurnOff);
     assert!(a.modal().is_none());
