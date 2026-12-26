@@ -161,6 +161,8 @@ Open question for the owner: a few presets for how the bars look (rail always ex
 
 ## Optional modules
 
+**Back in 4.0 (the owner, 2026-12-26, later the same day).** The modules ship with 4.0; this replaces "ship 4.0 sooner and add modules later". City view stays a maybe (my reading). Customizing layouts stays in 4.1. Where modules are added from: a **+** on the side bar is proposed instead of Settings, not yet agreed.
+
 Added 2026-12-20, approved by the owner. A module is its own code unit with its own tests, a declared list of what it touches (files, registry, services, network) and a risk label. Anything that changes the machine goes through Quarantine and Undo, or an explicit review of every item first. Each module gets the core's quality: 40 languages, tests, and the apple-design pass.
 
 **The platform (built first, once).** A Modules page in Settings with one switch per module; turning one on adds its tab to the rail and turning it off removes the tab and stops its background work. It shares the machinery of hide/reorder tabs and the start screen.
