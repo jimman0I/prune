@@ -60,6 +60,7 @@ impl App {
             Preview::Organizer(s) => crate::organizer::page::view(s, c).map(|_| Message::Inert),
             Preview::Scheduled(s) => crate::scheduled::page::view(s, c).map(|_| Message::Inert),
             Preview::Watch(s) => crate::watch::page::view(s, c).map(|_| Message::Inert),
+            Preview::Sheet(s) => crate::report::page::view(s, c).map(|_| Message::Inert),
         };
         column![banner, screen].width(Length::Fill).height(Length::Fill).into()
     }
@@ -106,6 +107,10 @@ impl App {
             }
             Preview::Watch(s) => {
                 let items = crate::watch::access::page(s, &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+            Preview::Sheet(s) => {
+                let items = crate::report::access::page(s, &c);
                 items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
             }
         };

@@ -102,6 +102,7 @@ impl App {
             Screen::Organizer => self.organizer_advice(),
             Screen::ScheduledClean => self.scheduled_advice(),
             Screen::StorageWatch => self.watch_advice(),
+            Screen::StorageReport => self.report_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -340,6 +341,15 @@ impl App {
         }
         let why = Some(self.word("advice.storageWatchWhy"));
         vec![Line { why, ..Line::said(self.word("advice.storageWatch")) }]
+    }
+
+    /// Says where to start; a report is only made when asked.
+    fn report_advice(&self) -> Vec<Line> {
+        if self.report.busy || self.report.report.is_some() {
+            return Vec::new();
+        }
+        let why = Some(self.word("advice.storageReportWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.storageReport")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {

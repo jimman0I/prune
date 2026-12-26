@@ -51,6 +51,7 @@ fn screen_order_and_ids_match_3x() {
             "organizer",
             "scheduledClean",
             "storageWatch",
+            "storageReport",
             "features",
             "settings"
         ]
@@ -75,6 +76,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.organizer",
             "nav.scheduledClean",
             "nav.storageWatch",
+            "nav.storageReport",
             "nav.features",
             "nav.settings"
         ]

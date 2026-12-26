@@ -79,6 +79,7 @@ pub const RESTORE_POINTS: &str = "moduleRestorePoints";
 pub const ORGANIZER: &str = "moduleOrganizer";
 pub const SCHEDULED_CLEAN: &str = "moduleScheduledClean";
 pub const STORAGE_WATCH: &str = "moduleStorageWatch";
+pub const STORAGE_REPORT: &str = "moduleStorageReport";
 
 /// The screens a person switches on. A switch only lists a screen in the side
 /// bar: files are set aside and can be put back either way.
@@ -94,6 +95,7 @@ pub struct Modules {
     pub organizer: bool,
     pub scheduled_clean: bool,
     pub storage_watch: bool,
+    pub storage_report: bool,
 }
 
 impl Modules {
@@ -108,6 +110,7 @@ impl Modules {
         organizer: true,
         scheduled_clean: true,
         storage_watch: true,
+        storage_report: true,
     };
 }
 
@@ -127,5 +130,6 @@ pub fn modules(s: &Settings) -> Modules {
         organizer: added(ORGANIZER),
         scheduled_clean: added(SCHEDULED_CLEAN),
         storage_watch: added(STORAGE_WATCH),
+        storage_report: added(STORAGE_REPORT),
     }
 }

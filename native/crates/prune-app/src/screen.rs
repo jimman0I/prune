@@ -29,13 +29,15 @@ pub enum Screen {
     ScheduledClean,
     /// Watches how big the drives and chosen folders grow.
     StorageWatch,
+    /// One page about the disk, to read or share.
+    StorageReport,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 17] = [
+    pub const ORDER: [Screen; 18] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -51,6 +53,7 @@ impl Screen {
         Screen::Organizer,
         Screen::ScheduledClean,
         Screen::StorageWatch,
+        Screen::StorageReport,
         Screen::Features,
         Screen::Settings,
     ];
@@ -80,6 +83,7 @@ impl Screen {
             Screen::Organizer => on.organizer,
             Screen::ScheduledClean => on.scheduled_clean,
             Screen::StorageWatch => on.storage_watch,
+            Screen::StorageReport => on.storage_report,
             _ => true,
         }
     }
@@ -111,6 +115,7 @@ impl Screen {
             Screen::Organizer => "organizer",
             Screen::ScheduledClean => "scheduledClean",
             Screen::StorageWatch => "storageWatch",
+            Screen::StorageReport => "storageReport",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -134,6 +139,7 @@ impl Screen {
             Screen::Organizer => "nav.organizer",
             Screen::ScheduledClean => "nav.scheduledClean",
             Screen::StorageWatch => "nav.storageWatch",
+            Screen::StorageReport => "nav.storageReport",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

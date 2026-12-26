@@ -17,6 +17,7 @@ use crate::installer::Installer;
 use crate::organizer::Organizer;
 use crate::quarantine::state::Quarantine;
 use crate::reading::reading;
+use crate::report::Sheet;
 use crate::restore::Restore;
 use crate::scheduled::Scheduled;
 use crate::screen::{Screen, geist};
@@ -48,6 +49,7 @@ pub enum Preview {
     Organizer(Box<Organizer>),
     Scheduled(Box<Scheduled>),
     Watch(Box<Watch>),
+    Sheet(Box<Sheet>),
 }
 
 impl Preview {
@@ -63,6 +65,7 @@ impl Preview {
             Screen::Organizer => Preview::Organizer(Box::new(Organizer::preview())),
             Screen::ScheduledClean => Preview::Scheduled(Box::new(Scheduled::preview())),
             Screen::StorageWatch => Preview::Watch(Box::new(Watch::preview())),
+            Screen::StorageReport => Preview::Sheet(Box::new(Sheet::preview())),
             _ => return None,
         })
     }
@@ -79,12 +82,13 @@ impl Preview {
             Preview::Organizer(_) => Screen::Organizer,
             Preview::Scheduled(_) => Screen::ScheduledClean,
             Preview::Watch(_) => Screen::StorageWatch,
+            Preview::Sheet(_) => Screen::StorageReport,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 10] = [
+pub const OPTIONAL: [Screen; 11] = [
     Screen::Quarantine,
     Screen::Duplicates,
     Screen::BrokenShortcuts,
@@ -95,6 +99,7 @@ pub const OPTIONAL: [Screen; 10] = [
     Screen::Organizer,
     Screen::ScheduledClean,
     Screen::StorageWatch,
+    Screen::StorageReport,
 ];
 
 /// The setting that says whether `screen` was added.
@@ -110,6 +115,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::Organizer => Some(interface::ORGANIZER),
         Screen::ScheduledClean => Some(interface::SCHEDULED_CLEAN),
         Screen::StorageWatch => Some(interface::STORAGE_WATCH),
+        Screen::StorageReport => Some(interface::STORAGE_REPORT),
         _ => None,
     }
 }
@@ -143,6 +149,10 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         Screen::StorageWatch => {
             ("modules.storageWatch", r#"<path d="M12 10v34h48"/><path d="M18 36l12-12 9 9 17-19"/>"#)
         }
+        Screen::StorageReport => (
+            "modules.storageReport",
+            r#"<path d="M22 8h22l8 8v28H22z"/><path d="M43 8v9h9"/><path d="M28 26h18M28 32h18M28 38h12"/>"#,
+        ),
         Screen::Games => (
             "modules.games",
             r#"<rect x="24" y="18" width="72" height="32" rx="16"/><path d="M41 28v12M35 34h12"/><path d="M72 30v.5M83 39v.5" stroke-width="5"/>"#,
