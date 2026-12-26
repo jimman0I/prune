@@ -21,13 +21,15 @@ pub enum Screen {
     Updates,
     /// Every game the launchers have installed.
     Games,
+    /// What System Restore and shadow copies take.
+    RestorePoints,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 13] = [
+    pub const ORDER: [Screen; 14] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -39,6 +41,7 @@ impl Screen {
         Screen::Installer,
         Screen::Updates,
         Screen::Games,
+        Screen::RestorePoints,
         Screen::Features,
         Screen::Settings,
     ];
@@ -64,6 +67,7 @@ impl Screen {
             Screen::Installer => on.installer,
             Screen::Updates => on.updates,
             Screen::Games => on.games,
+            Screen::RestorePoints => on.restore_points,
             _ => true,
         }
     }
@@ -91,6 +95,7 @@ impl Screen {
             Screen::Installer => "installer",
             Screen::Updates => "updates",
             Screen::Games => "games",
+            Screen::RestorePoints => "restorepoints",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -110,6 +115,7 @@ impl Screen {
             Screen::Installer => "nav.installer",
             Screen::Updates => "nav.updates",
             Screen::Games => "nav.games",
+            Screen::RestorePoints => "nav.restorePoints",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

@@ -75,6 +75,10 @@ pub enum ElevatedRequest {
     DriveHealth,
     /// `ipconfig /flushdns`, where the account is not allowed to.
     FlushDns,
+    /// The restore points and their space, after deleting those numbered.
+    RestorePoints {
+        delete: Vec<u32>,
+    },
     /// Deep Clean rules only an administrator can look into. Ids and guards
     /// travel; the rules are built again on this side (`clean::jobs`).
     #[serde(rename_all = "camelCase")]
@@ -124,6 +128,9 @@ pub fn handle(request: &ElevatedRequest) -> Result<Value, String> {
             serde_json::to_value(disks).map_err(|e| e.to_string())
         }
         ElevatedRequest::FlushDns => crate::windows_tools::flush_dns().map(|()| json!(true)),
+        ElevatedRequest::RestorePoints { delete } => {
+            serde_json::to_value(crate::restore_points::run(delete)?).map_err(|e| e.to_string())
+        }
         ElevatedRequest::ScanDrives { letters, out_dir, exclude_folders, exclude_extensions } => {
             let dir = Path::new(out_dir);
             if !dir.is_dir() || is_reparse_point(dir) {
@@ -384,6 +391,8 @@ fn wait_limit_ms(request: &ElevatedRequest) -> u32 {
     match request {
         ElevatedRequest::DisableFeature { .. } | ElevatedRequest::ScanDrives { .. } => 15 * 60_000,
         ElevatedRequest::UninstallUpdate { .. } => 30 * 60_000,
+        // Each point is a shadow copy that Windows takes apart.
+        ElevatedRequest::RestorePoints { .. } => 15 * 60_000,
         // A big log folder takes a while, and giving up would not stop it.
         ElevatedRequest::Clean { .. } => 30 * 60_000,
         _ => 120_000,

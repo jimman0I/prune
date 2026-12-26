@@ -16,6 +16,7 @@ use crate::games::Games;
 use crate::installer::Installer;
 use crate::quarantine::state::Quarantine;
 use crate::reading::reading;
+use crate::restore::Restore;
 use crate::screen::{Screen, geist};
 use crate::theme::Palette;
 use crate::uninstall::view::{label, primary};
@@ -40,6 +41,7 @@ pub enum Preview {
     Installer(Box<Installer>),
     Updates(Box<Installer>),
     Games(Box<Games>),
+    Restore(Box<Restore>),
 }
 
 impl Preview {
@@ -51,6 +53,7 @@ impl Preview {
             Screen::Installer => Preview::Installer(Box::new(Installer::preview())),
             Screen::Updates => Preview::Updates(Box::new(Installer::preview_updates())),
             Screen::Games => Preview::Games(Box::new(Games::preview())),
+            Screen::RestorePoints => Preview::Restore(Box::new(Restore::preview())),
             _ => return None,
         })
     }
@@ -63,18 +66,20 @@ impl Preview {
             Preview::Installer(_) => Screen::Installer,
             Preview::Updates(_) => Screen::Updates,
             Preview::Games(_) => Screen::Games,
+            Preview::Restore(_) => Screen::RestorePoints,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 6] = [
+pub const OPTIONAL: [Screen; 7] = [
     Screen::Quarantine,
     Screen::Duplicates,
     Screen::BrokenShortcuts,
     Screen::Installer,
     Screen::Updates,
     Screen::Games,
+    Screen::RestorePoints,
 ];
 
 /// The setting that says whether `screen` was added.
@@ -86,6 +91,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::Installer => Some(interface::INSTALLER),
         Screen::Updates => Some(interface::UPDATES),
         Screen::Games => Some(interface::GAMES),
+        Screen::RestorePoints => Some(interface::RESTORE_POINTS),
         _ => None,
     }
 }
@@ -104,6 +110,10 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         Screen::BrokenShortcuts => (
             "modules.brokenShortcuts",
             r#"<path d="M50 44h-8a12 12 0 0 1 0-24h8"/><path d="M70 20h8a12 12 0 0 1 0 24h-8"/><path d="M60 8v8M60 48v8M50 32h5M65 32h5" opacity="0.6"/>"#,
+        ),
+        Screen::RestorePoints => (
+            "modules.restorePoints",
+            r#"<path d="M36 32a24 24 0 1 0 8-18"/><path d="M36 6v12h12"/><path d="M60 18v14l10 7"/>"#,
         ),
         Screen::Games => (
             "modules.games",

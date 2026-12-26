@@ -47,6 +47,7 @@ fn screen_order_and_ids_match_3x() {
             "installer",
             "updates",
             "games",
+            "restorepoints",
             "features",
             "settings"
         ]
@@ -67,6 +68,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.installer",
             "nav.updates",
             "nav.games",
+            "nav.restorePoints",
             "nav.features",
             "nav.settings"
         ]

@@ -91,6 +91,7 @@ impl App {
             Screen::Installer => self.installer_advice(),
             Screen::Updates => self.updates_advice(),
             Screen::Games => self.games_advice(),
+            Screen::RestorePoints => self.restore_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -296,6 +297,12 @@ impl App {
         let size = left.iter().filter_map(|g| g.size).sum();
         let title = self.said("advice.games", &[("n", count(left.len())), ("size", self.bytes(size).into())]);
         vec![Line { why: Some(self.word("advice.gamesWhy")), ..Line::said(title) }]
+    }
+
+    /// Nothing is ticked for them: they are the way back.
+    fn restore_advice(&self) -> Vec<Line> {
+        let why = Some(self.word("advice.restoreWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.restore")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {

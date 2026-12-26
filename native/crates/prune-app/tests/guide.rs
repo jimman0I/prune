@@ -6,7 +6,7 @@ use prune_app::screen::Screen;
 use prune_app::settings::Msg as Set;
 use prune_core::settings::Settings;
 
-const ALL: [Screen; 13] = Screen::ORDER;
+const ALL: [Screen; 14] = Screen::ORDER;
 
 fn app(settings: Settings) -> App {
     App::new(Startup { settings, reduced_motion: true, ..Startup::default() })
@@ -45,6 +45,7 @@ fn explaining(a: &App, screen: Screen) -> bool {
         Screen::Features => "Extra tabs you can add",
         Screen::Updates => "This asks Windows' own package manager",
         Screen::Games => "The games on this PC, biggest first",
+        Screen::RestorePoints => "Restore points let Windows go back",
     };
     said(a).iter().any(|w| w.starts_with(start))
 }
