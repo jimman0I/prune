@@ -179,7 +179,8 @@ pub fn card(d: &Dashboard, data: &Data, c: &Ctx) -> Card {
         Phase::Cleaning => {
             let args = [("a", count(clean.clean.done)), ("b", count(clean.clean.total))];
             let words = c.ta("dashboardQolV3.clean.progress", &args);
-            Card { body: vec![(Kind::Counting, words)], buttons: vec![stop(!clean.stopping)] }
+            let far = crate::deep_clean::words::cleaning(clean, c.catalog).0;
+            Card { body: vec![(Kind::Counting, words), (Kind::SmallPlain, far)], buttons: vec![stop(!clean.stopping)] }
         }
         Phase::Confirm => {
             let plan = d.confirm.clone().unwrap_or_default();

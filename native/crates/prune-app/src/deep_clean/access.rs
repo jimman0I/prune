@@ -112,9 +112,14 @@ fn asking(s: &DeepClean, c: &Ctx) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
     let q = footer::question(s, c);
     // Asked where the button was: said, since nothing else moves there.
-    let asked: Vec<String> = std::iter::once(q.prompt).chain(q.notes).collect();
+    // While it runs, the same place says that it does.
+    let lead = if s.cleaning { c.t("deepClean.confirm.cleaning") } else { q.prompt };
+    let asked: Vec<String> = std::iter::once(lead).chain(q.notes).collect();
     let mut out = vec![Item::live(asked.join(" "))];
     if s.cleaning {
+        // As plain text: a figure that changes this often is not read out.
+        let (far, on) = super::words::cleaning(s, c.catalog);
+        out.push(Item::text(on.map_or(far.clone(), |on| format!("{far} \u{b7} {on}"))));
         let key = if s.stopping { "batchUninstallModal.stopping" } else { "deepClean.stop" };
         out.push(Item::button(t(key), (!s.stopping).then_some(Msg::StopClean)));
     } else {

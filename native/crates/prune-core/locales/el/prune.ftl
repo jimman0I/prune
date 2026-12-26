@@ -2188,3 +2188,5 @@ installer-games = Παιχνίδια
 installer-tools = Εργαλεία
 installer-documents = Έγγραφα
 installer-development = Ανάπτυξη
+deepClean-progress-done = Ολοκληρώθηκε το { $percent }%
+deepClean-progress-left = Ολοκληρώθηκε το { $percent }% · απομένουν περίπου { $time }

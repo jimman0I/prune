@@ -2164,3 +2164,5 @@ installer-games = Jocs
 installer-tools = Eines
 installer-documents = Documents
 installer-development = Desenvolupament
+deepClean-progress-done = { $percent }% fet
+deepClean-progress-left = { $percent }% fet · queden uns { $time }

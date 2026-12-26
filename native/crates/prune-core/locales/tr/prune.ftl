@@ -1994,3 +1994,5 @@ installer-games = Oyunlar
 installer-tools = Araçlar
 installer-documents = Belgeler
 installer-development = Geliştirme
+deepClean-progress-done = %{ $percent } tamamlandı
+deepClean-progress-left = %{ $percent } tamamlandı · yaklaşık { $time } kaldı

@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use prune_core::clean::actions::Hooks;
 use prune_core::clean::actions::wipe::{Pattern, Stopped, Wiped};
+use prune_core::clean::engine::RuleProgress;
 use prune_core::clean::engine::{Event, RuleResult};
 use prune_core::clean::guards::{CleanGuards, Held, Removal};
 use prune_core::clean::jobs::{self, ElevatedClean, Env, JobHandle};
@@ -81,6 +82,8 @@ fn ids(list: &[&str]) -> Vec<String> {
 fn words(events: &[Event]) -> Vec<String> {
     events
         .iter()
+        // How far inside a rule it is has its own test.
+        .filter(|e| !matches!(e, Event::Progress { progress: RuleProgress::Remove { .. }, .. }))
         .map(|e| match e {
             Event::Start { total } => format!("start {total}"),
             Event::Scanned(r) => format!("rule {}", r.id),

@@ -11,6 +11,8 @@
 use std::collections::HashSet;
 
 use super::{ActionResult, Hooks};
+use std::time::{Duration, Instant};
+
 use crate::clean::cancel::Cancel;
 use crate::clean::glob::{FoundFile, collect_files_until, resolve_action_paths, resolve_files};
 use crate::clean::guards::{CleanGuards, Held, Removal, hold_reason, partition};
@@ -130,9 +132,44 @@ pub fn scan_matches(
 }
 
 /// Executes a `delete` action for real.
-pub fn execute(target: &DeleteTarget, rule_name: &str, guards: &CleanGuards, hooks: &Hooks) -> ActionResult {
+pub fn execute(
+    target: &DeleteTarget,
+    rule_name: &str,
+    guards: &CleanGuards,
+    hooks: &Hooks,
+    tick: &mut dyn FnMut(u64, u64),
+) -> ActionResult {
     let resolved = resolve_action_files(target, guards);
-    execute_files(&resolved.files, resolved.held, rule_name, guards, hooks)
+    execute_files(&resolved.files, resolved.held, rule_name, guards, hooks, tick)
+}
+
+/// Files handed over at a time, so that there is something to say between them.
+const AT_A_TIME: usize = 200;
+
+/// How far a removal is, said often enough to watch and no more: at the start,
+/// at the end, and between them when a moment has passed or a batch is done.
+struct Steps<'a> {
+    tick: &'a mut dyn FnMut(u64, u64),
+    total: u64,
+    said: Instant,
+    last: Option<u64>,
+}
+
+impl Steps<'_> {
+    fn at(&mut self, done: usize) {
+        let done = (done as u64).min(self.total);
+        if self.last == Some(done) {
+            return;
+        }
+        if done == 0
+            || done >= self.total
+            || done.is_multiple_of(AT_A_TIME as u64)
+            || self.said.elapsed() >= Duration::from_millis(100)
+        {
+            (self.said, self.last) = (Instant::now(), Some(done));
+            (self.tick)(done, self.total);
+        }
+    }
 }
 
 /// The removal half of `execute`, for any action that has already worked out
@@ -146,7 +183,11 @@ pub fn execute_files(
     rule_name: &str,
     guards: &CleanGuards,
     hooks: &Hooks,
+    tick: &mut dyn FnMut(u64, u64),
 ) -> ActionResult {
+    // Every file is a lock check, then a removal.
+    let found = candidates.len();
+    let mut steps = Steps { tick, total: 2 * found as u64, said: Instant::now(), last: None };
     let mut accessible: Vec<&FoundFile> = Vec::new();
     // Seeded with what the guards refused, each carrying its own reason: the only
     // way a person discovers that their own exclusion is what held a file back.
@@ -158,7 +199,8 @@ pub fn execute_files(
     // the same honest reason.
     let mut schedule_blocked: Option<String> = None;
 
-    for file in candidates {
+    for (i, file) in candidates.iter().enumerate() {
+        steps.at(i);
         let Some(lock) = (hooks.lock)(&file.path) else {
             accessible.push(file);
             continue;
@@ -199,6 +241,9 @@ pub fn execute_files(
     }
 
     let mut result = ActionResult { scheduled_for_restart: scheduled, ..ActionResult::default() };
+    // What is not going to be removed is already dealt with.
+    let settled = 2 * found - accessible.len();
+    steps.at(settled);
     if accessible.is_empty() {
         result.skipped = skipped;
         return result;
@@ -209,7 +254,7 @@ pub fn execute_files(
     // uninstall flow's "Delete permanently" also uses. `auto_quarantine` is not
     // consulted: it chooses between Quarantine and the Recycle Bin, and this is neither.
     if guards.removal == Removal::Delete {
-        delete_permanently(&accessible, &mut skipped, guards, hooks, &mut result);
+        delete_permanently(&accessible, &mut skipped, guards, hooks, &mut result, &mut |gone| steps.at(settled + gone));
     } else if !guards.auto_quarantine {
         // Off means the Recycle Bin rather than Prune's own Quarantine, and the bin is
         // the right alternative: the person gets the space back from somewhere they
@@ -217,26 +262,31 @@ pub fn execute_files(
         let size_of: std::collections::HashMap<&str, u64> =
             candidates.iter().map(|f| (f.path.as_str(), f.size_bytes)).collect();
         let paths: Vec<String> = accessible.iter().map(|f| f.path.clone()).collect();
-        let outcome = (hooks.recycle)(&paths);
-        for path in outcome.failed {
-            skipped.push(Held {
-                path,
-                reason: match &outcome.error {
-                    Some(e) => format!("could not be recycled: {e}"),
-                    None => "could not be recycled".to_owned(),
-                },
-            });
+        for (i, some) in paths.chunks(AT_A_TIME).enumerate() {
+            let outcome = (hooks.recycle)(some);
+            for path in outcome.failed {
+                skipped.push(Held {
+                    path,
+                    reason: match &outcome.error {
+                        Some(e) => format!("could not be recycled: {e}"),
+                        None => "could not be recycled".to_owned(),
+                    },
+                });
+            }
+            // Summed from what actually went, not from what was asked for.
+            let went = outcome.recycled.iter().map(|p| size_of.get(p.as_str()).copied().unwrap_or(0));
+            result.moved_bytes += went.sum::<u64>();
+            steps.at(settled + i * AT_A_TIME + some.len());
         }
-        // Summed from what actually went, not from what was asked for.
-        result.moved_bytes = outcome.recycled.iter().map(|p| size_of.get(p.as_str()).copied().unwrap_or(0)).sum();
         result.recycled = true;
     } else {
         let paths: Vec<String> = accessible.iter().map(|f| f.path.clone()).collect();
-        let manifest = hooks.store.quarantine_and_delete(
+        let manifest = hooks.store.quarantine_and_delete_watched(
             &format!("Deep Clean: {rule_name}"),
             &paths,
             &[],
             &QuarantineOptions::default(),
+            &mut |moved| steps.at(settled + moved),
         );
         // A file Quarantine could not move is reported, never silently missing from
         // both lists (3.x ignores the manifest's failed list here).
@@ -249,6 +299,7 @@ pub fn execute_files(
             result.quarantine_batch = Some(manifest.batch_dir.clone());
         }
     }
+    steps.at(2 * found);
     result.skipped = skipped;
     result
 }
@@ -265,6 +316,7 @@ fn delete_permanently(
     guards: &CleanGuards,
     hooks: &Hooks,
     result: &mut ActionResult,
+    gone: &mut dyn FnMut(usize),
 ) {
     let mut allowed = Vec::new();
     for file in accessible {
@@ -278,10 +330,13 @@ fn delete_permanently(
             }),
         }
     }
-    let (removed, failed) = (hooks.remove)(&allowed, guards.overwrite_passes);
-    for FailedFile { path, reason } in failed {
-        skipped.push(Held { path, reason });
+    for (i, some) in allowed.chunks(AT_A_TIME).enumerate() {
+        let (removed, failed) = (hooks.remove)(some, guards.overwrite_passes);
+        for FailedFile { path, reason } in failed {
+            skipped.push(Held { path, reason });
+        }
+        // Summed from what was actually removed, not from what was asked for.
+        result.freed_bytes += removed.iter().map(|f| f.size_bytes).sum::<u64>();
+        gone(i * AT_A_TIME + some.len());
     }
-    // Summed from what was actually removed, not from what was asked for.
-    result.freed_bytes = removed.iter().map(|f| f.size_bytes).sum();
 }

@@ -1994,3 +1994,5 @@ installer-games = ゲーム
 installer-tools = ツール
 installer-documents = ドキュメント
 installer-development = 開発
+deepClean-progress-done = { $percent }% 完了
+deepClean-progress-left = { $percent }% 完了 · 残り約 { $time }

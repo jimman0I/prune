@@ -126,7 +126,7 @@ fn execute_never_removes_the_excluded_file() {
     let paths = [s.s("AutomaticDestinations")];
     let t = DeleteTarget { exclude_names: &["explorer.automaticDestinations-ms".to_owned()], ..target(&paths) };
     let store = s.store();
-    let result = execute(&t, "Recent Items & Jump Lists", &delete_now(), &Hooks::new(&store));
+    let result = execute(&t, "Recent Items & Jump Lists", &delete_now(), &Hooks::new(&store), &mut |_, _| {});
     assert!(!skipped_paths(&result).contains(&kept.display().to_string()));
     assert!(kept.exists());
     assert!(!other.exists());
@@ -150,7 +150,7 @@ fn run_locked(
     let store = s.store();
     let hooks = Hooks { lock: &probe, schedule, ..Hooks::new(&store) };
     let paths = [s.s("work")];
-    execute(&target(&paths), "Temp", guards, &hooks)
+    execute(&target(&paths), "Temp", guards, &hooks, &mut |_, _| {})
 }
 
 #[test]
@@ -286,7 +286,7 @@ fn a_file_that_is_really_held_open_is_skipped_and_the_rest_still_go() {
     let _held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&busy).unwrap();
     let store = s.store();
     let paths = [s.s("work")];
-    let result = execute(&target(&paths), "Temp", &CleanGuards::default(), &Hooks::new(&store));
+    let result = execute(&target(&paths), "Temp", &CleanGuards::default(), &Hooks::new(&store), &mut |_, _| {});
     assert_eq!(result.skipped.len(), 1);
     assert_eq!(result.skipped[0].path, busy.display().to_string());
     assert!(busy.exists());
@@ -304,7 +304,7 @@ fn a_file_only_marked_read_only_is_not_locked_and_goes() {
         std::fs::set_permissions(&file, perms).unwrap();
         let store = s.store();
         let paths = [s.s("work")];
-        let result = execute(&target(&paths), "Temp", &guards, &Hooks::new(&store));
+        let result = execute(&target(&paths), "Temp", &guards, &Hooks::new(&store), &mut |_, _| {});
         assert!(result.skipped.is_empty(), "{:?}", result.skipped);
         assert!(!file.exists());
         assert_eq!(result.freed_bytes + result.moved_bytes, 1);
@@ -334,7 +334,7 @@ fn delete_now_with_overwrite_overwrites_each_file_before_removing_it() {
     let guards = CleanGuards { overwrite_passes: 3, ..delete_now() };
     let paths = [s.s("")];
     let t = DeleteTarget { exclude_names: &["quarantine-root".to_owned(), "stats.json".to_owned()], ..target(&paths) };
-    let result = execute(&t, "Temp", &guards, &hooks);
+    let result = execute(&t, "Temp", &guards, &hooks, &mut |_, _| {});
     assert_eq!(*calls.borrow(), vec![(2, 3)], "both files, three passes");
     assert!(!a.exists() && !b.exists());
     assert_eq!(result.freed_bytes, 6);
@@ -350,7 +350,8 @@ fn delete_now_is_a_plain_delete_when_the_overwrite_setting_is_off() {
     let store = s.store();
     let hooks = Hooks { remove: &spy, ..Hooks::new(&store) };
     let paths = [s.s("w")];
-    let result = execute(&target(&paths), "Temp", &CleanGuards { overwrite_passes: 0, ..delete_now() }, &hooks);
+    let result =
+        execute(&target(&paths), "Temp", &CleanGuards { overwrite_passes: 0, ..delete_now() }, &hooks, &mut |_, _| {});
     assert_eq!(*calls.borrow(), vec![(1, 0)]);
     assert_eq!(result.freed_bytes, 4);
 }
@@ -371,7 +372,7 @@ fn never_overwrites_a_file_the_exclusions_hold_back_nor_one_touched_recently() {
         ..delete_now()
     };
     let paths = [s.s("w")];
-    let result = execute(&target(&paths), "Temp", &guards, &hooks);
+    let result = execute(&target(&paths), "Temp", &guards, &hooks, &mut |_, _| {});
     assert!(calls.borrow().is_empty(), "nothing was handed to be overwritten");
     assert!(keep.exists() && fresh.exists());
     assert_eq!(result.freed_bytes, 0);
@@ -389,7 +390,7 @@ fn overwrite_never_touches_what_quarantine_keeps() {
     let store = s.store();
     let guards = CleanGuards { overwrite_passes: 3, ..CleanGuards::default() };
     let paths = [s.s("w")];
-    let result = execute(&target(&paths), "Temp", &guards, &Hooks::new(&store));
+    let result = execute(&target(&paths), "Temp", &guards, &Hooks::new(&store), &mut |_, _| {});
     assert!(!original.exists());
     let batch = PathBuf::from(result.quarantine_batch.clone().expect("a batch"));
     let kept: Vec<_> = std::fs::read_dir(&batch)
@@ -410,7 +411,7 @@ fn quarantine_is_the_default_and_counts_as_moved_not_freed() {
     s.put("w/b.tmp", "bb");
     let store = s.store();
     let paths = [s.s("w")];
-    let result = execute(&target(&paths), "Temp", &CleanGuards::default(), &Hooks::new(&store));
+    let result = execute(&target(&paths), "Temp", &CleanGuards::default(), &Hooks::new(&store), &mut |_, _| {});
     assert_eq!(result.moved_bytes, 6);
     assert_eq!(result.freed_bytes, 0, "still on the disk, in Quarantine");
     assert!(result.quarantine_batch.is_some() && !result.recycled);
@@ -423,7 +424,7 @@ fn delete_now_counts_as_freed_not_moved() {
     s.put("w/a.tmp", "aaaa");
     let store = s.store();
     let paths = [s.s("w")];
-    let result = execute(&target(&paths), "Temp", &delete_now(), &Hooks::new(&store));
+    let result = execute(&target(&paths), "Temp", &delete_now(), &Hooks::new(&store), &mut |_, _| {});
     assert_eq!((result.freed_bytes, result.moved_bytes), (4, 0));
     assert!(result.quarantine_batch.is_none() && !result.recycled);
 }
@@ -448,7 +449,7 @@ fn the_recycle_bin_counts_what_actually_went_and_reports_the_rest() {
     let hooks = Hooks { recycle: &recycle, ..Hooks::new(&store) };
     let guards = CleanGuards { auto_quarantine: false, ..CleanGuards::default() };
     let paths = [s.s("w")];
-    let result = execute(&target(&paths), "Temp", &guards, &hooks);
+    let result = execute(&target(&paths), "Temp", &guards, &hooks, &mut |_, _| {});
     assert!(result.recycled);
     assert_eq!((result.moved_bytes, result.freed_bytes), (4, 0), "summed from what actually went");
     assert_eq!(result.skipped.len(), 1);
@@ -469,7 +470,7 @@ fn a_file_quarantine_could_not_move_is_reported_not_silently_missing() {
     let probe = |_: &str| None;
     let hooks = Hooks { lock: &probe, ..Hooks::new(&store) };
     let paths = [s.s("w")];
-    let result = execute(&target(&paths), "Temp", &CleanGuards::default(), &hooks);
+    let result = execute(&target(&paths), "Temp", &CleanGuards::default(), &hooks, &mut |_, _| {});
     assert!(result.skipped.iter().any(|h| h.path == stuck.display().to_string()), "{:?}", result.skipped);
     assert_eq!(result.moved_bytes, 2, "only what really moved");
 }
@@ -489,7 +490,7 @@ fn delete_now_refuses_a_protected_path_even_if_a_rule_matched_it() {
     // `store.root` is under the temp folder here, so name it as the guard's Quarantine.
     let mut hooks = Hooks::new(&store);
     hooks.delete_guard.quarantine_root = store.root.display().to_string();
-    let result = execute(&target(&paths), "Rule", &delete_now(), &hooks);
+    let result = execute(&target(&paths), "Rule", &delete_now(), &hooks, &mut |_, _| {});
     assert!(victim.exists(), "never deleted");
     assert_eq!(result.freed_bytes, 0);
     assert_eq!(result.skipped.len(), 1);
@@ -744,7 +745,7 @@ fn preview_equals_clean_for_random_trees_and_guards() {
         // And Clean removes exactly those files, no others.
         let before: HashSet<String> = walk_all(s.path().join("w"));
         let store = s.store();
-        let result = execute(&target(&paths), "Rule", &guards, &Hooks::new(&store));
+        let result = execute(&target(&paths), "Rule", &guards, &Hooks::new(&store), &mut |_, _| {});
         let after: HashSet<String> = walk_all(s.path().join("w"));
         let removed: HashSet<String> = before.difference(&after).cloned().collect();
         let expected: HashSet<String> = resolved.files.iter().map(|f| f.path.to_lowercase()).collect();

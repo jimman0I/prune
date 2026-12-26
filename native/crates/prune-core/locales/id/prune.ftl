@@ -1994,3 +1994,5 @@ installer-games = Game
 installer-tools = Alat
 installer-documents = Dokumen
 installer-development = Pengembangan
+deepClean-progress-done = { $percent }% selesai
+deepClean-progress-left = { $percent }% selesai · sekitar { $time } lagi

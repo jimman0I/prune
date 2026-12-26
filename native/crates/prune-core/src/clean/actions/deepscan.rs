@@ -96,6 +96,8 @@ pub trait Watch {
     }
     fn on_match(&mut self, _file: &FoundFile) {}
     fn on_progress(&mut self, _progress: Progress) {}
+    /// What was found is being removed: `done` of `total` steps.
+    fn on_removing(&mut self, _done: u64, _total: u64) {}
 }
 
 /// Watching nothing.
@@ -333,5 +335,5 @@ pub fn execute(
         return ActionResult::default();
     }
     let (cleanable, held) = partition(&found.files, &guards.hold_options(None));
-    execute_files(&cleanable, held, rule_name, guards, hooks)
+    execute_files(&cleanable, held, rule_name, guards, hooks, &mut |done, total| watch.on_removing(done, total))
 }

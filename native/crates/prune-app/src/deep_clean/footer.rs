@@ -7,10 +7,12 @@ use prune_core::i18n::{FluentValue, count};
 use prune_core::relative_time;
 
 use super::ends::ends;
+use super::log;
 use super::parts::stop;
 use super::simple;
 use super::state::{DeepClean, Mode, Msg, saved_mode};
 use super::tree::Ctx;
+use super::words::cleaning;
 use crate::applications::widgets::{ghost, label, mono_plain, plain};
 use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
@@ -105,12 +107,32 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64) -> Element<'a, Msg> {
         background: Some(Background::Color(p.glass_border)),
         ..container::Style::default()
     });
-    container(column![line, bar])
+    let mut all = column![line];
+    // Where Clean was pressed, how far it is.
+    if s.cleaning {
+        all = all.push(container(how_far(s, &c)).padding(Padding { top: 14.0, right: 48.0, bottom: 0.0, left: 48.0 }));
+    }
+    container(all.push(bar))
         .style(move |_| container::Style {
             background: Some(Background::Color(p.glass_bg)),
             ..container::Style::default()
         })
         .into()
+}
+
+fn how_far<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let (far, on) = cleaning(s, c.catalog);
+    let mut said = row![sentence(far, 13.0, p.text_primary)].spacing(12).align_y(Alignment::Center);
+    if let Some(on) = on {
+        said = said.push(label(on, 12.0, p.text_muted));
+    }
+    let mut out = column![said, log::bar(s.cleaned_permille(), 1000, 6.0, *p)].spacing(8);
+    // What a long step is doing: a search of the profile, or a wipe.
+    if let Some(words) = log::progress(s, c) {
+        out = out.push(mono_plain(words, 11.5).color(p.text_muted));
+    }
+    out.into()
 }
 
 /// The left end: the total, and one click for everything or nothing.
@@ -195,7 +217,11 @@ fn resting<'a>(s: &'a DeepClean, c: &Ctx<'a>, now_ms: u64) -> Element<'a, Msg> {
 fn asking<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let q = question(s, c);
-    let mut words = column![sentence(q.prompt, 12.5, p.text_primary)].spacing(2);
+    let mut words = column![].spacing(2);
+    // Once it runs there is nothing left to ask: the bar above says how far it is.
+    if !s.cleaning {
+        words = words.push(sentence(q.prompt, 12.5, p.text_primary));
+    }
     for note in q.notes {
         words = words.push(sentence(note, 11.5, p.text_secondary));
     }

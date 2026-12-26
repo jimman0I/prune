@@ -2161,3 +2161,5 @@ installer-games = لوبې
 installer-tools = وسیلې
 installer-documents = سندونه
 installer-development = پراختیا
+deepClean-progress-done = { $percent }% بشپړ شو
+deepClean-progress-left = { $percent }% بشپړ شو · شاوخوا { $time } پاتې دي

@@ -1998,3 +1998,5 @@ installer-games = Játékok
 installer-tools = Eszközök
 installer-documents = Dokumentumok
 installer-development = Fejlesztés
+deepClean-progress-done = { $percent }% kész
+deepClean-progress-left = { $percent }% kész · körülbelül { $time } van hátra

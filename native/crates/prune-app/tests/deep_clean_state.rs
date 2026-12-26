@@ -869,3 +869,56 @@ fn the_dashboards_clean_leaves_the_ticks_and_the_screens_own_result_alone() {
     screen.finish_clean(&[RuleResult { id: "logs".into(), freed_bytes: 1, ..RuleResult::default() }], false);
     assert!(screen.s.result.is_some() && screen.s.quick_result.is_none());
 }
+
+// ------------------------------------------------------------ how far a clean is
+
+#[test]
+fn a_clean_says_how_much_is_done_by_the_files_and_how_long_is_left() {
+    let mut rows = found();
+    rows[0].file_count = Some(300); // cache
+    rows[3].file_count = Some(100); // temp
+    let mut screen = Screen::new();
+    screen.finish_scan(&rows);
+    screen.start_clean();
+    let clean = screen.clean;
+    let inside = |screen: &mut Screen, id: &str, done: u64, total: u64| {
+        let progress = RuleProgress::Remove { done, total };
+        screen.send(Msg::Cleaning(clean, Event::Progress { id: id.into(), progress }));
+    };
+    screen.send(Msg::Cleaning(clean, Event::Start { total: 2 }));
+    assert_eq!((screen.s.cleaned_percent(), screen.s.time_left_ms()), (0, None), "too soon to guess");
+    // Half of the big rule, ten seconds in: 150 of 400 files, the other 250 at
+    // the same pace are 16.7 s, said to the next five.
+    screen.now += 10_000;
+    inside(&mut screen, "cache", 300, 600);
+    assert_eq!((screen.s.cleaned_percent(), screen.s.time_left_ms()), (37, Some(20_000)));
+    screen.cleaned(moved("cache", 100));
+    assert_eq!(screen.s.cleaned_percent(), 75);
+    screen.cleaned(moved("temp", 50));
+    assert_eq!(screen.s.cleaned_percent(), 100);
+    assert_eq!(screen.s.time_left_ms(), None, "nothing is left to wait for");
+}
+
+#[test]
+fn a_new_clean_starts_from_nothing() {
+    let mut screen = Screen::scanned();
+    screen.start_clean();
+    screen.finish_clean(&[moved("cache", 100), moved("temp", 50)], false);
+    screen.finish_scan(&found());
+    screen.only(&["logs"]);
+    screen.start_clean();
+    assert_eq!((screen.s.cleaned_percent(), screen.s.time_left_ms()), (0, None));
+}
+
+#[test]
+fn no_time_is_guessed_while_a_free_space_wipe_is_still_to_run() {
+    let mut screen = Screen::scanned();
+    screen.only(&["cache", "wipe"]);
+    screen.start_clean();
+    let clean = screen.clean;
+    screen.send(Msg::Cleaning(clean, Event::Start { total: 2 }));
+    screen.now += 10_000;
+    screen.cleaned(moved("cache", 100));
+    assert!(screen.s.cleaned_percent() > 0 && screen.s.cleaned_percent() < 100);
+    assert_eq!(screen.s.time_left_ms(), None, "a wipe can take hours whatever the files took");
+}

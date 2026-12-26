@@ -162,6 +162,8 @@ pub fn progress(s: &DeepClean, c: &Ctx) -> Option<String> {
         return None;
     };
     Some(match &now.as_ref()?.1 {
+        // The bar at the foot says how far a removal is.
+        RuleProgress::Remove { .. } => return None,
         RuleProgress::Walk(walk) => {
             let items = FluentValue::from(grouped(walk.entries));
             c.catalog.t("deepClean.scanLog.searching", &[("items", items)])

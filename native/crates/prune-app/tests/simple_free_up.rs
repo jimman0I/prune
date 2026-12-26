@@ -135,3 +135,34 @@ fn a_scan_says_how_far_it_has_got() {
     let live: Vec<&str> = said.lines().filter(|l| l.contains(&format!("Scanning {total} locations."))).collect();
     assert_eq!(live.len(), 1, "{said}");
 }
+
+#[test]
+fn a_clean_shows_how_far_it_is_and_what_it_is_on() {
+    use prune_core::clean::engine::{Event, RuleProgress};
+    for mode in ["simple", "full"] {
+        let mut a = app(mode);
+        fixture::list(&mut a);
+        fixture::scan(&mut a, false, false);
+        send(&mut a, if mode == "simple" { Msg::AskRecommended } else { Msg::Ask });
+        assert!(!words(&a).contains("% done"), "nothing runs yet");
+        send(&mut a, Msg::Clean);
+        let s = a.deep_clean();
+        let taken = s.receipt.clone().expect("the clean began");
+        let first = s.rows().find(|r| taken.contains(&r.rule.id)).unwrap().rule.clone();
+        send(&mut a, Msg::Cleaning(2, Event::Start { total: taken.len() }));
+        let progress = RuleProgress::Remove { done: 1, total: 2 };
+        send(&mut a, Msg::Cleaning(2, Event::Progress { id: first.id.clone(), progress }));
+        let said = words(&a);
+        assert!(said.contains("% done"), "{mode}: {said}");
+        assert!(said.contains(&format!("\u{b7} {}", first.name)), "{mode}: what it is on: {said}");
+    }
+}
+
+#[test]
+fn a_running_clean_no_longer_asks_whether_to_start() {
+    let mut a = scanned();
+    send(&mut a, Msg::AskRecommended);
+    assert!(words(&a).contains("to Quarantine?"), "{}", words(&a));
+    send(&mut a, Msg::Clean);
+    assert!(!words(&a).contains("to Quarantine?"), "{}", words(&a));
+}

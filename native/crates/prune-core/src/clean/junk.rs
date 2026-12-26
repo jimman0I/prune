@@ -530,7 +530,7 @@ pub fn remove(
         result.skipped = held;
         return JunkRemoval { result, ..JunkRemoval::default() };
     }
-    let done = delete::execute_files(&candidates, held, "Junk files", guards, hooks);
+    let done = delete::execute_files(&candidates, held, "Junk files", guards, hooks, &mut |_, _| {});
     let scheduled = done.scheduled_for_restart.len();
     let not_removed = done.skipped.len().saturating_sub(refused);
     result.freed_bytes = done.freed_bytes;

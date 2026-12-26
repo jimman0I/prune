@@ -2108,3 +2108,5 @@ installer-games = Hry
 installer-tools = Nástroje
 installer-documents = Dokumenty
 installer-development = Vývoj
+deepClean-progress-done = Hotovo { $percent } %
+deepClean-progress-left = Hotovo { $percent } % · zostáva asi { $time }

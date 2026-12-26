@@ -3159,3 +3159,5 @@ installer-games = Žaidimai
 installer-tools = Įrankiai
 installer-documents = Dokumentai
 installer-development = Programavimas
+deepClean-progress-done = Atlikta { $percent } %
+deepClean-progress-left = Atlikta { $percent } % · liko maždaug { $time }

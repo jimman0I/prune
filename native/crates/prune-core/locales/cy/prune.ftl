@@ -2026,3 +2026,5 @@ installer-games = Gemau
 installer-tools = Offer
 installer-documents = Dogfennau
 installer-development = Datblygu
+deepClean-progress-done = { $percent }% wedi’i wneud
+deepClean-progress-left = { $percent }% wedi’i wneud · tua { $time } ar ôl

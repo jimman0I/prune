@@ -111,6 +111,9 @@ pub enum RuleProgress {
     Walk(deepscan::Progress),
     /// The free-space wipe.
     Wipe(wipe::Progress),
+    /// Files being checked and then removed: `done` of `total` steps, two to a
+    /// file.
+    Remove { done: u64, total: u64 },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -225,6 +228,10 @@ struct Relay<'a> {
 impl Watch for Relay<'_> {
     fn on_progress(&mut self, progress: deepscan::Progress) {
         (self.on_event)(&Event::Progress { id: self.id.to_owned(), progress: RuleProgress::Walk(progress) });
+    }
+    fn on_removing(&mut self, done: u64, total: u64) {
+        let progress = RuleProgress::Remove { done, total };
+        (self.on_event)(&Event::Progress { id: self.id.to_owned(), progress });
     }
 }
 
@@ -441,7 +448,10 @@ pub fn execute_rule(
                     files_only: *files_only,
                     user_defined: *user_defined,
                 };
-                out.take(delete::execute(&target, name, guards, hooks));
+                out.take(delete::execute(&target, name, guards, hooks, &mut |done, total| {
+                    let progress = RuleProgress::Remove { done, total };
+                    on_event(&Event::Progress { id: rule.id.clone(), progress });
+                }));
             }
             Action::Deepscan { root, patterns } => match deep_target(root, patterns) {
                 Ok(target) => {

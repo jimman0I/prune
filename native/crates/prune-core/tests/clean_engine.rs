@@ -620,6 +620,10 @@ fn several_rules_are_summed_and_each_is_reported_with_its_name_and_category() {
     let mut seen = Vec::new();
     let summary: ExecSummary = with_hooks(&store, |hooks| {
         execute_rules_progressively(&rules, &ids(&["a", "b"]), &delete_now(), hooks, &Cancel::never(), &mut |e| {
+            // How far inside a rule it is has its own test.
+            if matches!(e, Event::Progress { .. }) {
+                return;
+            }
             seen.push(match e {
                 Event::Start { total } => format!("start {total}"),
                 Event::Cleaned { name, category, result } => {
@@ -1039,4 +1043,30 @@ fn searches_of_the_same_folder_are_walked_once_and_sized_as_they_would_be_alone(
     .unwrap();
     assert!(!walking.is_empty() && walking.iter().all(|id| id == "backups"), "{walking:?}");
     assert_eq!(sized, [("backups".to_owned(), Some(4), Some(1)), ("swaps".to_owned(), Some(7), Some(1))]);
+}
+
+#[test]
+fn a_clean_says_how_many_of_a_rules_files_it_has_been_through() {
+    for (name, guards) in [("delete", delete_now()), ("keep", CleanGuards::default())] {
+        let sc = Scratch::new(&format!("steps-{name}"));
+        for i in 0..450 {
+            sc.file(&format!("cache/{i}.tmp"), 4);
+        }
+        let store = sc.store();
+        let mut seen = Vec::new();
+        let done = with_hooks(&store, |hooks| {
+            execute_rule(&delete_rule("r", &[sc.p("cache")]), &guards, hooks, &Cancel::never(), &mut |e| {
+                if let Event::Progress { progress: RuleProgress::Remove { done, total }, .. } = e {
+                    seen.push((*done, *total));
+                }
+            })
+        });
+        assert_eq!(done.freed_bytes + done.moved_bytes, 1800, "{name}: the clean itself is as before");
+        let total = seen.first().expect("it says something").1;
+        assert_eq!(seen.first(), Some(&(0, total)), "{name}: {seen:?}");
+        assert_eq!(seen.last(), Some(&(total, total)), "{name}: {seen:?}");
+        assert!(seen.windows(2).all(|w| w[0].0 <= w[1].0 && w[0].1 == w[1].1), "{name}: never goes back: {seen:?}");
+        assert!(seen.len() > 2, "{name}: more than the two ends: {seen:?}");
+        assert!(seen.windows(2).all(|w| w[0] != w[1]), "{name}: nothing is said twice: {seen:?}");
+    }
 }

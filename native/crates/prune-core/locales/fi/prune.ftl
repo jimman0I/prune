@@ -2114,3 +2114,5 @@ installer-games = Pelit
 installer-tools = Työkalut
 installer-documents = Asiakirjat
 installer-development = Kehitys
+deepClean-progress-done = { $percent } % valmiina
+deepClean-progress-left = { $percent } % valmiina · jäljellä noin { $time }

@@ -1994,3 +1994,5 @@ installer-games = Trò chơi
 installer-tools = Công cụ
 installer-documents = Tài liệu
 installer-development = Lập trình
+deepClean-progress-done = Đã xong { $percent }%
+deepClean-progress-left = Đã xong { $percent }% · còn khoảng { $time }

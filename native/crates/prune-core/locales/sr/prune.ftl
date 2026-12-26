@@ -2178,3 +2178,5 @@ installer-games = Игре
 installer-tools = Алатке
 installer-documents = Документи
 installer-development = Развој
+deepClean-progress-done = Завршено { $percent }%
+deepClean-progress-left = Завршено { $percent }% · преостало око { $time }

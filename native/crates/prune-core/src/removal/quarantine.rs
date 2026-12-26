@@ -318,6 +318,18 @@ impl Store {
         keys: &[RegistryTarget],
         opts: &QuarantineOptions,
     ) -> Manifest {
+        self.quarantine_and_delete_watched(program_name, files, keys, opts, &mut |_| {})
+    }
+
+    /// The same, saying after each of `files` how many it has been through.
+    pub fn quarantine_and_delete_watched(
+        &self,
+        program_name: &str,
+        files: &[String],
+        keys: &[RegistryTarget],
+        opts: &QuarantineOptions,
+        through: &mut dyn FnMut(usize),
+    ) -> Manifest {
         let (created_at, batch) = self.new_batch_dir(now_ms(), program_name);
 
         let mut st = Progress::default();
@@ -348,7 +360,8 @@ impl Store {
             return snapshot(&st);
         }
 
-        for path in files {
+        for (i, path) in files.iter().enumerate() {
+            through(i);
             if !Path::new(path).exists() {
                 continue;
             }

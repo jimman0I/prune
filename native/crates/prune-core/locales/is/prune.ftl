@@ -2100,3 +2100,5 @@ installer-games = Leikir
 installer-tools = Verkfæri
 installer-documents = Skjöl
 installer-development = Þróun
+deepClean-progress-done = { $percent }% lokið
+deepClean-progress-left = { $percent }% lokið · um { $time } eftir

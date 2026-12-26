@@ -138,6 +138,23 @@ impl<T> Run<T> {
     }
 }
 
+/// A clean's size and its clock: what says how much is done and how long is
+/// left. A rule of a few files and one of thousands are not the same wait.
+#[derive(Debug, Clone, Default)]
+struct Pace {
+    files: BTreeMap<String, u64>,
+    /// The rules that wipe free space, whose time their files say nothing about.
+    wipes: BTreeSet<String>,
+    began: u64,
+    now: u64,
+}
+
+/// Before this much of a clean, or of its time, a guess is noise.
+const GUESS_AFTER_MS: u64 = 3_000;
+const GUESS_AFTER_SHARE: f64 = 0.02;
+/// The guess is said in steps of this, so that it does not flicker.
+const GUESS_STEP_MS: u64 = 5_000;
+
 /// What a clean came to. Freed and moved stay two numbers: only the first is
 /// space on the drive.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -344,6 +361,8 @@ pub struct DeepClean {
     pub scan_error: Option<String>,
 
     pub clean: Run<RuleResult>,
+    /// How far the clean has got, by the files each of its rules holds.
+    pace: Pace,
     pub cleaning: bool,
     /// Stop was pressed: the rule being cleaned finishes, nothing after it starts.
     pub stopping: bool,
@@ -1016,6 +1035,15 @@ impl DeepClean {
         let ids = self.rows().map(|r| r.rule.id.clone()).filter(|id| chosen.contains(id)).collect();
         self.number += 1;
         self.clean = Run { total: chosen.len(), ..Run::default() };
+        let files = |id: &String| self.row(id).and_then(|r| r.measured.as_ref()?.file_count).unwrap_or(0).max(1);
+        let wipes = |id: &&String| {
+            self.row(id).is_some_and(|r| r.rule.actions.iter().any(|a| matches!(a, Action::WipeFreespace)))
+        };
+        self.pace = Pace {
+            files: chosen.iter().map(|id| (id.clone(), files(id))).collect(),
+            wipes: chosen.iter().filter(wipes).cloned().collect(),
+            ..Pace::default()
+        };
         self.cleaning = true;
         self.stopping = false;
         self.clean_error = None;
@@ -1023,7 +1051,49 @@ impl DeepClean {
         out.push(Effect::StartClean { number: self.number, ids, removal });
     }
 
+    /// Of the running clean, 0 to 1.
+    fn cleaned_share(&self) -> f64 {
+        let all: u64 = self.pace.files.values().sum();
+        if all == 0 {
+            return 0.0;
+        }
+        let done: u64 = self.clean.log.iter().filter_map(|r| self.pace.files.get(&r.id)).sum();
+        // The rule under way, as far as it says it is.
+        let inside = match &self.clean.progress {
+            Some((id, RuleProgress::Remove { done, total })) if *total > 0 => {
+                self.pace.files.get(id).map_or(0.0, |n| *n as f64 * (*done as f64 / *total as f64))
+            }
+            _ => 0.0,
+        };
+        ((done as f64 + inside) / all as f64).min(1.0)
+    }
+
+    pub fn cleaned_percent(&self) -> u32 {
+        (self.cleaned_share() * 100.0) as u32
+    }
+
+    /// The share as a bar draws it.
+    pub fn cleaned_permille(&self) -> usize {
+        (self.cleaned_share() * 1000.0) as usize
+    }
+
+    /// At the pace so far; `None` while there is too little to go by, and when
+    /// there is nothing left to wait for.
+    pub fn time_left_ms(&self) -> Option<u64> {
+        let (share, spent) = (self.cleaned_share(), self.pace.now.saturating_sub(self.pace.began));
+        let wiping = self.pace.wipes.iter().any(|id| self.clean.log.iter().all(|r| &r.id != id));
+        if !self.cleaning || wiping || spent < GUESS_AFTER_MS || !(GUESS_AFTER_SHARE..1.0).contains(&share) {
+            return None;
+        }
+        let left = (spent as f64 * (1.0 - share) / share) as u64;
+        Some(left.div_ceil(GUESS_STEP_MS).max(1) * GUESS_STEP_MS)
+    }
+
     fn clean_event(&mut self, event: Event, env: &Env, out: &mut Vec<Effect>) {
+        self.pace.now = env.now_ms;
+        if matches!(event, Event::Start { .. }) {
+            self.pace.began = env.now_ms;
+        }
         match event {
             Event::Start { total } => self.clean.total = total,
             Event::Cleaned { result, .. } => {

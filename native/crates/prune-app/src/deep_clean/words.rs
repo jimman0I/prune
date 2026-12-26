@@ -6,7 +6,7 @@ use prune_core::i18n::{Catalog, FluentValue, count, fluent_id};
 use prune_core::programs::view::format_bytes;
 use prune_core::settings::SizeUnits;
 
-use super::state::CleanResult;
+use super::state::{CleanResult, DeepClean, Row};
 
 /// The catalog's text for `key`, or `own` where it has none (the person's own
 /// and imported rules are in no catalog).
@@ -108,4 +108,29 @@ pub fn locked_files(result: &CleanResult) -> Vec<&str> {
     })
     .map(|h| h.path.as_str())
     .collect()
+}
+
+/// How far the running clean is and how long it has left, and the rule it is on.
+pub fn cleaning(s: &DeepClean, catalog: &Catalog) -> (String, Option<String>) {
+    let percent = FluentValue::from(s.cleaned_percent());
+    let far = match s.time_left_ms() {
+        Some(ms) => {
+            let time = FluentValue::from(crate::disk_map::words::duration(catalog, ms));
+            catalog.t("deepClean.progress.left", &[("percent", percent), ("time", time)])
+        }
+        None => catalog.t("deepClean.progress.done", &[("percent", percent)]),
+    };
+    // What is under way says so itself; between rules, the next one not done.
+    let under_way = s.clean.progress.as_ref().map(|(id, _)| id.as_str());
+    let done: std::collections::HashSet<&str> = s.clean.log.iter().map(|r| r.id.as_str()).collect();
+    let waiting = |row: &&Row| {
+        s.receipt.as_ref().is_some_and(|taken| taken.contains(&row.rule.id)) && !done.contains(row.rule.id.as_str())
+    };
+    let row = match under_way {
+        Some(id) => s.rows().find(|r| r.rule.id == id),
+        None => s.rows().find(waiting),
+    };
+    let on =
+        row.map(|r| format!("{} \u{b7} {}", category_name(catalog, &r.rule.category), rule_name(catalog, &r.rule)));
+    (far, on)
 }
