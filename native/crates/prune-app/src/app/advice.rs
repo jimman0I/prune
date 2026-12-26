@@ -68,6 +68,13 @@ impl App {
                     list.advised = true;
                 }
             }
+            Screen::Organizer => {
+                let list = &mut self.organizer;
+                if (pressed || !list.advised) && !list.rows.is_empty() && list.chosen() == 0 {
+                    list.tick_all();
+                    list.advised = true;
+                }
+            }
             // Simple's short list is ticked as it is; the full one only when asked.
             Screen::DeepClean if pressed => self.deep_clean.tick_recommended(),
             _ => {}
@@ -92,6 +99,7 @@ impl App {
             Screen::Updates => self.updates_advice(),
             Screen::Games => self.games_advice(),
             Screen::RestorePoints => self.restore_advice(),
+            Screen::Organizer => self.organizer_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -303,6 +311,15 @@ impl App {
     fn restore_advice(&self) -> Vec<Line> {
         let why = Some(self.word("advice.restoreWhy"));
         vec![Line { why, ..Line::said(self.word("advice.restore")) }]
+    }
+
+    /// Every file planned is of a type it knows, so each may be ticked.
+    fn organizer_advice(&self) -> Vec<Line> {
+        if self.organizer.rows.is_empty() {
+            return Vec::new();
+        }
+        let why = Some(self.word("advice.organizerWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.organizer")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {

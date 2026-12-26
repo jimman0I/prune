@@ -48,6 +48,7 @@ fn screen_order_and_ids_match_3x() {
             "updates",
             "games",
             "restorepoints",
+            "organizer",
             "features",
             "settings"
         ]
@@ -69,6 +70,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.updates",
             "nav.games",
             "nav.restorePoints",
+            "nav.organizer",
             "nav.features",
             "nav.settings"
         ]

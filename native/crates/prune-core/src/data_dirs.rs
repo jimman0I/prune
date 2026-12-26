@@ -23,6 +23,11 @@ pub fn app_data() -> PathBuf {
     known("APPDATA").join("Prune")
 }
 
+/// What the Organizer moved, so it can be put back.
+pub fn organizer_journal_file() -> PathBuf {
+    app_data().join("organizer-journal.json")
+}
+
 /// `UNREVO_QUARANTINE_ROOT`, else `%APPDATA%\Prune\quarantine`.
 pub fn quarantine_root() -> PathBuf {
     var("UNREVO_QUARANTINE_ROOT").unwrap_or_else(|| app_data().join("quarantine"))

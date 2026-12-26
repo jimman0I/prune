@@ -14,6 +14,7 @@ use crate::disk_map::Ctx;
 use crate::duplicates::Duplicates;
 use crate::games::Games;
 use crate::installer::Installer;
+use crate::organizer::Organizer;
 use crate::quarantine::state::Quarantine;
 use crate::reading::reading;
 use crate::restore::Restore;
@@ -42,6 +43,7 @@ pub enum Preview {
     Updates(Box<Installer>),
     Games(Box<Games>),
     Restore(Box<Restore>),
+    Organizer(Box<Organizer>),
 }
 
 impl Preview {
@@ -54,6 +56,7 @@ impl Preview {
             Screen::Updates => Preview::Updates(Box::new(Installer::preview_updates())),
             Screen::Games => Preview::Games(Box::new(Games::preview())),
             Screen::RestorePoints => Preview::Restore(Box::new(Restore::preview())),
+            Screen::Organizer => Preview::Organizer(Box::new(Organizer::preview())),
             _ => return None,
         })
     }
@@ -67,12 +70,13 @@ impl Preview {
             Preview::Updates(_) => Screen::Updates,
             Preview::Games(_) => Screen::Games,
             Preview::Restore(_) => Screen::RestorePoints,
+            Preview::Organizer(_) => Screen::Organizer,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 7] = [
+pub const OPTIONAL: [Screen; 8] = [
     Screen::Quarantine,
     Screen::Duplicates,
     Screen::BrokenShortcuts,
@@ -80,6 +84,7 @@ pub const OPTIONAL: [Screen; 7] = [
     Screen::Updates,
     Screen::Games,
     Screen::RestorePoints,
+    Screen::Organizer,
 ];
 
 /// The setting that says whether `screen` was added.
@@ -92,6 +97,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::Updates => Some(interface::UPDATES),
         Screen::Games => Some(interface::GAMES),
         Screen::RestorePoints => Some(interface::RESTORE_POINTS),
+        Screen::Organizer => Some(interface::ORGANIZER),
         _ => None,
     }
 }
@@ -114,6 +120,10 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         Screen::RestorePoints => (
             "modules.restorePoints",
             r#"<path d="M36 32a24 24 0 1 0 8-18"/><path d="M36 6v12h12"/><path d="M60 18v14l10 7"/>"#,
+        ),
+        Screen::Organizer => (
+            "modules.organizer",
+            r#"<path d="M14 14h16l5 6h30v26H14z"/><path d="M28 33h22"/><path d="M43 26l7 7-7 7"/>"#,
         ),
         Screen::Games => (
             "modules.games",

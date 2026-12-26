@@ -23,13 +23,15 @@ pub enum Screen {
     Games,
     /// What System Restore and shadow copies take.
     RestorePoints,
+    /// Sorts the files in a folder into folders.
+    Organizer,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 14] = [
+    pub const ORDER: [Screen; 15] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -42,6 +44,7 @@ impl Screen {
         Screen::Updates,
         Screen::Games,
         Screen::RestorePoints,
+        Screen::Organizer,
         Screen::Features,
         Screen::Settings,
     ];
@@ -68,6 +71,7 @@ impl Screen {
             Screen::Updates => on.updates,
             Screen::Games => on.games,
             Screen::RestorePoints => on.restore_points,
+            Screen::Organizer => on.organizer,
             _ => true,
         }
     }
@@ -96,6 +100,7 @@ impl Screen {
             Screen::Updates => "updates",
             Screen::Games => "games",
             Screen::RestorePoints => "restorepoints",
+            Screen::Organizer => "organizer",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -116,6 +121,7 @@ impl Screen {
             Screen::Updates => "nav.updates",
             Screen::Games => "nav.games",
             Screen::RestorePoints => "nav.restorePoints",
+            Screen::Organizer => "nav.organizer",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

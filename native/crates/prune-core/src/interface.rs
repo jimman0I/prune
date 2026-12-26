@@ -76,6 +76,7 @@ pub const INSTALLER: &str = "moduleInstaller";
 pub const UPDATES: &str = "moduleUpdates";
 pub const GAMES: &str = "moduleGames";
 pub const RESTORE_POINTS: &str = "moduleRestorePoints";
+pub const ORGANIZER: &str = "moduleOrganizer";
 
 /// The screens a person switches on. A switch only lists a screen in the side
 /// bar: files are set aside and can be put back either way.
@@ -88,6 +89,7 @@ pub struct Modules {
     pub updates: bool,
     pub games: bool,
     pub restore_points: bool,
+    pub organizer: bool,
 }
 
 impl Modules {
@@ -99,6 +101,7 @@ impl Modules {
         updates: true,
         games: true,
         restore_points: true,
+        organizer: true,
     };
 }
 
@@ -115,5 +118,6 @@ pub fn modules(s: &Settings) -> Modules {
         updates: added(UPDATES),
         games: added(GAMES),
         restore_points: added(RESTORE_POINTS),
+        organizer: added(ORGANIZER),
     }
 }

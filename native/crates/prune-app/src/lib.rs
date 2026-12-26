@@ -31,6 +31,7 @@ pub mod modal;
 pub mod mode_choice;
 pub mod motion;
 pub mod notices_fixture;
+pub mod organizer;
 pub mod overflow;
 pub mod quarantine;
 pub mod rail;

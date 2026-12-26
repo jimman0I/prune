@@ -51,6 +51,7 @@ impl App {
             Preview::Installer(s) | Preview::Updates(s) => crate::installer::page::view(s, c).map(|_| Message::Inert),
             Preview::Games(s) => crate::games::page::view(s, c).map(|_| Message::Inert),
             Preview::Restore(s) => crate::restore::page::view(s, c).map(|_| Message::Inert),
+            Preview::Organizer(s) => crate::organizer::page::view(s, c).map(|_| Message::Inert),
         };
         column![banner, screen].width(Length::Fill).height(Length::Fill).into()
     }
@@ -85,6 +86,10 @@ impl App {
             }
             Preview::Restore(s) => {
                 let items = crate::restore::access::page(s, &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+            Preview::Organizer(s) => {
+                let items = crate::organizer::access::page(s, &c);
                 items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
             }
         };

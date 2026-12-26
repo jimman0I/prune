@@ -18,6 +18,7 @@ mod games;
 mod installer;
 mod notices;
 pub use notices::Notice;
+mod organizer;
 mod preferences;
 mod quarantine;
 mod restore;
@@ -242,6 +243,7 @@ pub enum Message {
     Updates(crate::installer::Msg),
     Games(crate::games::Msg),
     RestorePoints(crate::restore::Msg),
+    Organizer(crate::organizer::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
     Settings(crate::settings::Msg),
@@ -352,6 +354,7 @@ pub struct App {
     updates: crate::installer::Installer,
     games: crate::games::Games,
     restore: crate::restore::Restore,
+    organizer: crate::organizer::Organizer,
     /// The read the Games screen wants once the program list has arrived.
     games_waiting: Option<u64>,
     /// The feature being looked at on More features.
@@ -491,6 +494,7 @@ impl App {
             updates: crate::installer::Installer::updates(),
             games: Default::default(),
             restore: Default::default(),
+            organizer: Default::default(),
             games_waiting: None,
             preview: None,
             dashboard: Default::default(),
@@ -738,6 +742,7 @@ impl App {
             Screen::Updates => "nav.updates",
             Screen::Games => "nav.games",
             Screen::RestorePoints => "nav.restorePoints",
+            Screen::Organizer => "nav.organizer",
             Screen::Features => "nav.features",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
@@ -847,6 +852,7 @@ impl App {
             Screen::Updates => (None, self.updates_access()),
             Screen::Games => (None, self.games_access()),
             Screen::RestorePoints => (None, self.restore_access()),
+            Screen::Organizer => (None, self.organizer_access()),
             Screen::Features => (None, self.features_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
@@ -1122,6 +1128,7 @@ impl App {
             Message::Updates(m) => return self.installer_update(crate::installer::Kind::Update, m),
             Message::Games(m) => return self.games_update(m),
             Message::RestorePoints(m) => return self.restore_update(m),
+            Message::Organizer(m) => return self.organizer_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
             Message::Settings(m) => return self.settings_update(m),
@@ -1295,6 +1302,7 @@ impl App {
             Screen::Updates => self.installer_opened(crate::installer::Kind::Update),
             Screen::Games => self.games_opened(),
             Screen::RestorePoints => self.restore_opened(),
+            Screen::Organizer => self.organizer_opened(),
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         };
@@ -2635,6 +2643,8 @@ impl App {
             crate::installer::page::view(&self.updates, self.disk_map_ctx()).map(Message::Updates)
         } else if self.screen == Screen::Games {
             crate::games::page::view(&self.games, self.disk_map_ctx()).map(Message::Games)
+        } else if self.screen == Screen::Organizer {
+            crate::organizer::page::view(&self.organizer, self.disk_map_ctx()).map(Message::Organizer)
         } else if self.screen == Screen::RestorePoints {
             crate::restore::page::view(&self.restore, self.disk_map_ctx()).map(Message::RestorePoints)
         } else if self.screen == Screen::Dashboard {
