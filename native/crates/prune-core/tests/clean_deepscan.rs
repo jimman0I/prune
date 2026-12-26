@@ -484,3 +484,51 @@ fn execute_deletes_nothing_when_cancelled() {
     assert!(file.exists());
     assert_eq!(r, ActionResult::default());
 }
+
+#[test]
+fn several_searches_of_one_folder_are_one_walk_with_each_its_own_files() {
+    let sc = Scratch::new("many");
+    for file in ["a.bak", "one/Thumbs.db", "one/two/notes.swp", "one/two/.DS_Store", "plain.txt"] {
+        sc.touch(file, "x");
+    }
+    let targets = [sc.target(BACKUP), sc.target(THUMBS_DB), sc.target(VIM_SWAP_USER)];
+    let mut walked = Vec::new();
+    struct Counting<'a>(&'a mut Vec<u64>);
+    impl Watch for Counting<'_> {
+        fn on_progress(&mut self, p: Progress) {
+            self.0.push(p.dirs);
+        }
+    }
+    let found = deepscan::find_many(&targets, &[], &Cancel::never(), &mut Counting(&mut walked));
+    let each: Vec<Vec<String>> = found.iter().map(|f| names(&sc, &f.files)).collect();
+    assert_eq!(each, [vec!["a.bak"], vec!["one/Thumbs.db"], vec!["one/two/notes.swp"]]);
+    // The root and its two folders, once.
+    assert_eq!(walked.last(), Some(&3));
+    for one in &found {
+        assert_eq!((one.dirs, one.entries, one.truncated, one.root_readable), (3, 7, None, true));
+    }
+}
+
+#[test]
+fn a_tree_is_listed_folder_by_folder_and_only_where_asked() {
+    let sc = Scratch::new("tree");
+    for n in 0..40 {
+        sc.touch(&format!("in/{n}/deeper/file.txt"), "x");
+    }
+    sc.touch("out/never.txt", "x");
+    let mut seen = Vec::new();
+    prune_core::programs::walk::list_tree(s(&sc.root()), &mut |dir, _, listing, next| {
+        seen.push(dir.to_owned());
+        for entry in listing.unwrap() {
+            if entry.is_dir && entry.name != "out" {
+                next.push((format!(r"{dir}\{}", entry.name), 0));
+            }
+        }
+        std::ops::ControlFlow::Continue(())
+    });
+    seen.sort();
+    let many = seen.len();
+    seen.dedup();
+    // The root, `in`, and forty folders with one inside each.
+    assert_eq!((many, seen.len()), (82, 82));
+}

@@ -12,7 +12,7 @@
 //! partial figure must not look like a measurement); a clean finishes it (a
 //! half-moved batch is worse), though a profile walk or a free-space wipe inside
 //! it stops at once, having deleted nothing or put its filler back.
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::io::ErrorKind;
 
@@ -236,12 +236,70 @@ fn add(total: &mut Option<u64>, more: u64) {
     *total.get_or_insert(0) += more;
 }
 
+/// The searches by file name of a set of rules: those that look through the
+/// same folder are walked together, once, when the first of them is reached.
+pub struct Walks<'a> {
+    rules: &'a [Rule],
+    /// By rule and action, until that rule takes it.
+    found: HashMap<(String, usize), deepscan::FindResult>,
+}
+
+impl<'a> Walks<'a> {
+    pub fn of(rules: &'a [Rule]) -> Walks<'a> {
+        Walks { rules, found: HashMap::new() }
+    }
+
+    fn take(
+        &mut self,
+        rule: &Rule,
+        at: usize,
+        target: DeepTarget,
+        guards: &CleanGuards,
+        cancel: &Cancel,
+        on_event: &mut dyn FnMut(&Event),
+    ) -> deepscan::FindResult {
+        let wanted = (rule.id.clone(), at);
+        if let Some(found) = self.found.remove(&wanted) {
+            return found;
+        }
+        let root = target.expanded_root.clone();
+        let (mut keys, mut targets) = (vec![wanted.clone()], vec![target]);
+        for other in self.rules.iter().filter(|r| r.id != rule.id && !program_missing(r, guards)) {
+            for (at, action) in other.actions.iter().enumerate() {
+                if let Action::Deepscan { root: theirs, patterns } = action
+                    && expand_path(theirs) == root
+                    // A pattern nobody can read is that rule's error to report.
+                    && let Ok(target) = deep_target(theirs, patterns)
+                {
+                    keys.push((other.id.clone(), at));
+                    targets.push(target);
+                }
+            }
+        }
+        let found =
+            deepscan::find_many(&targets, &guards.exclude_folders, cancel, &mut Relay { id: &rule.id, on_event });
+        self.found.extend(keys.into_iter().zip(found));
+        self.found.remove(&wanted).unwrap_or_default()
+    }
+}
+
 /// What one rule would take, touching nothing. `None` when it was stopped.
 pub fn scan_rule(
     rule: &Rule,
     guards: &CleanGuards,
     cancel: &Cancel,
     on_event: &mut dyn FnMut(&Event),
+) -> Result<Option<RuleScan>, ScanError> {
+    scan_rule_sharing(rule, guards, cancel, on_event, &mut Walks::of(&[]))
+}
+
+/// [`scan_rule`] for one rule of many, so that their walks are shared.
+pub fn scan_rule_sharing(
+    rule: &Rule,
+    guards: &CleanGuards,
+    cancel: &Cancel,
+    on_event: &mut dyn FnMut(&Event),
+    walks: &mut Walks,
 ) -> Result<Option<RuleScan>, ScanError> {
     let mut scan = RuleScan { id: rule.id.clone(), accessible: true, ..RuleScan::default() };
     // Before anything else is looked at.
@@ -297,7 +355,8 @@ pub fn scan_rule(
             }
             Action::Deepscan { root, patterns } => {
                 let target = deep_target(root, patterns).map_err(failed)?;
-                let found = deepscan::scan(&target, guards, cancel, &mut Relay { id: &rule.id, on_event });
+                let found = walks.take(rule, at, target, guards, cancel, on_event);
+                let found = deepscan::measure(found, guards);
                 add(&mut scan.size_bytes, found.size_bytes);
                 add(&mut scan.file_count, found.file_count);
                 scan.held_count += found.held_count;
@@ -457,8 +516,12 @@ pub fn scan_rules_progressively(
 ) -> Result<ScanSummary, ScanError> {
     let mut summary = ScanSummary { total: rules.len(), ..ScanSummary::default() };
     on_event(&Event::Start { total: rules.len() });
+    let mut walks = Walks::of(rules);
     for rule in rules {
-        let scanned = if cancel.is_cancelled() { None } else { scan_rule(rule, guards, cancel, on_event)? };
+        let scanned = match cancel.is_cancelled() {
+            true => None,
+            false => scan_rule_sharing(rule, guards, cancel, on_event, &mut walks)?,
+        };
         let Some(scanned) = scanned else {
             summary.aborted = true;
             break;

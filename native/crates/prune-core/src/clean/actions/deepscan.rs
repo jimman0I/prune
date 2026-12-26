@@ -12,7 +12,7 @@
 //! skip `node_modules` or `.git`, and neither does 3.x. What Prune adds is only
 //! ever a refusal: its own Quarantine and data folders, and the same excluded
 //! folders and file types every other rule honours.
-use std::path::Path;
+use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
 use regex::bytes::{Regex, RegexBuilder};
@@ -23,7 +23,7 @@ use crate::clean::cancel::Cancel;
 use crate::clean::glob::FoundFile;
 use crate::clean::guards::{CleanGuards, is_excluded, normalize_path, partition};
 use crate::clean::top_files::{TopFile, TopFiles};
-use crate::programs::walk::read_dir_checked;
+use crate::programs::walk::list_tree;
 
 /// Backup files: `.bak` in any case, or one to four letters and a `~`.
 pub const BACKUP: &[&str] = &[r"\.[Bb][Aa][Kk]$", r"[a-zA-Z]{1,4}~$"];
@@ -160,40 +160,55 @@ pub fn find_files(
     cancel: &Cancel,
     watch: &mut dyn Watch,
 ) -> FindResult {
-    let limits = target.limits;
-    let never: Vec<String> = target.skip_dirs.iter().map(|d| normalize_path(d)).filter(|d| !d.is_empty()).collect();
+    find_many(std::slice::from_ref(target), exclude_folders, cancel, watch).pop().unwrap_or_default()
+}
+
+/// [`find_files`] for several searches of one folder, in one walk: each gets the
+/// files its own names matched. The root, the limits and the folders never
+/// entered are the first target's.
+pub fn find_many(
+    targets: &[DeepTarget],
+    exclude_folders: &[String],
+    cancel: &Cancel,
+    watch: &mut dyn Watch,
+) -> Vec<FindResult> {
+    let Some(first) = targets.first() else { return Vec::new() };
+    let limits = first.limits;
+    let never: Vec<String> = first.skip_dirs.iter().map(|d| normalize_path(d)).filter(|d| !d.is_empty()).collect();
     let started = Instant::now();
-    let mut result = FindResult { root_readable: true, ..FindResult::default() };
+    let mut found = vec![FindResult { root_readable: true, ..FindResult::default() }; targets.len()];
+    // What the walk has in common, whoever asked for it.
+    let (mut dirs, mut entries, mut matches) = (0u64, 0u64, 0u64);
+    let (mut stopped, mut readable, mut too_deep) = (None, true, false);
     let mut last_report: Option<Instant> = None;
-    let root = target.expanded_root.as_str();
-    let mut stack = vec![(root.to_owned(), 0usize)];
-    'walk: while let Some((dir, depth)) = stack.pop() {
+    let root = first.expanded_root.as_str();
+    list_tree(root.to_owned(), &mut |dir, depth, listing, next| {
         if cancel.is_cancelled() {
-            result.truncated = Some(Truncated::Cancelled);
-            break;
+            stopped = Some(Truncated::Cancelled);
+            return ControlFlow::Break(());
         }
         if started.elapsed() >= Duration::from_millis(limits.max_ms) {
-            result.truncated = Some(Truncated::Time);
-            break;
+            stopped = Some(Truncated::Time);
+            return ControlFlow::Break(());
         }
         // A folder that will not list is skipped, not fatal: a profile always
         // holds a few.
-        let Ok(listing) = read_dir_checked(Path::new(&dir)) else {
+        let Ok(listing) = listing else {
             if dir == root {
-                result.root_readable = false;
+                readable = false;
             }
-            continue;
+            return ControlFlow::Continue(());
         };
-        result.dirs += 1;
+        dirs += 1;
         for entry in listing {
             if cancel.is_cancelled() {
-                result.truncated = Some(Truncated::Cancelled);
-                break 'walk;
+                stopped = Some(Truncated::Cancelled);
+                return ControlFlow::Break(());
             }
-            result.entries += 1;
-            if result.entries > limits.max_entries {
-                result.truncated = Some(Truncated::Entries);
-                break 'walk;
+            entries += 1;
+            if entries > limits.max_entries {
+                stopped = Some(Truncated::Entries);
+                return ControlFlow::Break(());
             }
             // A link is neither followed nor taken: a junction can point anywhere,
             // and following one is how a "profile scan" deletes from somewhere else.
@@ -203,7 +218,7 @@ pub fn find_files(
             let full = format!(r"{}\{}", dir.trim_end_matches('\\'), entry.name);
             if entry.is_dir {
                 if depth + 1 > limits.max_depth {
-                    result.truncated.get_or_insert(Truncated::Depth);
+                    too_deep = true;
                     continue;
                 }
                 if watch.skip_dir(&full) {
@@ -214,31 +229,50 @@ pub fn find_files(
                 {
                     continue;
                 }
-                stack.push((full, depth + 1));
-            } else {
-                if !target.patterns.iter().any(|re| re.is_match(entry.name.as_bytes())) && !watch.accepts(&entry.name) {
+                next.push((full, depth + 1));
+                continue;
+            }
+            // Asked once a file, however many searches there are.
+            let mut file = None;
+            let mut accepted = None;
+            for (target, one) in targets.iter().zip(&mut found) {
+                if one.truncated == Some(Truncated::Matches) {
                     continue;
                 }
-                let file = FoundFile { path: full, size_bytes: entry.size, mtime_ms: entry.modified_ms };
-                watch.on_match(&file);
-                result.files.push(file);
-                if result.files.len() >= limits.max_matches {
-                    result.truncated = Some(Truncated::Matches);
-                    break 'walk;
+                if !target.patterns.iter().any(|re| re.is_match(entry.name.as_bytes()))
+                    && !*accepted.get_or_insert_with(|| watch.accepts(&entry.name))
+                {
+                    continue;
+                }
+                let file = file.get_or_insert_with(|| {
+                    let file = FoundFile { path: full.clone(), size_bytes: entry.size, mtime_ms: entry.modified_ms };
+                    watch.on_match(&file);
+                    matches += 1;
+                    file
+                });
+                one.files.push(file.clone());
+                if one.files.len() >= limits.max_matches {
+                    one.truncated = Some(Truncated::Matches);
                 }
             }
+            if found.iter().all(|one| one.truncated == Some(Truncated::Matches)) {
+                return ControlFlow::Break(());
+            }
         }
-        if last_report.is_none_or(|at| at.elapsed() >= target.progress_every) {
+        if last_report.is_none_or(|at| at.elapsed() >= first.progress_every) {
             last_report = Some(Instant::now());
-            watch.on_progress(progress_of(&result));
+            watch.on_progress(Progress { dirs, entries, matches });
+        }
+        ControlFlow::Continue(())
+    });
+    watch.on_progress(Progress { dirs, entries, matches });
+    for one in &mut found {
+        (one.dirs, one.entries, one.root_readable) = (dirs, entries, readable);
+        if one.truncated.is_none() {
+            one.truncated = stopped.or(too_deep.then_some(Truncated::Depth));
         }
     }
-    watch.on_progress(progress_of(&result));
-    result
-}
-
-fn progress_of(result: &FindResult) -> Progress {
-    Progress { dirs: result.dirs, entries: result.entries, matches: result.files.len() as u64 }
+    found
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -258,7 +292,11 @@ pub struct DeepScan {
 /// How much a clean would take, without touching anything. A stopped scan has no
 /// figure at all.
 pub fn scan(target: &DeepTarget, guards: &CleanGuards, cancel: &Cancel, watch: &mut dyn Watch) -> DeepScan {
-    let found = find_files(target, &guards.exclude_folders, cancel, watch);
+    measure(find_files(target, &guards.exclude_folders, cancel, watch), guards)
+}
+
+/// What a finished walk comes to under these settings.
+pub fn measure(found: FindResult, guards: &CleanGuards) -> DeepScan {
     if found.truncated == Some(Truncated::Cancelled) {
         return DeepScan { incomplete: found.truncated, accessible: found.root_readable, ..DeepScan::default() };
     }

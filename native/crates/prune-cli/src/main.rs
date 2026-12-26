@@ -20,7 +20,7 @@ use std::process::ExitCode;
 
 use prune_core::clean::actions::Hooks;
 use prune_core::clean::cancel::Cancel;
-use prune_core::clean::engine::{RuleResult, execute_rule, rule_paths_exist, scan_rule};
+use prune_core::clean::engine::{RuleResult, Walks, execute_rule, rule_paths_exist, scan_rule_sharing};
 use prune_core::clean::guards::{CleanGuards, Removal};
 use prune_core::clean::report::{self, Row, build_run};
 use prune_core::clean::rules::{Rule, load_all};
@@ -252,10 +252,14 @@ fn preview(rules: &[&Rule], guards: &CleanGuards, units: SizeUnits, out: &Output
     let mut lines = Vec::new();
     let mut total = 0u64;
     let mut failed = false;
+    let every: Vec<Rule> = rules.iter().map(|r| (*r).clone()).collect();
+    let mut walks = Walks::of(&every);
     for rule in rules {
-        let scanned = catch_unwind(AssertUnwindSafe(|| scan_rule(rule, guards, &Cancel::never(), &mut |_| {})))
-            .map_err(panic_text)
-            .and_then(|r| r.map_err(|e| e.to_string()));
+        let scanned = catch_unwind(AssertUnwindSafe(|| {
+            scan_rule_sharing(rule, guards, &Cancel::never(), &mut |_| {}, &mut walks)
+        }))
+        .map_err(panic_text)
+        .and_then(|r| r.map_err(|e| e.to_string()));
         match scanned {
             Ok(Some(scan)) => {
                 total += scan.size_bytes.unwrap_or(0);

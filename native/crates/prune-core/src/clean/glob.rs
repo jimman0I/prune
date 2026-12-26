@@ -14,11 +14,12 @@
 //! was denied as an empty one: that is reported in `denied`, so the screen can
 //! say "needs administrator" instead of "0 bytes".
 use std::collections::HashSet;
+use std::ops::ControlFlow;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use super::cancel::Cancel;
-use crate::programs::walk::{ReadDirError, read_dir_checked};
+use crate::programs::walk::{ReadDirError, list_tree, read_dir_checked};
 
 /// One real file a rule's paths currently match.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -184,39 +185,36 @@ pub fn collect_files_until(
         Ok(_) => {}
     }
 
-    let mut pending = vec![target.to_owned()];
-    while let Some(dir) = pending.pop() {
+    list_tree(target.to_owned(), &mut |dir, depth, listing, next| {
         if cancel.is_cancelled() {
-            return;
+            return ControlFlow::Break(());
         }
-        let entries = match read_dir_checked(Path::new(&dir)) {
+        let entries = match listing {
             Ok(entries) => entries,
             // A folder that exists but refuses to be listed is not an empty one:
             // C:\Windows\Prefetch is the everyday case.
             Err(ReadDirError::Denied) => {
-                denied.push(dir);
-                continue;
+                denied.push(dir.to_owned());
+                return ControlFlow::Continue(());
             }
-            Err(_) => continue,
+            Err(_) => return ControlFlow::Continue(()),
         };
-        let mut folders = Vec::new();
         for entry in entries {
             if cancel.is_cancelled() {
-                return;
+                return ControlFlow::Break(());
             }
             if exclude_names.is_some_and(|names| names.contains(&entry.name.to_lowercase())) {
                 continue;
             }
-            let full = join(&dir, &entry.name);
+            let full = join(dir, &entry.name);
             if entry.is_dir {
-                folders.push(full);
+                next.push((full, depth + 1));
             } else if !entry.is_link {
                 sink(FoundFile { path: full, size_bytes: entry.size, mtime_ms: entry.modified_ms });
             }
         }
-        // Reversed, so the stack takes them in the order they were listed.
-        pending.extend(folders.into_iter().rev());
-    }
+        ControlFlow::Continue(())
+    });
 }
 
 /// Every concrete path an expanded action path (which may hold `*`) currently

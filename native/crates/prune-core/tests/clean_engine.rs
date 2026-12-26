@@ -1017,3 +1017,26 @@ fn the_bin_is_emptied_first_so_what_the_same_clean_sends_there_stays() {
     assert_eq!(results.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["recycle_bin", "cache"]);
     assert!(bin.join("$RCCCCCC.tmp").exists(), "still there to be taken back out");
 }
+
+#[test]
+fn searches_of_the_same_folder_are_walked_once_and_sized_as_they_would_be_alone() {
+    let t = Scratch::new("shared-walk");
+    let root = t.0.join("home");
+    std::fs::create_dir_all(root.join("sub")).unwrap();
+    std::fs::write(root.join("sub/a.bak"), "four").unwrap();
+    std::fs::write(root.join("sub/b.swp"), "seven!!").unwrap();
+    let deep = |id: &str, pattern: &str| {
+        let action = json!({ "type": "deepscan", "root": root.to_str().unwrap(), "patterns": [pattern] });
+        rule(json!({ "id": id, "actions": [action] }))
+    };
+    let rules = vec![deep("backups", r"\.bak$"), deep("swaps", r"\.swp$")];
+    let (mut walking, mut sized) = (Vec::new(), Vec::new());
+    scan_rules_progressively(&rules, &CleanGuards::default(), &Cancel::never(), &mut |e| match e {
+        Event::Progress { id, .. } => walking.push(id.clone()),
+        Event::Scanned(found) => sized.push((found.id.clone(), found.size_bytes, found.file_count)),
+        _ => {}
+    })
+    .unwrap();
+    assert!(!walking.is_empty() && walking.iter().all(|id| id == "backups"), "{walking:?}");
+    assert_eq!(sized, [("backups".to_owned(), Some(4), Some(1)), ("swaps".to_owned(), Some(7), Some(1))]);
+}

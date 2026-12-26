@@ -7,7 +7,10 @@
 //! system call per few hundred entries: this is where most of the speed-up
 //! for sizes comes from.
 
+use std::ops::ControlFlow;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_NOACCESS, HANDLE};
@@ -78,6 +81,65 @@ pub(crate) fn extended(dir: &Path) -> String {
 /// (missing or refused: neither is worth failing a measure over).
 pub fn read_dir(dir: &Path) -> Option<Vec<Entry>> {
     read_dir_checked(dir).ok()
+}
+
+/// What [`list_tree`] tells its visitor: the folder, its depth, what is in it,
+/// and where to put the folders to go into next.
+pub type Visit<'a> =
+    dyn FnMut(&str, usize, Result<Vec<Entry>, ReadDirError>, &mut Vec<(String, usize)>) -> ControlFlow<()> + 'a;
+
+/// Lists a tree with several threads at once: waiting for the listings is most
+/// of a walk, and a disk answers many at a time. `visit` runs on the calling
+/// thread, one folder at a time, in no promised order.
+pub fn list_tree(root: String, visit: &mut Visit) {
+    let mut next = Vec::new();
+    let first = read_dir_checked(Path::new(&root));
+    // A folder with nothing under it needs no threads.
+    if visit(&root, 0, first, &mut next).is_break() || next.is_empty() {
+        return;
+    }
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
+    let (jobs, queue) = mpsc::channel::<(String, usize)>();
+    let (done, listings) = mpsc::channel();
+    let queue = Mutex::new(queue);
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            let done = done.clone();
+            let (queue, stop) = (&queue, &stop);
+            scope.spawn(move || {
+                loop {
+                    let job = queue.lock().unwrap_or_else(PoisonError::into_inner).recv();
+                    let Ok((dir, depth)) = job else { break };
+                    if stop.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let listing = read_dir_checked(Path::new(&dir));
+                    if done.send((dir, depth, listing)).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        drop(done);
+        // Held here, so a panic in `visit` closes it and the threads end.
+        let jobs = jobs;
+        let mut waiting = 0usize;
+        loop {
+            for job in next.drain(..) {
+                waiting += usize::from(jobs.send(job).is_ok());
+            }
+            if waiting == 0 {
+                break;
+            }
+            let Ok((dir, depth, listing)) = listings.recv() else { break };
+            waiting -= 1;
+            if visit(&dir, depth, listing, &mut next).is_break() {
+                break;
+            }
+        }
+        stop.store(true, Ordering::Relaxed);
+    });
 }
 
 /// [`read_dir`], saying why when it cannot be read.
