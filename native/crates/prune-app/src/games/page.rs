@@ -14,6 +14,7 @@ use crate::disk_map::Ctx;
 use crate::measure;
 use crate::reading::reading;
 use crate::screen::geist;
+use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 use crate::uninstall::view::label;
 
@@ -37,6 +38,9 @@ pub fn view<'a>(s: &'a Games, c: Ctx<'a>) -> Element<'a, Msg> {
 }
 
 fn body<'a>(s: &'a Games, c: Ctx<'a>, room: f32) -> Element<'a, Msg> {
+    if let Some(game) = s.open_game() {
+        return details(s, &c, game, room);
+    }
     let p = c.palette;
     let title = text(c.t("nav.games"))
         .size(30)
@@ -158,15 +162,9 @@ fn initials(name: &str) -> String {
 fn poster<'a>(s: &'a Games, c: &Ctx<'a>, game: &'a Game, wide: f32) -> Element<'a, Msg> {
     let p = c.palette;
     let tall = (wide * 1.5).floor();
-    let art: Element<'a, Msg> = match s.posters.get(&game.id) {
-        Some(handle) => image(handle.clone()).width(wide).height(tall).content_fit(ContentFit::Cover).into(),
-        None => {
-            let letters = label(initials(&game.name), 30.0, p.text_muted).font(geist(font::Weight::Semibold));
-            container(letters).center_x(wide).center_y(tall).style(card(p)).into()
-        }
-    };
     let launcher = container(badge(game.launcher.name(), BadgeKind::Neutral, p)).style(block(p.bg_panel, 6.0));
-    let marked = stack![art, container(launcher).padding(8).width(wide).height(tall).align_bottom(tall)];
+    let marked =
+        stack![art(s, p, game, wide), container(launcher).padding(8).width(wide).height(tall).align_bottom(tall)];
     let line = |words: Element<'a, Msg>, high: f32| container(words).width(wide).height(high).clip(true);
     let name = label(measure::fit(&game.name, wide, 13.0, false), 13.0, p.text_primary)
         .font(geist(font::Weight::Medium))
@@ -180,5 +178,81 @@ fn poster<'a>(s: &'a Games, c: &Ctx<'a>, game: &'a Game, wide: f32) -> Element<'
         }
         None => label(words::elsewhere(game, c), 11.5, p.text_muted).into(),
     };
-    column![marked, line(name.into(), 18.0), line(facts.into(), WORDS - 18.0), action].spacing(6).width(wide).into()
+    // The art, the name and the figures are one press; Uninstall is its own.
+    let opens = column![marked, line(name.into(), 18.0), line(facts.into(), WORDS - 18.0)].spacing(6);
+    let face = |border: Color| Face { fill: Color::TRANSPARENT, border, ink: p.text_primary };
+    let look = Look {
+        rest: face(Color::TRANSPARENT),
+        hover: face(p.border_hover),
+        press: face(p.accent_primary),
+        selected: None,
+        border_width: 1.0,
+        radius: 10.0,
+    };
+    let opens = SoftButton::new(opens, look).on_press(Msg::Open(game.launcher, game.id.clone()));
+    column![opens, action].spacing(6).width(wide).into()
+}
+
+fn art<'a>(s: &'a Games, p: &'static Palette, game: &Game, wide: f32) -> Element<'a, Msg> {
+    let tall = (wide * 1.5).floor();
+    match s.posters.get(&game.id) {
+        Some(handle) => image(handle.clone()).width(wide).height(tall).content_fit(ContentFit::Cover).into(),
+        None => {
+            let letters = label(initials(&game.name), 30.0, p.text_muted).font(geist(font::Weight::Semibold));
+            container(letters).center_x(wide).center_y(tall).style(card(p)).into()
+        }
+    }
+}
+
+/// Figures side by side are no narrower than this.
+const FIGURE_MIN: f32 = 190.0;
+/// The poster on a game's own page.
+const COVER: f32 = 220.0;
+
+/// One game: its art, and everything known about it.
+fn details<'a>(s: &'a Games, c: &Ctx<'a>, game: &'a Game, room: f32) -> Element<'a, Msg> {
+    let p = c.palette;
+    let back = ghost(c.t("features.back"), 12.5, false, Some(Msg::Back), p);
+    let title = text(game.name.clone())
+        .size(30)
+        .color(p.text_primary)
+        .font(geist(font::Weight::Semibold))
+        .shaping(text::Shaping::Advanced);
+    let launcher = badge(game.launcher.name(), BadgeKind::Neutral, p);
+    let mut about = column![title, launcher].spacing(10);
+    let beside = room >= COVER + 24.0 + 2.0 * FIGURE_MIN;
+    let width = if beside { room - COVER - 24.0 } else { room };
+    let columns = (((width + 12.0) / (FIGURE_MIN + 12.0)).floor() as usize).clamp(1, 3);
+    let wide = ((width - 12.0 * (columns - 1) as f32) / columns as f32).floor();
+    let mut figures = Column::new().spacing(12);
+    for line in words::details(s, game, c).chunks(columns) {
+        let tiles = line.iter().map(|(name, value)| {
+            let value = label(value.clone(), 22.0, p.text_primary).font(geist(font::Weight::Semibold));
+            let inside = column![label(name.clone(), 12.0, p.text_muted), value].spacing(6);
+            container(inside).padding([14, 20]).width(wide).style(card(p)).into()
+        });
+        figures = figures.push(row(tiles).spacing(12));
+    }
+    about = about.push(space().height(6)).push(figures);
+    if let Some(words) = words::no_time(game, c) {
+        about = about.push(reading(label(words, 13.0, p.text_secondary), 640.0));
+    }
+    if let Some(folder) = &game.folder {
+        let folder = label(folder.clone(), 12.0, p.text_muted).wrapping(text::Wrapping::WordOrGlyph);
+        about = about.push(column![label(c.t("games.folder"), 12.0, p.text_muted), folder].spacing(4));
+    }
+    about = about.push(match &game.program {
+        Some(program) => {
+            let press = Some(Msg::Uninstall(program.clone()));
+            ghost(c.t("applications.uninstall"), 12.5, true, press, p)
+        }
+        None => label(words::elsewhere(game, c), 12.5, p.text_muted).into(),
+    });
+    let cover = art(s, p, game, COVER);
+    let both: Element<'a, Msg> = if beside {
+        row![cover, about.width(width)].spacing(24).into()
+    } else {
+        column![cover, about].spacing(24).into()
+    };
+    column![back, space().height(16), both].into()
 }

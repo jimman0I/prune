@@ -6,12 +6,12 @@ use prune_core::programs::launchers::LauncherApp;
 use prune_core::programs::model::Program;
 
 /// The shape of Steam's `localconfig.vdf`, with made-up numbers.
-const CONFIG: &str = "\"UserLocalConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"apps\"\n\t\t\t\t{\n\t\t\t\t\t\"10\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"LastPlayed\"\t\t\"1700000000\"\n\t\t\t\t\t\t\"cloud\"\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\t\"Playtime\"\t\t\"999999\"\n\t\t\t\t\t\t}\n\t\t\t\t\t\t\"Playtime\"\t\t\"600\"\n\t\t\t\t\t}\n\t\t\t\t\t\"20\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"name\"\t\t\"a \\\"quoted\\\" {brace}\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n";
+const CONFIG: &str = "\"UserLocalConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"apps\"\n\t\t\t\t{\n\t\t\t\t\t\"10\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"LastPlayed\"\t\t\"1700000000\"\n\t\t\t\t\t\t\"cloud\"\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\t\"Playtime\"\t\t\"999999\"\n\t\t\t\t\t\t}\n\t\t\t\t\t\t\"Playtime\"\t\t\"600\"\n\t\t\t\t\t\t\"Playtime2wks\"\t\t\"45\"\n\t\t\t\t\t}\n\t\t\t\t\t\"20\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"name\"\t\t\"a \\\"quoted\\\" {brace}\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n";
 
 #[test]
 fn play_time_is_read_from_the_apps_own_section_only() {
     let read = games::parse_playtime(CONFIG);
-    assert_eq!(read.get("10"), Some(&games::Played { minutes: 600, last: Some(1_700_000_000) }));
+    assert_eq!(read.get("10"), Some(&games::Played { minutes: 600, recent: Some(45), last: Some(1_700_000_000) }));
     assert_eq!(read.get("20"), None, "no total is not a total of nothing");
 }
 
@@ -45,6 +45,7 @@ fn steams_games_carry_what_every_account_here_played() {
     let game = &found[0];
     assert_eq!((game.name.as_str(), game.id.as_str(), game.size), ("Sample Quest", "10", Some(5000)));
     assert_eq!((game.minutes, game.last_played), (Some(660), Some(1_800_000_000)));
+    assert_eq!(game.recent, Some(90), "both accounts' last two weeks");
     assert!(game.folder.as_deref().is_some_and(|f| f.ends_with("Quest")));
 }
 
@@ -67,6 +68,7 @@ fn game(launcher: Launcher, id: &str, name: &str, folder: &str, size: Option<u64
         folder: Some(folder.into()),
         size,
         minutes: None,
+        recent: None,
         last_played: None,
         program: None,
     }

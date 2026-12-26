@@ -56,6 +56,9 @@ pub struct Game {
     pub size: Option<u64>,
     /// All the time played, where the launcher keeps it.
     pub minutes: Option<u64>,
+    /// Played in the two weeks before the launcher last counted, so only as
+    /// fresh as `last_played`.
+    pub recent: Option<u64>,
     /// Seconds since 1970.
     pub last_played: Option<u64>,
     /// The program entry that uninstalls it.
@@ -65,6 +68,7 @@ pub struct Game {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Played {
     pub minutes: u64,
+    pub recent: Option<u64>,
     pub last: Option<u64>,
 }
 
@@ -111,7 +115,8 @@ fn tokens(text: &str) -> impl Iterator<Item = Token> + '_ {
 /// `localconfig.vdf`. An app with no total is left out.
 pub fn parse_playtime(text: &str) -> HashMap<String, Played> {
     const APPS: [&str; 5] = ["userlocalconfigstore", "software", "valve", "steam", "apps"];
-    let mut read: HashMap<String, (Option<u64>, Option<u64>)> = HashMap::new();
+    // Total, last two weeks, last played.
+    let mut read: HashMap<String, [Option<u64>; 3]> = HashMap::new();
     let mut inside: Vec<String> = Vec::new();
     let mut key: Option<String> = None;
     for token in tokens(text) {
@@ -132,14 +137,17 @@ pub fn parse_playtime(text: &str) -> HashMap<String, Played> {
                 }
                 let entry = read.entry(inside[APPS.len()].clone()).or_default();
                 if name.eq_ignore_ascii_case("Playtime") {
-                    entry.0 = value.parse().ok();
+                    entry[0] = value.parse().ok();
+                } else if name.eq_ignore_ascii_case("Playtime2wks") {
+                    entry[1] = value.parse().ok();
                 } else if name.eq_ignore_ascii_case("LastPlayed") {
-                    entry.1 = value.parse().ok().filter(|at| *at > 0);
+                    entry[2] = value.parse().ok().filter(|at| *at > 0);
                 }
             }
         }
     }
-    read.into_iter().filter_map(|(id, (minutes, last))| Some((id, Played { minutes: minutes?, last }))).collect()
+    let played = |[minutes, recent, last]: [Option<u64>; 3]| Some(Played { minutes: minutes?, recent, last });
+    read.into_iter().filter_map(|(id, read)| Some((id, played(read)?))).collect()
 }
 
 /// What every account on this PC played, added up.
@@ -150,8 +158,11 @@ fn steam_playtime(root: &str) -> HashMap<String, Played> {
         let config = account.path().join("config").join("localconfig.vdf");
         let Ok(bytes) = std::fs::read(config) else { continue };
         for (id, played) in parse_playtime(&String::from_utf8_lossy(&bytes)) {
-            let entry = all.entry(id).or_insert(Played { minutes: 0, last: None });
+            let entry = all.entry(id).or_insert(Played { minutes: 0, recent: None, last: None });
             entry.minutes += played.minutes;
+            if let Some(recent) = played.recent {
+                *entry.recent.get_or_insert(0) += recent;
+            }
             entry.last = entry.last.max(played.last);
         }
     }
@@ -172,6 +183,7 @@ pub fn steam_games(root: &str) -> Vec<Game> {
                 folder: app.path,
                 size: app.size_bytes,
                 minutes: time.map(|t| t.minutes),
+                recent: time.and_then(|t| t.recent),
                 last_played: time.and_then(|t| t.last),
                 program: None,
                 id,
@@ -194,6 +206,7 @@ pub fn from_launcher(launcher: Launcher, apps: Vec<LauncherApp>) -> Vec<Game> {
                 folder: Some(app.install_location),
                 size: app.size_bytes,
                 minutes: None,
+                recent: None,
                 last_played: None,
                 program: None,
             })
@@ -251,6 +264,7 @@ pub fn shelve(found: &[Game], programs: &[Program]) -> Vec<Game> {
             folder: program.install_location.clone(),
             size: program.size_bytes,
             minutes: None,
+            recent: None,
             last_played: None,
             program: Some(program.id.clone()),
         });

@@ -95,3 +95,34 @@ pub fn left(s: &Games, c: &Ctx) -> String {
 pub fn size(s: &Games, c: &Ctx) -> String {
     format_bytes(Some(s.shelf.iter().filter_map(|g| g.size).sum()), c.units)
 }
+
+/// "Last two weeks" is only true while the launcher's last count is that fresh.
+const RECENT_SECS: u64 = 14 * 86_400;
+
+/// A game's own figures, each with its name; only what is known.
+pub fn details(s: &Games, game: &Game, c: &Ctx) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    if let Some(minutes) = game.minutes {
+        out.push((c.t("games.totalTime"), duration(minutes, c)));
+        let all = total_minutes(s).max(1);
+        out.push((c.t("games.share"), format!("{}%", (minutes * 100 + all / 2) / all)));
+    }
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let fresh = game.last_played.is_some_and(|at| at + RECENT_SECS > now);
+    if let Some(recent) = game.recent.filter(|_| fresh) {
+        out.push((c.t("games.recent"), duration(recent, c)));
+    }
+    if let Some(date) = game.last_played.and_then(|at| format_local_date(at * 1000)) {
+        out.push((c.t("games.lastLabel"), date));
+    }
+    if let Some(size) = game.size {
+        out.push((c.t("games.sortSize"), format_bytes(Some(size), c.units)));
+    }
+    out
+}
+
+/// Said in place of the time, for a launcher that keeps none.
+pub fn no_time(game: &Game, c: &Ctx) -> Option<String> {
+    let args = [("launcher", FluentValue::from(game.launcher.name()))];
+    game.minutes.is_none().then(|| c.ta("games.noTime", &args))
+}

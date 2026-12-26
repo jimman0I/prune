@@ -1,11 +1,16 @@
 //! What the screen says to a screen reader: the words the page draws, and the
 //! same messages.
+use prune_core::games::Game;
+
 use super::state::{Games, Msg};
 use super::words;
 use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
 
 pub fn page(s: &Games, c: &Ctx) -> Vec<Item<Msg>> {
+    if let Some(game) = s.open_game() {
+        return one(s, game, c);
+    }
     let mut out = vec![Item::text(c.t("games.subtitle"))];
     // Always there, so that a change in it is read as one.
     out.push(Item::live(words::news(s, c)));
@@ -29,14 +34,32 @@ pub fn page(s: &Games, c: &Ctx) -> Vec<Item<Msg>> {
         if !known.is_empty() {
             about = format!("{about}, {known}");
         }
-        let action = match &game.program {
-            Some(program) => {
-                let word = format!("{}: {}", c.t("applications.uninstall"), game.name);
-                Item::button(word, Some(Msg::Uninstall(program.clone())))
-            }
-            None => Item::text(words::elsewhere(game, c)),
-        };
-        Item::group(about, vec![action])
+        let open = format!("{}: {}", c.t("games.details"), game.name);
+        let open = Item::button(open, Some(Msg::Open(game.launcher, game.id.clone())));
+        Item::group(about, vec![open, removal(game, c)])
     }));
+    out
+}
+
+/// How a game is removed: the program list's uninstall, or where else.
+fn removal(game: &Game, c: &Ctx) -> Item<Msg> {
+    match &game.program {
+        Some(program) => {
+            let word = format!("{}: {}", c.t("applications.uninstall"), game.name);
+            Item::button(word, Some(Msg::Uninstall(program.clone())))
+        }
+        None => Item::text(words::elsewhere(game, c)),
+    }
+}
+
+fn one(s: &Games, game: &Game, c: &Ctx) -> Vec<Item<Msg>> {
+    let mut out = vec![Item::button(c.t("features.back"), Some(Msg::Back))];
+    out.push(Item::live(format!("{}, {}", game.name, game.launcher.name())));
+    out.extend(words::details(s, game, c).into_iter().map(|(name, value)| Item::text(format!("{name}: {value}"))));
+    out.extend(words::no_time(game, c).map(Item::text));
+    if let Some(folder) = &game.folder {
+        out.push(Item::text(format!("{}: {folder}", c.t("games.folder"))));
+    }
+    out.push(removal(game, c));
     out
 }

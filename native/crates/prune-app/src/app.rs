@@ -1305,6 +1305,10 @@ impl App {
         // Any press of the side bar puts a look at a feature away.
         self.preview = None;
         self.navigate(screen);
+        // And, on Games, one game's page: the rail is a way back to the wall.
+        if screen == Screen::Games {
+            self.games.close();
+        }
         if was == screen {
             return Task::none();
         }

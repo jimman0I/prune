@@ -15,6 +15,9 @@ pub enum Msg {
     Posters(Arc<Vec<(String, Picture)>>),
     Refresh,
     Sort(Order),
+    /// One game's own page.
+    Open(Launcher, String),
+    Back,
     /// The program entry of a game.
     Uninstall(String),
 }
@@ -36,6 +39,8 @@ pub struct Games {
     pub shelf: Vec<Game>,
     pub error: Option<String>,
     pub order: Order,
+    /// The game whose own page is up.
+    open: Option<(Launcher, String)>,
     /// What was read of Steam's art, kept while Prune is open.
     pub posters: HashMap<String, Handle>,
     reading: u64,
@@ -51,12 +56,24 @@ impl Games {
 
     /// Every opening reads again: games come and go while Prune is open.
     pub fn opened(&mut self) -> Vec<Effect> {
+        self.close();
         self.read()
     }
 
     fn read(&mut self) -> Vec<Effect> {
         self.reading += 1;
         vec![Effect::Read(self.reading)]
+    }
+
+    /// Puts one game's page away.
+    pub fn close(&mut self) {
+        self.open = None;
+    }
+
+    /// The game whose page is up, while it is still on the shelf.
+    pub fn open_game(&self) -> Option<&Game> {
+        let (launcher, id) = self.open.as_ref()?;
+        self.shelf.iter().find(|g| g.launcher == *launcher && &g.id == id)
     }
 
     /// Matches what the launchers have to `programs`.
@@ -103,6 +120,14 @@ impl Games {
                 games::sort(&mut self.shelf, order);
                 Vec::new()
             }
+            Msg::Open(launcher, id) => {
+                self.open = Some((launcher, id));
+                Vec::new()
+            }
+            Msg::Back => {
+                self.open = None;
+                Vec::new()
+            }
             Msg::Uninstall(program) => vec![Effect::Uninstall(program)],
         }
     }
@@ -123,6 +148,7 @@ fn sample() -> Vec<Game> {
         folder: None,
         size: Some(size),
         minutes,
+        recent: None,
         last_played,
         program: Some(name.into()),
     })

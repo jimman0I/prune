@@ -20,6 +20,7 @@ fn game(id: &str, name: &str, size: u64, minutes: u64) -> Game {
         folder: None,
         size: Some(size),
         minutes: Some(minutes),
+        recent: None,
         last_played: Some(1_700_000_000),
         program: None,
     }
@@ -130,4 +131,52 @@ fn posters_are_asked_for_once_and_kept() {
     assert!(s.posters.contains_key("10"));
     s.opened();
     assert_eq!(s.update(Msg::Loaded(2, Ok(found()))), wanted(&["20"]));
+}
+
+#[test]
+fn a_game_opens_to_its_own_page_and_back() {
+    let mut a = app();
+    let _ = a.update(Message::Navigate(Screen::Games));
+    let _ = a.update(Message::Games(Msg::Loaded(1, Ok(found()))));
+    press(&mut a, "Details: Sample Quest");
+    let all = said(&a).join("\n");
+    for part in ["Sample Quest", "Steam", "Total play time: 1 h 30 min", "Of all your play time: 94%", "Last played: "]
+    {
+        assert!(all.contains(part), "{part}: {all}");
+    }
+    assert!(!all.contains("Sample Tale"), "one game at a time: {all}");
+    press(&mut a, "Back");
+    assert!(said(&a).join("\n").contains("Sample Tale"));
+    // The rail's own press is a way back too.
+    press(&mut a, "Details: Sample Quest");
+    let _ = a.update(Message::Navigate(Screen::Games));
+    assert!(said(&a).join("\n").contains("Details: Sample Tale"), "{:?}", said(&a));
+}
+
+#[test]
+fn a_game_with_no_record_of_time_says_so() {
+    let mut a = app();
+    let _ = a.update(Message::Navigate(Screen::Games));
+    let mut riot = game("league", "Sample League", 1_000, 0);
+    (riot.launcher, riot.minutes, riot.last_played) = (Launcher::Riot, None, None);
+    let _ = a.update(Message::Games(Msg::Loaded(1, Ok(Arc::new(vec![riot])))));
+    press(&mut a, "Details: Sample League");
+    let all = said(&a).join("\n");
+    assert!(all.contains("Riot keeps no record of play time on this PC."), "{all}");
+    assert!(!all.contains("Total play time"), "no time is not a time of nothing: {all}");
+}
+
+#[test]
+fn the_last_two_weeks_are_shown_only_while_they_still_are_the_last_two_weeks() {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    for (last, shown) in [(now - 86_400, true), (now - 40 * 86_400, false)] {
+        let mut a = app();
+        let _ = a.update(Message::Navigate(Screen::Games));
+        let mut one = game("10", "Sample Quest", 5_000, 600);
+        (one.recent, one.last_played) = (Some(120), Some(last));
+        let _ = a.update(Message::Games(Msg::Loaded(1, Ok(Arc::new(vec![one])))));
+        press(&mut a, "Details: Sample Quest");
+        let all = said(&a).join("\n");
+        assert_eq!(all.contains("Last two weeks: 2 h 0 min"), shown, "{all}");
+    }
 }
