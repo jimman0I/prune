@@ -1,5 +1,5 @@
 //! Simple or Full: which one is chosen, and which one is offered before that.
-use prune_core::interface::{Mode, choose, chosen, mode, offered};
+use prune_core::interface::{self, Mode, choose, chosen, mode, offered};
 use prune_core::settings::{Settings, begin};
 use serde_json::json;
 
@@ -51,4 +51,12 @@ fn the_shortcuts_to_leave_alone_are_kept_in_the_settings() {
     assert_eq!(ignored(&s), [r"C:\Desk\A.lnk"]);
     set_ignored(&mut s, &[]);
     assert!(ignored(&s).is_empty());
+}
+
+#[test]
+fn a_screen_is_visited_for_the_first_time_once() {
+    let mut s = Settings::default();
+    assert!(interface::first_visit(&mut s, "startup"));
+    assert!(!interface::first_visit(&mut s, "startup"));
+    assert!(interface::first_visit(&mut s, "diskmap"));
 }

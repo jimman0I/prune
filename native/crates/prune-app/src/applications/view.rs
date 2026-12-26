@@ -37,6 +37,13 @@ pub const TABLE_ID: &str = "applications-table";
 /// window was used on the left only.
 pub const PAGE_PAD_X: f32 = 48.0;
 pub const PAGE_PAD_Y: f32 = 40.0;
+/// Over a page's title: the help strip above it gives the rest of the space.
+pub const PAGE_TOP: f32 = 16.0;
+
+/// The space round a page.
+pub const fn page_padding() -> Padding {
+    Padding { top: PAGE_TOP, right: PAGE_PAD_X, bottom: PAGE_PAD_Y, left: PAGE_PAD_X }
+}
 
 /// The header row: 32 px of button and a 1 px rule (`grid::HEADER_HEIGHT`).
 const HEADER_ROW: f32 = 32.0;
@@ -135,7 +142,7 @@ pub fn view<'a>(s: &'a Applications, c: Ctx<'a>) -> Element<'a, Msg> {
         parts.push(responsive(move |size| panel(s, &c, size))).height(Length::Fill).into()
     };
     let page = column![head(s, &c), space().height(24), body].width(Length::Fill).height(Length::Fill);
-    container(page).padding([PAGE_PAD_Y, PAGE_PAD_X]).width(Length::Fill).height(Length::Fill).into()
+    container(page).padding(page_padding()).width(Length::Fill).height(Length::Fill).into()
 }
 
 /// The tools beside the heading; the last goes to its own screen.

@@ -7,7 +7,7 @@ use prune_core::i18n::{FluentValue, count, grouped_count};
 use prune_core::programs::view::format_short_date_time;
 
 use super::state::{Duplicates, Msg};
-use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, page_padding};
 use crate::applications::widgets::{checkbox, chip_box, ghost, mono_label, mono_plain, plain, with_alpha};
 use crate::breath;
 use crate::deep_clean::ends::ends;
@@ -48,8 +48,7 @@ pub fn in_sight(n: usize, top: f32, from: f32, to: f32) -> (usize, usize) {
 pub fn view<'a>(s: &'a Duplicates, recent: &'a [String], c: Ctx<'a>) -> Element<'a, Msg> {
     responsive(move |size| {
         let width = size.width - 2.0 * PAGE_PAD_X;
-        let page =
-            container(body(s, recent, c, width, size.height)).padding([PAGE_PAD_Y, PAGE_PAD_X]).width(Length::Fill);
+        let page = container(body(s, recent, c, width, size.height)).padding(page_padding()).width(Length::Fill);
         let page = parts::scroll(page, c.palette)
             .id(PAGE_ID)
             .on_scroll(|v| Msg::Scrolled(v.absolute_offset().y))

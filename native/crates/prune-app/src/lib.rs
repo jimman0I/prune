@@ -16,6 +16,7 @@ pub mod disk_map;
 pub mod drop_zone;
 pub mod duplicates;
 pub mod glide;
+pub mod guide;
 #[cfg(windows)]
 pub mod hunter_widget;
 pub mod installer;

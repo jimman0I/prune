@@ -8,7 +8,7 @@ use prune_core::i18n::grouped_count;
 use super::state::{DiskMap, Msg, View};
 use super::table::{Ctx, files, folder_table, legend, panel, types};
 use super::{map, scan};
-use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, page_padding};
 use crate::applications::widgets::{SEARCH, ghost, icon, mono_label, mono_plain, plain, with_alpha};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts;
@@ -28,7 +28,7 @@ pub fn view<'a>(s: &'a DiskMap, c: Ctx<'a>) -> Element<'a, Msg> {
     responsive(move |size| {
         let width = size.width - 2.0 * PAGE_PAD_X;
         let page = container(body(s, c, width, size.width + COLLAPSED_WIDTH >= WIDE))
-            .padding(Padding { top: PAGE_PAD_Y, right: PAGE_PAD_X, bottom: PAGE_PAD_Y, left: PAGE_PAD_X })
+            .padding(page_padding())
             .width(Length::Fill);
         parts::scroll(page, c.palette).id(PAGE_ID).height(Length::Fill).into()
     })

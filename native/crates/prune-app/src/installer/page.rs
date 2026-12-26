@@ -5,7 +5,7 @@ use iced::{Alignment, Background, Border, Element, Length, Padding, font};
 
 use super::state::{Installer, Msg, Row, Status};
 use super::words;
-use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::page_padding;
 use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts::{self, hairline};
@@ -19,7 +19,7 @@ pub const PAGE_ID: &str = "installer-page";
 pub const SEARCH_ID: &str = "installer-search";
 
 pub fn view<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
-    let page = container(body(s, c)).padding([PAGE_PAD_Y, PAGE_PAD_X]);
+    let page = container(body(s, c)).padding(page_padding());
     parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
 }
 

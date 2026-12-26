@@ -9,7 +9,7 @@ use super::ends::{ends, under};
 use super::state::{DeepClean, Env, Mode, Msg, saved_mode};
 use super::tree::{self, Ctx};
 use super::{banners, footer, log, parts, simple};
-use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, PAGE_TOP};
 use crate::applications::widgets::ghost;
 use crate::rail::COLLAPSED_WIDTH;
 use crate::reading::reading;
@@ -47,9 +47,9 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64, narrow: f32) -> Eleme
         } else {
             column![listing(s, c), container(log::view(s, c)).height(LOG_HEIGHT)].spacing(GAP).into()
         };
-        let page = under(top(s, &c), split, size.height - PAGE_PAD_Y - bottom, least);
+        let page = under(top(s, &c), split, size.height - PAGE_TOP - bottom, least);
         let page =
-            container(page).padding(Padding { top: PAGE_PAD_Y, right: pad, bottom, left: pad }).width(Length::Fill);
+            container(page).padding(Padding { top: PAGE_TOP, right: pad, bottom, left: pad }).width(Length::Fill);
         parts::scroll(page, c.palette).height(Length::Fill).into()
     });
     column![container(body).height(Length::Fill), footer::view(s, c, now_ms)].into()

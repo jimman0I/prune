@@ -1,7 +1,7 @@
 //! The update screen, opened by the side bar's button: the new version, what
 //! can be done about it now, and what is new in it.
 use iced::widget::{Space, column, container, row, space, text};
-use iced::{Alignment, Background, Border, Element, Length, font};
+use iced::{Alignment, Background, Border, Element, Length, Padding, font};
 use prune_core::i18n::{Catalog, FluentValue};
 use prune_core::updates::{Found, Note};
 
@@ -133,7 +133,9 @@ pub fn view<'a>(state: &'a UpdateButton, catalog: &'a Catalog, p: &'static Palet
     if !notes.is_empty() {
         out = out.push(space().height(24)).push(whats_new(notes, catalog, p));
     }
-    let page = container(out).padding([PAGE_PAD_Y, PAGE_PAD_X]);
+    // No help strip here: the title sits where the strip would put it.
+    let pad = Padding { top: 52.0, right: PAGE_PAD_X, bottom: PAGE_PAD_Y, left: PAGE_PAD_X };
+    let page = container(out).padding(pad);
     parts::scroll(page.width(Length::Fill), p).id(PAGE_ID).height(Length::Fill).into()
 }
 

@@ -208,6 +208,8 @@ pub enum Message {
     IconReady(window::Icon),
     /// A later launch's command line.
     SecondInstance(Vec<String>),
+    /// The help strip's.
+    Guide(crate::guide::Msg),
     /// The update button's own messages.
     Update(crate::update_button::Msg),
     /// The tray icon's click or menu.
@@ -358,6 +360,7 @@ pub struct App {
     toast_wake: Option<u64>,
     settings: Settings,
     settings_path: Option<PathBuf>,
+    guide: crate::guide::Guide,
     /// The dialog over the page, if one is open.
     modal: Option<crate::modal::Modal>,
     /// What's new has been open since Prune started.
@@ -395,7 +398,7 @@ impl App {
         let applications = Applications::new(&settings, settings::settings_path());
         let screen = Screen::Dashboard;
         let (top, share) = rail::mark_anchor(screen, interface::modules(&settings));
-        App {
+        let mut app = App {
             screen,
             catalog: Catalog::load(&settings.language),
             theme,
@@ -406,6 +409,7 @@ impl App {
             toast_wake: None,
             settings: settings.clone(),
             settings_path,
+            guide: Default::default(),
             modal: None,
             whats_new_settled: false,
             start,
@@ -469,7 +473,10 @@ impl App {
             settings_saver: Default::default(),
             memory_saver: Default::default(),
             disk_saver: Default::default(),
-        }
+        };
+        // The first screen is a visit like any other; a later save keeps it.
+        app.guide.follow(app.screen, &mut app.settings);
+        app
     }
 
     /// The app plus the task that opens its window and listens for later
@@ -653,6 +660,11 @@ impl App {
                 | Message::Modal(crate::modal::ModalMsg::Junk(crate::deep_clean::junk_dialog::Msg::Scrolled(_)))
         );
         let task = self.update_inner(message);
+        let task = if self.guide.follow(self.screen, &mut self.settings) {
+            Task::batch([task, self.save_settings()])
+        } else {
+            task
+        };
         let task = match self.next_request() {
             Some(open) => Task::batch([task, self.show_request(open)]),
             None => task,
@@ -720,9 +732,27 @@ impl App {
         in_page.or_else(|| self.access_notices().presses.remove(&id))
     }
 
+    /// Simple: the advanced controls of the open screen are showing.
+    pub fn unfolded(&self) -> bool {
+        self.guide.unfolded
+    }
+
     /// What is on the page, or in the dialog over it (its title comes first), and
     /// what a press on each thing means.
     fn access_page(&self) -> (Option<String>, crate::access::Laid<Message>) {
+        let (dialog, page) = self.access_screen();
+        if dialog.is_some() || self.update_is_open() {
+            return (dialog, page);
+        }
+        let items = crate::guide::access(&self.guide, self.screen, self.mode(), &self.catalog);
+        let mut strip = crate::access::lay(items.into_iter().map(|i| i.map(&Message::Guide)).collect(), "guide");
+        strip.nodes.extend(page.nodes);
+        strip.top.extend(page.top);
+        strip.presses.extend(page.presses);
+        (None, strip)
+    }
+
+    fn access_screen(&self) -> (Option<String>, crate::access::Laid<Message>) {
         use crate::access::{Item, lay};
         use crate::deep_clean::access;
         let page = |items: Vec<Item<crate::deep_clean::Msg>>| -> Vec<Item<Message>> {
@@ -806,6 +836,7 @@ impl App {
     fn update_inner(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Navigate(screen) => return self.go(screen),
+            Message::Guide(msg) => self.guide.update(msg),
             Message::ReportBug => return self.open_bug_report(),
             Message::WhatsNewDue => self.whats_new_comes(),
             Message::ModeQuestionDue => self.mode_question_comes(),
@@ -2485,6 +2516,12 @@ impl App {
                 .map(Message::Quarantine)
         } else {
             self.settings_view()
+        };
+        let content: Element<'_, Message> = if self.update_is_open() {
+            content
+        } else {
+            let strip = crate::guide::view(&self.guide, self.screen, self.mode(), &self.catalog, p);
+            column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill).into()
         };
         let menu: Element<'_, Message> = match &self.applications.menu {
             Some(m) if self.screen == Screen::Applications => {

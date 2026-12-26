@@ -6,7 +6,7 @@ Settled with the owner 2026-12-26, who asked for it to be built without stopping
 
 - The same tabs in both. They differ in help, not in features.
 - A strip at the top of every screen holds its help, in the same place everywhere: **Explain**, **Recommended**, and in Simple **More options**. Settings has Explain only.
-- **Explain**: a panel in plain words about this screen, with this PC's numbers where Prune has them. Simple opens it on a screen's first visit; Full only when pressed. Written text, no AI, nothing sent.
+- **Explain**: a panel in plain words about this screen. This PC's numbers are in Recommended's reasons. Simple opens it on a screen's first visit; Full only when pressed. Written text, no AI, nothing sent.
 - **Recommended**: the safe choices for this PC, each with a reason. Simple has them made on arrival; Full makes them when pressed. Ticked is only chosen: the action button and its confirmation stay. What Prune does not recognise is left unticked.
 - **More options** (Simple): the advanced controls are folded until pressed. Full shows everything.
 

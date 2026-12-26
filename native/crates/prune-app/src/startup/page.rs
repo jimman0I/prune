@@ -8,7 +8,7 @@ use prune_core::startup::model::{Group, Item};
 use super::picks;
 use super::state::{Msg, Startup, Which};
 use crate::applications::grid::share;
-use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
+use crate::applications::view::{PAGE_PAD_X, page_padding};
 use crate::applications::widgets::{
     ARROW_DOWN, BadgeKind, LINE, SEARCH, TICK, badge, ghost, ghost_box, icon, mono_label, mono_plain, plain, tile,
     with_alpha,
@@ -68,7 +68,7 @@ pub fn view<'a>(s: &'a Startup, c: Ctx<'a>) -> Element<'a, Msg> {
     responsive(move |size| {
         let width = size.width - 2.0 * PAGE_PAD_X;
         let columns = widths(width, size.width + COLLAPSED_WIDTH >= WIDE);
-        let page = container(body(s, c, columns)).padding([PAGE_PAD_Y, PAGE_PAD_X]);
+        let page = container(body(s, c, columns)).padding(page_padding());
         parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
     })
     .into()

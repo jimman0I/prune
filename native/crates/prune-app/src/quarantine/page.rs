@@ -7,7 +7,7 @@ use prune_core::removal::quarantine::Manifest;
 use super::state::{FILES_COLLAPSED, Msg, Quarantine, Tab, Work};
 use super::words::{self, Rules};
 use super::{backups, history};
-use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y, chip, group};
+use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y, PAGE_TOP, chip, group, page_padding};
 use crate::applications::widgets::{ghost, mono_label, plain, with_alpha};
 use crate::dashboard::page::small;
 use crate::deep_clean::ends::ends;
@@ -40,7 +40,7 @@ const LEAD: f32 = 700.0;
 pub fn view<'a>(q: &'a Quarantine, rules: Rules, c: Ctx<'a>) -> El<'a> {
     responsive(move |size| {
         let width = size.width - 2.0 * PAGE_PAD_X;
-        let page = |content: El<'a>| container(content).padding([PAGE_PAD_Y, PAGE_PAD_X]).width(Length::Fill);
+        let page = |content: El<'a>| container(content).padding(page_padding()).width(Length::Fill);
         let top = column![header(&c), space().height(24), tabs(q, &c), space().height(24)];
         let body: El<'a> = match q.tab {
             Tab::Quarantine => top.push(batches(q, rules, &c, width, size.height)).into(),
@@ -48,7 +48,7 @@ pub fn view<'a>(q: &'a Quarantine, rules: Rules, c: Ctx<'a>) -> El<'a> {
             Tab::History if q.history.rows().is_empty() => top.push(history::nothing(q, &c)).into(),
             // The list scrolls by itself, so that the details stay beside it.
             Tab::History => {
-                let room = size.height - 2.0 * PAGE_PAD_Y;
+                let room = size.height - PAGE_TOP - PAGE_PAD_Y;
                 history::view(q, &c, top.push(history::count(q, &c)).into(), width, room)
             }
         };

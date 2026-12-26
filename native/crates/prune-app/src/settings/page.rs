@@ -9,7 +9,7 @@ use super::state::{Msg, SettingsPage, Slot, Tab};
 use super::switch::switch;
 use super::tabs::{Ctx, panels};
 use crate::admin_restart;
-use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y, chip, group};
+use crate::applications::view::{chip, group, page_padding};
 use crate::applications::widgets::{BadgeKind, LINE, badge, checkbox, icon, mono_label, plain, with_alpha};
 use crate::dashboard::page::{small, small_primary};
 use crate::deep_clean::parts::{self, cross, hairline, radio};
@@ -45,9 +45,8 @@ pub fn view<'a>(s: &'a SettingsPage, c: Ctx<'a>) -> El<'a> {
         out = out.push(trouble(c.with("settings.saveError", why), p)).push(space().height(20));
     }
     let cards = panels(s, &c).into_iter().map(|panel| card(panel, s, &c));
-    let page = container(out.push(Column::with_children(cards).spacing(16)))
-        .padding([PAGE_PAD_Y, PAGE_PAD_X])
-        .width(Length::Fill);
+    let page =
+        container(out.push(Column::with_children(cards).spacing(16))).padding(page_padding()).width(Length::Fill);
     parts::scroll(page, p).id(PAGE_ID).height(Length::Fill).into()
 }
 
