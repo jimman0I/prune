@@ -2,7 +2,7 @@
 //! `sandboxTest.test.js`, `updateCheck.test.js`). Nothing here asks the network.
 use prune_core::http::Answer;
 use prune_core::self_test::run_in;
-use prune_core::updates::{judge, parse_version, release_page};
+use prune_core::updates::{Note, judge, parse_version, release_page};
 
 fn folder(tag: &str) -> std::path::PathBuf {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
@@ -68,4 +68,24 @@ fn only_three_plain_numbers_are_a_version() {
     for bad in ["4.0", "4.0.0.1", "4.0.0-beta", "v4..1", "", "4.+1.0", " 4.0.0"] {
         assert_eq!(parse_version(bad), None, "{bad}");
     }
+}
+
+#[test]
+fn the_release_notes_come_with_it_as_plain_words() {
+    let body = serde_json::json!({
+        "tag_name": "v4.1.0",
+        "body": "<!-- for us -->\r\n### Added\r\n\r\n- **A shelf.** See [every game](https://example.com/x) in `one` list.\r\n* And more.\r\nThanks!\r\n![shot](a.png)\r\n```\r\nnoise\r\n```\r\n",
+    });
+    let found = judge(answer(200, &body.to_string()), "4.0.0").unwrap();
+    assert_eq!(
+        found.notes,
+        [
+            Note::Heading("Added".into()),
+            Note::Item("A shelf. See every game in one list.".into()),
+            Note::Item("And more.".into()),
+            Note::Text("Thanks!".into()),
+        ]
+    );
+    let long = serde_json::json!({ "tag_name": "v4.1.0", "body": "- x\n".repeat(500) });
+    assert_eq!(judge(answer(200, &long.to_string()), "4.0.0").unwrap().notes.len(), 40);
 }

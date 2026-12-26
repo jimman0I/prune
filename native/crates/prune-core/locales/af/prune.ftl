@@ -978,6 +978,12 @@ updateButton-updateToShort = Dateer op na { $version }
 updateButton-couldNotUpdate = Kon nie na { $version } opdateer nie
 updateButton-openDownloadPage = Maak die aflaaibladsy oop
 updateButton-tryAgain = Probeer weer
+updateScreen-youHave = Jy het { $version }
+updateScreen-now = Werk nou op
+updateScreen-later = Later
+updateScreen-closes = Prune maak toe en weer vanself oop.
+updateScreen-downloading = Laai Prune { $version } af
+updateScreen-keepUsing = Jy kan Prune bly gebruik terwyl dit aflaai.
 app-installedApplications = Toepassings
 app-applicationsSummary =
     { $count ->

@@ -3,7 +3,7 @@
 use iced::Task;
 use prune_core::update_install;
 
-use super::{App, Message};
+use super::{App, KeyInput, Message};
 use crate::rail::Stop;
 use crate::settings::state::is_true;
 use crate::update_button::{self, Effect, Msg, Phase, UpdateButton};
@@ -12,6 +12,21 @@ impl App {
     /// The rows of the side bar now.
     pub fn stops(&self) -> Vec<Stop> {
         Stop::order(self.mode(), self.offered_update().is_some(), self.modules())
+    }
+
+    pub fn update_is_open(&self) -> bool {
+        self.update_button.open
+    }
+
+    /// Keys while the update screen is up: Escape leaves it, Enter presses its
+    /// main button, and the side bar's own keys work as everywhere.
+    pub(super) fn update_key(&mut self, k: &KeyInput) -> Task<Message> {
+        let on_a_row = self.focus.is_some_and(|stop| stop != Stop::Update);
+        match k.key.as_str() {
+            "Escape" => self.update_pressed(Msg::Later),
+            "Enter" if !on_a_row => self.update_pressed(Msg::Press),
+            _ => self.shell_key(k),
+        }
     }
 
     pub fn offered_update(&self) -> Option<&UpdateButton> {
@@ -42,6 +57,13 @@ impl App {
     }
 
     pub(super) fn update_pressed(&mut self, msg: Msg) -> Task<Message> {
+        if matches!(msg, Msg::Show) {
+            // Nothing of the screen underneath stays open over this one.
+            self.applications.menu = None;
+            self.disk_map.menu = None;
+            self.startup.menu = None;
+            self.typing = false;
+        }
         let effects = self.update_button.update(msg);
         self.update_effects(effects)
     }

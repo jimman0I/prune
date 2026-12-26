@@ -10,18 +10,16 @@
 //! stands where the icon was, so it can be read with the side bar narrow.
 use std::sync::{Arc, Mutex};
 
-use iced::widget::{column, container, row, space, svg, text};
-use iced::{Background, Border, Element, Shadow, Task, alignment, font};
+use iced::widget::{container, svg, text};
+use iced::{Element, Task, alignment, font};
 use prune_core::i18n::{Catalog, FluentValue};
 use prune_core::update_install::{self, Ready};
 use prune_core::updates::{self, Found};
 
 use crate::app::Message;
-use crate::applications::widgets::ghost;
 use crate::modal::{PANICKED, worker_or};
-use crate::screen::{geist, mono};
+use crate::screen::mono;
 use crate::theme::Palette;
-use crate::uninstall::view::{label, primary};
 
 /// What two lines of the row hold in any of the app's scripts.
 const TWO_LINES: usize = 30;
@@ -41,6 +39,11 @@ pub enum Phase {
 
 #[derive(Debug, Clone)]
 pub enum Msg {
+    /// Open the update screen.
+    Show,
+    /// Leave it, for the screen it was opened over.
+    Later,
+    /// Its main button.
     Press,
     OpenPage,
     /// The page did not open: why.
@@ -63,6 +66,8 @@ pub enum Effect {
 pub struct UpdateButton {
     pub found: Option<Found>,
     pub phase: Phase,
+    /// The update screen is up.
+    pub open: bool,
     /// An installer put this Prune here, and can replace it.
     pub installed: bool,
     pub ready: Option<Arc<Ready>>,
@@ -74,12 +79,13 @@ impl UpdateButton {
     /// What the daily check found, or that it is off now.
     pub fn offer(&mut self, found: Option<Found>, by_itself: bool) -> Vec<Effect> {
         let found = found.filter(|f| f.newer);
-        if self.found != found {
+        if self.found.as_ref().map(|f| f.latest) != found.as_ref().map(|f| f.latest) {
             self.run += 1;
             self.phase = Phase::Idle;
             self.ready = None;
-            self.found = found;
         }
+        self.found = found;
+        self.open &= self.found.is_some();
         let waits = matches!(self.phase, Phase::Idle | Phase::Failed(_));
         if by_itself && self.installed && waits { self.download(false) } else { Vec::new() }
     }
@@ -93,6 +99,8 @@ impl UpdateButton {
 
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
         match msg {
+            Msg::Show => self.open = self.found.is_some(),
+            Msg::Later => self.open = false,
             Msg::Press if !self.installed => return self.page(),
             Msg::Press => match self.phase {
                 Phase::Downloading(_) | Phase::Installing => {}
@@ -145,7 +153,8 @@ impl UpdateButton {
             Phase::Ready => Some(of("updateButton.restartToUpdateShort"))
                 .filter(|word| word.chars().count() <= TWO_LINES)
                 .unwrap_or_else(|| of("updateButton.updateToShort")),
-            Phase::Failed(_) => catalog.t("updateButton.tryAgain", &[]),
+            // The row opens the screen, which says why and offers to try again.
+            Phase::Failed(_) => of("updateButton.updateToShort"),
         }
     }
 
@@ -241,38 +250,3 @@ pub fn mark_size(phase: &Phase, icon: f32) -> f32 {
 }
 
 const ARROW: &str = r#"<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>"#;
-
-pub const TROUBLE_WIDTH: f32 = 320.0;
-
-impl UpdateButton {
-    /// The panel's words for a screen reader. Its other button, Try again, is
-    /// the rail's.
-    pub fn access(&self, catalog: &Catalog) -> Vec<crate::access::Item<Message>> {
-        use crate::access::Item;
-        let Phase::Failed(why) = &self.phase else { return Vec::new() };
-        let version = self.found.as_ref().map(Found::version).unwrap_or_default();
-        let title = catalog.t("updateButton.couldNotUpdate", &[("version", FluentValue::from(version))]);
-        let page = catalog.t("updateButton.openDownloadPage", &[]);
-        vec![Item::live(format!("{title}. {why}")), Item::button(page, Some(Message::Update(Msg::OpenPage)))]
-    }
-}
-
-/// Why it could not be done, beside the row, with what can be done about it.
-pub fn trouble<'a>(state: &'a UpdateButton, catalog: &'a Catalog, p: &'static Palette) -> Option<Element<'a, Message>> {
-    let Phase::Failed(why) = &state.phase else { return None };
-    let version = state.found.as_ref().map(Found::version).unwrap_or_default();
-    let title = catalog.t("updateButton.couldNotUpdate", &[("version", FluentValue::from(version.as_str()))]);
-    let title = label(title, 12.5, p.text_primary).font(geist(font::Weight::Medium));
-    let page =
-        ghost(catalog.t("updateButton.openDownloadPage", &[]), 12.0, false, Some(Message::Update(Msg::OpenPage)), p);
-    let again = primary(catalog.t("updateButton.tryAgain", &[]), Some(Message::Update(Msg::Press)), p);
-    let buttons = row![again, page].spacing(8).align_y(alignment::Vertical::Center).wrap().vertical_spacing(8);
-    let body = column![title, label(why.as_str(), 12.0, p.danger), space().height(6), buttons].spacing(4);
-    let boxed = container(body).width(TROUBLE_WIDTH).padding(14).style(move |_| container::Style {
-        background: Some(Background::Color(p.bg_panel)),
-        border: Border { color: p.border_subtle, width: 1.0, radius: 12.0.into() },
-        shadow: Shadow::default(),
-        ..container::Style::default()
-    });
-    Some(iced::widget::opaque(boxed))
-}

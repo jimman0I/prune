@@ -1008,6 +1008,12 @@ updateButton-updateToShort = Bijwerken naar { $version }
 updateButton-couldNotUpdate = Kon niet bijwerken naar { $version }
 updateButton-openDownloadPage = Downloadpagina openen
 updateButton-tryAgain = Opnieuw proberen
+updateScreen-youHave = Je hebt { $version }
+updateScreen-now = Nu bijwerken
+updateScreen-later = Later
+updateScreen-closes = Prune sluit en opent vanzelf weer.
+updateScreen-downloading = Prune { $version } wordt gedownload
+updateScreen-keepUsing = Je kunt Prune blijven gebruiken tijdens het downloaden.
 app-installedApplications = Geïnstalleerde toepassingen
 app-applicationsSummary =
     { $count ->

@@ -683,7 +683,10 @@ impl App {
             Screen::Dashboard => self.screen.nav_key(),
         };
         let mut snap = crate::access::Snapshot { heading: t(heading), ..Default::default() };
-        if self.screen == Screen::DeepClean {
+        if self.update_is_open() {
+            snap.heading = crate::update_page::title(&self.update_button);
+            snap.summary = crate::update_page::summary(&self.catalog);
+        } else if self.screen == Screen::DeepClean {
             let c = self.deep_clean_ctx();
             snap.heading = crate::deep_clean::simple::title(&c);
             snap.summary = if crate::deep_clean::simple::shows(&self.deep_clean, c.settings) {
@@ -698,7 +701,8 @@ impl App {
             Some(update) if *s == Stop::Update => update.said(&self.catalog),
             _ => t(s.key(self.mode())),
         };
-        snap.nav = self.stops().iter().map(|s| (word(s), *s == Stop::Screen(self.screen))).collect();
+        let here = if self.update_is_open() { Stop::Update } else { Stop::Screen(self.screen) };
+        snap.nav = self.stops().iter().map(|s| (word(s), *s == here)).collect();
         let (dialog, page) = self.access_page();
         (snap.page, snap.page_top, snap.dialog) = (page.nodes, page.top, dialog);
         let notices = self.access_notices();
@@ -706,13 +710,10 @@ impl App {
         snap
     }
 
-    /// What lies over the page or the dialog: an update that did not work, and
-    /// the toasts.
+    /// What lies over the page or the dialog: the toasts.
     fn access_notices(&self) -> crate::access::Laid<Message> {
-        let mut items = self.offered_update().map(|u| u.access(&self.catalog)).unwrap_or_default();
         let toasts = crate::toast::access(&self.toasts, &self.catalog.t("toastHost.dismiss", &[]));
-        items.extend(toasts.into_iter().map(|i| i.map(&Message::Toast)));
-        crate::access::lay(items, "notices")
+        crate::access::lay(toasts.into_iter().map(|i| i.map(&Message::Toast)).collect(), "notices")
     }
 
     /// What a press on this means now. Asked again for each press, so a press
@@ -735,6 +736,10 @@ impl App {
             let title = modal.label(&self.catalog);
             let laid = lay(items, &title);
             return (Some(title), laid);
+        }
+        if self.update_is_open() {
+            let items = crate::update_page::access(&self.update_button, &self.catalog);
+            return (None, lay(items.into_iter().map(|i| i.map(&Message::Update)).collect(), "update"));
         }
         match self.screen {
             Screen::DiskMap => self.disk_map_access(),
@@ -1119,7 +1124,7 @@ impl App {
         match stop {
             Stop::Screen(screen) => self.go(screen),
             Stop::Report => self.open_bug_report(),
-            Stop::Update => self.update_pressed(crate::update_button::Msg::Press),
+            Stop::Update => self.update_pressed(crate::update_button::Msg::Show),
         }
     }
 
@@ -1130,6 +1135,7 @@ impl App {
         self.applications.menu = None;
         self.disk_map.menu = None;
         self.startup.menu = None;
+        self.update_button.open = false;
         self.navigate(screen);
         if was == screen {
             return Task::none();
@@ -1330,6 +1336,11 @@ impl App {
                 _ => Task::none(),
             };
         }
+        // The update screen lies over the screen it was opened from, which
+        // hears nothing. Enter presses its main button.
+        if self.update_is_open() {
+            return self.update_key(k);
+        }
         // An open row menu has the keyboard: Escape and Tab close it, the
         // arrows and Home/End move, Enter chooses.
         if self.screen == Screen::Applications && self.applications.menu.is_some() {
@@ -1377,11 +1388,6 @@ impl App {
             typing: self.typing,
         };
         match match_shortcut(&press) {
-            Some(Shortcut::Settings) => self.go(Screen::Settings),
-            Some(Shortcut::Screen(n)) => match Screen::listed(self.mode(), self.modules()).get(n - 1) {
-                Some(screen) => self.go(*screen),
-                None => Task::none(),
-            },
             // The shortcut belongs to the app, the box to one screen (3.x's
             // `data-app-search`): elsewhere it does nothing.
             Some(Shortcut::Search) if self.screen == Screen::Applications => {
@@ -1402,10 +1408,6 @@ impl App {
                 iced::widget::operation::focus(crate::startup::page::SEARCH_ID)
             }
             Some(Shortcut::Search) => Task::none(),
-            Some(Shortcut::Help) => {
-                self.modal = Some(crate::modal::Modal::Shortcuts);
-                Task::none()
-            }
             None if self.screen == Screen::Applications
                 && !self.typing
                 && !(k.ctrl || k.alt || k.meta)
@@ -1413,6 +1415,33 @@ impl App {
             {
                 self.row_key(&k.key)
             }
+            _ => self.shell_key(k),
+        }
+    }
+
+    /// The keys that work whatever the page shows: the side bar, the shortcuts
+    /// to its screens, and help.
+    pub(super) fn shell_key(&mut self, k: &KeyInput) -> Task<Message> {
+        let press = KeyPress {
+            key: &k.key,
+            code: &k.code,
+            ctrl: k.ctrl,
+            meta: k.meta,
+            shift: k.shift,
+            alt: k.alt,
+            typing: self.typing,
+        };
+        match match_shortcut(&press) {
+            Some(Shortcut::Settings) => self.go(Screen::Settings),
+            Some(Shortcut::Screen(n)) => match Screen::listed(self.mode(), self.modules()).get(n - 1) {
+                Some(screen) => self.go(*screen),
+                None => Task::none(),
+            },
+            Some(Shortcut::Help) => {
+                self.modal = Some(crate::modal::Modal::Shortcuts);
+                Task::none()
+            }
+            Some(Shortcut::Search) => Task::none(),
             None if !(k.ctrl || k.alt || k.meta) => self.focus_key(k),
             None => Task::none(),
         }
@@ -2440,7 +2469,9 @@ impl App {
             pressed: self.caption_pressed,
             maximized: self.maximized,
         });
-        let content: Element<'_, Message> = if self.screen == Screen::Applications {
+        let content: Element<'_, Message> = if self.update_is_open() {
+            crate::update_page::view(&self.update_button, &self.catalog, p).map(Message::Update)
+        } else if self.screen == Screen::Applications {
             let ctx =
                 applications::view::Ctx { catalog: &self.catalog, palette: p, handles: &self.applications.handles };
             applications::view::view(&self.applications, ctx).map(Message::Applications)
@@ -2506,12 +2537,13 @@ impl App {
                 palette: p,
                 catalog: &self.catalog,
                 update: self.offered_update(),
+                update_open: self.update_is_open(),
             },
             rail::Events {
                 press: |stop| match stop {
                     Stop::Screen(screen) => Message::Navigate(screen),
                     Stop::Report => Message::ReportBug,
-                    Stop::Update => Message::Update(crate::update_button::Msg::Press),
+                    Stop::Update => Message::Update(crate::update_button::Msg::Show),
                 },
                 rail_hover: Message::RailHover,
                 item_hover: Message::ItemHover,
@@ -2519,15 +2551,7 @@ impl App {
             self.dark,
         );
         // 3.x: the bar spans the window above everything, the rail too.
-        let trouble = self.offered_update().and_then(|u| crate::update_button::trouble(u, &self.catalog, p));
-        let trouble = trouble.map(|panel| {
-            container(panel)
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .padding(iced::Padding { left: self.rail_width.value() + 8.0, bottom: 24.0, ..iced::Padding::ZERO })
-                .align_y(iced::alignment::Vertical::Bottom)
-        });
-        let body = stack![page, rail].push(trouble).width(Length::Fill).height(Length::Fill);
+        let body = stack![page, rail].width(Length::Fill).height(Length::Fill);
         // 3.x's washes are fixed to the whole window, under the bar as well
         // (which is opaque, so they show below it only).
         let washes = aurora::aurora(p.bg_base, [p.aurora_1, p.aurora_2, p.aurora_3]);

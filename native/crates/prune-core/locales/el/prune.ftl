@@ -1014,6 +1014,12 @@ updateButton-updateToShort = Ενημέρωση στο { $version }
 updateButton-couldNotUpdate = Αδυναμία ενημέρωσης στο { $version }
 updateButton-openDownloadPage = Άνοιγμα σελίδας λήψης
 updateButton-tryAgain = Δοκιμάστε ξανά
+updateScreen-youHave = Έχετε την { $version }
+updateScreen-now = Ενημέρωση τώρα
+updateScreen-later = Αργότερα
+updateScreen-closes = Το Prune κλείνει και ανοίγει ξανά μόνο του.
+updateScreen-downloading = Λήψη του Prune { $version }
+updateScreen-keepUsing = Μπορείτε να συνεχίσετε να χρησιμοποιείτε το Prune κατά τη λήψη.
 app-installedApplications = Εφαρμογές
 app-applicationsSummary =
     { $count ->

@@ -97,7 +97,8 @@ fn update(app: &mut App, shot: Shot) {
     use crate::update_button::Msg;
     app.set_installed(true);
     let _ = app.update(Message::Settings(Set::Set("updateCheck", true.into())));
-    let _ = app.update(Message::Settings(Set::Checked(Ok(Found { latest: [4, 1, 0], newer: true }))));
+    let _ =
+        app.update(Message::Settings(Set::Checked(Ok(Found { latest: [4, 1, 0], newer: true, notes: Vec::new() }))));
     let mut send = |msg| drop(app.update(Message::Update(msg)));
     match shot {
         Shot::UpdateOffered | Shot::UpdateReady => {}

@@ -318,10 +318,10 @@ fn nothing_is_asked_of_the_network_unless_the_setting_says_so() {
     let turned = page.update(Msg::Set("updateCheck", json!(true)), &s);
     assert_eq!(turned, [Effect::Set("updateCheck", json!(true)), Effect::CheckUpdate]);
     assert!(!page.opened(&on).contains(&Effect::CheckUpdate), "one is on its way");
-    page.update(Msg::Checked(Ok(Found { latest: [4, 1, 0], newer: true })), &on);
+    page.update(Msg::Checked(Ok(Found { latest: [4, 1, 0], newer: true, notes: Vec::new() })), &on);
     assert!(!page.opened(&on).contains(&Effect::CheckUpdate), "once a day");
     assert_eq!(page.update(Msg::OpenDownload, &on).len(), 1);
-    page.update(Msg::Checked(Ok(Found { latest: [4, 0, 0], newer: false })), &on);
+    page.update(Msg::Checked(Ok(Found { latest: [4, 0, 0], newer: false, notes: Vec::new() })), &on);
     assert!(page.update(Msg::OpenDownload, &on).is_empty());
     page.update(Msg::Checked(Err("offline".into())), &on);
     assert!(page.opened(&on).contains(&Effect::CheckUpdate), "a failure is not kept for a day");

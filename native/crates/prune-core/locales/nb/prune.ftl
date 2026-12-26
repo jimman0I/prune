@@ -1000,6 +1000,12 @@ updateButton-updateToShort = Oppdater til { $version }
 updateButton-couldNotUpdate = Kunne ikke oppdatere til { $version }
 updateButton-openDownloadPage = Åpne nedlastingssiden
 updateButton-tryAgain = Prøv igjen
+updateScreen-youHave = Du har { $version }
+updateScreen-now = Oppdater nå
+updateScreen-later = Senere
+updateScreen-closes = Prune lukkes og åpnes igjen av seg selv.
+updateScreen-downloading = Laster ned Prune { $version }
+updateScreen-keepUsing = Du kan fortsette å bruke Prune mens det lastes ned.
 app-installedApplications = Programmer
 app-applicationsSummary =
     { $count ->

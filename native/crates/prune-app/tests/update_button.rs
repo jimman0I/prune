@@ -16,7 +16,7 @@ use prune_core::update_install::{Ready, prepare};
 use prune_core::updates::Found;
 
 fn found(latest: [u64; 3], newer: bool) -> Option<Found> {
-    Some(Found { latest, newer })
+    Some(Found { latest, newer, notes: Vec::new() })
 }
 
 fn offered(by_itself: bool) -> (UpdateButton, Vec<Effect>) {
@@ -118,7 +118,7 @@ fn app() -> App {
 
 fn check(app: &mut App, on: bool, latest: [u64; 3], newer: bool) {
     let _ = app.update(Message::Settings(Set::Set("updateCheck", on.into())));
-    let _ = app.update(Message::Settings(Set::Checked(Ok(Found { latest, newer }))));
+    let _ = app.update(Message::Settings(Set::Checked(Ok(Found { latest, newer, notes: Vec::new() }))));
 }
 
 #[test]
@@ -147,8 +147,14 @@ fn the_keyboard_reaches_it_and_starts_it() {
     for _ in 0..8 {
         let _ = a.update(Message::Key(KeyInput::named("Tab")));
     }
+    // Enter opens the screen; Enter again presses its main button.
+    let _ = a.update(Message::Key(KeyInput::named("Enter")));
+    assert!(a.update_is_open());
+    assert_eq!(a.offered_update().unwrap().phase, Phase::Idle);
     let _ = a.update(Message::Key(KeyInput::named("Enter")));
     assert_eq!(a.offered_update().unwrap().phase, Phase::Downloading(0));
+    let _ = a.update(Message::Key(KeyInput::named("Escape")));
+    assert!(!a.update_is_open());
     // The row goes away under the focus: the next Tab starts again at the top.
     let _ = a.update(Message::Settings(Set::Set("updateCheck", false.into())));
     let _ = a.update(Message::Key(KeyInput::named("Tab")));

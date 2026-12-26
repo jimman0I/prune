@@ -229,6 +229,8 @@ pub struct Rail<'a> {
     pub catalog: &'a Catalog,
     /// The newer Prune, when there is one.
     pub update: Option<&'a UpdateButton>,
+    /// The update screen is up: its row is the current one, not a screen's.
+    pub update_open: bool,
 }
 
 /// What the rail's interactions send.
@@ -321,7 +323,7 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
 
     let back = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| glass(p, dark));
     // A screen with no row has no mark.
-    let mark = listed.contains(&rail.active).then_some(mark);
+    let mark = (listed.contains(&rail.active) && !rail.update_open).then_some(mark);
     let panel = container(stack![back].extend(mark.map(Element::from)).push(list))
         .width(rail.width)
         .height(Length::Fill)
@@ -361,7 +363,10 @@ fn chip<'a, M: 'a>(number: usize, height: f32, p: &'static Palette) -> Element<'
 
 fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop, height: f32) -> Element<'a, M> {
     let p = rail.palette;
-    let active = Stop::Screen(rail.active) == stop;
+    let active = match stop {
+        Stop::Update => rail.update_open,
+        _ => !rail.update_open && Stop::Screen(rail.active) == stop,
+    };
     let hovered = rail.hover == Some(stop);
     let update = rail.update.filter(|_| stop == Stop::Update);
     let color = if active || update.is_some() {
@@ -517,6 +522,7 @@ mod tests {
                 palette: crate::theme::palette(true),
                 catalog: &catalog,
                 update: None,
+                update_open: false,
             };
             let events = Events { press: |_| M, rail_hover: |_| M, item_hover: |_, _| M };
             let mut element: Element<'_, M> = item(rail, events, Stop::Screen(Screen::Applications), ROW_HEIGHT);

@@ -215,7 +215,7 @@ pub fn show(app: &mut App, shot: Shot) {
             send(app, Msg::SetMenu(false));
             send(app, Msg::Menu(How::Changed, Err("Access is denied.".into())));
             send(app, Msg::Set("updateCheck", json!(true)));
-            send(app, Msg::Checked(Ok(Found { latest: [4, 1, 0], newer: true })));
+            send(app, Msg::Checked(Ok(Found { latest: [4, 1, 0], newer: true, notes: Vec::new() })));
             send(app, Msg::Scans(6, 48_234_496));
             send(app, Msg::Remember(false));
             send(app, Msg::Saved(Some("There is not enough space on the disk.".into())));

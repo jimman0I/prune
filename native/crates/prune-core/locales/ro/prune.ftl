@@ -1369,6 +1369,12 @@ updateButton-updateToShort = Actualizează la { $version }
 updateButton-couldNotUpdate = Nu s-a putut actualiza la { $version }
 updateButton-openDownloadPage = Deschide pagina de descărcare
 updateButton-tryAgain = Încearcă din nou
+updateScreen-youHave = Aveți { $version }
+updateScreen-now = Actualizează acum
+updateScreen-later = Mai târziu
+updateScreen-closes = Prune se închide și se redeschide singur.
+updateScreen-downloading = Se descarcă Prune { $version }
+updateScreen-keepUsing = Puteți folosi Prune în continuare în timpul descărcării.
 app-installedApplications = Aplicații
 app-applicationsSummary =
     { $count ->

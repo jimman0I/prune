@@ -1095,6 +1095,12 @@ updateButton-updateToShort = Atualizar para { $version }
 updateButton-couldNotUpdate = Não foi possível atualizar para { $version }
 updateButton-openDownloadPage = Abrir a página de download
 updateButton-tryAgain = Tentar novamente
+updateScreen-youHave = Você tem a { $version }
+updateScreen-now = Atualizar agora
+updateScreen-later = Mais tarde
+updateScreen-closes = O Prune fecha e abre de novo sozinho.
+updateScreen-downloading = Baixando o Prune { $version }
+updateScreen-keepUsing = Você pode continuar usando o Prune durante o download.
 app-installedApplications = Aplicativos
 app-applicationsSummary =
     { $count ->
