@@ -103,6 +103,14 @@ Added 2026-12-21, approved by the owner. Built before the modules, so every modu
 
 **Costs.** New text for every recommendation and description, translated into the 40 languages and reviewed like the rest; research and upkeep for the Startup list. The apple-design pass covers the first-run question and the Simple rail.
 
+### Redesigned with the owner, 2026-12-26 (replaces the four-tab Simple above; not built yet)
+
+- Simple and Full show the same tabs. They differ in help, not in features.
+- Every screen has **Explain** (plain words) and **Recommended** (safe choices for this PC, each with a reason). Both are rule-based text, no AI, nothing sent.
+- Simple: Explain open on a screen's first visit, Recommended already ticked, advanced controls folded under **More options**. Full: both on request, everything shown.
+- Ticked is only chosen; the action button and its confirmation stay. What Prune does not recognise is left unticked.
+- Optional modules are available in both modes.
+
 ## First: hardening and trust (not features)
 
 1. **Junction hardening for the elevated copy.** (**Built 2026-12-26**, checked against a link made without admin rights.) Turn on Windows' redirection-trust process policy at the start of the `--elevated` run, so it never follows a folder link made without admin rights. Closes the "junction ancestors" item in `native/perf/phase2b-review.md`. It cannot be undone within a process, so a leftover behind such a link fails with an error instead of being followed. Needs a UAC test run by the owner.
@@ -139,6 +147,8 @@ Added 2026-12-20, approved by the owner. These make Applications smarter instead
 4. **Portable mode.** A marker file next to the exe keeps settings, history and Quarantine beside it instead of in AppData.
 
 ## Make it yours
+
+**4.1 (the owner, 2026-12-26).** Tabs in any order and hideable, the first one being what Prune opens on; an **Edit layout** button per screen (move, hide and resize cards and panels, choose columns, group order) with **Reset layout**. Limits: buttons keep their look and place, warnings and confirmations cannot be hidden, nothing is rotated or freely placed, Settings cannot be hidden. This widens item 2 below, where Dashboard could not be hidden.
 
 Added 2026-12-20, approved by the owner. Settings that change colors, what is shown and the order of things, never how a screen is built. Each is saved in settings and tested in every theme and at the small and default window sizes.
 
