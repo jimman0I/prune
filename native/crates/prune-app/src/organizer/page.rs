@@ -5,7 +5,7 @@ use iced::{Alignment, Background, Border, Element, Length, font};
 use prune_core::organizer::By;
 
 use super::state::{Msg, Organizer};
-use super::words;
+use super::{assist_view, words};
 use crate::applications::view::{chip, page_padding};
 use crate::applications::widgets::{checkbox, ghost};
 use crate::deep_clean::ends::ends;
@@ -54,7 +54,10 @@ fn body<'a>(s: &'a Organizer, c: Ctx<'a>) -> Element<'a, Msg> {
             out = out.push(space().height(6)).push(hint);
         }
         out = out.push(space().height(12)).push(bar(s, &c)).push(space().height(12));
-        out = out.push(panel(list(s, p), p));
+        out = out.push(panel(list(s, &c), p));
+    }
+    if s.root.is_some() && s.problem.is_none() {
+        out = out.push(space().height(24)).push(assist_view::view(s, &c));
     }
     if !s.learned.is_empty() {
         out = out.push(space().height(24)).push(label(c.t("organizer.learned"), 13.0, p.text_secondary));
@@ -67,7 +70,8 @@ fn body<'a>(s: &'a Organizer, c: Ctx<'a>) -> Element<'a, Msg> {
     out.into()
 }
 
-fn list<'a>(s: &'a Organizer, p: &'static Palette) -> Element<'a, Msg> {
+fn list<'a>(s: &'a Organizer, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
     let free = !s.busy;
     let mut rows = column![];
     for (i, one) in s.rows.iter().enumerate() {
@@ -80,6 +84,11 @@ fn list<'a>(s: &'a Organizer, p: &'static Palette) -> Element<'a, Msg> {
         let to = ghost(to, 12.0, false, free.then(|| Msg::Change(one.name.clone())), p);
         let line = row![tick, ends(name, to, 16.0, 6.0)].spacing(12).align_y(Alignment::Center);
         let mut block = column![line].spacing(8);
+        if one.suggested {
+            // Under the file's name, not under its box.
+            let note = label(c.t("organizer.modelSuggested"), 12.0, p.text_muted);
+            block = block.push(row![space().width(36), note]);
+        }
         if s.changing.as_ref() == Some(&one.name) {
             let mut choices = Across::new().spacing(8);
             for folder in s.choices(one) {

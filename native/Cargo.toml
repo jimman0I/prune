@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/prune-core", "crates/prune-app", "crates/prune-cli", "tools/measure"]
+members = ["crates/prune-core", "crates/prune-app", "crates/prune-model", "crates/prune-cli", "tools/measure"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -115,3 +115,10 @@ debug = false
 [profile.dev.package.zeno]
 opt-level = 3
 debug = false
+
+# The model's arithmetic is unusably slow unoptimized.
+[profile.dev.package.candle-core]
+opt-level = 3
+
+[profile.dev.package.gemm]
+opt-level = 3

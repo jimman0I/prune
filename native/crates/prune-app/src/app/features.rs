@@ -33,6 +33,15 @@ impl App {
                 let Some(key) = features::setting(screen) else { return Task::none() };
                 self.settings.set_rest(key, Value::Bool(false));
                 self.anchor_mark();
+                // The model is the one thing downloaded for a module: it goes with it.
+                if screen == Screen::Organizer {
+                    self.organizer.assist.stop();
+                    let gone = crate::modal::worker_or(
+                        |_| prune_core::local_model::remove(&prune_core::local_model::folder()),
+                        None,
+                    );
+                    return Task::batch([gone, self.save_settings()]);
+                }
                 // Its run stops with it; a schedule set in Settings is not its own.
                 self.scheduled_follow();
                 if screen == crate::screen::Screen::ScheduledClean && self.scheduled.on() {

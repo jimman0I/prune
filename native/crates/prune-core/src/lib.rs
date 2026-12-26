@@ -21,6 +21,7 @@ pub mod installer_quit;
 pub mod integration;
 pub mod interface;
 pub mod leftovers;
+pub mod local_model;
 pub mod low_disk;
 pub mod monitor;
 pub mod notify;

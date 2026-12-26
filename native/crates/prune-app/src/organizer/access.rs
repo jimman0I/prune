@@ -4,7 +4,7 @@ use accesskit::Toggled;
 use prune_core::organizer::By;
 
 use super::state::{Msg, Organizer};
-use super::words;
+use super::{assist_view, words};
 use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
 
@@ -37,7 +37,11 @@ pub fn page(s: &Organizer, c: &Ctx) -> Vec<Item<Msg>> {
     }
     for one in s.rows.iter().take(MAX_ROWS / 3) {
         let toggled = if one.ticked { Toggled::True } else { Toggled::False };
-        out.push(Item::check(words::row(one), toggled, free.then(|| Msg::Tick(one.name.clone()))));
+        let mut said = words::row(one);
+        if one.suggested {
+            said = format!("{said}. {}", c.t("organizer.modelSuggested"));
+        }
+        out.push(Item::check(said, toggled, free.then(|| Msg::Tick(one.name.clone()))));
         let change = format!("{}: {}", c.t("organizer.change"), one.name);
         out.push(Item::button(change, free.then(|| Msg::Change(one.name.clone()))));
         if s.changing.as_ref() == Some(&one.name) {
@@ -47,6 +51,9 @@ pub fn page(s: &Organizer, c: &Ctx) -> Vec<Item<Msg>> {
                 out.push(Item::radio(folder, on, choose));
             }
         }
+    }
+    if s.root.is_some() && s.problem.is_none() {
+        out.extend(assist_view::access(s, c));
     }
     if !s.learned.is_empty() {
         out.push(Item::text(c.t("organizer.learned")));

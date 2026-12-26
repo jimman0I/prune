@@ -1,7 +1,7 @@
 //! The one way Prune speaks to another machine: a GET over HTTPS through
 //! Windows' own WinHTTP, with the proxy and the certificates Windows is set up
-//! with. Only the update check and an update's download call it, and only once the
-//! person turned the check on.
+//! with. Only the update check, an update's download and the Organizer's model call
+//! it, and only once the person asked for it.
 use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

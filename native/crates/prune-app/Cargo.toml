@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 prune-core.workspace = true
+prune-model = { path = "../prune-model" }
 # `advanced` for the root event listener (keyboard, wheel and window events
 # reach the app without a subscription), `svg` for the rail's line icons.
 iced = { workspace = true, features = ["advanced", "svg", "image-without-codecs"] }

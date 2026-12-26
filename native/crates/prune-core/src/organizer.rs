@@ -177,6 +177,22 @@ pub fn scan(root: &Path, places: &Places) -> Result<Vec<Found>, Refusal> {
     Ok(out)
 }
 
+/// The folders directly in `root` that files can go into: not links, hidden or
+/// system ones.
+pub fn folders(root: &Path, places: &Places) -> Result<Vec<String>, Refusal> {
+    if let Some(why) = refusal(root, places) {
+        return Err(why);
+    }
+    let entries = std::fs::read_dir(root).map_err(|_| Refusal::NotAFolder)?.flatten();
+    let mut out: Vec<String> = entries
+        .filter(|e| e.metadata().is_ok_and(|m| m.is_dir() && !kept_by_windows(&m)))
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|name| !name.starts_with('.'))
+        .collect();
+    out.sort_by_key(|n| n.to_lowercase());
+    Ok(out)
+}
+
 #[cfg(windows)]
 fn kept_by_windows(meta: &std::fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
@@ -220,7 +236,7 @@ pub fn kind(name: &str) -> Option<Folder> {
 }
 
 /// `yyyy-mm`, in UTC.
-fn month(seconds: u64) -> String {
+pub(crate) fn month(seconds: u64) -> String {
     // Civil-from-days (Howard Hinnant).
     let z = (seconds / 86_400) as i64 + 719_468;
     let era = z / 146_097;

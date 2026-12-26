@@ -3,7 +3,10 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use prune_core::local_model::Model;
 use prune_core::organizer::{self, By, Done, Folder, Found, Move, Refusal};
+
+use super::model::{self, Assist};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Problem {
@@ -39,6 +42,7 @@ pub enum Msg {
     Undone(Result<(Done, Arc<Seen>), Problem>),
     /// Drop one remembered correction.
     Forget(String),
+    Model(model::Msg),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +54,16 @@ pub enum Effect {
     Undo(PathBuf),
     Learn(String, String),
     Forget(String),
+    /// What can this PC run, and which folders are here?
+    CheckPc,
+    Download(&'static Model, u64),
+    RemoveModel,
+    Think {
+        model: &'static Model,
+        files: Vec<Found>,
+        folders: Vec<String>,
+        run: u64,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,7 +72,15 @@ pub struct Row {
     pub folder: String,
     pub ticked: bool,
     /// The person chose the folder.
-    by_hand: bool,
+    pub(super) by_hand: bool,
+    /// The model chose it.
+    pub suggested: bool,
+}
+
+impl Row {
+    pub(super) fn suggested(name: &str, folder: &str) -> Row {
+        Row { name: name.into(), folder: folder.into(), ticked: false, by_hand: false, suggested: true }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -80,6 +102,9 @@ pub struct Organizer {
     /// What the last move or undo came to; `true` for an undo.
     pub last: Option<(bool, Done)>,
     pub advised: bool,
+    pub assist: Assist,
+    /// What the model picked, by file name.
+    pub(super) suggested: BTreeMap<String, String>,
 }
 
 impl Organizer {
@@ -93,6 +118,7 @@ impl Organizer {
         let found = |name: &str| Found { name: name.into(), size: 1, modified: 1_772_700_000 };
         s.files = ["holiday.jpg", "March invoice.pdf", "old-photos.zip", "Sample Setup.msi"].map(found).into();
         s.replan();
+        s.assist = Assist::preview();
         s
     }
 
@@ -106,9 +132,18 @@ impl Organizer {
         named.map_or_else(|| format!("{folder:?}"), |(_, n)| n.clone())
     }
 
+    pub(super) fn files(&self) -> &[Found] {
+        &self.files
+    }
+
+    /// The kinds' folders, in the person's language.
+    pub(super) fn folder_names(&self) -> Vec<String> {
+        self.names.iter().map(|(_, n)| n.clone()).collect()
+    }
+
     /// The folders a file can be sent to.
     pub fn choices(&self, row: &Row) -> Vec<String> {
-        let mut out: Vec<String> = self.names.iter().map(|(_, n)| n.clone()).collect();
+        let mut out = self.model_folders();
         if !out.contains(&row.folder) {
             out.push(row.folder.clone());
         }
@@ -142,8 +177,20 @@ impl Organizer {
         let ticked: Vec<String> = self.rows.iter().filter(|r| r.ticked).map(|r| r.name.clone()).collect();
         self.rows = moves
             .into_iter()
-            .map(|m| Row { ticked: ticked.contains(&m.name), name: m.name, folder: m.folder, by_hand: false })
+            .map(|m| {
+                let ticked = ticked.contains(&m.name);
+                Row { ticked, name: m.name, folder: m.folder, by_hand: false, suggested: false }
+            })
             .collect();
+        if self.by == By::Type {
+            for (name, folder) in self.suggested.clone() {
+                let kept = ticked.contains(&name);
+                self.lay_suggestion(&name, &folder);
+                if let Some(row) = self.rows.iter_mut().find(|r| r.name == name) {
+                    row.ticked = kept;
+                }
+            }
+        }
         self.changing = None;
         self.asking = false;
     }
@@ -152,6 +199,7 @@ impl Organizer {
         self.files.clone_from(&seen.files);
         self.can_undo = seen.can_undo;
         self.rows.clear();
+        self.suggested.retain(|name, _| seen.files.iter().any(|f| f.name == *name));
         self.replan();
     }
 
@@ -212,11 +260,15 @@ impl Organizer {
             Msg::Done(result) => self.came_back(false, result),
             Msg::Undone(result) => self.came_back(true, result),
             Msg::Picked(None) => self.busy = false,
+            Msg::Model(msg) => return self.model_update(msg),
             Msg::Picked(Some(path)) => {
                 self.start();
                 self.files.clear();
                 self.rows.clear();
                 self.advised = false;
+                self.suggested.clear();
+                self.assist.stop();
+                self.assist.found = None;
                 let root = PathBuf::from(path);
                 self.root = Some(root.clone());
                 return vec![Effect::Scan(root)];
@@ -225,6 +277,9 @@ impl Organizer {
             _ if self.busy => {}
             Msg::Browse => return vec![Effect::Browse],
             Msg::Group(by) => {
+                if by != By::Type && matches!(self.assist.step, model::Step::Thinking { .. }) {
+                    self.assist.stop();
+                }
                 self.by = by;
                 self.replan();
             }
@@ -245,7 +300,9 @@ impl Organizer {
                 if let Some(row) = self.rows.iter_mut().find(|r| r.name == name) {
                     row.folder = folder;
                     row.by_hand = true;
+                    row.suggested = false;
                     row.ticked = true;
+                    self.suggested.remove(&name);
                 }
                 self.changing = None;
                 self.asking = false;

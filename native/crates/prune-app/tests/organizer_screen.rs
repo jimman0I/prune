@@ -7,8 +7,9 @@ use std::sync::Arc;
 
 use accesskit::Role;
 use prune_app::app::{App, Message, Startup};
-use prune_app::organizer::{Effect, Msg, Organizer, Problem, Seen};
+use prune_app::organizer::{Effect, Msg, Organizer, Problem, Seen, model};
 use prune_app::screen::Screen;
+use prune_core::local_model::SMALL;
 use prune_core::organizer::{By, Done, Folder, Found, Move, Refusal};
 
 fn names(folder: Folder) -> String {
@@ -108,4 +109,89 @@ fn opening_it_looks_at_downloads_and_shows_each_move() {
     assert!(a.organizer().busy);
     let _ = a.update(Message::Organizer(Msg::Seen(Ok(seen()))));
     assert!(said(&a).iter().any(|w| w.contains("a.pdf") && w.contains("Documents")), "{:?}", said(&a));
+}
+
+/// A folder with a file no rule places, and a PC with the small model on it.
+fn with_model(installed: bool) -> Organizer {
+    let found = |name: &str| Found { name: name.into(), size: 1, modified: 1_772_700_000 };
+    let mut s = Organizer::default();
+    s.names_from(&names, BTreeMap::new());
+    s.show(PathBuf::from("X:/Downloads"));
+    let files = vec![found("a.pdf"), found("b.png"), found("c.xyz")];
+    s.update(Msg::Seen(Ok(Arc::new(Seen { files, can_undo: false }))));
+    s.update(Msg::Model(model::Msg::Looked(model::Pc {
+        installed: installed.then_some(&SMALL),
+        fits: Ok(vec![&SMALL]),
+        folders: vec!["Taxes".into()],
+    })));
+    s
+}
+
+fn suggest(s: &mut Organizer) -> (u64, Vec<String>, Vec<String>) {
+    match &s.update(Msg::Model(model::Msg::Suggest))[..] {
+        [Effect::Think { files, folders, run, .. }] => {
+            (*run, files.iter().map(|f| f.name.clone()).collect(), folders.clone())
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn nothing_is_asked_without_a_model() {
+    let mut s = with_model(false);
+    assert_eq!(s.update(Msg::Model(model::Msg::Suggest)), []);
+    let effects = s.update(Msg::Model(model::Msg::Get(&SMALL)));
+    assert!(matches!(&effects[..], [Effect::Download(m, _)] if m.id == "small"), "{effects:?}");
+    assert_eq!(s.update(Msg::Model(model::Msg::Get(&SMALL))), [], "one at a time");
+}
+
+#[test]
+fn a_suggestion_is_shown_unticked_and_only_from_the_folders_left_on() {
+    let mut s = with_model(true);
+    s.update(Msg::Model(model::Msg::Folder("Music".into())));
+    let (run, files, folders) = suggest(&mut s);
+    // What the rules cannot place, and the plain documents.
+    assert_eq!(files, ["a.pdf", "c.xyz"]);
+    assert!(folders.contains(&"Taxes".to_owned()) && !folders.contains(&"Music".to_owned()));
+    s.update(Msg::Model(model::Msg::Suggested(run, "c.xyz".into(), Some("Taxes".into()))));
+    s.update(Msg::Model(model::Msg::Suggested(run, "a.pdf".into(), None)));
+    let row = s.rows.iter().find(|r| r.name == "c.xyz").unwrap();
+    assert!(row.folder == "Taxes" && row.suggested && !row.ticked);
+    assert!(s.rows.iter().any(|r| r.name == "a.pdf" && r.folder == "Documents" && !r.suggested));
+    // It stays through a change of sorting and back.
+    s.update(Msg::Group(By::Month));
+    s.update(Msg::Group(By::Type));
+    assert!(s.rows.iter().any(|r| r.name == "c.xyz" && r.folder == "Taxes"));
+}
+
+#[test]
+fn answers_after_a_stop_go_nowhere() {
+    let mut s = with_model(true);
+    let (run, ..) = suggest(&mut s);
+    s.update(Msg::Model(model::Msg::Stop));
+    s.update(Msg::Model(model::Msg::Suggested(run, "c.xyz".into(), Some("Taxes".into()))));
+    assert!(!s.rows.iter().any(|r| r.name == "c.xyz"));
+}
+
+#[test]
+fn a_folder_chosen_by_hand_replaces_the_suggestion_for_good() {
+    let mut s = with_model(true);
+    let (run, ..) = suggest(&mut s);
+    s.update(Msg::Model(model::Msg::Suggested(run, "c.xyz".into(), Some("Taxes".into()))));
+    s.update(Msg::To("c.xyz".into(), "Music".into()));
+    assert!(s.rows.iter().any(|r| r.name == "c.xyz" && r.folder == "Music" && !r.suggested && r.ticked));
+    s.update(Msg::Group(By::Month));
+    s.update(Msg::Group(By::Type));
+    assert!(!s.rows.iter().any(|r| r.folder == "Taxes"));
+}
+
+#[test]
+fn sorting_by_month_stops_the_asking() {
+    let mut s = with_model(true);
+    let (run, ..) = suggest(&mut s);
+    s.update(Msg::Group(By::Month));
+    assert_eq!(s.assist.step, model::Step::Idle);
+    s.update(Msg::Model(model::Msg::Suggested(run, "c.xyz".into(), Some("Taxes".into()))));
+    s.update(Msg::Group(By::Type));
+    assert!(!s.rows.iter().any(|r| r.folder == "Taxes"));
 }
