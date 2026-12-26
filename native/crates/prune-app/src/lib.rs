@@ -40,6 +40,7 @@ pub mod render;
 pub mod render_dialogs;
 pub mod restore;
 pub mod schedule;
+pub mod scheduled;
 pub mod screen;
 pub mod settings;
 pub mod shortcut;

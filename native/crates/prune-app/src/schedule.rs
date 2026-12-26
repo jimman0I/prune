@@ -96,6 +96,16 @@ pub fn is_on(automation: Option<&Value>) -> bool {
     schedule_of(automation).is_some()
 }
 
+/// Says what a temporary-files run cleared.
+fn tell(result: &Value) -> Option<prune_core::notify::Shown> {
+    #[cfg(windows)]
+    let _mta = prune_core::programs::loader::KeepMta::hold();
+    let settings = prune_core::settings::load(&prune_core::settings::settings_path());
+    let catalog = prune_core::i18n::Catalog::load(&settings.language);
+    let (title, body) = crate::scheduled::notice(result, &catalog, settings.size_units)?;
+    prune_core::notify::show(&title, &body, || {}).ok()
+}
+
 /// The checker, while there is one. Letting go of it ends it, after a run that
 /// has begun; closing Prune does not wait for that.
 #[derive(Debug, Default)]
@@ -125,8 +135,14 @@ impl Checker {
                         return;
                     }
                     let mut out = out;
+                    // Windows tells of a click only while the notification is kept.
+                    let mut shown = Vec::new();
                     let told = move |check| {
                         if let Check::Ran { result, .. } = check {
+                            if let Some(toast) = tell(&result) {
+                                shown.truncate(3);
+                                shown.insert(0, toast);
+                            }
                             let _ = iced::futures::executor::block_on(out.send(Message::ScheduleRan(result)));
                         }
                     };

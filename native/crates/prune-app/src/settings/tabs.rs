@@ -487,7 +487,12 @@ fn schedule(s: &SettingsPage, c: &Ctx) -> Panel {
     hour.extend(mono(PickId::Minute, "at", clock("minute", 59, figure("minute", 0))).1);
     fields.push((at, hour));
     let task = text("task", "scan");
-    fields.push(mono(PickId::Task, "whatItDoes", one_of("task", [("scan", "measureOnly"), ("clean", "clean")], &task)));
+    let mut does = one_of("task", [("scan", "measureOnly"), ("clean", "clean")], &task);
+    // Set from the Scheduled clean screen: shown here as what it is.
+    if task == "safe" {
+        does.push(Choice::new(c.t("settings.automation.safe"), true, Msg::Schedule("task", json!("safe"))));
+    }
+    fields.push(mono(PickId::Task, "whatItDoes", does));
     p.put(16.0, Block::Picks(fields));
     if task == "clean" {
         p.put(16.0, Block::Warn(c.t("settings.automation.cleanWarning")));

@@ -31,6 +31,12 @@ impl App {
                 let Some(key) = features::setting(screen) else { return Task::none() };
                 self.settings.set_rest(key, Value::Bool(false));
                 self.anchor_mark();
+                // Its run stops with it; a schedule set in Settings is not its own.
+                self.scheduled_follow();
+                if screen == crate::screen::Screen::ScheduledClean && self.scheduled.on() {
+                    let off = self.scheduled_update(crate::scheduled::Msg::Turn(false));
+                    return Task::batch([off, self.save_settings()]);
+                }
                 self.save_settings()
             }
         }
@@ -52,6 +58,7 @@ impl App {
             Preview::Games(s) => crate::games::page::view(s, c).map(|_| Message::Inert),
             Preview::Restore(s) => crate::restore::page::view(s, c).map(|_| Message::Inert),
             Preview::Organizer(s) => crate::organizer::page::view(s, c).map(|_| Message::Inert),
+            Preview::Scheduled(s) => crate::scheduled::page::view(s, c).map(|_| Message::Inert),
         };
         column![banner, screen].width(Length::Fill).height(Length::Fill).into()
     }
@@ -90,6 +97,10 @@ impl App {
             }
             Preview::Organizer(s) => {
                 let items = crate::organizer::access::page(s, &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+            Preview::Scheduled(s) => {
+                let items = crate::scheduled::access::page(s, &c);
                 items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
             }
         };

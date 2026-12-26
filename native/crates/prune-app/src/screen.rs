@@ -25,13 +25,15 @@ pub enum Screen {
     RestorePoints,
     /// Sorts the files in a folder into folders.
     Organizer,
+    /// Clears temporary files once a week.
+    ScheduledClean,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 15] = [
+    pub const ORDER: [Screen; 16] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -45,6 +47,7 @@ impl Screen {
         Screen::Games,
         Screen::RestorePoints,
         Screen::Organizer,
+        Screen::ScheduledClean,
         Screen::Features,
         Screen::Settings,
     ];
@@ -72,6 +75,7 @@ impl Screen {
             Screen::Games => on.games,
             Screen::RestorePoints => on.restore_points,
             Screen::Organizer => on.organizer,
+            Screen::ScheduledClean => on.scheduled_clean,
             _ => true,
         }
     }
@@ -101,6 +105,7 @@ impl Screen {
             Screen::Games => "games",
             Screen::RestorePoints => "restorepoints",
             Screen::Organizer => "organizer",
+            Screen::ScheduledClean => "scheduledClean",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -122,6 +127,7 @@ impl Screen {
             Screen::Games => "nav.games",
             Screen::RestorePoints => "nav.restorePoints",
             Screen::Organizer => "nav.organizer",
+            Screen::ScheduledClean => "nav.scheduledClean",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

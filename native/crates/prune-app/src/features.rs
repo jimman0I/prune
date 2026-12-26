@@ -18,6 +18,7 @@ use crate::organizer::Organizer;
 use crate::quarantine::state::Quarantine;
 use crate::reading::reading;
 use crate::restore::Restore;
+use crate::scheduled::Scheduled;
 use crate::screen::{Screen, geist};
 use crate::theme::Palette;
 use crate::uninstall::view::{label, primary};
@@ -44,6 +45,7 @@ pub enum Preview {
     Games(Box<Games>),
     Restore(Box<Restore>),
     Organizer(Box<Organizer>),
+    Scheduled(Box<Scheduled>),
 }
 
 impl Preview {
@@ -57,6 +59,7 @@ impl Preview {
             Screen::Games => Preview::Games(Box::new(Games::preview())),
             Screen::RestorePoints => Preview::Restore(Box::new(Restore::preview())),
             Screen::Organizer => Preview::Organizer(Box::new(Organizer::preview())),
+            Screen::ScheduledClean => Preview::Scheduled(Box::new(Scheduled::preview())),
             _ => return None,
         })
     }
@@ -71,12 +74,13 @@ impl Preview {
             Preview::Games(_) => Screen::Games,
             Preview::Restore(_) => Screen::RestorePoints,
             Preview::Organizer(_) => Screen::Organizer,
+            Preview::Scheduled(_) => Screen::ScheduledClean,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 8] = [
+pub const OPTIONAL: [Screen; 9] = [
     Screen::Quarantine,
     Screen::Duplicates,
     Screen::BrokenShortcuts,
@@ -85,6 +89,7 @@ pub const OPTIONAL: [Screen; 8] = [
     Screen::Games,
     Screen::RestorePoints,
     Screen::Organizer,
+    Screen::ScheduledClean,
 ];
 
 /// The setting that says whether `screen` was added.
@@ -98,6 +103,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::Games => Some(interface::GAMES),
         Screen::RestorePoints => Some(interface::RESTORE_POINTS),
         Screen::Organizer => Some(interface::ORGANIZER),
+        Screen::ScheduledClean => Some(interface::SCHEDULED_CLEAN),
         _ => None,
     }
 }
@@ -125,6 +131,9 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
             "modules.organizer",
             r#"<path d="M14 14h16l5 6h30v26H14z"/><path d="M28 33h22"/><path d="M43 26l7 7-7 7"/>"#,
         ),
+        Screen::ScheduledClean => {
+            ("modules.scheduledClean", r#"<circle cx="36" cy="27" r="17"/><path d="M36 17v10l8 5"/>"#)
+        }
         Screen::Games => (
             "modules.games",
             r#"<rect x="24" y="18" width="72" height="32" rx="16"/><path d="M41 28v12M35 34h12"/><path d="M72 30v.5M83 39v.5" stroke-width="5"/>"#,

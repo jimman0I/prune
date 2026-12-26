@@ -49,6 +49,7 @@ fn screen_order_and_ids_match_3x() {
             "games",
             "restorepoints",
             "organizer",
+            "scheduledClean",
             "features",
             "settings"
         ]
@@ -71,6 +72,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.games",
             "nav.restorePoints",
             "nav.organizer",
+            "nav.scheduledClean",
             "nav.features",
             "nav.settings"
         ]

@@ -22,6 +22,7 @@ mod organizer;
 mod preferences;
 mod quarantine;
 mod restore;
+mod scheduled;
 mod startup;
 mod update;
 
@@ -244,6 +245,7 @@ pub enum Message {
     Games(crate::games::Msg),
     RestorePoints(crate::restore::Msg),
     Organizer(crate::organizer::Msg),
+    ScheduledClean(crate::scheduled::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
     Settings(crate::settings::Msg),
@@ -355,6 +357,7 @@ pub struct App {
     games: crate::games::Games,
     restore: crate::restore::Restore,
     organizer: crate::organizer::Organizer,
+    scheduled: crate::scheduled::Scheduled,
     /// The read the Games screen wants once the program list has arrived.
     games_waiting: Option<u64>,
     /// The feature being looked at on More features.
@@ -495,6 +498,7 @@ impl App {
             games: Default::default(),
             restore: Default::default(),
             organizer: Default::default(),
+            scheduled: Default::default(),
             games_waiting: None,
             preview: None,
             dashboard: Default::default(),
@@ -743,6 +747,7 @@ impl App {
             Screen::Games => "nav.games",
             Screen::RestorePoints => "nav.restorePoints",
             Screen::Organizer => "nav.organizer",
+            Screen::ScheduledClean => "nav.scheduledClean",
             Screen::Features => "nav.features",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
@@ -853,6 +858,7 @@ impl App {
             Screen::Games => (None, self.games_access()),
             Screen::RestorePoints => (None, self.restore_access()),
             Screen::Organizer => (None, self.organizer_access()),
+            Screen::ScheduledClean => (None, self.scheduled_access()),
             Screen::Features => (None, self.features_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
@@ -1129,6 +1135,7 @@ impl App {
             Message::Games(m) => return self.games_update(m),
             Message::RestorePoints(m) => return self.restore_update(m),
             Message::Organizer(m) => return self.organizer_update(m),
+            Message::ScheduledClean(m) => return self.scheduled_update(m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
             Message::Settings(m) => return self.settings_update(m),
@@ -1303,6 +1310,7 @@ impl App {
             Screen::Games => self.games_opened(),
             Screen::RestorePoints => self.restore_opened(),
             Screen::Organizer => self.organizer_opened(),
+            Screen::ScheduledClean => self.scheduled_opened(),
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         };
@@ -1324,6 +1332,7 @@ impl App {
     /// Windows task that exists, and checked for while Prune is open.
     pub fn set_automation(&mut self, automation: Value) -> Task<Message> {
         self.settings.set_rest("automation", automation.clone());
+        self.scheduled_follow();
         let saved = self.save_settings();
         let checker = if crate::schedule::is_on(Some(&automation)) {
             self.checker.start()
@@ -2643,6 +2652,8 @@ impl App {
             crate::installer::page::view(&self.updates, self.disk_map_ctx()).map(Message::Updates)
         } else if self.screen == Screen::Games {
             crate::games::page::view(&self.games, self.disk_map_ctx()).map(Message::Games)
+        } else if self.screen == Screen::ScheduledClean {
+            crate::scheduled::page::view(&self.scheduled, self.disk_map_ctx()).map(Message::ScheduledClean)
         } else if self.screen == Screen::Organizer {
             crate::organizer::page::view(&self.organizer, self.disk_map_ctx()).map(Message::Organizer)
         } else if self.screen == Screen::RestorePoints {

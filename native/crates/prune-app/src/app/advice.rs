@@ -100,6 +100,7 @@ impl App {
             Screen::Games => self.games_advice(),
             Screen::RestorePoints => self.restore_advice(),
             Screen::Organizer => self.organizer_advice(),
+            Screen::ScheduledClean => self.scheduled_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -320,6 +321,15 @@ impl App {
         }
         let why = Some(self.word("advice.organizerWhy"));
         vec![Line { why, ..Line::said(self.word("advice.organizer")) }]
+    }
+
+    /// Off until the person turns it on: a line, and nothing done for them.
+    fn scheduled_advice(&self) -> Vec<Line> {
+        if self.scheduled.on() {
+            return Vec::new();
+        }
+        let why = Some(self.word("advice.scheduledCleanWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.scheduledClean")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {

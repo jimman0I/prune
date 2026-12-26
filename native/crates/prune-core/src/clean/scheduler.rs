@@ -22,6 +22,11 @@ use crate::{data_dirs, settings, stats};
 
 const CHECK_EVERY: Duration = Duration::from_secs(60);
 
+/// The "always safe" set of the Scheduled safe clean module: temporary files
+/// only. Nothing a program keeps for itself, no history and no logs.
+pub const SAFE_RULES: [&str; 5] =
+    ["user_temp", "windows_system_temp", "defender_temp", "winrar_temp", "windows_installer_orphans"];
+
 /// What the scan found for one rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
@@ -186,7 +191,8 @@ impl Scheduler {
     fn run(&self, automation: &Value, guards: &CleanGuards, now: i64) -> Result<Map<String, Value>, String> {
         let found = self.work.measure(guards)?;
         let mut out = Map::new();
-        if automation["task"] != "clean" {
+        let safe = automation["task"] == "safe";
+        if !safe && automation["task"] != "clean" {
             out.insert("task".into(), json!("scan"));
             out.insert("freedBytes".into(), json!(0));
             out.insert("foundBytes".into(), json!(found.iter().filter_map(|f| f.size_bytes).sum::<u64>()));
@@ -197,9 +203,10 @@ impl Scheduler {
         let ids: Vec<String> = found
             .into_iter()
             .filter(|f| f.recommended && !f.confirm_every_time && f.present && f.size_bytes.unwrap_or(0) > 0)
+            .filter(|f| !safe || SAFE_RULES.contains(&f.id.as_str()))
             .map(|f| f.id)
             .collect();
-        out.insert("task".into(), json!("clean"));
+        out.insert("task".into(), automation["task"].clone());
         if ids.is_empty() {
             out.insert("freedBytes".into(), json!(0));
             out.insert("summary".into(), json!("Nothing to clean."));

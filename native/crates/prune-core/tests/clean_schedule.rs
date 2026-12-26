@@ -249,6 +249,27 @@ fn a_scheduled_clean_quarantines_even_when_settings_say_delete() {
 }
 
 #[test]
+fn the_safe_clean_runs_only_the_temporary_file_rules() {
+    let rig = Rig::new("safe", automation("safe"));
+    let mut work = rig.fake();
+    work.found.push(found("user_temp", true, true, Some(3)));
+    work.found.push(found("chrome_cache", true, true, Some(3)));
+    let Check::Ran { result, .. } = rig.scheduler(work, false).check(at(9, 5, 3, 0)) else { panic!("it was due") };
+    assert_eq!(rig.seen.lock().unwrap().cleaned, [(vec!["user_temp".to_owned()], Removal::Quarantine)]);
+    assert_eq!((&result["task"], &result["movedBytes"]), (&json!("safe"), &json!(10)));
+}
+
+/// Every one of them is a rule there is, and one a clean would tick by itself.
+#[test]
+fn the_temporary_file_rules_are_recommended_ones() {
+    let rules = prune_core::clean::rules::load_builtin().unwrap();
+    for id in prune_core::clean::scheduler::SAFE_RULES {
+        let rule = rules.iter().find(|r| r.id == id).unwrap_or_else(|| panic!("no rule {id}"));
+        assert!(rule.recommended && !rule.confirm_every_time, "{id}");
+    }
+}
+
+#[test]
 fn the_scheduled_clean_never_runs_a_rule_the_scan_proved_empty() {
     let rig = Rig::new("empty", automation("clean"));
     let mut work = rig.fake();
