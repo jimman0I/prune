@@ -95,6 +95,8 @@ export function notices(root) {
     add(`${name} (OFL-1.1, the font)`, readFileSync(join(fonts, file), 'utf8').replace(/\r\n/g, '\n').trim());
   }
   add('SQLite (public domain)', 'The author disclaims copyright to this source code.');
+  const icons = join(root, 'crates', 'prune-app', 'assets', 'appicons', 'LICENSES.txt');
+  add('The app logos in the Installer', readFileSync(icons, 'utf8').replace(/\r\n/g, '\n').trim());
 
   const parts = [...texts].map(([text, what]) => `${rule}\n${what.sort().join('\n')}\n${rule}\n\n${text}\n`).sort();
   return `Prune is under the MIT licence (LICENSE.txt). It is built with the software below,\neach under its own licence.\n\n${parts.join('\n')}`;

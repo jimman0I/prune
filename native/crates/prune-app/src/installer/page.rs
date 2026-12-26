@@ -1,9 +1,10 @@
 //! The screen: popular apps in a grid to pick from, or what a search or a
 //! saved list found; each with its publisher before it is installed.
-use iced::widget::{button, column, container, responsive, row, space, text, text_input};
+use iced::widget::{button, column, container, responsive, row, space, svg, text, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
 use prune_core::popular::{APPS, App, Category};
 
+use super::icons;
 use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
 use crate::applications::view::{PAGE_PAD_X, chip, page_padding};
@@ -132,15 +133,7 @@ fn tile<'a>(s: &'a Installer, c: &Ctx<'a>, app: &'static App, wide: f32) -> Elem
     let package = app.package();
     let row_of = s.rows.iter().find(|r| r.package.id == app.id && r.picked);
     let on = row_of.is_some();
-    let initial = app.name.chars().take(1).collect::<String>();
-    let mark = container(label(initial, 15.0, p.accent_primary).font(geist(font::Weight::Semibold)))
-        .center_x(32)
-        .center_y(32)
-        .style(move |_| container::Style {
-            background: Some(Background::Color(Color { a: 0.14, ..p.accent_primary })),
-            border: Border { radius: 9.0.into(), ..Border::default() },
-            ..container::Style::default()
-        });
+    let mark = mark(app, p);
     // The mark, the padding and the gap are not room for words.
     let room = wide - 32.0 - 24.0 - 10.0;
     let name = label(measure::fit(app.name, room, 13.0, false), 13.0, p.text_primary).font(geist(font::Weight::Medium));
@@ -173,6 +166,34 @@ fn tile<'a>(s: &'a Installer, c: &Ctx<'a>, app: &'static App, wide: f32) -> Elem
                 },
                 ..button::Style::default()
             }
+        })
+        .into()
+}
+
+/// The app's own logo on a plate that both themes can carry, or its first
+/// letter where there is none.
+fn mark<'a>(app: &App, p: &'static Palette) -> Element<'a, Msg> {
+    let (inside, plate): (Element<'a, Msg>, Color) = match icons::of(app.id) {
+        Some(icon) => {
+            // Logos are drawn for light paper: a near-white plate shows every
+            // one of them, where a dark panel loses the black ones.
+            let ink = icon.one_colour.then_some(Color::from_rgb8(0x1f, 0x29, 0x33));
+            let picture = svg(icon.handle.clone()).width(22).height(22).style(move |_, _| svg::Style { color: ink });
+            (picture.into(), Color::from_rgb8(0xf2, 0xf4, 0xf5))
+        }
+        None => {
+            let initial = app.name.chars().take(1).collect::<String>();
+            let letter = label(initial, 15.0, p.accent_primary).font(geist(font::Weight::Semibold));
+            (letter.into(), Color { a: 0.14, ..p.accent_primary })
+        }
+    };
+    container(inside)
+        .center_x(32)
+        .center_y(32)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(plate)),
+            border: Border { radius: 9.0.into(), ..Border::default() },
+            ..container::Style::default()
         })
         .into()
 }

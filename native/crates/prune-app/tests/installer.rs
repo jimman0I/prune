@@ -208,3 +208,15 @@ fn a_category_narrows_what_is_shown() {
     s.update(Msg::Category(Some(Category::Games)));
     assert_eq!(s.category, Some(Category::Games));
 }
+
+#[test]
+fn popular_apps_carry_their_own_icons() {
+    let without: Vec<&str> = prune_core::popular::APPS
+        .iter()
+        .filter(|a| prune_app::installer::icons::of(a.id).is_none())
+        .map(|a| a.name)
+        .collect();
+    // The five no icon set carries keep their first letter.
+    assert_eq!(without, ["Playnite", "WinRAR", "Everything", "Rufus", "SumatraPDF"]);
+    assert!(prune_app::installer::icons::of("Unknown.Package").is_none());
+}
