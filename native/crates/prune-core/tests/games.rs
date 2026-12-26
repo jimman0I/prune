@@ -158,3 +158,46 @@ fn only_games_known_to_be_left_alone_are_suggested() {
     let names: Vec<&str> = games::left_alone(&list, now).iter().map(|g| g.name.as_str()).collect();
     assert_eq!(names, ["Old and big", "Old"]);
 }
+
+#[test]
+fn the_most_played_take_their_share_and_the_rest_are_one() {
+    let played = |name: &str, minutes: Option<u64>| {
+        let mut game = game(Launcher::Steam, name, name, "f", None);
+        game.minutes = minutes;
+        game
+    };
+    let games = [
+        played("C", Some(40)),
+        played("A", Some(60)),
+        played("Unknown", None),
+        played("D", Some(30)),
+        played("Never", Some(0)),
+        played("B", Some(50)),
+        played("E", Some(20)),
+    ];
+    assert_eq!(games::shares(&games, 3), (vec![("A", 60), ("B", 50), ("C", 40)], 50));
+    assert_eq!(games::shares(&games[2..3], 3), (Vec::new(), 0));
+}
+
+#[test]
+fn a_poster_is_found_wherever_steam_keeps_it() {
+    let root = std::env::temp_dir().join(format!("PruneTest-{}-posters", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let art = root.join("appcache").join("librarycache");
+    for file in ["10/library_600x900.jpg", "20/abc123/library_capsule.jpg", "30_library_600x900.jpg", "40/header.jpg"] {
+        let file = file.split('/').fold(art.clone(), |p, part| p.join(part));
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, "x").unwrap();
+    }
+    let found = |id: &str| {
+        games::poster(root.to_str().unwrap(), id)
+            .map(|p| p.strip_prefix(&art).unwrap().to_string_lossy().replace('\\', "/"))
+    };
+    assert_eq!(found("10").as_deref(), Some("10/library_600x900.jpg"));
+    assert_eq!(found("20").as_deref(), Some("20/abc123/library_capsule.jpg"));
+    assert_eq!(found("30").as_deref(), Some("30_library_600x900.jpg"));
+    // A wide banner is no poster, and an id is digits and nothing else.
+    assert_eq!(found("40"), None);
+    assert_eq!(found(r"10\..\10"), None);
+    let _ = std::fs::remove_dir_all(&root);
+}

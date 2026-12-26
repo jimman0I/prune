@@ -150,7 +150,7 @@ fn a_preview_shows_made_up_data_without_adding_or_reading_anything() {
         ("Duplicates", "film.mp4"),
         ("Quarantine", "Old Printer Monitor"),
         ("Broken shortcuts", "Old Photo Editor"),
-        ("Installer", "Sample Editor"),
+        ("Installer", "Firefox"),
     ] {
         let mut a = new_install("full");
         press(&mut a, &format!("Preview: {name}"));

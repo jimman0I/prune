@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use iced::Task;
 use prune_core::programs::launchers::steam_root_from;
+use prune_core::similar_photos::thumbnail;
 
 use super::{App, Message};
 use crate::access::{Laid, lay};
@@ -61,6 +62,10 @@ impl App {
                 let root = steam_root_from(self.applications.programs());
                 read(number, root).map(Message::Games)
             }
+            Effect::Posters(ids) => match steam_root_from(self.applications.programs()) {
+                Some(root) => posters(root, ids).map(Message::Games),
+                None => Task::none(),
+            },
             Effect::Uninstall(program) => self.open_removal(&program),
         }
     }
@@ -70,4 +75,19 @@ impl App {
 fn read(number: u64, steam: Option<String>) -> Task<Msg> {
     let work = move || Ok(Arc::new(prune_core::games::installed(steam.as_deref())));
     answered(work, || Err(PANICKED.into())).map(move |r| Msg::Loaded(number, r))
+}
+
+/// Tall enough for a poster on a scaled screen, small enough to hold many.
+const POSTER_EDGE: u32 = 330;
+
+/// Reads Steam's art, scaled down, on a thread of its own.
+fn posters(steam: String, ids: Vec<String>) -> Task<Msg> {
+    let work = move || {
+        let art = ids.into_iter().filter_map(|id| {
+            let path = prune_core::games::poster(&steam, &id)?;
+            Some((id, thumbnail(&path.to_string_lossy(), POSTER_EDGE)?))
+        });
+        art.collect::<Vec<_>>()
+    };
+    answered(work, Vec::new).map(|found| Msg::Posters(Arc::new(found)))
 }

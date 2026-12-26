@@ -1,5 +1,6 @@
 //! What the screen knows and what each message does to it. Two screens keep a
 //! list like this: apps to put on the PC, and newer versions of those on it.
+use prune_core::popular::Category;
 use prune_core::winget::{Details, Outcome, Package, Source, small_update};
 
 /// How many publishers are asked for at once.
@@ -40,11 +41,14 @@ pub struct Row {
     pub details: Option<Details>,
     pub ticked: bool,
     pub status: Status,
+    /// Chosen among the popular apps: kept through a search, and ticked as
+    /// soon as its publisher is there to see.
+    pub picked: bool,
 }
 
 impl Row {
     fn new(package: Package) -> Self {
-        Row { package, from: None, details: None, ticked: false, status: Status::Idle }
+        Row { package, from: None, details: None, ticked: false, status: Status::Idle, picked: false }
     }
 
     /// What it is, is on screen (its publisher, or what is installed of it),
@@ -93,6 +97,13 @@ pub enum Msg {
     Installed(Package, Outcome),
     /// After the one being installed.
     Stop,
+    /// One of the popular apps, pressed: chosen, or put back.
+    Pick(Package),
+    /// Put back everything chosen.
+    Clear,
+    Category(Option<Category>),
+    /// From a search or a list to the popular apps.
+    Back,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -131,6 +142,8 @@ pub struct Installer {
     pub filing: bool,
     pub asking: bool,
     pub problem: Option<String>,
+    /// The popular apps are narrowed to these.
+    pub category: Option<Category>,
     generation: u64,
     /// The first row whose publisher was not asked for.
     next: usize,
@@ -154,9 +167,23 @@ impl Installer {
         self.rows.iter().filter(|r| r.ticked && r.tickable()).count()
     }
 
-    /// The screen with made-up apps, for a look at it before it is added.
+    /// The screen as it first is, for a look at it before it is added.
     pub fn preview() -> Self {
-        Installer { winget: Some(true), rows: sample(), answered: true, ..Self::default() }
+        Installer { winget: Some(true), ..Self::default() }
+    }
+
+    /// The popular apps are on screen: nothing was searched for or opened.
+    pub fn browsing(&self) -> bool {
+        self.kind == Kind::Install && !self.answered && !self.searching
+    }
+
+    /// An install run is going, or has left something to read.
+    pub fn ran(&self) -> bool {
+        self.rows.iter().any(|r| r.status != Status::Idle)
+    }
+
+    pub fn picked(&self, package: &Package) -> bool {
+        self.rows.iter().any(|r| r.picked && r.package.id == package.id && r.package.source == package.source)
     }
 
     /// The list of newer versions.
@@ -217,9 +244,18 @@ impl Installer {
         }
     }
 
-    /// New rows, and the first few publishers asked for.
+    /// New rows, and the first few publishers asked for. What was picked
+    /// stays, after what was found.
     fn list(&mut self, packages: Vec<Package>) -> Vec<Effect> {
+        let mut picks: Vec<Row> = std::mem::take(&mut self.rows).into_iter().filter(|r| r.picked).collect();
         self.rows = packages.into_iter().map(Row::new).collect();
+        for row in &mut self.rows {
+            let same = |p: &Row| p.package.id == row.package.id && p.package.source == row.package.source;
+            if let Some(at) = picks.iter().position(same) {
+                *row = picks.remove(at);
+            }
+        }
+        self.rows.append(&mut picks);
         self.answered = true;
         self.asking = false;
         self.next = 0;
@@ -227,6 +263,9 @@ impl Installer {
     }
 
     fn ask_next(&mut self) -> Option<Effect> {
+        while self.rows.get(self.next).is_some_and(|r| r.details.is_some()) {
+            self.next += 1;
+        }
         let package = self.rows.get(self.next)?.package.clone();
         self.next += 1;
         Some(Effect::Show(self.generation, package))
@@ -295,13 +334,52 @@ impl Installer {
                 }
             }
             Msg::Shown(number, package, details) => {
-                if number != self.generation {
+                let current = number == self.generation;
+                // A pick outlives the search it was made beside.
+                if let Some(row) = self.row(&package).filter(|r| current || r.picked) {
+                    let first = row.details.is_none();
+                    row.details = Some(details);
+                    row.ticked |= first && row.picked && row.status == Status::Idle;
+                }
+                // Picks are asked about one by one; a list, a few at a time.
+                match current && !self.browsing() {
+                    true => self.ask_next().into_iter().collect(),
+                    false => Vec::new(),
+                }
+            }
+            Msg::Pick(package) => {
+                if !self.ready() {
                     return Vec::new();
                 }
-                if let Some(row) = self.row(&package) {
-                    row.details = Some(details);
+                if self.picked(&package) {
+                    self.rows.retain(|r| r.package.id != package.id || r.status.there());
+                    self.asking &= self.chosen() > 0;
+                    return Vec::new();
                 }
-                self.ask_next().into_iter().collect()
+                self.rows.push(Row { picked: true, ..Row::new(package.clone()) });
+                vec![Effect::Show(self.generation, package)]
+            }
+            Msg::Clear => {
+                if !self.installing() {
+                    self.rows.retain(|r| !r.picked);
+                    self.asking = false;
+                }
+                Vec::new()
+            }
+            Msg::Category(category) => {
+                self.category = category;
+                Vec::new()
+            }
+            Msg::Back => {
+                if !self.installing() {
+                    self.generation += 1;
+                    self.rows.retain(|r| r.picked && !r.status.there());
+                    self.rows.iter_mut().for_each(|r| r.status = Status::Idle);
+                    (self.answered, self.searching, self.asking) = (false, false, false);
+                    (self.problem, self.next) = (None, 0);
+                    self.query.clear();
+                }
+                Vec::new()
             }
             Msg::Open => self.file(Effect::PickList),
             Msg::Save => self.file(Effect::PickSave),
@@ -396,21 +474,4 @@ impl Installer {
         self.problem = Some(why.clone());
         vec![Effect::Say(Said::Failed(why))]
     }
-}
-
-/// Made-up apps for the preview. No name is a real product's.
-fn sample() -> Vec<Row> {
-    [
-        ("Sample Editor", "Sample Studio", "4.2", true, Status::Idle),
-        ("Sample Player", "Example Software", "2.0", true, Status::Idle),
-        ("Sample Archiver", "Demo Works", "24.1", false, Status::Already),
-    ]
-    .into_iter()
-    .map(|(name, publisher, version, ticked, status)| {
-        let id = name.replace(' ', ".");
-        let package = Package { id, name: name.into(), version: version.into(), source: Source::Winget };
-        let details = Some(Details { publisher: Some(publisher.into()), version: Some(version.into()) });
-        Row { package, from: None, details, ticked, status }
-    })
-    .collect()
 }

@@ -1,13 +1,18 @@
 //! What the screen knows and what each message does to it.
+use std::collections::HashMap;
 use std::sync::Arc;
 
+use iced::widget::image::Handle;
 use prune_core::games::{self, Game, Launcher, Order};
 use prune_core::programs::model::Program;
+use prune_core::similar_photos::Picture;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
     /// What the launchers have, before it is matched to the program list.
     Loaded(u64, Result<Arc<Vec<Game>>, String>),
+    /// Poster art, by the game's id.
+    Posters(Arc<Vec<(String, Picture)>>),
     Refresh,
     Sort(Order),
     /// The program entry of a game.
@@ -17,6 +22,8 @@ pub enum Msg {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
     Read(u64),
+    /// The art of these Steam games.
+    Posters(Vec<String>),
     /// The program list's own review.
     Uninstall(String),
 }
@@ -29,6 +36,8 @@ pub struct Games {
     pub shelf: Vec<Game>,
     pub error: Option<String>,
     pub order: Order,
+    /// What was read of Steam's art, kept while Prune is open.
+    pub posters: HashMap<String, Handle>,
     reading: u64,
 }
 
@@ -58,6 +67,18 @@ impl Games {
         }
     }
 
+    /// The Steam games whose art is not in hand yet.
+    fn posters_wanted(&self) -> Vec<Effect> {
+        let ids: Vec<String> = self
+            .found
+            .iter()
+            .flatten()
+            .filter(|g| g.launcher == Launcher::Steam && !self.posters.contains_key(&g.id))
+            .map(|g| g.id.clone())
+            .collect();
+        if ids.is_empty() { Vec::new() } else { vec![Effect::Posters(ids)] }
+    }
+
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
         match msg {
             Msg::Loaded(number, result) => {
@@ -66,6 +87,13 @@ impl Games {
                         Ok(found) => (self.found, self.error) = (Some(found.to_vec()), None),
                         Err(why) => self.error = Some(why),
                     }
+                    return self.posters_wanted();
+                }
+                Vec::new()
+            }
+            Msg::Posters(pictures) => {
+                for (id, p) in pictures.iter() {
+                    self.posters.insert(id.clone(), Handle::from_rgba(p.width, p.height, p.rgba.clone()));
                 }
                 Vec::new()
             }

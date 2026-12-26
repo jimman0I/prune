@@ -7,7 +7,7 @@
 //! keeps a total of the time played, so only its games show one.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::programs::launchers::{
     LauncherApp, match_launcher_app, parse_steam_app_id, read_epic_apps, read_gog_apps, read_steam_apps,
@@ -287,4 +287,33 @@ pub fn left_alone(games: &[Game], now_secs: u64) -> Vec<&Game> {
     let mut left: Vec<&Game> = games.iter().filter(|g| g.last_played.is_some_and(|at| at < limit)).collect();
     left.sort_by_key(|g| std::cmp::Reverse(g.size.unwrap_or(0)));
     left
+}
+
+/// The `most` played games, most first, and the minutes of all the others.
+pub fn shares(games: &[Game], most: usize) -> (Vec<(&str, u64)>, u64) {
+    let mut played: Vec<(&str, u64)> =
+        games.iter().filter_map(|g| Some((g.name.as_str(), g.minutes.filter(|m| *m > 0)?))).collect();
+    played.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+    let others = played.iter().skip(most).map(|p| p.1).sum();
+    played.truncate(most);
+    (played, others)
+}
+
+/// The portrait art Steam keeps on this PC for a game in its library: nothing
+/// is fetched. Where it keeps it has changed over the years.
+pub fn poster(steam: &str, id: &str) -> Option<PathBuf> {
+    // An app id is digits: anything else could name a file elsewhere.
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    const NAMES: [&str; 2] = ["library_600x900.jpg", "library_capsule.jpg"];
+    let art = Path::new(steam).join("appcache").join("librarycache");
+    let own = art.join(id);
+    let inside = std::fs::read_dir(&own).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir());
+    let flat = art.join(format!("{id}_library_600x900.jpg"));
+    std::iter::once(own.clone())
+        .chain(inside)
+        .flat_map(|folder| NAMES.map(|name| folder.join(name)))
+        .chain([flat])
+        .find(|p| p.is_file())
 }

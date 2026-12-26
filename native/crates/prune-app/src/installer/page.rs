@@ -1,15 +1,17 @@
-//! The screen: search or open a list, then each app with its publisher,
-//! version and source, to tick and install.
-use iced::widget::{column, container, row, space, text, text_input};
-use iced::{Alignment, Background, Border, Element, Length, Padding, font};
+//! The screen: popular apps in a grid to pick from, or what a search or a
+//! saved list found; each with its publisher before it is installed.
+use iced::widget::{button, column, container, responsive, row, space, text, text_input};
+use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
+use prune_core::popular::{APPS, App, Category};
 
 use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
-use crate::applications::view::page_padding;
+use crate::applications::view::{PAGE_PAD_X, chip, page_padding};
 use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts::{self, hairline};
 use crate::disk_map::Ctx;
+use crate::measure;
 use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::theme::Palette;
@@ -20,15 +22,20 @@ pub const UPDATES_ID: &str = "updates-page";
 pub const SEARCH_ID: &str = "installer-search";
 
 pub fn view<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
-    let page = container(body(s, c)).padding(page_padding());
     let id = match s.kind {
         Kind::Install => PAGE_ID,
         Kind::Update => UPDATES_ID,
     };
-    parts::scroll(page.width(Length::Fill), c.palette).id(id).height(Length::Fill).into()
+    // The grid has as many columns as the width holds.
+    responsive(move |size| {
+        let room = (size.width - 2.0 * PAGE_PAD_X).max(TILE);
+        let page = container(body(s, Ctx { ..c }, room)).padding(page_padding());
+        parts::scroll(page.width(Length::Fill), c.palette).id(id).height(Length::Fill).into()
+    })
+    .into()
 }
 
-fn body<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
+fn body<'a>(s: &'a Installer, c: Ctx<'a>, room: f32) -> Element<'a, Msg> {
     let p = c.palette;
     let (name, line) = match s.kind {
         Kind::Install => ("nav.installer", "installer.subtitle"),
@@ -47,11 +54,127 @@ fn body<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
         out = out.push(label(why, 12.5, p.danger_ink)).push(space().height(12));
     }
     out = out.push(tools(s, &c)).push(space().height(16));
-    out = out.push(label(words::news(s, &c), 13.0, p.text_secondary));
+    if s.browsing() {
+        return out.push(popular(s, &c, room)).into();
+    }
+    let news = label(words::news(s, &c), 13.0, p.text_secondary);
+    match s.kind {
+        Kind::Install => {
+            let back = (!s.installing()).then_some(Msg::Back);
+            let back = ghost(c.t("features.back"), 12.5, false, back, p);
+            out = out.push(row![back, news].spacing(12).align_y(Alignment::Center));
+        }
+        Kind::Update => out = out.push(news),
+    }
     if !s.rows.is_empty() {
         out = out.push(space().height(12)).push(actions(s, &c)).push(space().height(12)).push(list(s, &c));
     }
     out.into()
+}
+
+/// The narrowest a tile gets before there is one column fewer.
+const TILE: f32 = 240.0;
+const GAP: f32 = 10.0;
+
+/// What is chosen, then the popular apps under their categories. With an
+/// install run to read, its list is there instead.
+fn popular<'a>(s: &'a Installer, c: &Ctx<'a>, room: f32) -> Element<'a, Msg> {
+    let p = c.palette;
+    let mut out = column![];
+    if s.winget == Some(false) {
+        out = out.push(label(words::news(s, c), 13.0, p.text_secondary)).push(space().height(12));
+    }
+    if s.ran() {
+        let back = (!s.installing()).then_some(Msg::Back);
+        let back = ghost(c.t("features.back"), 12.5, false, back, p);
+        return out
+            .push(back)
+            .push(space().height(12))
+            .push(actions(s, c))
+            .push(space().height(12))
+            .push(list(s, c))
+            .into();
+    }
+    // Always there, so that the first pick does not move the apps under it.
+    out = out.push(actions(s, c)).push(space().height(12));
+    // The question comes with the list it is about.
+    if s.asking {
+        return out.push(list(s, c)).into();
+    }
+    let mut chips = row![chip(c.t("applications.filters.all"), s.category.is_none(), Msg::Category(None), p)];
+    for one in Category::ALL {
+        let on = s.category == Some(one);
+        chips = chips.push(chip(c.t(one.key()), on, Msg::Category(Some(one)), p));
+    }
+    out = out.push(chips.spacing(4).wrap());
+    let columns = (((room + GAP) / (TILE + GAP)) as usize).max(1);
+    let wide = (room - GAP * (columns - 1) as f32) / columns as f32;
+    for category in Category::ALL.into_iter().filter(|k| s.category.is_none_or(|on| on == *k)) {
+        let head = label(c.t(category.key()), 14.0, p.text_primary).font(geist(font::Weight::Semibold));
+        out = out.push(space().height(20)).push(head).push(space().height(10));
+        let apps: Vec<&App> = APPS.iter().filter(|a| a.category == category).collect();
+        let mut grid = column![].spacing(GAP);
+        for line in apps.chunks(columns) {
+            let mut across = row![].spacing(GAP);
+            for app in line {
+                across = across.push(tile(s, c, app, wide));
+            }
+            grid = grid.push(across);
+        }
+        out = out.push(grid);
+    }
+    out.into()
+}
+
+/// One app: its initial, its name and, once picked, who publishes it.
+fn tile<'a>(s: &'a Installer, c: &Ctx<'a>, app: &'static App, wide: f32) -> Element<'a, Msg> {
+    let p = c.palette;
+    let package = app.package();
+    let row_of = s.rows.iter().find(|r| r.package.id == app.id && r.picked);
+    let on = row_of.is_some();
+    let initial = app.name.chars().take(1).collect::<String>();
+    let mark = container(label(initial, 15.0, p.accent_primary).font(geist(font::Weight::Semibold)))
+        .center_x(32)
+        .center_y(32)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(Color { a: 0.14, ..p.accent_primary })),
+            border: Border { radius: 9.0.into(), ..Border::default() },
+            ..container::Style::default()
+        });
+    // The mark, the padding and the gap are not room for words.
+    let room = wide - 32.0 - 24.0 - 10.0;
+    let name = label(measure::fit(app.name, room, 13.0, false), 13.0, p.text_primary).font(geist(font::Weight::Medium));
+    let mut words_side = column![name].spacing(2);
+    if let Some(one) = row_of {
+        let facts = words::status(one, c).unwrap_or_else(|| words::facts(one, c));
+        words_side = words_side.push(label(measure::fit(&facts, room, 11.0, false), 11.0, p.text_secondary));
+    }
+    let inside = row![mark, words_side].spacing(10).align_y(Alignment::Center);
+    let press = s.ready().then_some(Msg::Pick(package));
+    button(container(inside).center_y(Length::Fill).clip(true))
+        .padding([0, 12])
+        .width(wide)
+        .height(56)
+        .on_press_maybe(press)
+        .style(move |_, status| {
+            let over = matches!(status, button::Status::Hovered | button::Status::Pressed);
+            let fill = match (on, over) {
+                (true, _) => p.accent_primary_soft,
+                (false, true) => p.surface_hover,
+                (false, false) => p.glass_bg,
+            };
+            button::Style {
+                background: Some(Background::Color(fill)),
+                text_color: p.text_primary,
+                border: Border {
+                    color: if on { p.accent_primary } else { p.glass_border },
+                    width: 1.0,
+                    radius: 12.0.into(),
+                },
+                ..button::Style::default()
+            }
+        })
+        .into()
 }
 
 /// The search field with its button, then the saved lists.
@@ -115,7 +238,13 @@ fn actions<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
         return panel(ends(question, buttons, 16.0, 8.0), p).padding([12, 16]).into();
     }
     let free = s.rows.iter().any(|r| r.tickable() && !r.ticked);
-    let all = ghost(c.t("installer.tickAll"), 12.5, false, free.then_some(Msg::TickAll), p);
+    let all = match s.browsing() {
+        true => {
+            let chosen = s.rows.iter().any(|r| r.picked).then_some(Msg::Clear);
+            ghost(c.t("applications.clearSelection"), 12.5, false, chosen, p)
+        }
+        false => ghost(c.t("installer.tickAll"), 12.5, false, free.then_some(Msg::TickAll), p),
+    };
     let go = (s.ready() && s.chosen() > 0).then_some(Msg::Ask);
     ends(all, primary(words::install(s, c), go, p), 16.0, 8.0)
 }

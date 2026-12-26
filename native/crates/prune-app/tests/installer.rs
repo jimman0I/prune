@@ -1,6 +1,7 @@
 //! The Installer module: what each press asks for. Nothing here starts winget
 //! or opens a file; the work it asks for is looked at, not done.
 use prune_app::installer::{Done, Effect, Installer, Msg, Said, Status};
+use prune_core::popular::Category;
 use prune_core::winget::{Details, Outcome, Package, Source};
 
 fn app(id: &str) -> Package {
@@ -139,8 +140,9 @@ fn saving_says_how_many_and_where() {
 }
 
 #[test]
-fn the_preview_is_made_up() {
-    assert!(Installer::preview().rows.len() >= 3);
+fn the_preview_is_the_popular_apps_with_nothing_chosen() {
+    let preview = Installer::preview();
+    assert!(preview.browsing() && preview.rows.is_empty());
 }
 
 #[test]
@@ -151,4 +153,58 @@ fn leaving_keeps_an_install_running() {
     s.update(Msg::Install);
     s.left();
     assert_eq!(s.rows[0].status, Status::Installing);
+}
+
+#[test]
+fn a_popular_app_is_picked_and_ticked_once_its_publisher_is_known() {
+    let mut s = opened();
+    assert!(s.browsing());
+    let vlc = app("VideoLAN.VLC");
+    assert_eq!(s.update(Msg::Pick(vlc.clone())), [Effect::Show(0, vlc.clone())]);
+    assert!(s.picked(&vlc) && ticked(&s).is_empty(), "not before the publisher is there to see");
+    assert!(s.browsing(), "the apps stay on screen");
+    s.update(Msg::Shown(0, vlc.clone(), published()));
+    assert_eq!(ticked(&s), ["VideoLAN.VLC"]);
+    assert_eq!(s.chosen(), 1);
+    // Pressed again, it is put back.
+    assert_eq!(s.update(Msg::Pick(vlc.clone())), []);
+    assert!(!s.picked(&vlc) && s.rows.is_empty());
+}
+
+#[test]
+fn several_picks_are_each_asked_about_and_cleared_together() {
+    let mut s = opened();
+    for id in ["A.A", "B.B"] {
+        assert_eq!(s.update(Msg::Pick(app(id))), [Effect::Show(0, app(id))]);
+        s.update(Msg::Shown(0, app(id), published()));
+    }
+    assert_eq!(s.chosen(), 2);
+    s.update(Msg::Ask);
+    assert!(s.asking);
+    assert_eq!(s.update(Msg::Clear), []);
+    assert!(s.rows.is_empty() && !s.asking && s.browsing());
+}
+
+#[test]
+fn a_search_replaces_the_picks_view_and_back_returns_to_the_apps() {
+    let mut s = opened();
+    s.update(Msg::Pick(app("A.A")));
+    s.update(Msg::Shown(0, app("A.A"), published()));
+    s.update(Msg::Query("x".into()));
+    s.update(Msg::Search);
+    assert!(!s.browsing());
+    s.update(Msg::Found(1, Ok(vec![app("X.X")])));
+    assert_eq!(s.rows.iter().map(|r| r.package.id.as_str()).collect::<Vec<_>>(), ["X.X", "A.A"], "a pick is kept");
+    assert!(s.update(Msg::Back).is_empty());
+    assert!(s.browsing() && s.query.is_empty());
+    assert_eq!(s.rows.iter().map(|r| r.package.id.as_str()).collect::<Vec<_>>(), ["A.A"]);
+    assert_eq!(ticked(&s), ["A.A"]);
+}
+
+#[test]
+fn a_category_narrows_what_is_shown() {
+    let mut s = opened();
+    assert_eq!(s.category, None);
+    s.update(Msg::Category(Some(Category::Games)));
+    assert_eq!(s.category, Some(Category::Games));
 }

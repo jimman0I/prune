@@ -10,6 +10,7 @@ use prune_app::screen::Screen;
 use prune_core::games::{Game, Launcher, Order};
 use prune_core::programs::loader::Stage;
 use prune_core::programs::model::Program;
+use prune_core::similar_photos::Picture;
 
 fn game(id: &str, name: &str, size: u64, minutes: u64) -> Game {
     Game {
@@ -104,4 +105,29 @@ fn a_game_with_no_entry_says_where_to_remove_it() {
     let _ = a.update(Message::Games(Msg::Loaded(1, Ok(found()))));
     assert!(said(&a).iter().any(|w| w.contains("Remove it from Steam")), "{:?}", said(&a));
     assert!(!said(&a).iter().any(|w| w.starts_with("Uninstall:")));
+}
+
+#[test]
+fn the_top_of_the_screen_adds_up_the_time_played() {
+    let mut a = app();
+    let _ = a.update(Message::Navigate(Screen::Games));
+    let _ = a.update(Message::Games(Msg::Loaded(1, Ok(found()))));
+    let all = said(&a).join("\n");
+    assert!(all.contains("Total play time: 1 h 36 min"), "{all}");
+    assert!(all.contains("Sample Quest 94%, Sample Tale 6%"), "{all}");
+    // Both were last played years ago.
+    assert!(all.contains("Not played in 6 months: 2"), "{all}");
+}
+
+#[test]
+fn posters_are_asked_for_once_and_kept() {
+    let mut s = Games::default();
+    s.opened();
+    let wanted = |ids: &[&str]| vec![Effect::Posters(ids.iter().map(|i| (*i).to_owned()).collect())];
+    assert_eq!(s.update(Msg::Loaded(1, Ok(found()))), wanted(&["10", "20"]));
+    let dot = Picture { width: 1, height: 1, rgba: vec![0; 4] };
+    s.update(Msg::Posters(Arc::new(vec![("10".into(), dot)])));
+    assert!(s.posters.contains_key("10"));
+    s.opened();
+    assert_eq!(s.update(Msg::Loaded(2, Ok(found()))), wanted(&["20"]));
 }

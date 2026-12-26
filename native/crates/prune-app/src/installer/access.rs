@@ -2,6 +2,8 @@
 //! same messages.
 use prune_core::i18n::FluentValue;
 
+use prune_core::popular::{APPS, Category};
+
 use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
 use accesskit::Toggled;
@@ -47,6 +49,12 @@ pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
     }
     // Always there, so that a change in it is read as one.
     out.push(Item::live(words::news(s, c)));
+    if s.browsing() && !s.ran() {
+        return popular(s, c, out);
+    }
+    if s.kind == Kind::Install {
+        out.push(Item::button(c.t("features.back"), (!s.installing()).then_some(Msg::Back)));
+    }
     if s.rows.is_empty() {
         return out;
     }
@@ -63,5 +71,35 @@ pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
         out.push(Item::button(words::install(s, c), (ready && s.chosen() > 0).then_some(Msg::Ask)));
     }
     out.extend(s.rows.iter().take(MAX_ROWS).map(|r| entry(s, r, c)));
+    out
+}
+
+/// What is chosen, the categories and each app as a box to tick.
+fn popular(s: &Installer, c: &Ctx, mut out: Vec<Item<Msg>>) -> Vec<Item<Msg>> {
+    if s.asking {
+        out.push(Item::live(words::ask(s, c)));
+        out.push(Item::button(c.t("installer.cancel"), Some(Msg::Cancel)));
+        out.push(Item::button(words::install(s, c), Some(Msg::Install)));
+        out.extend(s.rows.iter().take(MAX_ROWS).map(|r| entry(s, r, c)));
+        return out;
+    }
+    let chosen = s.rows.iter().any(|r| r.picked).then_some(Msg::Clear);
+    out.push(Item::button(c.t("applications.clearSelection"), chosen));
+    out.push(Item::button(words::install(s, c), (s.ready() && s.chosen() > 0).then_some(Msg::Ask)));
+    out.push(Item::radio(c.t("applications.filters.all"), s.category.is_none(), Some(Msg::Category(None))));
+    for one in Category::ALL {
+        out.push(Item::radio(c.t(one.key()), s.category == Some(one), Some(Msg::Category(Some(one)))));
+    }
+    for app in APPS.iter().filter(|a| s.category.is_none_or(|on| on == a.category)) {
+        let chosen = s.rows.iter().find(|r| r.package.id == app.id && r.picked);
+        let said = match chosen {
+            Some(one) => {
+                format!("{}, {}", app.name, words::status(one, c).unwrap_or_else(|| words::facts(one, c)))
+            }
+            None => app.name.to_owned(),
+        };
+        let toggled = if chosen.is_some() { Toggled::True } else { Toggled::False };
+        out.push(Item::check(said, toggled, s.ready().then(|| Msg::Pick(app.package()))));
+    }
     out
 }

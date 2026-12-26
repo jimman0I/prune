@@ -27,6 +27,7 @@ pub mod monitor;
 pub mod notify;
 pub mod open_request;
 pub mod organizer;
+pub mod popular;
 pub mod programs;
 #[cfg(windows)]
 pub mod redirection_guard;
