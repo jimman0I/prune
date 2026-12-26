@@ -4,6 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use prune_core::games::{self, Game, Order};
 use prune_core::i18n::{FluentValue, grouped};
 use prune_core::programs::view::{format_bytes, format_local_date};
+use prune_core::riot_hours::Riot;
 
 use super::state::Games;
 use crate::disk_map::Ctx;
@@ -121,8 +122,25 @@ pub fn details(s: &Games, game: &Game, c: &Ctx) -> Vec<(String, String)> {
     out
 }
 
+/// What the total of a Riot game is made of.
+pub fn hours_lines(s: &Games, riot: Riot, c: &Ctx) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(typed) = s.hours.typed(riot) {
+        let date = format_local_date(typed.at * 1000).unwrap_or_default();
+        let args = [("hours", FluentValue::from(grouped(typed.minutes / 60))), ("date", FluentValue::from(date))];
+        out.push(c.ta("games.hoursTyped", &args));
+    }
+    let (games, seconds) = s.hours.counted(riot);
+    if games > 0 {
+        let time = duration(seconds / 60, c);
+        let args = [("count", FluentValue::from(games)), ("time", FluentValue::from(time))];
+        out.push(c.ta("games.hoursCounted", &args));
+    }
+    out
+}
+
 /// Said in place of the time, for a launcher that keeps none.
 pub fn no_time(game: &Game, c: &Ctx) -> Option<String> {
     let args = [("launcher", FluentValue::from(game.launcher.name()))];
-    game.minutes.is_none().then(|| c.ta("games.noTime", &args))
+    (game.minutes.is_none() && game.riot.is_none()).then(|| c.ta("games.noTime", &args))
 }

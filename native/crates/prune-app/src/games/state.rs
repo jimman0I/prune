@@ -1,10 +1,12 @@
 //! What the screen knows and what each message does to it.
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use iced::widget::image::Handle;
 use prune_core::games::{self, Game, Launcher, Order};
 use prune_core::programs::model::Program;
+use prune_core::riot_hours::{Hours, Riot};
 use prune_core::similar_photos::Picture;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -18,6 +20,13 @@ pub enum Msg {
     /// One game's own page.
     Open(Launcher, String),
     Back,
+    /// Prune's own record of League and TFT.
+    Hours(Arc<Hours>),
+    /// Why a typed total could not be kept.
+    NotSaved(String),
+    /// The total from before Prune, as typed.
+    TypeHours(String),
+    SaveHours(Riot),
     /// The program entry of a game.
     Uninstall(String),
 }
@@ -27,6 +36,8 @@ pub enum Effect {
     Read(u64),
     /// The art of these Steam games.
     Posters(Vec<String>),
+    /// The typed total, in minutes.
+    SaveHours(Riot, u64),
     /// The program list's own review.
     Uninstall(String),
 }
@@ -41,6 +52,10 @@ pub struct Games {
     pub order: Order,
     /// The game whose own page is up.
     open: Option<(Launcher, String)>,
+    /// League's and TFT's time, which Prune records itself.
+    pub hours: Arc<Hours>,
+    /// What is in the hours box.
+    pub typed: String,
     /// What was read of Steam's art, kept while Prune is open.
     pub posters: HashMap<String, Handle>,
     reading: u64,
@@ -68,6 +83,7 @@ impl Games {
     /// Puts one game's page away.
     pub fn close(&mut self) {
         self.open = None;
+        self.typed.clear();
     }
 
     /// The game whose page is up, while it is still on the shelf.
@@ -80,6 +96,8 @@ impl Games {
     pub fn shelve(&mut self, programs: &[Program]) {
         if let Some(found) = &self.found {
             self.shelf = games::shelve(found, programs);
+            let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+            games::add_hours(&mut self.shelf, &self.hours, now);
             games::sort(&mut self.shelf, self.order);
         }
     }
@@ -120,17 +138,56 @@ impl Games {
                 games::sort(&mut self.shelf, order);
                 Vec::new()
             }
+            Msg::Hours(hours) => {
+                self.hours = hours;
+                Vec::new()
+            }
+            Msg::NotSaved(why) => {
+                self.error = Some(why);
+                Vec::new()
+            }
+            Msg::TypeHours(text) => {
+                self.typed = text;
+                Vec::new()
+            }
+            Msg::SaveHours(game) => {
+                let Some(minutes) = minutes_typed(&self.typed) else { return Vec::new() };
+                self.typed.clear();
+                vec![Effect::SaveHours(game, minutes)]
+            }
             Msg::Open(launcher, id) => {
+                self.typed.clear();
                 self.open = Some((launcher, id));
                 Vec::new()
             }
             Msg::Back => {
-                self.open = None;
+                self.close();
                 Vec::new()
             }
             Msg::Uninstall(program) => vec![Effect::Uninstall(program)],
         }
     }
+}
+
+/// More hours than anyone has had.
+const MOST_HOURS: u64 = 100_000;
+
+/// The minutes in a typed number of hours, as a stats website shows one:
+/// "1,234", "1.234" and "2 000" are thousands, "840.5" has a fraction.
+pub fn minutes_typed(text: &str) -> Option<u64> {
+    let text: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut parts = text.split(['.', ',']);
+    let mut hours = parts.next()?.to_owned();
+    for part in parts {
+        if part.len() != 3 {
+            break;
+        }
+        hours.push_str(part);
+    }
+    if hours.is_empty() || !hours.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    hours.parse::<u64>().ok().filter(|h| *h <= MOST_HOURS).map(|h| h * 60)
 }
 
 /// Made-up games for the preview.
@@ -151,6 +208,7 @@ fn sample() -> Vec<Game> {
         recent: None,
         last_played,
         program: Some(name.into()),
+        riot: None,
     })
     .to_vec()
 }

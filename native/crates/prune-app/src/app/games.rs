@@ -1,9 +1,12 @@
 //! The Games screen in the app: what it reads, and the program list's uninstall
 //! for a game it has an entry for.
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use iced::Task;
 use prune_core::programs::launchers::steam_root_from;
+use prune_core::programs::model::Program;
+use prune_core::riot_hours::{self, Riot};
 use prune_core::similar_photos::thumbnail;
 
 use super::{App, Message};
@@ -59,13 +62,15 @@ impl App {
                     self.games_waiting = Some(number);
                     return Task::none();
                 }
-                let root = steam_root_from(self.applications.programs());
-                read(number, root).map(Message::Games)
+                let programs = self.applications.programs();
+                let root = steam_root_from(programs);
+                Task::batch([read(number, root), count_hours(programs)]).map(Message::Games)
             }
             Effect::Posters(ids) => match steam_root_from(self.applications.programs()) {
                 Some(root) => posters(root, ids).map(Message::Games),
                 None => Task::none(),
             },
+            Effect::SaveHours(game, minutes) => save_hours(game, minutes).map(Message::Games),
             Effect::Uninstall(program) => self.open_removal(&program),
         }
     }
@@ -75,6 +80,25 @@ impl App {
 fn read(number: u64, steam: Option<String>) -> Task<Msg> {
     let work = move || Ok(Arc::new(prune_core::games::installed(steam.as_deref())));
     answered(work, || Err(PANICKED.into())).map(move |r| Msg::Loaded(number, r))
+}
+
+/// Counts the League games whose logs are still there, on a thread of its own.
+fn count_hours(programs: &[Program]) -> Task<Msg> {
+    let logs: Vec<PathBuf> = programs
+        .iter()
+        .filter(|p| p.uninstall_string.as_deref().and_then(riot_hours::of_command) == Some(Riot::League))
+        .filter_map(|p| Some(PathBuf::from(p.install_location.as_deref()?).join("Logs")))
+        .collect();
+    let work = move || Arc::new(riot_hours::count(&logs, true));
+    answered(work, Arc::default).map(Msg::Hours)
+}
+
+fn save_hours(game: Riot, minutes: u64) -> Task<Msg> {
+    let work = move || riot_hours::enter(game, minutes).map(Arc::new).map_err(|e| e.to_string());
+    answered(work, || Err(PANICKED.into())).map(|saved| match saved {
+        Ok(hours) => Msg::Hours(hours),
+        Err(why) => Msg::NotSaved(why),
+    })
 }
 
 /// Tall enough for a poster on a scaled screen, small enough to hold many.

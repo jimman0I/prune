@@ -2,7 +2,7 @@
 //! same messages.
 use prune_core::games::Game;
 
-use super::state::{Games, Msg};
+use super::state::{Games, Msg, minutes_typed};
 use super::words;
 use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
@@ -57,6 +57,14 @@ fn one(s: &Games, game: &Game, c: &Ctx) -> Vec<Item<Msg>> {
     out.push(Item::live(format!("{}, {}", game.name, game.launcher.name())));
     out.extend(words::details(s, game, c).into_iter().map(|(name, value)| Item::text(format!("{name}: {value}"))));
     out.extend(words::no_time(game, c).map(Item::text));
+    if let Some(riot) = game.riot {
+        out.push(Item::text(format!("{}: {}", c.t("games.hoursBefore"), c.t("games.hoursExplain"))));
+        let written = Some(Msg::TypeHours(String::new()));
+        out.push(Item::field(c.t("games.hoursField"), s.typed.clone(), written));
+        let save = minutes_typed(&s.typed).map(|_| Msg::SaveHours(riot));
+        out.push(Item::button(c.t("games.hoursSave"), save));
+        out.extend(words::hours_lines(s, riot, c).into_iter().map(Item::text));
+    }
     if let Some(folder) = &game.folder {
         out.push(Item::text(format!("{}: {folder}", c.t("games.folder"))));
     }

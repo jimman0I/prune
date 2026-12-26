@@ -15,6 +15,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::io::ErrorKind;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +30,7 @@ use super::glob::resolve_action_paths;
 use super::guards::{CleanGuards, Held};
 use super::rules::{Action, Rule};
 use super::top_files::{FILE_LIST_LIMIT, TopFile, merge_top_files};
+use crate::riot_hours;
 
 /// What one rule would take.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -423,6 +425,18 @@ pub fn scan_rule_sharing(
     Ok(Some(scan))
 }
 
+/// The folders the League log rule clears.
+fn league_logs(rule: &Rule) -> Vec<PathBuf> {
+    rule.actions
+        .iter()
+        .flat_map(|action| match action {
+            Action::Delete { paths, .. } => paths.as_slice(),
+            _ => &[],
+        })
+        .map(|p| PathBuf::from(expand_path(p)))
+        .collect()
+}
+
 /// Carries one rule out. A failure is `error` on the result, never a stop: the
 /// other actions and rules carry on. `cancel` reaches only the profile walk and
 /// the wipe, the two that can be stopped without leaving something half done.
@@ -435,6 +449,10 @@ pub fn execute_rule(
 ) -> RuleResult {
     let mut out = RuleResult { id: rule.id.clone(), ..RuleResult::default() };
     let name = rule.name.as_str();
+    // The play time is in these logs and nowhere else on the PC.
+    if rule.id == "league_of_legends_logs" {
+        riot_hours::count(&league_logs(rule), false);
+    }
     let mut registry = Vec::new();
     for action in &rule.actions {
         match action {

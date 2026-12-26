@@ -35,6 +35,7 @@ pub mod relative_time;
 pub mod relaunch;
 pub mod removal;
 pub mod restore_points;
+pub mod riot_hours;
 pub mod self_test;
 pub mod settings;
 pub mod shortcuts;

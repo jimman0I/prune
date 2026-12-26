@@ -10,6 +10,7 @@ use prune_app::screen::Screen;
 use prune_core::games::{Game, Launcher, Order};
 use prune_core::programs::loader::Stage;
 use prune_core::programs::model::Program;
+use prune_core::riot_hours::{Hours, Riot};
 use prune_core::similar_photos::Picture;
 
 fn game(id: &str, name: &str, size: u64, minutes: u64) -> Game {
@@ -23,6 +24,7 @@ fn game(id: &str, name: &str, size: u64, minutes: u64) -> Game {
         recent: None,
         last_played: Some(1_700_000_000),
         program: None,
+        riot: None,
     }
 }
 
@@ -179,4 +181,59 @@ fn the_last_two_weeks_are_shown_only_while_they_still_are_the_last_two_weeks() {
         let all = said(&a).join("\n");
         assert_eq!(all.contains("Last two weeks: 2 h 0 min"), shown, "{all}");
     }
+}
+
+fn league() -> Game {
+    Game {
+        riot: Some(Riot::League),
+        launcher: Launcher::Riot,
+        minutes: None,
+        last_played: None,
+        ..game("lol", "League of Legends", 1, 0)
+    }
+}
+
+#[test]
+fn a_riot_games_time_comes_from_prunes_own_record() {
+    let mut s = Games::default();
+    s.opened();
+    s.update(Msg::Loaded(1, Ok(Arc::new(vec![league()]))));
+    s.shelve(&[]);
+    assert_eq!(s.shelf[0].minutes, None);
+    let mut hours = Hours::default();
+    hours.type_in(Riot::League, 1_250 * 60, 1_800_000_000);
+    s.update(Msg::Hours(Arc::new(hours)));
+    s.shelve(&[]);
+    assert_eq!(s.shelf[0].minutes, Some(75_000));
+}
+
+#[test]
+fn a_typed_total_is_saved_once_it_reads_as_hours() {
+    let mut s = Games::default();
+    s.update(Msg::TypeHours(" 1,234 ".into()));
+    assert_eq!(s.update(Msg::SaveHours(Riot::Tft)), [Effect::SaveHours(Riot::Tft, 1_234 * 60)]);
+    assert!(s.typed.is_empty(), "the box is cleared for what is saved");
+    s.update(Msg::TypeHours("lots".into()));
+    assert_eq!(s.update(Msg::SaveHours(Riot::Tft)), []);
+    for (text, minutes) in [
+        ("840.5", Some(840 * 60)),
+        ("1.234", Some(1_234 * 60)),
+        ("12,5", Some(12 * 60)),
+        ("2 000", Some(120_000)),
+        ("", None),
+        ("999999999", None),
+    ] {
+        assert_eq!(prune_app::games::minutes_typed(text), minutes, "{text}");
+    }
+}
+
+#[test]
+fn leagues_own_page_asks_for_the_total_from_before() {
+    let mut a = app();
+    let _ = a.update(Message::Navigate(Screen::Games));
+    let _ = a.update(Message::Games(Msg::Loaded(1, Ok(Arc::new(vec![league()])))));
+    let _ = a.update(Message::Games(Msg::Open(Launcher::Riot, "lol".into())));
+    let page = said(&a).join("\n");
+    assert!(page.contains("Hours from before Prune"), "{page}");
+    assert!(page.contains("Save"), "{page}");
 }

@@ -1424,7 +1424,7 @@
       "%SYSTEMDRIVE%\\Riot Games\\League of Legends\\Logs"
     ],
     "is_safe": true,
-    "recommended": true,
+    "recommended": false,
     "requiresProgram": "League of Legends"
   },
   {

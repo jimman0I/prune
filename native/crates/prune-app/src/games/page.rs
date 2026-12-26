@@ -1,10 +1,11 @@
 //! The screen: the time played in all and whose it was, three figures, then a
 //! wall of posters in the order chosen.
-use iced::widget::{Column, column, container, image, responsive, row, space, stack, text};
-use iced::{Alignment, Background, Border, Color, ContentFit, Element, Length, font};
+use iced::widget::{Column, column, container, image, responsive, row, space, stack, text, text_input};
+use iced::{Alignment, Background, Border, Color, ContentFit, Element, Length, Padding, font};
 use prune_core::games::Game;
+use prune_core::riot_hours::Riot;
 
-use super::state::{Games, Msg};
+use super::state::{Games, Msg, minutes_typed};
 use super::words;
 use crate::applications::view::{PAGE_PAD_X, chip, page_padding};
 use crate::applications::widgets::{BadgeKind, badge, ghost};
@@ -237,6 +238,9 @@ fn details<'a>(s: &'a Games, c: &Ctx<'a>, game: &'a Game, room: f32) -> Element<
     if let Some(words) = words::no_time(game, c) {
         about = about.push(reading(label(words, 13.0, p.text_secondary), 640.0));
     }
+    if let Some(riot) = game.riot {
+        about = about.push(hours_card(s, c, riot, width));
+    }
     if let Some(folder) = &game.folder {
         let folder = label(folder.clone(), 12.0, p.text_muted).wrapping(text::Wrapping::WordOrGlyph);
         about = about.push(column![label(c.t("games.folder"), 12.0, p.text_muted), folder].spacing(4));
@@ -255,4 +259,41 @@ fn details<'a>(s: &'a Games, c: &Ctx<'a>, game: &'a Game, room: f32) -> Element<
         column![cover, about].spacing(24).into()
     };
     column![back, space().height(16), both].into()
+}
+
+/// Where the total from before Prune is typed, once, and what the figure is
+/// made of.
+fn hours_card<'a>(s: &'a Games, c: &Ctx<'a>, riot: Riot, width: f32) -> Element<'a, Msg> {
+    let p = c.palette;
+    let title = label(c.t("games.hoursBefore"), 13.5, p.text_primary).font(geist(font::Weight::Semibold));
+    let explain = reading(label(c.t("games.hoursExplain"), 12.5, p.text_secondary), 560.0);
+    let save = minutes_typed(&s.typed).map(|_| Msg::SaveHours(riot));
+    let field = text_input(&c.t("games.hoursField"), &s.typed)
+        .on_input(Msg::TypeHours)
+        .on_submit(Msg::SaveHours(riot))
+        .padding(Padding { top: 8.0, right: 12.0, bottom: 8.0, left: 12.0 })
+        .size(13)
+        .width(200)
+        .font(geist(font::Weight::Normal))
+        .style(move |_, status| {
+            let focused = matches!(status, text_input::Status::Focused { .. });
+            text_input::Style {
+                background: Background::Color(p.bg_panel),
+                border: Border {
+                    color: if focused { p.accent_primary } else { p.border_subtle },
+                    width: 1.0,
+                    radius: 10.0.into(),
+                },
+                icon: p.text_muted,
+                placeholder: p.text_muted,
+                value: p.text_primary,
+                selection: p.accent_primary_soft,
+            }
+        });
+    let entry = row![field, ghost(c.t("games.hoursSave"), 12.5, false, save, p)].spacing(10).align_y(Alignment::Center);
+    let mut inside = column![title, explain, entry].spacing(10);
+    for line in words::hours_lines(s, riot, c) {
+        inside = inside.push(label(line, 12.0, p.text_muted));
+    }
+    container(inside).padding([16, 20]).width(width).style(card(p)).into()
 }

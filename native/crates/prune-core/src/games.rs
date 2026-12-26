@@ -13,6 +13,7 @@ use crate::programs::launchers::{
     LauncherApp, match_launcher_app, parse_steam_app_id, read_epic_apps, read_gog_apps, read_steam_apps,
 };
 use crate::programs::model::Program;
+use crate::riot_hours::{self, Hours, Riot};
 
 /// Not played for this long is worth a second look: half a year.
 pub const LEFT_ALONE_DAYS: u64 = 182;
@@ -63,6 +64,8 @@ pub struct Game {
     pub last_played: Option<u64>,
     /// The program entry that uninstalls it.
     pub program: Option<String>,
+    /// League or TFT, whose time Prune records itself.
+    pub riot: Option<Riot>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -186,6 +189,7 @@ pub fn steam_games(root: &str) -> Vec<Game> {
                 recent: time.and_then(|t| t.recent),
                 last_played: time.and_then(|t| t.last),
                 program: None,
+                riot: None,
                 id,
             })
         })
@@ -209,6 +213,7 @@ pub fn from_launcher(launcher: Launcher, apps: Vec<LauncherApp>) -> Vec<Game> {
                 recent: None,
                 last_played: None,
                 program: None,
+                riot: None,
             })
         })
         .collect()
@@ -267,9 +272,20 @@ pub fn shelve(found: &[Game], programs: &[Program]) -> Vec<Game> {
             recent: None,
             last_played: None,
             program: Some(program.id.clone()),
+            riot: program.uninstall_string.as_deref().and_then(riot_hours::of_command),
         });
     }
     shelf
+}
+
+/// Fills League's and TFT's time in from Prune's own record.
+pub fn add_hours(games: &mut [Game], hours: &Hours, now_secs: u64) {
+    for game in games {
+        let Some(riot) = game.riot else { continue };
+        game.minutes = hours.minutes(riot);
+        game.recent = hours.recent(riot, now_secs);
+        game.last_played = hours.last(riot);
+    }
 }
 
 /// What the launchers on this PC have installed; [`shelve`] matches it to the

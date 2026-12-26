@@ -315,7 +315,7 @@ fn what_happens_is_said_once_and_not_rule_by_rule() {
     let done = said(&at(Shot::CleanedToQuarantine));
     assert!(done.contains("Moved 4.3 GB to Quarantine."), "{done}");
     let ask = said(&at(Shot::Confirm));
-    assert!(ask.contains("Move 49 items (4.3 GB) to Quarantine?"), "{ask}");
+    assert!(ask.contains("Move 48 items (4.3 GB) to Quarantine?"), "{ask}");
 }
 
 #[test]

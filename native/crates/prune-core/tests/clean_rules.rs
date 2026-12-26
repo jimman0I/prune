@@ -286,6 +286,8 @@ fn enough_is_recommended_to_make_a_scan_actionable() {
 fn nothing_costly_visible_slowing_or_empty_handed_is_recommended() {
     let rules = load_builtin().unwrap();
     for id in [
+        // The only record of the time played that Prune can count from.
+        "league_of_legends_logs",
         // A large download to get back.
         "npm_cache",
         "yarn_cache",

@@ -71,6 +71,7 @@ fn game(launcher: Launcher, id: &str, name: &str, folder: &str, size: Option<u64
         recent: None,
         last_played: None,
         program: None,
+        riot: None,
     }
 }
 
