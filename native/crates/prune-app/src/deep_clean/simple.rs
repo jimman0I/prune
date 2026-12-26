@@ -9,11 +9,12 @@ use prune_core::settings::Settings;
 
 use super::ends::ends;
 use super::footer::{self, mode_words};
+use super::motion::spinner;
 use super::parts::stop;
 use super::state::{DeepClean, Msg, Row, saved_mode};
 use super::tree::Ctx;
 use super::words::{category_name, rule_description, rule_name};
-use super::{banners, parts};
+use super::{banners, log, parts};
 use crate::applications::view::{PAGE_PAD_X, PAGE_PAD_Y};
 use crate::applications::widgets::{checkbox, ghost, label, mono_plain};
 use crate::reading::reading;
@@ -43,7 +44,11 @@ pub fn headline(s: &DeepClean, c: &Ctx) -> String {
         return c.catalog.t("dashboardQolV3.clean.progress", &args);
     }
     if s.scanning {
-        return c.t("deepClean.before.scanning");
+        if s.scan.total == 0 {
+            return c.t("deepClean.before.scanning");
+        }
+        let args = [("scanned", count(s.scan.done)), ("total", count(s.scan.total))];
+        return c.catalog.t("dashboard.quiet.junkProgress", &args);
     }
     if !s.has_scanned {
         return c.t("dashboardQolV3.clean.measureFirst");
@@ -152,7 +157,20 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64) -> Element<'a, Msg> {
 /// The total and what to do about it.
 fn summary<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
-    let mut out = column![sentence(headline(s, c), 18.0, p.text_primary)].spacing(12);
+    let mut top = row![].spacing(10).align_y(Alignment::Center);
+    // One location can take many seconds, and the count stands still for it.
+    if s.scanning {
+        top = top.push(spinner(14.0, p.accent_primary));
+    }
+    let mut out = column![top.push(sentence(headline(s, c), 18.0, p.text_primary))].spacing(12);
+    if s.scanning && s.scan.total > 0 {
+        out = out.push(log::bar(s.scan.done, s.scan.total, 6.0, *p));
+    }
+    if s.scanning
+        && let Some(words) = log::progress(s, c)
+    {
+        out = out.push(mono_plain(words, 12.0).color(p.text_muted));
+    }
     let mut buttons = row![].spacing(10).align_y(Alignment::Center);
     for a in actions(s, c) {
         buttons = buttons.push(match a.says {

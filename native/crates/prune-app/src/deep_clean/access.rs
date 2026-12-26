@@ -86,7 +86,14 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
 fn short_list(s: &DeepClean, c: &Ctx) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
     let link = |key: &str, msg: Msg| Item::button(t(key), (!s.cleaning).then_some(msg));
-    let mut out = vec![link("freeUp.recentlyRemoved", Msg::OpenQuarantine), Item::live(simple::headline(s, c))];
+    // While it scans the count changes at every location, so it is there to be
+    // read and not read out: the scan's beginning and end are said already.
+    let headline = simple::headline(s, c);
+    let headline = if s.scanning { Item::text(headline) } else { Item::live(headline) };
+    let mut out = vec![link("freeUp.recentlyRemoved", Msg::OpenQuarantine), headline];
+    if s.scanning {
+        out.extend(log::progress(s, c).map(Item::text));
+    }
     out.extend(simple::actions(s, c).into_iter().map(|a| Item::button(a.word, a.says)));
     out.push(Item::text(footer::mode_words(super::state::saved_mode(c.settings), c)));
     for line in simple::lines(s, c) {

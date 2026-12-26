@@ -20,6 +20,7 @@ use super::words::{category_name, rule_name};
 use crate::applications::view::scrollbar_style;
 use crate::applications::widgets::mono_plain;
 use crate::measure;
+use crate::theme::Palette;
 
 pub const LOG_ID: &str = "deep-clean-log";
 const SCROLLBAR: f32 = 10.0;
@@ -204,6 +205,24 @@ pub fn announcement(s: &DeepClean, c: &Ctx) -> Option<String> {
     }
 }
 
+fn filled(colour: Color) -> impl Fn(&iced::Theme) -> container::Style {
+    move |_| container::Style { background: Some(Background::Color(colour)), ..container::Style::default() }
+}
+
+/// How far along, as a line: what is done in the accent, the rest quiet.
+pub fn bar<'a>(done: usize, total: usize, height: f32, p: Palette) -> Element<'a, Msg> {
+    let part = |share: usize| Length::FillPortion(u16::try_from(share).unwrap_or(u16::MAX));
+    let done = done.min(total);
+    let mut bar = row![];
+    if done > 0 {
+        bar = bar.push(container(space()).width(part(done)).height(height).style(filled(p.accent_primary)));
+    }
+    if done < total {
+        bar = bar.push(container(space()).width(part(total - done)).height(height).style(filled(p.surface_hover)));
+    }
+    bar.into()
+}
+
 /// Fills the space it is given.
 pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
@@ -220,27 +239,12 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>) -> Element<'a, Msg> {
         header = header.push(mono_plain(format!("{done} / {total}"), SIZE).color(p.text_secondary));
     }
 
-    let filled = |colour: Color| {
-        move |_: &iced::Theme| container::Style {
-            background: Some(Background::Color(colour)),
-            ..container::Style::default()
-        }
-    };
     let mut col = column![
         container(header).padding([12.0, 16.0]),
         container(space()).width(Length::Fill).height(1).style(filled(p.border_subtle)),
     ];
     if total > 0 {
-        let part = |share: usize| Length::FillPortion(u16::try_from(share).unwrap_or(u16::MAX));
-        let done = done.min(total);
-        let mut bar = row![];
-        if done > 0 {
-            bar = bar.push(container(space()).width(part(done)).height(2).style(filled(p.accent_primary)));
-        }
-        if done < total {
-            bar = bar.push(container(space()).width(part(total - done)).height(2).style(filled(p.surface_hover)));
-        }
-        col = col.push(bar);
+        col = col.push(bar(done, total, 2.0, *p));
     }
     if let Some(words) = progress(s, &c) {
         let words = mono_plain(words, 12.0).color(p.text_secondary).wrapping(text::Wrapping::Word);

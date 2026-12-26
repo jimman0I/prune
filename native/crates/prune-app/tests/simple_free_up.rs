@@ -120,3 +120,18 @@ fn full_mode_is_the_tree_as_it_was() {
     let said = words(&a);
     assert!(said.contains("Select everything") && !said.contains("Show recommended only"));
 }
+
+#[test]
+fn a_scan_says_how_far_it_has_got() {
+    let mut a = app("simple");
+    fixture::list(&mut a);
+    fixture::scan(&mut a, true, false);
+    let total = a.deep_clean().scan.total;
+    let said = words(&a);
+    assert!(said.contains(&format!("Measuring\u{2026} 34 of {total}")), "{said}");
+    // The one long look says what it is looking through meanwhile.
+    assert!(said.contains("48,210 items checked"), "{said}");
+    // Read out once, not at every location.
+    let live: Vec<&str> = said.lines().filter(|l| l.contains(&format!("Scanning {total} locations."))).collect();
+    assert_eq!(live.len(), 1, "{said}");
+}
