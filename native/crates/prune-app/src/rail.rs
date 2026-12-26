@@ -92,7 +92,7 @@ pub(crate) fn icon_svg(body: &str) -> String {
 }
 
 /// NavRail.jsx's line icons, path for path, in `Screen::ORDER`.
-const ICON_BODIES: [&str; 11] = [
+const ICON_BODIES: [&str; 12] = [
     // Dashboard: a gauge.
     r#"<path d="M3.6 17a9 9 0 1 1 16.8 0"/><path d="M12 15l4-5"/><path d="M12 15v.01"/>"#,
     // Disk Map: a tiled treemap.
@@ -111,6 +111,8 @@ const ICON_BODIES: [&str; 11] = [
     r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M11 12h2"/><path d="M8 2v3"/><path d="M16 19v3"/>"#,
     // Installer: something put into a box.
     r#"<path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>"#,
+    // App updates: round again.
+    r#"<path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9"/><path d="M18.5 2.5v4h-4"/><path d="M20.5 12a8.5 8.5 0 0 1-14.6 5.9"/><path d="M5.5 21.500v-4h4"/>"#,
     // More features: a place for one more.
     r#"<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8.5v7"/><path d="M8.5 12h7"/>"#,
     // Settings: a gear.
@@ -130,7 +132,7 @@ pub enum Stop {
 
 impl Stop {
     /// From top to bottom, as Tab goes.
-    pub const ORDER: [Stop; 12] = {
+    pub const ORDER: [Stop; 13] = {
         let s = Screen::ORDER;
         [
             Stop::Screen(s[0]),
@@ -143,15 +145,16 @@ impl Stop {
             Stop::Screen(s[7]),
             Stop::Screen(s[8]),
             Stop::Screen(s[9]),
-            Stop::Report,
             Stop::Screen(s[10]),
+            Stop::Report,
+            Stop::Screen(s[11]),
         ]
     };
 
     /// The same while there is a newer Prune to offer: above the two at the end.
-    pub const WITH_UPDATE: [Stop; 13] = {
+    pub const WITH_UPDATE: [Stop; 14] = {
         let o = Stop::ORDER;
-        [o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], Stop::Update, o[10], o[11]]
+        [o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], o[10], Stop::Update, o[11], o[12]]
     };
 
     pub fn order(update: bool, on: Modules) -> Vec<Stop> {
@@ -174,11 +177,11 @@ impl Stop {
 }
 
 /// The icons as SVG documents, in `Screen::ORDER`.
-pub fn icon_sources() -> [String; 11] {
+pub fn icon_sources() -> [String; 12] {
     ICON_BODIES.map(icon_svg)
 }
 
-static ICONS: LazyLock<[svg::Handle; 11]> =
+static ICONS: LazyLock<[svg::Handle; 12]> =
     LazyLock::new(|| icon_sources().map(|s| svg::Handle::from_memory(s.into_bytes())));
 
 static REPORT_ICON: LazyLock<svg::Handle> =
@@ -541,7 +544,8 @@ mod tests {
         )
         .expect("NavRail.jsx");
         // NavRail.jsx has no row for what 4.0 added.
-        let added = [Screen::BrokenShortcuts.index(), Screen::Installer.index(), Screen::Features.index()];
+        let new = [Screen::BrokenShortcuts, Screen::Installer, Screen::Updates, Screen::Features];
+        let added = new.map(|s| s.index());
         let ported = ICON_BODIES.iter().enumerate().filter(|(i, _)| !added.contains(i)).map(|(_, body)| *body);
         let ours = ported.collect::<String>() + REPORT_BODY;
         let end = src.find("function ActionItem").expect("what follows REPORT_ICON");

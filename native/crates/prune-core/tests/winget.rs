@@ -36,6 +36,21 @@ const LIST: &str = r#"{
   "WinGetVersion" : "1.30.320"
 }"#;
 
+/// The shape of `winget upgrade --source winget`, with made-up apps.
+const UPGRADE: &str = "Name                    Id                    Version      Available\r\n\
+----------------------------------------------------------------------\r\n\
+Sample Editor (x64)     Sample.Editor         2.0.19       2.0.35\r\n\
+Sample Player           Sample.Player         25.01        26.06\r\n\
+Sample Launcher         Sample.Launcher       < 3.14.7     3.15.3\r\n\
+Sample Player (old)     Sample.Player         24.00        26.06\r\n\
+4 upgrades available.\r\n\
+1 package(s) have version numbers that cannot be determined. Use --include-unknown to see all results.\r\n\
+\r\n\
+The following packages have an upgrade available, but require explicit targeting for upgrade:\r\n\
+Name                    Id                    Version      Available\r\n\
+----------------------------------------------------------------------\r\n\
+Sample Chat             Sample.Chat           1.0          2.0\r\n";
+
 fn package(id: &str, name: &str, version: &str, source: Source) -> Package {
     Package { id: id.into(), name: name.into(), version: version.into(), source }
 }
@@ -154,4 +169,77 @@ fn saving_counts_what_winget_wrote() {
     let fails = |_: &[String]| Ok(Ran { code: 1, out: "No access.".into() });
     assert_eq!(winget::save(&fails, Path::new(&dir.join("none.json"))), Err("No access.".to_owned()));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn an_upgrade_table_gives_what_is_installed_and_what_is_newer() {
+    let read: Vec<(String, String, String)> =
+        winget::parse_upgrade(UPGRADE).into_iter().map(|(p, from)| (p.id, from, p.version)).collect();
+    let row = |id: &str, from: &str, to: &str| (id.to_owned(), from.to_owned(), to.to_owned());
+    // One row an app, and the table ends where its rows do: the count, the
+    // remarks and the packages winget leaves to be named are not in it.
+    assert_eq!(
+        read,
+        [
+            row("Sample.Editor", "2.0.19", "2.0.35"),
+            row("Sample.Player", "25.01", "26.06"),
+            row("Sample.Launcher", "< 3.14.7", "3.15.3"),
+        ]
+    );
+    assert_eq!(winget::parse_upgrade(UPGRADE)[0].0.name, "Sample Editor (x64)");
+}
+
+/// A header word of two, where winget's language has one, is not two columns.
+#[test]
+fn a_header_of_two_words_does_not_split_a_column() {
+    let said = "Nom             Numero exact   Version      Disponible\r\n\
+------------------------------------------------------\r\n\
+Sample          Sample.Longest 1.0          1.1\r\n";
+    let read = winget::parse_upgrade(said);
+    assert_eq!(read.len(), 1);
+    assert_eq!(
+        (read[0].0.id.as_str(), read[0].1.as_str(), read[0].0.version.as_str()),
+        ("Sample.Longest", "1.0", "1.1")
+    );
+    assert!(winget::parse_upgrade("No installed package found matching input criteria.\r\n").is_empty());
+}
+
+#[test]
+fn what_winget_is_asked_about_newer_versions() {
+    assert_eq!(winget::upgrades_args(), ["upgrade", "--source", "winget", "--disable-interactivity"]);
+    let p = package("Sample.Editor", "Sample Editor", "2.0.35", Source::Winget);
+    assert_eq!(
+        winget::upgrade_args(&p),
+        [
+            "upgrade",
+            "--id",
+            "Sample.Editor",
+            "--exact",
+            "--source",
+            "winget",
+            "--silent",
+            "--accept-package-agreements",
+            "--disable-interactivity"
+        ]
+    );
+}
+
+#[test]
+fn nothing_newer_is_not_a_failure() {
+    for code in [0, winget::NOTHING_FOUND] {
+        let run = |_: &[String]| Ok(Ran { code, out: "No applicable upgrade found.\r\n".into() });
+        assert_eq!(winget::upgrades(&run), Ok(Vec::new()));
+    }
+    let run = |_: &[String]| Ok(Ran { code: 1, out: "The source is broken.\r\n".into() });
+    assert_eq!(winget::upgrades(&run), Err("The source is broken.".into()));
+}
+
+/// The same first number is a small step; anything Prune cannot read is not.
+#[test]
+fn a_small_update_is_one_with_the_same_main_version() {
+    assert!(winget::small_update("2.0.19", "2.0.35"));
+    assert!(winget::small_update("v1.4", "1.19.1"));
+    for (from, to) in [("25.01", "26.06"), ("289", "291"), ("< 1.34.84", "1.34.84"), ("beta", "beta 2")] {
+        assert!(!winget::small_update(from, to), "{from} to {to}");
+    }
 }

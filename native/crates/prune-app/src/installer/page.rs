@@ -3,7 +3,7 @@
 use iced::widget::{column, container, row, space, text, text_input};
 use iced::{Alignment, Background, Border, Element, Length, Padding, font};
 
-use super::state::{Installer, Msg, Row, Status};
+use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
 use crate::applications::view::page_padding;
 use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost};
@@ -16,22 +16,31 @@ use crate::theme::Palette;
 use crate::uninstall::view::{label, primary};
 
 pub const PAGE_ID: &str = "installer-page";
+pub const UPDATES_ID: &str = "updates-page";
 pub const SEARCH_ID: &str = "installer-search";
 
 pub fn view<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
     let page = container(body(s, c)).padding(page_padding());
-    parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
+    let id = match s.kind {
+        Kind::Install => PAGE_ID,
+        Kind::Update => UPDATES_ID,
+    };
+    parts::scroll(page.width(Length::Fill), c.palette).id(id).height(Length::Fill).into()
 }
 
 fn body<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
-    let title = text(c.t("nav.installer"))
+    let (name, line) = match s.kind {
+        Kind::Install => ("nav.installer", "installer.subtitle"),
+        Kind::Update => ("nav.updates", "updates.subtitle"),
+    };
+    let title = text(c.t(name))
         .size(30)
         .line_height(1.0)
         .color(p.text_primary)
         .font(geist(font::Weight::Semibold))
         .shaping(text::Shaping::Advanced);
-    let about = reading(label(c.t("installer.subtitle"), 13.0, p.text_secondary), 780.0);
+    let about = reading(label(c.t(line), 13.0, p.text_secondary), 780.0);
     let mut out = column![title, space().height(8), about, space().height(24)];
     if let Some(why) = &s.problem {
         let why = c.ta("installer.error", &[("error", prune_core::i18n::FluentValue::from(why.clone()))]);
@@ -49,6 +58,10 @@ fn body<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
 fn tools<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let ready = s.ready();
+    if s.kind == Kind::Update {
+        let check = (ready && !s.searching).then_some(Msg::Check);
+        return row![ghost(c.t("updates.check"), 12.5, true, check, p)].into();
+    }
     let field = text_input(&c.t("installer.search"), &s.query)
         .id(SEARCH_ID)
         .on_input_maybe(ready.then_some(Msg::Query as fn(String) -> Msg))

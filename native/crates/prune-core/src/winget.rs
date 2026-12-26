@@ -100,6 +100,18 @@ pub fn install_args(p: &Package) -> Vec<String> {
     out
 }
 
+/// What winget has a newer version of, from its own catalog only.
+pub fn upgrades_args() -> Vec<String> {
+    args(&["upgrade", "--source", "winget", "--disable-interactivity"])
+}
+
+/// The person is told that updating accepts the licence terms.
+pub fn upgrade_args(p: &Package) -> Vec<String> {
+    let mut out = args(&["upgrade", "--id", &p.id, "--exact", "--source", p.source.name()]);
+    out.extend(args(&["--silent", "--accept-package-agreements", "--disable-interactivity"]));
+    out
+}
+
 /// The lines as they were last drawn: winget redraws its spinner over itself.
 fn lines(out: &str) -> impl DoubleEndedIterator<Item = &str> {
     out.split('\n').map(|l| l.trim_end_matches('\r').rsplit('\r').next().unwrap_or(""))
@@ -134,11 +146,16 @@ fn starts(header: &str) -> Vec<usize> {
     out
 }
 
+/// The line under a table's header.
+fn rule(all: &[&str]) -> Option<usize> {
+    let at = all.iter().position(|l| l.len() >= 10 && l.bytes().all(|b| b == b'-'));
+    at.filter(|r| *r > 0)
+}
+
 /// The rows of `winget search`: name, id and version are its first columns.
 pub fn parse_search(out: &str) -> Vec<Package> {
     let all: Vec<&str> = lines(out).collect();
-    let rule = all.iter().position(|l| l.len() >= 10 && l.bytes().all(|b| b == b'-'));
-    let Some(rule) = rule.filter(|r| *r > 0) else { return Vec::new() };
+    let Some(rule) = rule(&all) else { return Vec::new() };
     let at = starts(all[rule - 1]);
     if at.len() < 3 {
         return Vec::new();
@@ -153,6 +170,47 @@ pub fn parse_search(out: &str) -> Vec<Package> {
         whole.then(|| Package { id: id.into(), name: name.into(), version: version.into(), source: Source::Winget })
     };
     all[rule + 1..].iter().filter_map(row).collect()
+}
+
+/// The rows of `winget upgrade`, with the version installed now beside each.
+/// Only the first table: what follows it, winget leaves to be named.
+pub fn parse_upgrade(out: &str) -> Vec<(Package, String)> {
+    let all: Vec<&str> = lines(out).collect();
+    let Some(rule) = rule(&all) else { return Vec::new() };
+    let rows = &all[rule + 1..];
+    let blank_before = |line: &str, at: usize| columns(line, at.saturating_sub(1), at).is_empty();
+    let mut at = starts(all[rule - 1]);
+    // A header word that stands inside a value is the second word of two.
+    if at.len() > 4 {
+        let first = rows.first().copied().unwrap_or_default();
+        at.retain(|&start| start == 0 || blank_before(first, start));
+    }
+    let [name_at, id_at, version_at, newer_at, ..] = at[..] else { return Vec::new() };
+    let in_table = |line: &&&str| {
+        [id_at, version_at, newer_at].iter().all(|&at| blank_before(line, at))
+            && !columns(line, id_at, version_at).is_empty()
+    };
+    let mut seen = HashSet::new();
+    let row = |line: &&str| {
+        let id = columns(line, id_at, version_at);
+        let name = columns(line, name_at, id_at);
+        let from = columns(line, version_at, newer_at);
+        let version = columns(line, newer_at, usize::MAX);
+        let whole = !name.is_empty() && !from.is_empty() && !version.is_empty() && valid_id(id);
+        let package = Package { id: id.into(), name: name.into(), version: version.into(), source: Source::Winget };
+        (whole && seen.insert(id.to_lowercase())).then(|| (package, from.to_owned()))
+    };
+    rows.iter().take_while(in_table).filter_map(row).collect()
+}
+
+/// The two versions begin with the same number: a step within one main version.
+/// A version that cannot be read that way is not called small.
+pub fn small_update(from: &str, to: &str) -> bool {
+    let main = |v: &str| {
+        let digits: String = v.trim_start_matches(['v', 'V']).chars().take_while(char::is_ascii_digit).collect();
+        digits.parse::<u64>().ok()
+    };
+    matches!((main(from), main(to)), (Some(a), Some(b)) if a == b)
 }
 
 /// What follows the colon of a `label: value` line that is not indented.
@@ -231,8 +289,26 @@ pub fn details(run: &Run, p: &Package) -> Details {
     }
 }
 
+/// The apps winget has a newer version of.
+pub fn upgrades(run: &Run) -> Result<Vec<(Package, String)>, String> {
+    let said = ran(run, &upgrades_args())?;
+    match said.code {
+        0 => Ok(parse_upgrade(&said.out)),
+        code if code == NOTHING_FOUND || ALREADY.contains(&code) => Ok(Vec::new()),
+        _ => Err(last_words(&said)),
+    }
+}
+
 pub fn install(run: &Run, p: &Package) -> Outcome {
-    match ran(run, &install_args(p)) {
+    acted(run, &install_args(p))
+}
+
+pub fn upgrade(run: &Run, p: &Package) -> Outcome {
+    acted(run, &upgrade_args(p))
+}
+
+fn acted(run: &Run, words: &[String]) -> Outcome {
+    match ran(run, words) {
         Ok(said) => outcome(said.code, &said.out),
         Err(why) => Outcome::Failed(why),
     }

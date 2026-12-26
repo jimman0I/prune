@@ -6,4 +6,4 @@ pub mod page;
 pub mod state;
 mod words;
 
-pub use state::{Done, Effect, Installer, Msg, Row, Said, Status};
+pub use state::{Done, Effect, Installer, Kind, Msg, Row, Said, Status};

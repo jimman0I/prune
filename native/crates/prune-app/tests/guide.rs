@@ -6,7 +6,7 @@ use prune_app::screen::Screen;
 use prune_app::settings::Msg as Set;
 use prune_core::settings::Settings;
 
-const ALL: [Screen; 11] = Screen::ORDER;
+const ALL: [Screen; 12] = Screen::ORDER;
 
 fn app(settings: Settings) -> App {
     App::new(Startup { settings, reduced_motion: true, ..Startup::default() })
@@ -43,6 +43,7 @@ fn explaining(a: &App, screen: Screen) -> bool {
         Screen::Installer => "This finds apps",
         Screen::Settings => "How Prune looks and behaves",
         Screen::Features => "Extra tabs you can add",
+        Screen::Updates => "This asks Windows' own package manager",
     };
     said(a).iter().any(|w| w.starts_with(start))
 }

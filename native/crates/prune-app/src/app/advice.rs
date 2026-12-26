@@ -6,6 +6,7 @@ use prune_core::advice::{downloads_copies, unopened};
 use prune_core::disk::biggest;
 use prune_core::i18n::{FluentValue, count};
 use prune_core::programs::view::{format_bytes, format_local_date};
+use prune_core::winget::small_update;
 
 use super::{App, Message, unix_ms};
 use crate::dashboard::words::space_known;
@@ -60,6 +61,13 @@ impl App {
                     self.duplicates.advised = true;
                 }
             }
+            Screen::Updates => {
+                let list = &mut self.updates;
+                if (pressed || !list.advised) && !list.rows.is_empty() && list.chosen() == 0 {
+                    list.tick_small();
+                    list.advised = true;
+                }
+            }
             // Simple's short list is ticked as it is; the full one only when asked.
             Screen::DeepClean if pressed => self.deep_clean.tick_recommended(),
             _ => {}
@@ -81,6 +89,7 @@ impl App {
             Screen::Quarantine => self.quarantine_advice(),
             Screen::BrokenShortcuts => self.shortcuts_advice(),
             Screen::Installer => self.installer_advice(),
+            Screen::Updates => self.updates_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -257,6 +266,23 @@ impl App {
         vec![Line::said(title)]
     }
 
+    fn updates_advice(&self) -> Vec<Line> {
+        let list = &self.updates;
+        if !list.answered || list.searching {
+            return Vec::new();
+        }
+        let small = |r: &&crate::installer::Row| {
+            r.tickable() && r.from.as_deref().is_some_and(|from| small_update(from, &r.package.version))
+        };
+        let n = list.rows.iter().filter(small).count();
+        if n > 0 {
+            let title = self.said("advice.updates", &[("n", count(n))]);
+            return vec![Line { why: Some(self.word("advice.updatesWhy")), ..Line::said(title) }];
+        }
+        let left = list.rows.iter().any(|r| r.tickable());
+        vec![Line::said(self.word(if left { "advice.updatesBig" } else { "advice.nothing" }))]
+    }
+
     fn installer_advice(&self) -> Vec<Line> {
         let programs = self.dashboard_data().programs;
         let here = |name: &str| programs.iter().any(|p| p.name.to_lowercase().contains(&name.to_lowercase()));
@@ -276,10 +302,11 @@ impl App {
             Act::Unfold => Task::none(),
             Act::Remove(id) => self.update_inner(Message::Applications(crate::applications::Msg::RemoveLeftover(id))),
             Act::Search(name) => {
-                let query = self.installer_update(crate::installer::Msg::Query(name));
+                let kind = crate::installer::Kind::Install;
+                let query = self.installer_update(kind, crate::installer::Msg::Query(name));
                 // Put there by the button: nobody is typing in the box.
                 self.typing = false;
-                Task::batch([query, self.installer_update(crate::installer::Msg::Search)])
+                Task::batch([query, self.installer_update(kind, crate::installer::Msg::Search)])
             }
             Act::TurnOff => {
                 let lines = picks::lines(self.startup.list());

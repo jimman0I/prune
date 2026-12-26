@@ -48,7 +48,7 @@ impl App {
                 crate::quarantine::page::view(s, self.quarantine_rules(), c).map(|_| Message::Inert)
             }
             Preview::Broken(s) => crate::broken_links::page::view(s, c).map(|_| Message::Inert),
-            Preview::Installer(s) => crate::installer::page::view(s, c).map(|_| Message::Inert),
+            Preview::Installer(s) | Preview::Updates(s) => crate::installer::page::view(s, c).map(|_| Message::Inert),
         };
         column![banner, screen].width(Length::Fill).height(Length::Fill).into()
     }
@@ -73,7 +73,7 @@ impl App {
                 let items = crate::broken_links::access::page(s, &c);
                 items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
             }
-            Preview::Installer(s) => {
+            Preview::Installer(s) | Preview::Updates(s) => {
                 let items = crate::installer::access::page(s, &c);
                 items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
             }

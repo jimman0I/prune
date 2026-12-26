@@ -37,6 +37,7 @@ pub enum Preview {
     Quarantine(Box<Quarantine>),
     Broken(Box<BrokenLinks>),
     Installer(Box<Installer>),
+    Updates(Box<Installer>),
 }
 
 impl Preview {
@@ -46,6 +47,7 @@ impl Preview {
             Screen::Quarantine => Preview::Quarantine(Box::new(Quarantine::preview())),
             Screen::BrokenShortcuts => Preview::Broken(Box::new(BrokenLinks::preview())),
             Screen::Installer => Preview::Installer(Box::new(Installer::preview())),
+            Screen::Updates => Preview::Updates(Box::new(Installer::preview_updates())),
             _ => return None,
         })
     }
@@ -56,12 +58,14 @@ impl Preview {
             Preview::Quarantine(_) => Screen::Quarantine,
             Preview::Broken(_) => Screen::BrokenShortcuts,
             Preview::Installer(_) => Screen::Installer,
+            Preview::Updates(_) => Screen::Updates,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 4] = [Screen::Quarantine, Screen::Duplicates, Screen::BrokenShortcuts, Screen::Installer];
+pub const OPTIONAL: [Screen; 5] =
+    [Screen::Quarantine, Screen::Duplicates, Screen::BrokenShortcuts, Screen::Installer, Screen::Updates];
 
 /// The setting that says whether `screen` was added.
 pub fn setting(screen: Screen) -> Option<&'static str> {
@@ -70,6 +74,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::Quarantine => Some(interface::QUARANTINE),
         Screen::BrokenShortcuts => Some(interface::BROKEN_SHORTCUTS),
         Screen::Installer => Some(interface::INSTALLER),
+        Screen::Updates => Some(interface::UPDATES),
         _ => None,
     }
 }
@@ -88,6 +93,10 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         Screen::BrokenShortcuts => (
             "modules.brokenShortcuts",
             r#"<path d="M50 44h-8a12 12 0 0 1 0-24h8"/><path d="M70 20h8a12 12 0 0 1 0 24h-8"/><path d="M60 8v8M60 48v8M50 32h5M65 32h5" opacity="0.6"/>"#,
+        ),
+        Screen::Updates => (
+            "modules.updates",
+            r#"<rect x="38" y="12" width="44" height="42" rx="9" opacity="0.4"/><path d="M60 46V22"/><path d="m50 31 10-10 10 10"/>"#,
         ),
         _ => (
             "modules.installer",

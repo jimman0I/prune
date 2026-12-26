@@ -1,8 +1,17 @@
-//! What the screen knows and what each message does to it.
-use prune_core::winget::{Details, Outcome, Package, Source};
+//! What the screen knows and what each message does to it. Two screens keep a
+//! list like this: apps to put on the PC, and newer versions of those on it.
+use prune_core::winget::{Details, Outcome, Package, Source, small_update};
 
 /// How many publishers are asked for at once.
 const AT_ONCE: usize = 4;
+
+/// What the list is for.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Kind {
+    #[default]
+    Install,
+    Update,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Status {
@@ -25,6 +34,8 @@ impl Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
     pub package: Package,
+    /// The version on this PC, where the row is a newer one of it.
+    pub from: Option<String>,
     /// `None` until winget has answered.
     pub details: Option<Details>,
     pub ticked: bool,
@@ -33,12 +44,13 @@ pub struct Row {
 
 impl Row {
     fn new(package: Package) -> Self {
-        Row { package, details: None, ticked: false, status: Status::Idle }
+        Row { package, from: None, details: None, ticked: false, status: Status::Idle }
     }
 
-    /// The publisher is on screen, and there is something to install.
+    /// What it is, is on screen (its publisher, or what is installed of it),
+    /// and there is something to do.
     pub fn tickable(&self) -> bool {
-        self.details.is_some() && !self.status.there()
+        (self.details.is_some() || self.from.is_some()) && !self.status.there()
     }
 
     /// The one that would be installed, else the one that was saved or found.
@@ -62,6 +74,10 @@ pub enum Msg {
     Search,
     Found(u64, Result<Vec<Package>, String>),
     Shown(u64, Package, Details),
+    /// Ask winget what is newer.
+    Check,
+    /// Each newer one, with the version installed now.
+    Checked(u64, Result<Vec<(Package, String)>, String>),
     /// A list saved earlier, from here or by winget itself.
     Open,
     /// Its file name and what is in it; `None` when no file was chosen.
@@ -91,6 +107,8 @@ pub enum Effect {
     Look,
     Search(u64, String),
     Show(u64, Package),
+    Check(u64),
+    Upgrade(Package),
     PickList,
     PickSave,
     Install(Package),
@@ -99,6 +117,9 @@ pub enum Effect {
 
 #[derive(Debug, Default)]
 pub struct Installer {
+    pub kind: Kind,
+    /// Recommended has ticked this answer once.
+    pub advised: bool,
     /// `None` until it was looked for.
     pub winget: Option<bool>,
     pub query: String,
@@ -138,6 +159,38 @@ impl Installer {
         Installer { winget: Some(true), rows: sample(), answered: true, ..Self::default() }
     }
 
+    /// The list of newer versions.
+    pub fn updates() -> Self {
+        Installer { kind: Kind::Update, ..Self::default() }
+    }
+
+    /// The same with made-up apps.
+    pub fn preview_updates() -> Self {
+        let rows = [("Sample Editor", "4.1", "4.2"), ("Sample Player", "1.9", "2.0")].map(|(name, from, to)| {
+            let id = name.replace(' ', ".");
+            let package = Package { id, name: name.into(), version: to.into(), source: Source::Winget };
+            Row { from: Some(from.into()), ticked: from.starts_with('4'), ..Row::new(package) }
+        });
+        Installer { winget: Some(true), rows: rows.into(), answered: true, ..Self::updates() }
+    }
+
+    /// Ticks the updates that stay within their main version.
+    pub fn tick_small(&mut self) {
+        for row in self.rows.iter_mut().filter(|r| r.tickable()) {
+            let small = row.from.as_deref().is_some_and(|from| small_update(from, &row.package.version));
+            row.ticked |= small;
+        }
+    }
+
+    fn check(&mut self) -> Vec<Effect> {
+        if !self.ready() || self.searching {
+            return Vec::new();
+        }
+        self.generation += 1;
+        (self.searching, self.problem, self.asking) = (true, None, false);
+        vec![Effect::Check(self.generation)]
+    }
+
     /// The screen was opened.
     pub fn opened(&mut self) -> Vec<Effect> {
         if self.was_opened {
@@ -154,6 +207,14 @@ impl Installer {
 
     fn row(&mut self, p: &Package) -> Option<&mut Row> {
         self.rows.iter_mut().find(|r| r.package.id == p.id && r.package.source == p.source)
+    }
+
+    /// The next one for winget to take.
+    fn start(&self, package: Package) -> Effect {
+        match self.kind {
+            Kind::Install => Effect::Install(package),
+            Kind::Update => Effect::Upgrade(package),
+        }
     }
 
     /// New rows, and the first few publishers asked for.
@@ -176,7 +237,8 @@ impl Installer {
         match self.rows.iter_mut().find(|r| r.status == Status::Waiting) {
             Some(row) => {
                 row.status = Status::Installing;
-                vec![Effect::Install(row.package.clone())]
+                let package = row.package.clone();
+                vec![self.start(package)]
             }
             None => vec![Effect::Say(Said::Done(std::mem::take(&mut self.run)))],
         }
@@ -186,7 +248,27 @@ impl Installer {
         match msg {
             Msg::Looked(there) => {
                 self.winget = Some(there);
-                Vec::new()
+                // Opening the list of newer versions is asking for it.
+                match self.kind {
+                    Kind::Update => self.check(),
+                    Kind::Install => Vec::new(),
+                }
+            }
+            Msg::Check => self.check(),
+            Msg::Checked(number, result) => {
+                if number != self.generation || !self.searching {
+                    return Vec::new();
+                }
+                self.searching = false;
+                match result {
+                    Ok(found) => {
+                        let row = |(package, from)| Row { from: Some(from), ..Row::new(package) };
+                        self.rows = found.into_iter().map(row).collect();
+                        (self.answered, self.asking, self.advised) = (true, false, false);
+                        Vec::new()
+                    }
+                    Err(why) => self.failed(why),
+                }
             }
             Msg::Query(words) => {
                 self.query = words;
@@ -328,7 +410,7 @@ fn sample() -> Vec<Row> {
         let id = name.replace(' ', ".");
         let package = Package { id, name: name.into(), version: version.into(), source: Source::Winget };
         let details = Some(Details { publisher: Some(publisher.into()), version: Some(version.into()) });
-        Row { package, details, ticked, status }
+        Row { package, from: None, details, ticked, status }
     })
     .collect()
 }

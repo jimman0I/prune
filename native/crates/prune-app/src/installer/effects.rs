@@ -27,6 +27,18 @@ pub fn show(number: u64, package: Package) -> Task<Msg> {
     answered(work, Default::default).map(move |d| Msg::Shown(number, package.clone(), d))
 }
 
+pub fn check(number: u64) -> Task<Msg> {
+    let work = || winget::upgrades(&winget::run);
+    answered(work, || Err(PANICKED.into())).map(move |r| Msg::Checked(number, r))
+}
+
+pub fn upgrade(package: Package) -> Task<Msg> {
+    let asked = package.clone();
+    let work = move || winget::upgrade(&winget::run, &asked);
+    let panicked = || winget::Outcome::Failed(PANICKED.into());
+    answered(work, panicked).map(move |o| Msg::Installed(package.clone(), o))
+}
+
 fn file_name(path: &Path) -> String {
     path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }

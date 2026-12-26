@@ -17,13 +17,15 @@ pub enum Screen {
     DeepClean,
     BrokenShortcuts,
     Installer,
+    /// Newer versions of the apps on this PC.
+    Updates,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 11] = [
+    pub const ORDER: [Screen; 12] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -33,6 +35,7 @@ impl Screen {
         Screen::DeepClean,
         Screen::BrokenShortcuts,
         Screen::Installer,
+        Screen::Updates,
         Screen::Features,
         Screen::Settings,
     ];
@@ -56,6 +59,7 @@ impl Screen {
             Screen::Quarantine => on.quarantine,
             Screen::BrokenShortcuts => on.broken_shortcuts,
             Screen::Installer => on.installer,
+            Screen::Updates => on.updates,
             _ => true,
         }
     }
@@ -81,6 +85,7 @@ impl Screen {
             Screen::DeepClean => "deepclean",
             Screen::BrokenShortcuts => "brokenshortcuts",
             Screen::Installer => "installer",
+            Screen::Updates => "updates",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -98,6 +103,7 @@ impl Screen {
             Screen::DeepClean => "nav.deepClean",
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Installer => "nav.installer",
+            Screen::Updates => "nav.updates",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

@@ -237,6 +237,7 @@ pub enum Message {
     Startup(crate::startup::Msg),
     BrokenLinks(crate::broken_links::Msg),
     Installer(crate::installer::Msg),
+    Updates(crate::installer::Msg),
     Dashboard(crate::dashboard::Msg),
     Quarantine(crate::quarantine::Msg),
     Settings(crate::settings::Msg),
@@ -344,6 +345,7 @@ pub struct App {
     startup: crate::startup::Startup,
     broken: crate::broken_links::BrokenLinks,
     installer: crate::installer::Installer,
+    updates: crate::installer::Installer,
     /// The feature being looked at on More features.
     preview: Option<crate::features::Preview>,
     dashboard: crate::dashboard::Dashboard,
@@ -478,6 +480,7 @@ impl App {
             startup: Default::default(),
             broken: Default::default(),
             installer: Default::default(),
+            updates: crate::installer::Installer::updates(),
             preview: None,
             dashboard: Default::default(),
             quarantine: Default::default(),
@@ -721,6 +724,7 @@ impl App {
             Screen::Quarantine => "quarantine.title",
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Installer => "nav.installer",
+            Screen::Updates => "nav.updates",
             Screen::Features => "nav.features",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
@@ -827,6 +831,7 @@ impl App {
             Screen::Quarantine => (None, self.quarantine_access()),
             Screen::BrokenShortcuts => (None, self.broken_access()),
             Screen::Installer => (None, self.installer_access()),
+            Screen::Updates => (None, self.updates_access()),
             Screen::Features => (None, self.features_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
@@ -1098,7 +1103,8 @@ impl App {
             Message::Duplicates(m) => return self.duplicates_update(m),
             Message::Startup(m) => return self.startup_update(m),
             Message::BrokenLinks(m) => return self.broken_update(m),
-            Message::Installer(m) => return self.installer_update(m),
+            Message::Installer(m) => return self.installer_update(crate::installer::Kind::Install, m),
+            Message::Updates(m) => return self.installer_update(crate::installer::Kind::Update, m),
             Message::Dashboard(m) => return self.dashboard_update(m),
             Message::Quarantine(m) => return self.quarantine_update(m),
             Message::Settings(m) => return self.settings_update(m),
@@ -1252,6 +1258,9 @@ impl App {
         if was == Screen::Installer {
             self.installer.left();
         }
+        if was == Screen::Updates {
+            self.updates.left();
+        }
         match screen {
             Screen::Dashboard => self.dashboard_opened(),
             Screen::Applications => self.applications.opened().map(Message::Applications),
@@ -1264,7 +1273,8 @@ impl App {
             Screen::Startup => self.startup_opened(),
             Screen::Quarantine => self.quarantine_opened(),
             Screen::BrokenShortcuts => self.broken_opened(),
-            Screen::Installer => self.installer_opened(),
+            Screen::Installer => self.installer_opened(crate::installer::Kind::Install),
+            Screen::Updates => self.installer_opened(crate::installer::Kind::Update),
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         }
@@ -2578,6 +2588,8 @@ impl App {
             crate::broken_links::page::view(&self.broken, self.disk_map_ctx()).map(Message::BrokenLinks)
         } else if self.screen == Screen::Installer {
             crate::installer::page::view(&self.installer, self.disk_map_ctx()).map(Message::Installer)
+        } else if self.screen == Screen::Updates {
+            crate::installer::page::view(&self.updates, self.disk_map_ctx()).map(Message::Updates)
         } else if self.screen == Screen::Dashboard {
             crate::dashboard::page::view(&self.dashboard, self.dashboard_data(), self.disk_map_ctx())
                 .map(Message::Dashboard)

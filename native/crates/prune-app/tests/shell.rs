@@ -45,6 +45,7 @@ fn screen_order_and_ids_match_3x() {
             "deepclean",
             "brokenshortcuts",
             "installer",
+            "updates",
             "features",
             "settings"
         ]
@@ -63,6 +64,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.deepClean",
             "nav.brokenShortcuts",
             "nav.installer",
+            "nav.updates",
             "nav.features",
             "nav.settings"
         ]

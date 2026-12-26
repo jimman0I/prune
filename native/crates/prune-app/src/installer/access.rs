@@ -2,7 +2,7 @@
 //! same messages.
 use prune_core::i18n::FluentValue;
 
-use super::state::{Installer, Msg, Row, Status};
+use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
 use accesskit::Toggled;
 
@@ -25,17 +25,25 @@ fn entry(s: &Installer, one: &Row, c: &Ctx) -> Item<Msg> {
 
 pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
     let ready = s.ready();
-    let mut out = vec![Item::text(c.t("installer.subtitle"))];
+    let line = match s.kind {
+        Kind::Install => "installer.subtitle",
+        Kind::Update => "updates.subtitle",
+    };
+    let mut out = vec![Item::text(c.t(line))];
     let problem = s.problem.clone().map(|why| c.ta("installer.error", &[("error", FluentValue::from(why))]));
     out.push(Item::live(problem.unwrap_or_default()));
-    let written = ready.then(|| Msg::Query(String::new()));
-    out.push(Item::field(c.t("installer.search"), s.query.clone(), written));
-    let find = (ready && !s.query.trim().is_empty()).then_some(Msg::Search);
-    out.push(Item::button(c.t("installer.find"), find));
-    let file = ready && !s.filing;
-    out.push(Item::button(c.t("installer.open"), file.then_some(Msg::Open)));
-    if !c.folded {
-        out.push(Item::button(c.t("installer.save"), file.then_some(Msg::Save)));
+    if s.kind == Kind::Update {
+        out.push(Item::button(c.t("updates.check"), (ready && !s.searching).then_some(Msg::Check)));
+    } else {
+        let written = ready.then(|| Msg::Query(String::new()));
+        out.push(Item::field(c.t("installer.search"), s.query.clone(), written));
+        let find = (ready && !s.query.trim().is_empty()).then_some(Msg::Search);
+        out.push(Item::button(c.t("installer.find"), find));
+        let file = ready && !s.filing;
+        out.push(Item::button(c.t("installer.open"), file.then_some(Msg::Open)));
+        if !c.folded {
+            out.push(Item::button(c.t("installer.save"), file.then_some(Msg::Save)));
+        }
     }
     // Always there, so that a change in it is read as one.
     out.push(Item::live(words::news(s, c)));
