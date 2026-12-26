@@ -52,6 +52,9 @@ fn main() -> iced::Result {
             },
         ));
     }
+    // Not in the elevated copy above: it writes nothing into a folder an
+    // ordinary program could have arranged.
+    prune_core::crash_log::install(prune_core::crash_log::path(), env!("CARGO_PKG_VERSION"));
     // A render needs no window and must not claim the single-instance
     // mutex, so it runs beside a Prune that is open.
     if let Some(parsed) = prune_app::render::parse_args(&args) {
