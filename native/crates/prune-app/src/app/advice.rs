@@ -103,6 +103,7 @@ impl App {
             Screen::ScheduledClean => self.scheduled_advice(),
             Screen::StorageWatch => self.watch_advice(),
             Screen::StorageReport => self.report_advice(),
+            Screen::SimilarPhotos => self.similar_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -350,6 +351,15 @@ impl App {
         }
         let why = Some(self.word("advice.storageReportWhy"));
         vec![Line { why, ..Line::said(self.word("advice.storageReport")) }]
+    }
+
+    /// Says where to start; nothing is ticked for the person.
+    fn similar_advice(&self) -> Vec<Line> {
+        if self.similar.busy || self.similar.found.is_some() {
+            return Vec::new();
+        }
+        let why = Some(self.word("advice.similarPhotosWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.similarPhotos")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {

@@ -31,13 +31,15 @@ pub enum Screen {
     StorageWatch,
     /// One page about the disk, to read or share.
     StorageReport,
+    /// Pictures that look alike, side by side.
+    SimilarPhotos,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 18] = [
+    pub const ORDER: [Screen; 19] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -54,6 +56,7 @@ impl Screen {
         Screen::ScheduledClean,
         Screen::StorageWatch,
         Screen::StorageReport,
+        Screen::SimilarPhotos,
         Screen::Features,
         Screen::Settings,
     ];
@@ -84,6 +87,7 @@ impl Screen {
             Screen::ScheduledClean => on.scheduled_clean,
             Screen::StorageWatch => on.storage_watch,
             Screen::StorageReport => on.storage_report,
+            Screen::SimilarPhotos => on.similar_photos,
             _ => true,
         }
     }
@@ -116,6 +120,7 @@ impl Screen {
             Screen::ScheduledClean => "scheduledClean",
             Screen::StorageWatch => "storageWatch",
             Screen::StorageReport => "storageReport",
+            Screen::SimilarPhotos => "similarPhotos",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -140,6 +145,7 @@ impl Screen {
             Screen::ScheduledClean => "nav.scheduledClean",
             Screen::StorageWatch => "nav.storageWatch",
             Screen::StorageReport => "nav.storageReport",
+            Screen::SimilarPhotos => "nav.similarPhotos",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

@@ -98,24 +98,24 @@ impl History {
 
 /// Attributes of a file that is not here: opening it would fetch it.
 #[cfg(windows)]
-fn elsewhere(meta: &std::fs::Metadata) -> bool {
+pub(crate) fn elsewhere(meta: &std::fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     meta.file_attributes() & (0x1000 | 0x0040_0000) != 0
 }
 
 #[cfg(not(windows))]
-fn elsewhere(_: &std::fs::Metadata) -> bool {
+pub(crate) fn elsewhere(_: &std::fs::Metadata) -> bool {
     false
 }
 
 #[cfg(windows)]
-fn is_link(meta: &std::fs::Metadata) -> bool {
+pub(crate) fn is_link(meta: &std::fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     meta.file_attributes() & 0x400 != 0 && meta.is_dir() || meta.file_type().is_symlink()
 }
 
 #[cfg(not(windows))]
-fn is_link(meta: &std::fs::Metadata) -> bool {
+pub(crate) fn is_link(meta: &std::fs::Metadata) -> bool {
     meta.file_type().is_symlink()
 }
 

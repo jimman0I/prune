@@ -34,6 +34,7 @@ pub mod restore_points;
 pub mod self_test;
 pub mod settings;
 pub mod shortcuts;
+pub mod similar_photos;
 pub mod startup;
 pub mod stats;
 pub mod storage_report;
