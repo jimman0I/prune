@@ -33,6 +33,8 @@ pub enum Act {
     Search(String),
     /// Switch off the ticked startup programs.
     TurnOff,
+    /// Show what is folded, where a recommendation leans on it.
+    Unfold,
 }
 
 /// A button: what it shows, and what it is called where its line cannot be seen.
@@ -85,6 +87,11 @@ impl Guide {
     /// Keeps up with the screen that is showing. A new one starts folded. Simple
     /// shows what it recommends on arrival, and explains a screen by itself the
     /// first time; `true` when that was written down and wants saving.
+    /// Whether this is another screen, or the other mode, than the last one.
+    pub fn arriving(&self, screen: Screen, settings: &Settings) -> bool {
+        self.at != Some((screen, interface::mode(settings)))
+    }
+
     pub fn follow(&mut self, screen: Screen, settings: &mut Settings) -> bool {
         let mode = interface::mode(settings);
         if self.at == Some((screen, mode)) {
@@ -108,21 +115,22 @@ impl Guide {
                     self.unticked.insert(id.clone());
                 }
             }
+            Msg::Do(Act::Unfold) => self.unfolded = true,
             Msg::Do(_) => {}
         }
     }
 
     /// The strip's buttons: each one's word, whether it is on, and its message.
-    fn choices(&self, screen: Screen, mode: Mode, catalog: &Catalog) -> Vec<(String, bool, Msg)> {
+    fn choices(&self, screen: Screen, folds: bool, catalog: &Catalog) -> Vec<(String, bool, Msg)> {
         let word = |key: &str| catalog.t(key, &[]);
         let mut out = vec![(word("guide.explain"), self.open, Msg::Explain)];
-        // Settings has nothing to recommend and nothing to fold.
+        // Settings has nothing to recommend.
         if screen != Screen::Settings {
             out.push((word("guide.recommended"), self.advising, Msg::Recommend));
-            if mode == Mode::Simple {
-                let key = if self.unfolded { "guide.less" } else { "guide.more" };
-                out.push((word(key), self.unfolded, Msg::More));
-            }
+        }
+        if folds {
+            let key = if self.unfolded { "guide.less" } else { "guide.more" };
+            out.push((word(key), self.unfolded, Msg::More));
         }
         out
     }
@@ -133,8 +141,8 @@ fn about(screen: Screen, catalog: &Catalog) -> String {
 }
 
 /// The strip for a screen reader, in the order it is drawn.
-pub fn access(guide: &Guide, screen: Screen, mode: Mode, catalog: &Catalog, advice: &[Line]) -> Vec<Item<Msg>> {
-    let choices = guide.choices(screen, mode, catalog);
+pub fn access(guide: &Guide, screen: Screen, folds: bool, catalog: &Catalog, advice: &[Line]) -> Vec<Item<Msg>> {
+    let choices = guide.choices(screen, folds, catalog);
     let mut out: Vec<Item<Msg>> = choices.into_iter().map(|(word, _, msg)| Item::button(word, Some(msg))).collect();
     if guide.open {
         out.push(Item::live(about(screen, catalog)));
@@ -194,13 +202,13 @@ fn entry<'a>(line: &Line, p: &'static Palette) -> Element<'a, Msg> {
 pub fn view<'a>(
     guide: &Guide,
     screen: Screen,
-    mode: Mode,
+    folds: bool,
     catalog: &'a Catalog,
     advice: &[Line],
     p: &'static Palette,
 ) -> Element<'a, Msg> {
     let mut buttons = row![space().width(Length::Fill)].spacing(8).align_y(Alignment::Center);
-    for (word, on, msg) in guide.choices(screen, mode, catalog) {
+    for (word, on, msg) in guide.choices(screen, folds, catalog) {
         let ink = if on { p.accent_primary } else { p.text_primary };
         let face = plain(word, 12.5).color(ink).font(geist(font::Weight::Medium));
         buttons = buttons.push(ghost_box(face, Some(msg), p));

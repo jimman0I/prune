@@ -92,12 +92,13 @@ fn a_finished_clean_keeps_full_modes_ticks() {
 #[test]
 fn review_everything_shows_the_tree_and_can_be_left_again() {
     let mut a = scanned();
-    assert!(words(&a).contains("Review everything"));
     assert!(!words(&a).contains("Select everything"), "the tree's bar is not there");
     send(&mut a, Msg::ReviewEverything(true));
-    assert!(words(&a).contains("Select everything") && words(&a).contains("Show recommended only"));
+    assert!(words(&a).contains("Select everything"));
     send(&mut a, Msg::ReviewEverything(false));
     assert!(!words(&a).contains("Select everything"));
+    let _ = a.update(Message::Guide(prune_app::guide::Msg::More));
+    assert!(words(&a).contains("Select everything"), "the strip's button shows the tree");
 }
 
 #[test]

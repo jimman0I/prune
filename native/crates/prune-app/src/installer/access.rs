@@ -16,7 +16,7 @@ fn entry(s: &Installer, one: &Row, c: &Ctx) -> Item<Msg> {
         Some(one.package.name.clone()),
         Some(words::facts(one, c)),
         Some(one.package.source.name().to_owned()),
-        (one.package.name != one.package.id).then(|| one.package.id.clone()),
+        (!c.folded && one.package.name != one.package.id).then(|| one.package.id.clone()),
         words::status(one, c),
     ];
     let said = parts.into_iter().flatten().collect::<Vec<_>>().join(", ");
@@ -38,7 +38,9 @@ pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
     out.push(Item::button(c.t("installer.find"), find));
     let file = ready && !s.filing;
     out.push(Item::button(c.t("installer.open"), file.then_some(Msg::Open)));
-    out.push(Item::button(c.t("installer.save"), file.then_some(Msg::Save)));
+    if !c.folded {
+        out.push(Item::button(c.t("installer.save"), file.then_some(Msg::Save)));
+    }
     // Always there, so that a change in it is read as one.
     out.push(Item::live(words::news(s, c)));
     if s.rows.is_empty() {

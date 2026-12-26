@@ -130,11 +130,7 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>, now_ms: u64) -> Element<'a, Msg> {
     // Beside the title, where the tree keeps its tools: under forty lines of
     // list nobody would find them.
     let link = |key: &str, msg: Msg| ghost(c.t(key), 12.5, true, (!s.cleaning).then_some(msg), p);
-    let links = row![
-        link("freeUp.reviewEverything", Msg::ReviewEverything(true)),
-        link("freeUp.recentlyRemoved", Msg::OpenQuarantine),
-    ]
-    .spacing(8);
+    let links = row![link("freeUp.recentlyRemoved", Msg::OpenQuarantine),].spacing(8);
     let top = ends(heading, links, 16.0, 8.0);
     let mut page = column![top, space().height(8), about, space().height(24)];
     if let Some(banners) = banners::view(s, c) {

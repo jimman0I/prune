@@ -96,7 +96,7 @@ fn body<'a>(s: &'a Startup, c: Ctx<'a>, w: Widths) -> Element<'a, Msg> {
         .align_x(Alignment::Center);
         return out.push(panel(container(lines).center_x(Length::Fill), p).padding(32)).into();
     }
-    let groups = s.groups();
+    let (groups, away) = shown_groups(s, &c);
     let list = if groups.is_empty() {
         let words = label(no_matches(s, &c), 13.0, p.text_secondary);
         panel(container(words).center_x(Length::Fill), p).padding(24).into()
@@ -104,6 +104,10 @@ fn body<'a>(s: &'a Startup, c: Ctx<'a>, w: Widths) -> Element<'a, Msg> {
         table(s, &c, groups, w)
     };
     let note = |key: &str| reading(label(c.t(key), 11.5, p.text_muted), 480.0);
+    let out = match folded_note(away, &c) {
+        Some(words) => out.push(label(words, 12.5, p.text_secondary)).push(space().height(12)),
+        None => out,
+    };
     out.push(totals(s, &c))
         .push(space().height(16))
         .push(tools(s, &c))
@@ -132,6 +136,30 @@ pub fn no_matches(s: &Startup, c: &Ctx) -> String {
     c.ta("startup.search.noMatches", &[("query", FluentValue::from(s.query.trim().to_owned()))])
 }
 
+/// The groups on show, and how many entries are put away with the folded ones:
+/// services and scheduled tasks. A search looks through everything.
+pub fn shown_groups(s: &Startup, c: &Ctx) -> (Vec<Group>, usize) {
+    let mut groups = s.groups();
+    if !c.folded || !s.query.trim().is_empty() {
+        return (groups, 0);
+    }
+    let mut away = 0;
+    groups.retain(|g| {
+        let first = g.items.first().map(|&i| s.list()[i].source);
+        let keep = !matches!(
+            first,
+            Some(prune_core::startup::model::Source::Task | prune_core::startup::model::Source::Service)
+        );
+        away += if keep { 0 } else { g.items.len() };
+        keep
+    });
+    (groups, away)
+}
+
+pub fn folded_note(away: usize, c: &Ctx) -> Option<String> {
+    (away > 0).then(|| c.ta("startup.foldedNote", &[("n", count(away))]))
+}
+
 /* --------------------------------------------------------- above the table */
 
 /// How many there are, and how many of them point at nothing.
@@ -156,6 +184,10 @@ fn totals<'a>(s: &'a Startup, c: &Ctx<'a>) -> Element<'a, Msg> {
 
 /// The buttons that take entries away: only where there are any to take.
 pub fn removals(s: &Startup, c: &Ctx) -> Vec<(String, Option<Msg>)> {
+    // Folded, some of what they would take is not on screen.
+    if c.folded {
+        return Vec::new();
+    }
     let one = |(which, key): (Which, &str)| {
         let n = s.batch(which).ids.len();
         if s.removing_all == Some(which) {
@@ -174,14 +206,16 @@ fn tools<'a>(s: &'a Startup, c: &Ctx<'a>) -> Element<'a, Msg> {
         let ink = if press.is_some() { p.danger_ink } else { p.danger_ink.scale_alpha(0.45) };
         buttons.push(ghost_box(plain(word, 12.5).color(ink).font(geist(font::Weight::Medium)), press, p));
     }
-    buttons.push(ghost(c.t("startup.add.button"), 12.5, true, Some(Msg::Add), p));
-    let export = row![
-        plain(c.t("startup.export.button"), 12.5).font(geist(font::Weight::Medium)),
-        icon(ARROW_DOWN, 10.0, p.text_primary)
-    ]
-    .spacing(6)
-    .align_y(Alignment::Center);
-    buttons.push(ghost_box(export, Some(Msg::ExportMenu), p));
+    if !c.folded {
+        buttons.push(ghost(c.t("startup.add.button"), 12.5, true, Some(Msg::Add), p));
+        let export = row![
+            plain(c.t("startup.export.button"), 12.5).font(geist(font::Weight::Medium)),
+            icon(ARROW_DOWN, 10.0, p.text_primary)
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center);
+        buttons.push(ghost_box(export, Some(Msg::ExportMenu), p));
+    }
     ends(search(s, c), Row::with_children(buttons).spacing(8).wrap().vertical_spacing(8), 8.0, 8.0)
 }
 

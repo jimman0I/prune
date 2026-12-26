@@ -82,7 +82,10 @@ fn tools<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
         .spacing(8)
         .align_y(Alignment::Center);
     let file = |word: &str, msg| ghost(c.t(word), 12.5, false, (ready && !s.filing).then_some(msg), p);
-    let lists = row![file("installer.open", Msg::Open), file("installer.save", Msg::Save)].spacing(8);
+    let mut lists = row![file("installer.open", Msg::Open)].spacing(8);
+    if !c.folded {
+        lists = lists.push(file("installer.save", Msg::Save));
+    }
     ends(search, lists, 16.0, 8.0)
 }
 
@@ -130,7 +133,7 @@ fn entry<'a>(s: &'a Installer, c: &Ctx<'a>, one: &'a Row) -> Element<'a, Msg> {
     let facts = label(words::facts(one, c), 12.0, p.text_secondary);
     let mut words_side = column![top, facts].spacing(4);
     // A saved list has no names, so the name is the id already.
-    if one.package.name != one.package.id {
+    if !c.folded && one.package.name != one.package.id {
         let id = label(one.package.id.as_str(), 11.0, p.text_muted).font(mono(font::Weight::Normal));
         words_side = words_side.push(id);
     }

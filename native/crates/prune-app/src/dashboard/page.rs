@@ -486,7 +486,7 @@ fn details<'a>(d: &'a Dashboard, disk: &'a Disk, c: &Ctx<'a>, width: f32) -> El<
         }
         out = out.push(space().height(12)).push(line);
     }
-    if let Some(smart) = &disk.smart {
+    if let Some(smart) = disk.smart.as_ref().filter(|_| !c.folded) {
         let room = width - 50.0 - gauge::SIZE - 24.0;
         let fits = (((room + 24.0) / 144.0).floor() as usize).clamp(1, 8);
         let cell = (room - 24.0 * (fits as f32 - 1.0)) / fits as f32;

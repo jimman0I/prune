@@ -46,6 +46,8 @@ pub struct Ctx<'a> {
     pub units: SizeUnits,
     /// Prune runs as administrator, so a fast scan needs no prompt.
     pub elevated: bool,
+    /// Simple, before "More options": the advanced controls are put away.
+    pub folded: bool,
 }
 
 impl Ctx<'_> {
@@ -74,7 +76,7 @@ pub fn panel<'a>(content: impl Into<Element<'a, Msg>>, p: &'static Palette) -> c
 
 /// The figure columns that fit beside the name, each with its width: the first to
 /// go are the ones another column nearly says.
-pub fn columns(width: f32, allocated: bool) -> Vec<(Column, f32)> {
+pub fn columns(width: f32, allocated: bool, folded: bool) -> Vec<(Column, f32)> {
     let mut all = vec![
         (Column::Percent, 46.0),
         (Column::Size, 76.0),
@@ -85,6 +87,7 @@ pub fn columns(width: f32, allocated: bool) -> Vec<(Column, f32)> {
         (Column::Modified, 78.0),
     ];
     all.retain(|(c, _)| allocated || *c != Column::Allocated);
+    all.retain(|(c, _)| !folded || matches!(c, Column::Percent | Column::Size));
     for spare in [Column::Items, Column::Folders, Column::Files, Column::Allocated, Column::Modified] {
         if name_width(width, &all) >= NAME_MIN {
             break;
@@ -148,7 +151,7 @@ pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32) -> Element<'a, M
         return note(empty_words(s, &c, "diskMap.folderTable.empty"), p);
     }
     let allocated = s.shown().is_some_and(|shown| measures_allocation(shown.node));
-    let columns = columns(width, allocated);
+    let columns = columns(width, allocated, c.folded);
     let name = name_width(width, &columns);
 
     let head = |column: Column, width: f32| -> Element<'a, Msg> {

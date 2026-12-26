@@ -87,7 +87,7 @@ fn entry<'a>(s: &'a BrokenLinks, c: &Ctx<'a>, link: &'a Broken, ignored: bool) -
     let name = label(link.name.as_str(), 13.5, p.text_primary).font(geist(font::Weight::Medium));
     let top = row![name, badge(&words::place(link, c), BadgeKind::Neutral, p)].spacing(8).align_y(Alignment::Center);
     // It wraps rather than pushing the buttons off the row.
-    let target = label(link.target.as_str(), 11.5, p.text_muted).font(mono(font::Weight::Normal));
+    let target = label(target(link, c), 11.5, p.text_muted).font(mono(font::Weight::Normal));
     let facts = column![top, target].spacing(4);
     let free = !s.sample && !s.busy.contains(&link.path);
     let press = |msg: fn(String) -> Msg| free.then(|| msg(link.path.clone()));
@@ -101,6 +101,12 @@ fn entry<'a>(s: &'a BrokenLinks, c: &Ctx<'a>, link: &'a Broken, ignored: bool) -
         ]
     };
     container(ends(facts, buttons.spacing(8), 16.0, 8.0)).padding([12, 16]).width(Length::Fill).into()
+}
+
+/// Where it pointed: folded, only the name of what is gone.
+pub fn target<'a>(link: &'a Broken, c: &Ctx) -> &'a str {
+    let name = link.target.rsplit('\\').next().filter(|n| !n.is_empty());
+    name.filter(|_| c.folded).unwrap_or(&link.target)
 }
 
 fn panel<'a>(content: impl Into<Element<'a, Msg>>, p: &'static Palette) -> container::Container<'a, Msg> {

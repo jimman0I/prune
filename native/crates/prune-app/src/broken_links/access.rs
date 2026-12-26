@@ -1,5 +1,6 @@
 //! What the screen says to a screen reader: the words the page draws, and the
 //! same messages.
+use super::page::target;
 use super::state::{BrokenLinks, Msg};
 use super::words;
 use crate::access::{Item, MAX_ROWS};
@@ -18,7 +19,7 @@ fn entry(s: &BrokenLinks, link: &Broken, ignored: bool, c: &Ctx) -> Item<Msg> {
             button("startup.remove.button", Msg::Remove),
         ]
     };
-    Item::group(format!("{}, {}, {}", link.name, words::place(link, c), link.target), buttons)
+    Item::group(format!("{}, {}, {}", link.name, words::place(link, c), target(link, c)), buttons)
 }
 
 pub fn page(s: &BrokenLinks, c: &Ctx) -> Vec<Item<Msg>> {

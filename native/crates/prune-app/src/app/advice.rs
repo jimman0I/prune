@@ -240,7 +240,12 @@ impl App {
         }
         let bytes = old.iter().filter_map(|b| b.total_size_bytes).sum();
         let args = [("n", count(old.len())), ("size", self.bytes(bytes).into())];
-        vec![Line::said(self.said("advice.oldBatches", &args))]
+        // Folded, only the whole lot can be emptied.
+        let button = self.folded().then(|| {
+            let word = self.word("advice.oneByOne");
+            Button { spoken: word.clone(), word, act: Act::Unfold }
+        });
+        vec![Line { button, ..Line::said(self.said("advice.oldBatches", &args)) }]
     }
 
     fn shortcuts_advice(&self) -> Vec<Line> {
@@ -267,6 +272,8 @@ impl App {
     pub(super) fn act(&mut self, act: Act) -> Task<Message> {
         match act {
             Act::Open(screen) => self.go(screen),
+            // The strip has already unfolded it.
+            Act::Unfold => Task::none(),
             Act::Remove(id) => self.update_inner(Message::Applications(crate::applications::Msg::RemoveLeftover(id))),
             Act::Search(name) => {
                 let query = self.installer_update(crate::installer::Msg::Query(name));

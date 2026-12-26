@@ -83,7 +83,7 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
         let mut items = vec![Item::text(words::made_of(disk)), Item::text(words::more_life(disk, c))];
         items.extend(words::wear_button(d, disk, c).map(button));
         items.push(Item::live(d.note.as_ref().map(|n| words::note(n, c)).unwrap_or_default()));
-        if let Some(smart) = &disk.smart {
+        if let Some(smart) = disk.smart.as_ref().filter(|_| !c.folded) {
             let rows = words::smart(smart, c);
             items.extend(rows.into_iter().map(|(name, value, _)| Item::text(format!("{name}: {value}"))));
         }

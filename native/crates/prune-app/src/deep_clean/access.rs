@@ -2,7 +2,6 @@
 //! words the views draw, from the same functions, and the same messages.
 use accesskit::Toggled;
 use prune_core::i18n::{Catalog, FluentValue, count, grouped, grouped_count};
-use prune_core::interface;
 use prune_core::programs::view::{format_bytes, format_short_date_time};
 
 use super::junk_dialog::{self, Junk, Phase, ROWS_PER_GROUP};
@@ -32,10 +31,6 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
         out.push(Item::button(t("junkFiles.open"), (!s.cleaning).then_some(Msg::OpenJunk)));
         out.push(Item::button(t("deepCleanV3.shred.open"), (!s.cleaning).then_some(Msg::OpenShred)));
         out.push(Item::button(t("freeUp.recentlyRemoved"), (!s.cleaning).then_some(Msg::OpenQuarantine)));
-        if s.everything && interface::mode(c.settings) == interface::Mode::Simple {
-            let back = (!s.cleaning).then_some(Msg::ReviewEverything(false));
-            out.push(Item::button(t("freeUp.recommendedOnly"), back));
-        }
     }
     // Always there, so that a change in them is a change and not a new thing.
     out.push(Item::live(log::announcement(s, c).unwrap_or_default()));
@@ -91,11 +86,7 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
 fn short_list(s: &DeepClean, c: &Ctx) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
     let link = |key: &str, msg: Msg| Item::button(t(key), (!s.cleaning).then_some(msg));
-    let mut out = vec![
-        link("freeUp.reviewEverything", Msg::ReviewEverything(true)),
-        link("freeUp.recentlyRemoved", Msg::OpenQuarantine),
-        Item::live(simple::headline(s, c)),
-    ];
+    let mut out = vec![link("freeUp.recentlyRemoved", Msg::OpenQuarantine), Item::live(simple::headline(s, c))];
     out.extend(simple::actions(s, c).into_iter().map(|a| Item::button(a.word, a.says)));
     out.push(Item::text(footer::mode_words(super::state::saved_mode(c.settings), c)));
     for line in simple::lines(s, c) {

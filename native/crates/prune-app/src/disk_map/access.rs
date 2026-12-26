@@ -90,7 +90,7 @@ pub fn page(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
     if s.view == View::Tree {
         out.push(Item::button(t("diskMapV3.export.png"), Some(Msg::ExportPng)));
         out.extend(folders(s, c));
-        out.extend(types(s, c));
+        out.extend(types(s, c).filter(|_| !c.folded));
     } else {
         out.extend(files(s, c));
     }
@@ -169,7 +169,7 @@ fn folders(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
     if rows.is_empty() {
         return vec![Item::text(empty_words(s, c, "diskMap.folderTable.empty"))];
     }
-    let shown = columns(f32::INFINITY, rows.iter().any(|r| r.allocated.is_some()));
+    let shown = columns(f32::INFINITY, rows.iter().any(|r| r.allocated.is_some()), c.folded);
     let mut out = vec![sorted(c, Column::Name, s)];
     out.extend(shown.iter().map(|(column, _)| sorted(c, *column, s)));
     for r in rows.into_iter().take(MAX_ROWS) {

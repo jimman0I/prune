@@ -352,8 +352,10 @@ impl<'a> Card<'a> {
         } else {
             let restore = free.then(|| Msg::Restore(dir.clone()));
             buttons.push(small(words::restore_word(self.work, c), restore, p));
-            let ask = free.then(|| Msg::AskDelete(dir.clone()));
-            buttons.push(danger(c.t("quarantine.deletePermanently"), 12.0, [7.0, 15.0], ask, p));
+            if !c.folded {
+                let ask = free.then(|| Msg::AskDelete(dir.clone()));
+                buttons.push(danger(c.t("quarantine.deletePermanently"), 12.0, [7.0, 15.0], ask, p));
+            }
         }
         let names = column![
             plain(self.batch.program_name.clone(), 14.0)

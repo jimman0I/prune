@@ -154,6 +154,7 @@ fn ctx(app: &App) -> prune_app::disk_map::Ctx<'_> {
         palette: app.palette(),
         units: Default::default(),
         elevated: false,
+        folded: false,
     }
 }
 

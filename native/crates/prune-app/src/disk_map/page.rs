@@ -83,7 +83,7 @@ fn body<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, wide: bool) -> Element<'a, M
     if s.view == View::Files {
         return out.push(files(s, c, width)).into();
     }
-    let has_types = !s.figures.breakdown.rows.is_empty() || s.counting;
+    let has_types = !c.folded && (!s.figures.breakdown.rows.is_empty() || s.counting);
     let tables: Element<'a, Msg> = match (has_types, wide) {
         (false, _) => folder_table(s, c, width),
         (true, true) => row![

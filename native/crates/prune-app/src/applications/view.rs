@@ -60,6 +60,8 @@ pub struct Ctx<'a> {
     pub catalog: &'a Catalog,
     pub palette: &'static Palette,
     pub handles: &'a HashMap<String, IconHandle>,
+    /// Simple, before "More options": the advanced controls are put away.
+    pub folded: bool,
 }
 
 fn t(c: &Ctx, key: &str) -> String {
@@ -260,6 +262,9 @@ fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
         group.push(chip(word, s.filter == filter, Msg::Filter(filter), p));
     }
 
+    if filters_folded(s, c) {
+        return FlexWrap::new(vec![search], 12.0, 240.0, 448.0).into();
+    }
     let mut items: Vec<Element<'a, Msg>> = vec![search, group(sources, p)];
     // An action, so not a segment: only on a PC with other accounts, and only
     // until their programs have been read (that read is 2c). 3.x puts it
@@ -279,6 +284,12 @@ fn controls<'a>(s: &'a Applications, c: &Ctx<'a>) -> Element<'a, Msg> {
     // are about 660 px, and at the 900 px window the search box was left 58 px
     // wide. The filters drop to their own line instead.
     FlexWrap::new(items, 12.0, 240.0, 448.0).into()
+}
+
+/// The filters are put away, unless one of them is on: a list must not be
+/// narrowed by a control that cannot be seen.
+pub(super) fn filters_folded(s: &Applications, c: &Ctx) -> bool {
+    c.folded && s.filter == Filter::All && !s.show_hidden
 }
 
 pub(super) fn other_accounts_offered(s: &Applications) -> bool {

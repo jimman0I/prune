@@ -110,10 +110,11 @@ fn choosing_simple_explains_the_screen_that_is_open() {
 #[test]
 fn more_options_is_simple_s_and_folds_again_on_leaving() {
     let mut a = app(simple());
+    go(&mut a, Screen::Applications);
     assert!(has(&a, "More options") && !a.unfolded());
     press(&mut a, "More options");
     assert!(a.unfolded() && has(&a, "Fewer options"));
-    go(&mut a, Screen::Applications);
+    go(&mut a, Screen::Startup);
     assert!(!a.unfolded());
     go(&mut a, Screen::Settings);
     assert!(!has(&a, "More options"), "Settings has nothing to fold");

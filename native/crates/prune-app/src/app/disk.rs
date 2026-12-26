@@ -36,7 +36,13 @@ impl App {
     }
 
     pub(super) fn disk_map_ctx(&self) -> Ctx<'_> {
-        Ctx { catalog: &self.catalog, palette: self.palette(), units: self.applications.units, elevated: self.elevated }
+        Ctx {
+            catalog: &self.catalog,
+            palette: self.palette(),
+            units: self.applications.units,
+            elevated: self.elevated,
+            folded: self.folded(),
+        }
     }
 
     pub(super) fn disk_map_access(&self) -> (Option<String>, Laid<Message>) {

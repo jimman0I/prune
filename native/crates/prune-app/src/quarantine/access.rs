@@ -58,8 +58,10 @@ fn batches(q: &Quarantine, rules: Rules, c: &Ctx, out: &mut Vec<Item<Msg>>) {
         } else {
             let restore = free.then(|| Msg::Restore(dir.clone()));
             items.push(Item::button(words::restore_word(work, c), restore).about(b.program_name.clone()));
-            let ask = free.then(|| Msg::AskDelete(dir.clone()));
-            items.push(Item::button(c.t("quarantine.deletePermanently"), ask).about(b.program_name.clone()));
+            if !c.folded {
+                let ask = free.then(|| Msg::AskDelete(dir.clone()));
+                items.push(Item::button(c.t("quarantine.deletePermanently"), ask).about(b.program_name.clone()));
+            }
         }
         let all = q.expanded.contains(dir);
         let shown = if all { b.files.len() } else { b.files.len().min(FILES_COLLAPSED) };

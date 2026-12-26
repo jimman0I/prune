@@ -5,7 +5,9 @@ use prune_core::startup::model::Item as Entry;
 
 use super::add::{self, Add, KINDS, SCOPES};
 use super::menu::Menu;
-use super::page::{group_enabled, group_label, load_error, no_matches, removals, status_key, total_words};
+use super::page::{
+    folded_note, group_enabled, group_label, load_error, no_matches, removals, shown_groups, status_key, total_words,
+};
 use super::state::{Msg, Startup};
 use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
@@ -58,10 +60,14 @@ pub fn page(s: &Startup, c: &Ctx) -> Vec<Item<Msg>> {
     }
     out.push(Item::field(c.t("startup.search.placeholder"), s.query.clone(), Some(Msg::Search(String::new()))));
     out.extend(removals(s, c).into_iter().map(|(word, press)| Item::button(word, press)));
-    out.push(Item::button(c.t("startup.add.button"), Some(Msg::Add)));
-    out.push(Item::button(c.t("startup.export.button"), Some(Msg::ExportMenu)));
+    if !c.folded {
+        out.push(Item::button(c.t("startup.add.button"), Some(Msg::Add)));
+        out.push(Item::button(c.t("startup.export.button"), Some(Msg::ExportMenu)));
+    }
+    let (groups, away) = shown_groups(s, c);
+    out.extend(folded_note(away, c).map(Item::text));
     let mut room = MAX_ROWS / 2;
-    for group in s.groups() {
+    for group in groups {
         let mut words = vec![group_label(&group, c), group_enabled(&group, c)];
         if group.machine {
             words.push(c.t("startup.groupAdminNote"));

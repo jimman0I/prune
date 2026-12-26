@@ -3,7 +3,6 @@
 use iced::widget::{column, container, responsive, row, space, text};
 use iced::{Element, Length, Padding, font};
 use prune_core::i18n::count;
-use prune_core::interface;
 
 use super::ends::{ends, under};
 use super::state::{DeepClean, Env, Mode, Msg, saved_mode};
@@ -70,9 +69,6 @@ fn top<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let mut tools =
         row![tool("junkFiles.open", Msg::OpenJunk), tool("deepCleanV3.shred.open", Msg::OpenShred)].spacing(8);
     tools = tools.push(tool("freeUp.recentlyRemoved", Msg::OpenQuarantine));
-    if s.everything && interface::mode(c.settings) == interface::Mode::Simple {
-        tools = tools.push(tool("freeUp.recommendedOnly", Msg::ReviewEverything(false)));
-    }
     let about = reading(label(subtitle(c), 13.0, p.text_secondary), 780.0);
     let mut out = column![ends(title, tools, 16.0, 8.0), space().height(8), about, space().height(24)];
     if let Some(banners) = banners::view(s, *c) {

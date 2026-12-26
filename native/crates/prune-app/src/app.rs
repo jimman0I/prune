@@ -671,11 +671,20 @@ impl App {
                 | Message::Modal(crate::modal::ModalMsg::Junk(crate::deep_clean::junk_dialog::Msg::Scrolled(_)))
         );
         let task = self.update_inner(message);
+        // Free up space opens on its short list, unless it is busy in the long one.
+        let arriving = self.guide.arriving(self.screen, &self.settings);
+        if arriving && !self.deep_clean.cleaning && !self.deep_clean.confirming {
+            self.deep_clean.everything = false;
+        }
         let task = if self.guide.follow(self.screen, &mut self.settings) {
             Task::batch([task, self.save_settings()])
         } else {
             task
         };
+        // There the long list is what "More options" shows: one answer to both.
+        if self.screen == Screen::DeepClean {
+            self.guide.unfolded = self.deep_clean.everything;
+        }
         self.advise(false);
         // What is named there leans on the startup list: read once.
         let leans = matches!(self.screen, Screen::Dashboard | Screen::Applications);
@@ -753,6 +762,23 @@ impl App {
         self.guide.unfolded
     }
 
+    /// Whether this screen has controls that "More options" brings: Simple
+    /// only, and only where pressing it would change something.
+    fn folds(&self) -> bool {
+        self.mode() == Mode::Simple
+            && match self.screen {
+                // Its filters are the folder and the search: nothing to fold.
+                Screen::Settings | Screen::Duplicates => false,
+                Screen::Dashboard => self.dashboard.drive_open,
+                _ => true,
+            }
+    }
+
+    /// Whether the advanced controls of this screen are put away.
+    pub(crate) fn folded(&self) -> bool {
+        self.mode() == Mode::Simple && !self.guide.unfolded
+    }
+
     /// What is on the page, or in the dialog over it (its title comes first), and
     /// what a press on each thing means.
     fn access_page(&self) -> (Option<String>, crate::access::Laid<Message>) {
@@ -760,7 +786,7 @@ impl App {
         if dialog.is_some() || self.update_is_open() {
             return (dialog, page);
         }
-        let items = crate::guide::access(&self.guide, self.screen, self.mode(), &self.catalog, &self.advice());
+        let items = crate::guide::access(&self.guide, self.screen, self.folds(), &self.catalog, &self.advice());
         let mut strip = crate::access::lay(items.into_iter().map(|i| i.map(&Message::Guide)).collect(), "guide");
         strip.nodes.extend(page.nodes);
         strip.top.extend(page.top);
@@ -798,6 +824,7 @@ impl App {
                     catalog: &self.catalog,
                     palette: self.palette(),
                     handles: &self.applications.handles,
+                    folded: self.folded(),
                 };
                 let items = applications::access::page(&self.applications, &c);
                 let items = items.into_iter().map(|i| i.map(&Message::Applications)).collect();
@@ -854,6 +881,10 @@ impl App {
             Message::Navigate(screen) => return self.go(screen),
             Message::Guide(msg) => {
                 self.guide.update(&msg);
+                // Free up space: what it folds is the long list itself.
+                if msg == crate::guide::Msg::More && self.screen == Screen::DeepClean {
+                    self.deep_clean.everything = self.guide.unfolded;
+                }
                 match msg {
                     crate::guide::Msg::Recommend => self.advise(true),
                     crate::guide::Msg::Do(act) => return self.act(act),
@@ -2513,8 +2544,12 @@ impl App {
         let content: Element<'_, Message> = if self.update_is_open() {
             crate::update_page::view(&self.update_button, &self.catalog, p).map(Message::Update)
         } else if self.screen == Screen::Applications {
-            let ctx =
-                applications::view::Ctx { catalog: &self.catalog, palette: p, handles: &self.applications.handles };
+            let ctx = applications::view::Ctx {
+                catalog: &self.catalog,
+                palette: p,
+                handles: &self.applications.handles,
+                folded: self.folded(),
+            };
             applications::view::view(&self.applications, ctx).map(Message::Applications)
         } else if self.screen == Screen::DeepClean {
             let narrow = self.clean_split.value();
@@ -2544,7 +2579,7 @@ impl App {
             content
         } else {
             let advice = self.advice();
-            let strip = crate::guide::view(&self.guide, self.screen, self.mode(), &self.catalog, &advice, p);
+            let strip = crate::guide::view(&self.guide, self.screen, self.folds(), &self.catalog, &advice, p);
             column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill).into()
         };
         let menu: Element<'_, Message> = match &self.applications.menu {

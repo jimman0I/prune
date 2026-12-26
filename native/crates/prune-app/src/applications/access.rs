@@ -14,6 +14,7 @@ use prune_core::programs::view::{
 };
 
 use super::menu::{self, Action};
+use super::view::filters_folded;
 use super::view::{
     Ctx, TOOLS, badges, definition_key, empty_words, filter_entries, load_error, other_accounts_offered,
     selected_words, shown_words, summary,
@@ -118,20 +119,22 @@ pub fn page(s: &Applications, c: &Ctx) -> Vec<Item<Msg>> {
     }
 
     out.push(Item::field(t("applications.search.placeholder"), s.query.clone(), Some(Msg::Query(String::new()))));
-    let filters = filter_entries(s).into_iter().map(|(filter, label)| {
-        let word = match label {
-            Some((key, n)) => c.catalog.t(key, &[("n", count(n))]),
-            None => t("applications.filters.all"),
-        };
-        Item::radio(word, s.filter == filter, Some(Msg::Filter(filter)))
-    });
-    out.push(Item::group("", filters.collect()));
-    if other_accounts_offered(s) {
-        out.push(Item::button(t("otherV7.button"), Some(Msg::Inert(Tool::OtherAccounts))));
-    }
-    if s.visible.hidden_count > 0 {
-        let word = c.catalog.t("hiddenProgramsV1.showHidden", &[("n", count(s.visible.hidden_count))]);
-        out.push(Item::check(word, s.show_hidden.into(), Some(Msg::ShowHidden(!s.show_hidden))));
+    if !filters_folded(s, c) {
+        let filters = filter_entries(s).into_iter().map(|(filter, label)| {
+            let word = match label {
+                Some((key, n)) => c.catalog.t(key, &[("n", count(n))]),
+                None => t("applications.filters.all"),
+            };
+            Item::radio(word, s.filter == filter, Some(Msg::Filter(filter)))
+        });
+        out.push(Item::group("", filters.collect()));
+        if other_accounts_offered(s) {
+            out.push(Item::button(t("otherV7.button"), Some(Msg::Inert(Tool::OtherAccounts))));
+        }
+        if s.visible.hidden_count > 0 {
+            let word = c.catalog.t("hiddenProgramsV1.showHidden", &[("n", count(s.visible.hidden_count))]);
+            out.push(Item::check(word, s.show_hidden.into(), Some(Msg::ShowHidden(!s.show_hidden))));
+        }
     }
     out.extend(definition_key(s.filter).map(|key| Item::text(t(key))));
     if s.filter == Filter::OtherUsers {
