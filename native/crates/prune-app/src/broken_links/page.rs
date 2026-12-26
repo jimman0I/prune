@@ -14,7 +14,7 @@ use crate::disk_map::Ctx;
 use crate::reading::reading;
 use crate::screen::{geist, mono};
 use crate::theme::Palette;
-use crate::uninstall::view::{label, primary};
+use crate::uninstall::view::label;
 
 pub const PAGE_ID: &str = "broken-shortcuts-page";
 
@@ -33,12 +33,6 @@ fn body<'a>(s: &'a BrokenLinks, c: Ctx<'a>) -> Element<'a, Msg> {
         .shaping(text::Shaping::Advanced);
     let about = reading(label(c.t("brokenShortcuts.subtitle"), 13.0, p.text_secondary), 780.0);
     let mut out = column![title, space().height(8), about, space().height(24)];
-    if s.sample {
-        let words = label(c.t("brokenShortcuts.sample"), 13.0, p.text_primary).width(Length::Fill);
-        let on = primary(c.t("brokenShortcuts.switchOn"), Some(Msg::SwitchOn), p);
-        out = out.push(panel(row![words, on].spacing(12).align_y(Alignment::Center), p).padding([12, 16]));
-        out = out.push(space().height(16));
-    }
     if let Some(why) = &s.problem {
         out = out.push(label(why.clone(), 12.5, p.danger_ink)).push(space().height(12));
     }
@@ -60,8 +54,8 @@ fn tools<'a>(s: &'a BrokenLinks, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let news = words::news(s, c);
     let ink = if s.error.is_some() { p.danger_ink } else { p.text_secondary };
-    let idle = !s.sample && s.busy.is_empty();
-    let again = ghost(c.t("brokenShortcuts.refresh"), 12.5, false, (!s.sample).then_some(Msg::Refresh), p);
+    let idle = s.busy.is_empty();
+    let again = ghost(c.t("brokenShortcuts.refresh"), 12.5, false, Some(Msg::Refresh), p);
     let mut buttons = row![again].spacing(8);
     if s.shown().len() > 1 {
         let all = idle.then_some(Msg::RemoveAll);
@@ -89,7 +83,7 @@ fn entry<'a>(s: &'a BrokenLinks, c: &Ctx<'a>, link: &'a Broken, ignored: bool) -
     // It wraps rather than pushing the buttons off the row.
     let target = label(target(link, c), 11.5, p.text_muted).font(mono(font::Weight::Normal));
     let facts = column![top, target].spacing(4);
-    let free = !s.sample && !s.busy.contains(&link.path);
+    let free = !s.busy.contains(&link.path);
     let press = |msg: fn(String) -> Msg| free.then(|| msg(link.path.clone()));
     let buttons = if ignored {
         row![ghost(c.t("brokenShortcuts.stopIgnoring"), 12.0, false, press(Msg::Unignore), p)]

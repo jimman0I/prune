@@ -100,7 +100,7 @@ impl Guide {
         self.at = Some((screen, mode));
         self.unfolded = false;
         self.unticked.clear();
-        self.advising = mode == Mode::Simple && screen != Screen::Settings;
+        self.advising = mode == Mode::Simple && !matches!(screen, Screen::Settings | Screen::Features);
         self.open = mode == Mode::Simple && interface::first_visit(settings, screen.key());
         self.open
     }
@@ -124,8 +124,8 @@ impl Guide {
     fn choices(&self, screen: Screen, folds: bool, catalog: &Catalog) -> Vec<(String, bool, Msg)> {
         let word = |key: &str| catalog.t(key, &[]);
         let mut out = vec![(word("guide.explain"), self.open, Msg::Explain)];
-        // Settings has nothing to recommend.
-        if screen != Screen::Settings {
+        // Settings and the features' cards have nothing to recommend.
+        if !matches!(screen, Screen::Settings | Screen::Features) {
             out.push((word("guide.recommended"), self.advising, Msg::Recommend));
         }
         if folds {

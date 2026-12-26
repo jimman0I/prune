@@ -17,11 +17,13 @@ pub enum Screen {
     DeepClean,
     BrokenShortcuts,
     Installer,
+    /// Where the optional screens are added.
+    Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 10] = [
+    pub const ORDER: [Screen; 11] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -31,6 +33,7 @@ impl Screen {
         Screen::DeepClean,
         Screen::BrokenShortcuts,
         Screen::Installer,
+        Screen::Features,
         Screen::Settings,
     ];
 
@@ -38,6 +41,12 @@ impl Screen {
     /// order. Simple and Full list the same.
     pub fn listed(on: Modules) -> Vec<Screen> {
         Screen::ORDER.into_iter().filter(|s| s.is_on(on)).collect()
+    }
+
+    /// The screens Ctrl+digit reaches: More features takes no number, so that
+    /// the others keep theirs.
+    pub fn numbered(on: Modules) -> Vec<Screen> {
+        Screen::listed(on).into_iter().filter(|s| *s != Screen::Features).collect()
     }
 
     /// Not a module, or one that is switched on.
@@ -72,6 +81,7 @@ impl Screen {
             Screen::DeepClean => "deepclean",
             Screen::BrokenShortcuts => "brokenshortcuts",
             Screen::Installer => "installer",
+            Screen::Features => "features",
             Screen::Settings => "settings",
         }
     }
@@ -88,6 +98,7 @@ impl Screen {
             Screen::DeepClean => "nav.deepClean",
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Installer => "nav.installer",
+            Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }
     }

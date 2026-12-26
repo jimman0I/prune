@@ -59,12 +59,13 @@ fn press(a: &mut App, name: &str) {
 }
 
 #[test]
-fn every_screen_but_settings_offers_it_and_full_waits_to_be_asked() {
+fn every_screen_with_something_to_recommend_offers_it_and_full_waits_to_be_asked() {
     let mut a = app("full");
     for screen in Screen::ORDER {
         go(&mut a, screen);
         let offered = says(&a, "Recommended");
-        assert_eq!(offered, screen != Screen::Settings, "{screen:?}: {:?}", said(&a));
+        let nothing = [Screen::Settings, Screen::Features];
+        assert_eq!(offered, !nothing.contains(&screen), "{screen:?}: {:?}", said(&a));
         assert!(!a.recommending(), "{screen:?} speaks unasked");
     }
 }

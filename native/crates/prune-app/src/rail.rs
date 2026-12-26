@@ -92,7 +92,7 @@ pub(crate) fn icon_svg(body: &str) -> String {
 }
 
 /// NavRail.jsx's line icons, path for path, in `Screen::ORDER`.
-const ICON_BODIES: [&str; 10] = [
+const ICON_BODIES: [&str; 11] = [
     // Dashboard: a gauge.
     r#"<path d="M3.6 17a9 9 0 1 1 16.8 0"/><path d="M12 15l4-5"/><path d="M12 15v.01"/>"#,
     // Disk Map: a tiled treemap.
@@ -111,6 +111,8 @@ const ICON_BODIES: [&str; 10] = [
     r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M11 12h2"/><path d="M8 2v3"/><path d="M16 19v3"/>"#,
     // Installer: something put into a box.
     r#"<path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>"#,
+    // More features: a place for one more.
+    r#"<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8.5v7"/><path d="M8.5 12h7"/>"#,
     // Settings: a gear.
     r#"<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>"#,
 ];
@@ -128,7 +130,7 @@ pub enum Stop {
 
 impl Stop {
     /// From top to bottom, as Tab goes.
-    pub const ORDER: [Stop; 11] = {
+    pub const ORDER: [Stop; 12] = {
         let s = Screen::ORDER;
         [
             Stop::Screen(s[0]),
@@ -140,15 +142,16 @@ impl Stop {
             Stop::Screen(s[6]),
             Stop::Screen(s[7]),
             Stop::Screen(s[8]),
-            Stop::Report,
             Stop::Screen(s[9]),
+            Stop::Report,
+            Stop::Screen(s[10]),
         ]
     };
 
     /// The same while there is a newer Prune to offer: above the two at the end.
-    pub const WITH_UPDATE: [Stop; 12] = {
+    pub const WITH_UPDATE: [Stop; 13] = {
         let o = Stop::ORDER;
-        [o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], Stop::Update, o[9], o[10]]
+        [o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], Stop::Update, o[10], o[11]]
     };
 
     pub fn order(update: bool, on: Modules) -> Vec<Stop> {
@@ -171,11 +174,11 @@ impl Stop {
 }
 
 /// The icons as SVG documents, in `Screen::ORDER`.
-pub fn icon_sources() -> [String; 10] {
+pub fn icon_sources() -> [String; 11] {
     ICON_BODIES.map(icon_svg)
 }
 
-static ICONS: LazyLock<[svg::Handle; 10]> =
+static ICONS: LazyLock<[svg::Handle; 11]> =
     LazyLock::new(|| icon_sources().map(|s| svg::Handle::from_memory(s.into_bytes())));
 
 static REPORT_ICON: LazyLock<svg::Handle> =
@@ -322,7 +325,8 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
         chips.push(f);
     }
     let mut layer = stack![panel].width(Length::Fill).height(Length::Fill);
-    for (s, row) in chips.into_iter().filter_map(|s| Some((s, row_of(s, rail.modules)?))) {
+    let numbered = Screen::numbered(rail.modules);
+    for (s, row) in chips.into_iter().filter_map(|s| Some((s, numbered.iter().position(|n| *n == s)?))) {
         let y = placed(mark_anchor(s, rail.modules), content_height, fit);
         let chip = pin(chip(row + 1, row_height, p)).x(rail.width - 4.0).y(y);
         layer = layer.push(chip.width(Length::Fill).height(Length::Fill));
@@ -537,7 +541,7 @@ mod tests {
         )
         .expect("NavRail.jsx");
         // NavRail.jsx has no row for what 4.0 added.
-        let added = [Screen::BrokenShortcuts.index(), Screen::Installer.index()];
+        let added = [Screen::BrokenShortcuts.index(), Screen::Installer.index(), Screen::Features.index()];
         let ported = ICON_BODIES.iter().enumerate().filter(|(i, _)| !added.contains(i)).map(|(_, body)| *body);
         let ours = ported.collect::<String>() + REPORT_BODY;
         let end = src.find("function ActionItem").expect("what follows REPORT_ICON");

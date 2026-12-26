@@ -7,6 +7,7 @@ use prune_core::clean::cancel::Cancel;
 use prune_core::disk::duplicates::{Found, Group, Keep, select_for_removal};
 
 use super::confirm::Confirm;
+use super::fixture;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
@@ -93,6 +94,16 @@ pub struct Duplicates {
 }
 
 impl Duplicates {
+    /// A search of a made-up folder, for a look at the screen before it is added.
+    pub fn preview() -> Self {
+        let mut s = Duplicates::default();
+        let _ = s.update(Msg::FindIn(fixture::FOLDER.into()), 0);
+        if let Some(number) = s.run.as_ref().map(|r| r.number) {
+            let _ = s.update(Msg::Found(number, Ok(Arc::new(fixture::found(false)))), 0);
+        }
+        s
+    }
+
     pub fn searching(&self) -> bool {
         self.run.is_some()
     }

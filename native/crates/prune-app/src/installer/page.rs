@@ -33,12 +33,6 @@ fn body<'a>(s: &'a Installer, c: Ctx<'a>) -> Element<'a, Msg> {
         .shaping(text::Shaping::Advanced);
     let about = reading(label(c.t("installer.subtitle"), 13.0, p.text_secondary), 780.0);
     let mut out = column![title, space().height(8), about, space().height(24)];
-    if s.sample {
-        let words = label(c.t("installer.sample"), 13.0, p.text_primary).width(Length::Fill);
-        let on = primary(c.t("brokenShortcuts.switchOn"), Some(Msg::SwitchOn), p);
-        out = out.push(panel(row![words, on].spacing(12).align_y(Alignment::Center), p).padding([12, 16]));
-        out = out.push(space().height(16));
-    }
     if let Some(why) = &s.problem {
         let why = c.ta("installer.error", &[("error", prune_core::i18n::FluentValue::from(why.clone()))]);
         out = out.push(label(why, 12.5, p.danger_ink)).push(space().height(12));
@@ -107,7 +101,7 @@ fn actions<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
         .align_y(Alignment::Center);
         return panel(ends(question, buttons, 16.0, 8.0), p).padding([12, 16]).into();
     }
-    let free = !s.sample && s.rows.iter().any(|r| r.tickable() && !r.ticked);
+    let free = s.rows.iter().any(|r| r.tickable() && !r.ticked);
     let all = ghost(c.t("installer.tickAll"), 12.5, false, free.then_some(Msg::TickAll), p);
     let go = (s.ready() && s.chosen() > 0).then_some(Msg::Ask);
     ends(all, primary(words::install(s, c), go, p), 16.0, 8.0)

@@ -139,27 +139,16 @@ fn saving_says_how_many_and_where() {
 }
 
 #[test]
-fn the_preview_shows_made_up_apps_and_asks_for_nothing() {
-    let mut s = Installer::default();
-    assert_eq!(s.update(Msg::Preview), []);
-    assert!(s.sample && s.rows.len() >= 3);
-    for msg in [Msg::Search, Msg::Open, Msg::Save, Msg::TickAll, Msg::Ask, Msg::Install] {
-        assert_eq!(s.update(msg), []);
-    }
-    assert_eq!(s.update(Msg::SwitchOn), [Effect::SwitchOn, Effect::Look]);
-    assert!(!s.sample && s.rows.is_empty());
+fn the_preview_is_made_up() {
+    assert!(Installer::preview().rows.len() >= 3);
 }
 
 #[test]
-fn leaving_puts_a_preview_away_but_keeps_an_install_running() {
+fn leaving_keeps_an_install_running() {
     let mut s = listed(&["A.A"]);
     s.update(Msg::TickAll);
     s.update(Msg::Ask);
     s.update(Msg::Install);
     s.left();
     assert_eq!(s.rows[0].status, Status::Installing);
-    let mut preview = Installer::default();
-    preview.update(Msg::Preview);
-    preview.left();
-    assert!(!preview.sample && preview.rows.is_empty());
 }

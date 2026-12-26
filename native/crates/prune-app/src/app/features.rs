@@ -1,0 +1,85 @@
+//! The More features tab in the app: adding and removing the optional screens,
+//! and looking at one with made-up data. A look is drawn from its own state, so
+//! the real screen is never touched, and everything on it sends nothing.
+use iced::widget::column;
+use iced::{Element, Length, Task};
+use serde_json::Value;
+
+use super::{App, Message};
+use crate::access::{Item, Laid, lay};
+use crate::features::{self, Msg, Preview};
+
+impl App {
+    pub(super) fn features_update(&mut self, msg: Msg) -> Task<Message> {
+        match msg {
+            Msg::Preview(screen) => {
+                self.preview = Preview::of(screen);
+                Task::none()
+            }
+            Msg::Back => {
+                self.preview = None;
+                Task::none()
+            }
+            Msg::Add(screen) => {
+                let Some(key) = features::setting(screen) else { return Task::none() };
+                // Added from a look at it: on to the real thing.
+                let looking = self.preview.is_some();
+                let saved = self.switch_module_on(key);
+                if looking { Task::batch([saved, self.go(screen)]) } else { saved }
+            }
+            Msg::Remove(screen) => {
+                let Some(key) = features::setting(screen) else { return Task::none() };
+                self.settings.set_rest(key, Value::Bool(false));
+                self.anchor_mark();
+                self.save_settings()
+            }
+        }
+    }
+
+    pub(super) fn features_view(&self) -> Element<'_, Message> {
+        let c = self.disk_map_ctx();
+        let Some(preview) = &self.preview else {
+            return features::view(c, self.modules()).map(Message::Features);
+        };
+        let banner = features::banner(&c, preview.screen(), self.modules()).map(Message::Features);
+        let screen: Element<'_, Message> = match preview {
+            Preview::Duplicates(s) => crate::duplicates::page::view(s, &[], c).map(|_| Message::Inert),
+            Preview::Quarantine(s) => {
+                crate::quarantine::page::view(s, self.quarantine_rules(), c).map(|_| Message::Inert)
+            }
+            Preview::Broken(s) => crate::broken_links::page::view(s, c).map(|_| Message::Inert),
+            Preview::Installer(s) => crate::installer::page::view(s, c).map(|_| Message::Inert),
+        };
+        column![banner, screen].width(Length::Fill).height(Length::Fill).into()
+    }
+
+    pub(super) fn features_access(&self) -> Laid<Message> {
+        let c = self.disk_map_ctx();
+        let ours = |items: Vec<Item<Msg>>| items.into_iter().map(|i| i.map(&Message::Features));
+        let Some(preview) = &self.preview else {
+            return lay(ours(features::access(&c, self.modules())).collect(), self.screen.key());
+        };
+        let inert = |_| Message::Inert;
+        let screen: Vec<Item<Message>> = match preview {
+            Preview::Duplicates(s) => {
+                let items = crate::duplicates::access::page(s, &[], &c);
+                items.into_iter().map(|i| i.map(&inert)).collect()
+            }
+            Preview::Quarantine(s) => {
+                let items = crate::quarantine::access::page(s, self.quarantine_rules(), &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+            Preview::Broken(s) => {
+                let items = crate::broken_links::access::page(s, &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+            Preview::Installer(s) => {
+                let items = crate::installer::access::page(s, &c);
+                items.into_iter().map(|i| i.map(&|_| Message::Inert)).collect()
+            }
+        };
+        let mut items: Vec<Item<Message>> = ours(features::banner_access(&c, preview.screen())).collect();
+        items.extend(screen);
+        lay(items, preview.screen().key())
+    }
+}

@@ -45,6 +45,7 @@ fn screen_order_and_ids_match_3x() {
             "deepclean",
             "brokenshortcuts",
             "installer",
+            "features",
             "settings"
         ]
     );
@@ -62,6 +63,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.deepClean",
             "nav.brokenShortcuts",
             "nav.installer",
+            "nav.features",
             "nav.settings"
         ]
     );
@@ -128,7 +130,8 @@ fn shortcuts_match_3x() {
     assert_eq!(match_shortcut(&ctrl("s")), None);
 }
 
-/// The app applies them: Ctrl+8 is Settings, Ctrl+2 Disk Map, and Ctrl+,
+/// The app applies them: More features takes no number, so Ctrl+8 is still
+/// Settings, Ctrl+2 Disk Map, and Ctrl+,
 /// reaches Settings while a text field has focus when nothing else does.
 #[test]
 fn shortcuts_drive_the_app() {

@@ -10,7 +10,7 @@ use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
 
 fn entry(s: &Installer, one: &Row, c: &Ctx) -> Item<Msg> {
-    let free = !s.sample && !s.installing() && one.tickable();
+    let free = !s.installing() && one.tickable();
     let toggled = if one.ticked { Toggled::True } else { Toggled::False };
     let parts = [
         Some(one.package.name.clone()),
@@ -26,10 +26,6 @@ fn entry(s: &Installer, one: &Row, c: &Ctx) -> Item<Msg> {
 pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
     let ready = s.ready();
     let mut out = vec![Item::text(c.t("installer.subtitle"))];
-    if s.sample {
-        out.push(Item::text(c.t("installer.sample")));
-        out.push(Item::button(c.t("brokenShortcuts.switchOn"), Some(Msg::SwitchOn)));
-    }
     let problem = s.problem.clone().map(|why| c.ta("installer.error", &[("error", FluentValue::from(why))]));
     out.push(Item::live(problem.unwrap_or_default()));
     let written = ready.then(|| Msg::Query(String::new()));
@@ -54,7 +50,7 @@ pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
         out.push(Item::button(c.t("installer.cancel"), Some(Msg::Cancel)));
         out.push(Item::button(words::install(s, c), Some(Msg::Install)));
     } else {
-        let free = !s.sample && s.rows.iter().any(|r| r.tickable() && !r.ticked);
+        let free = s.rows.iter().any(|r| r.tickable() && !r.ticked);
         out.push(Item::button(c.t("installer.tickAll"), free.then_some(Msg::TickAll)));
         out.push(Item::button(words::install(s, c), (ready && s.chosen() > 0).then_some(Msg::Ask)));
     }

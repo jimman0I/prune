@@ -1,12 +1,10 @@
 //! The Installer screen in the app: its messages and the work it asks for.
 use iced::Task;
 use prune_core::i18n::FluentValue;
-use prune_core::interface::INSTALLER;
 
 use super::{App, Message};
 use crate::access::{Laid, lay};
 use crate::installer::{Effect, Msg, Said, access, effects};
-use crate::screen::Screen;
 use crate::toast::{NewToast, Tone};
 
 impl App {
@@ -22,12 +20,6 @@ impl App {
     pub(super) fn installer_opened(&mut self) -> Task<Message> {
         let effects = self.installer.opened();
         self.installer_effects(effects)
-    }
-
-    /// The screen with sample apps, from the Modules page.
-    pub(super) fn installer_preview(&mut self) -> Task<Message> {
-        self.installer.update(Msg::Preview);
-        self.go(Screen::Installer)
     }
 
     pub(super) fn installer_update(&mut self, msg: Msg) -> Task<Message> {
@@ -50,7 +42,6 @@ impl App {
             Effect::PickList => effects::pick_list().map(Message::Installer),
             Effect::PickSave => effects::pick_save().map(Message::Installer),
             Effect::Install(package) => effects::install(package).map(Message::Installer),
-            Effect::SwitchOn => self.switch_module_on(INSTALLER),
             Effect::Say(said) => self.installer_said(said),
         }
     }

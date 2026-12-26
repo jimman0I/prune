@@ -1,6 +1,5 @@
 //! Settings in the app: each setting goes into the file, and to whatever part of
 //! Prune goes by it.
-use crate::screen::Screen;
 use std::time::Duration;
 
 use iced::Task;
@@ -62,8 +61,6 @@ impl App {
         let automation = |app: &App| app.settings.rest.get("automation").cloned().unwrap_or(Value::Null);
         let language = |app: &App| app.settings.language.clone();
         let work = match effect {
-            Effect::PreviewModule(Screen::Installer) => return self.installer_preview(),
-            Effect::PreviewModule(_) => return self.broken_preview(),
             Effect::Set(key, value) => {
                 self.settings.set_rest(key, value);
                 if key == "lowPowerMode" {

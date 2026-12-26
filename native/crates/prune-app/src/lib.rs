@@ -15,6 +15,7 @@ pub mod dialog;
 pub mod disk_map;
 pub mod drop_zone;
 pub mod duplicates;
+pub mod features;
 pub mod glide;
 pub mod guide;
 #[cfg(windows)]

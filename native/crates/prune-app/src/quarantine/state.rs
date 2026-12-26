@@ -190,6 +190,15 @@ pub fn entry_id(entry: &Value) -> &str {
 }
 
 impl Quarantine {
+    /// Made-up batches, for a look at the screen before it is added.
+    pub fn preview() -> Self {
+        let mut s = Quarantine::default();
+        if let Some(Effect::ReadBatches(number)) = s.opened().first() {
+            let _ = s.update(Msg::Batches(*number, Ok(Arc::new(super::fixture::batches()))));
+        }
+        s
+    }
+
     pub fn opened(&mut self) -> Vec<Effect> {
         self.read()
     }

@@ -81,7 +81,7 @@ impl App {
             Screen::Quarantine => self.quarantine_advice(),
             Screen::BrokenShortcuts => self.shortcuts_advice(),
             Screen::Installer => self.installer_advice(),
-            Screen::Settings => Vec::new(),
+            Screen::Settings | Screen::Features => Vec::new(),
         }
     }
 

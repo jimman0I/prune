@@ -13,6 +13,7 @@ mod dashboard;
 mod disk;
 mod duplicates;
 mod entry;
+mod features;
 mod installer;
 mod notices;
 pub use notices::Notice;
@@ -170,6 +171,10 @@ pub const PIXELS_PER_NOTCH: f32 = 120.0;
 #[derive(Debug, Clone)]
 pub enum Message {
     Navigate(Screen),
+    /// The More features tab: add, remove or look at an optional screen.
+    Features(crate::features::Msg),
+    /// Pressed on a look at a feature: nothing happens.
+    Inert,
     ReportBug,
     /// What's new, if it still has to come by itself.
     WhatsNewDue,
@@ -339,6 +344,8 @@ pub struct App {
     startup: crate::startup::Startup,
     broken: crate::broken_links::BrokenLinks,
     installer: crate::installer::Installer,
+    /// The feature being looked at on More features.
+    preview: Option<crate::features::Preview>,
     dashboard: crate::dashboard::Dashboard,
     quarantine: crate::quarantine::Quarantine,
     settings_page: crate::settings::SettingsPage,
@@ -471,6 +478,7 @@ impl App {
             startup: Default::default(),
             broken: Default::default(),
             installer: Default::default(),
+            preview: None,
             dashboard: Default::default(),
             quarantine: Default::default(),
             settings_page: Default::default(),
@@ -713,6 +721,7 @@ impl App {
             Screen::Quarantine => "quarantine.title",
             Screen::BrokenShortcuts => "nav.brokenShortcuts",
             Screen::Installer => "nav.installer",
+            Screen::Features => "nav.features",
             Screen::Settings => "settings.title",
             Screen::Dashboard => self.screen.nav_key(),
         };
@@ -768,7 +777,7 @@ impl App {
         self.mode() == Mode::Simple
             && match self.screen {
                 // Its filters are the folder and the search: nothing to fold.
-                Screen::Settings | Screen::Duplicates => false,
+                Screen::Settings | Screen::Features | Screen::Duplicates => false,
                 Screen::Dashboard => self.dashboard.drive_open,
                 _ => true,
             }
@@ -818,6 +827,7 @@ impl App {
             Screen::Quarantine => (None, self.quarantine_access()),
             Screen::BrokenShortcuts => (None, self.broken_access()),
             Screen::Installer => (None, self.installer_access()),
+            Screen::Features => (None, self.features_access()),
             Screen::Settings => (None, self.settings_access()),
             Screen::Applications => {
                 let c = applications::view::Ctx {
@@ -858,7 +868,7 @@ impl App {
             palette: self.palette(),
             units: self.applications.units,
             // Ctrl+digit reaches eight of them.
-            screens: Screen::listed(self.modules()).len().min(8),
+            screens: Screen::numbered(self.modules()).len().min(8),
             glass: crate::rail::glass(self.palette(), self.dark),
         }
     }
@@ -879,6 +889,8 @@ impl App {
     fn update_inner(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Navigate(screen) => return self.go(screen),
+            Message::Features(msg) => return self.features_update(msg),
+            Message::Inert => {}
             Message::Guide(msg) => {
                 self.guide.update(&msg);
                 // Free up space: what it folds is the long list itself.
@@ -1218,6 +1230,8 @@ impl App {
         self.disk_map.menu = None;
         self.startup.menu = None;
         self.update_button.open = false;
+        // Any press of the side bar puts a look at a feature away.
+        self.preview = None;
         self.navigate(screen);
         if was == screen {
             return Task::none();
@@ -1235,9 +1249,6 @@ impl App {
         if was == Screen::Settings {
             self.settings_page.left();
         }
-        if was == Screen::BrokenShortcuts {
-            self.broken.left();
-        }
         if was == Screen::Installer {
             self.installer.left();
         }
@@ -1254,6 +1265,7 @@ impl App {
             Screen::Quarantine => self.quarantine_opened(),
             Screen::BrokenShortcuts => self.broken_opened(),
             Screen::Installer => self.installer_opened(),
+            Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         }
     }
@@ -1515,7 +1527,7 @@ impl App {
         };
         match match_shortcut(&press) {
             Some(Shortcut::Settings) => self.go(Screen::Settings),
-            Some(Shortcut::Screen(n)) => match Screen::listed(self.modules()).get(n - 1) {
+            Some(Shortcut::Screen(n)) => match Screen::numbered(self.modules()).get(n - 1) {
                 Some(screen) => self.go(*screen),
                 None => Task::none(),
             },
@@ -2569,6 +2581,8 @@ impl App {
         } else if self.screen == Screen::Dashboard {
             crate::dashboard::page::view(&self.dashboard, self.dashboard_data(), self.disk_map_ctx())
                 .map(Message::Dashboard)
+        } else if self.screen == Screen::Features {
+            self.features_view()
         } else if self.screen == Screen::Quarantine {
             crate::quarantine::page::view(&self.quarantine, self.quarantine_rules(), self.disk_map_ctx())
                 .map(Message::Quarantine)

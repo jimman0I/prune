@@ -130,10 +130,10 @@ fn the_row_is_there_only_while_the_check_is_on_and_found_something() {
     check(&mut a, true, [4, 1, 0], true);
     assert_eq!(a.stops(), Stop::order(true, a.modules()));
     let names: Vec<String> = a.access_snapshot().nav.into_iter().map(|(name, _)| name).collect();
-    assert_eq!(names[7..], ["Update to Prune 4.1.0", "Report a bug", "Settings"]);
+    assert_eq!(names[8..], ["Update to Prune 4.1.0", "Report a bug", "Settings"]);
     // A check that fails, or runs, takes nothing back; switching it off does.
     let _ = a.update(Message::Settings(Set::Checked(Err("Couldn't reach GitHub: no network".into()))));
-    assert_eq!(a.stops().len(), 10);
+    assert_eq!(a.stops().len(), 11);
     let _ = a.update(Message::Settings(Set::Set("updateCheck", false.into())));
     assert_eq!(a.stops(), usual);
 }
@@ -143,7 +143,7 @@ fn the_keyboard_reaches_it_and_starts_it() {
     let mut a = app();
     a.set_installed(true);
     check(&mut a, true, [4, 1, 0], true);
-    for _ in 0..8 {
+    for _ in 0..9 {
         let _ = a.update(Message::Key(KeyInput::named("Tab")));
     }
     // Enter opens the screen; Enter again presses its main button.

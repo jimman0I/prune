@@ -31,10 +31,6 @@ pub enum Msg {
     Unignore(String),
     /// Show or hide the ignored ones.
     ShowIgnored,
-    /// The screen with made-up shortcuts, to see it before switching it on.
-    Preview,
-    /// Switch the module on, from its preview.
-    SwitchOn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,7 +48,6 @@ pub enum Effect {
     /// Ask for a file and point this shortcut at it.
     Pick(String),
     SaveIgnored(Vec<String>),
-    SwitchOn,
     Say(Said),
 }
 
@@ -68,8 +63,6 @@ pub struct BrokenLinks {
     /// Why the last change did not happen.
     pub problem: Option<String>,
     pub show_ignored: bool,
-    /// Made-up shortcuts are showing: nothing is read or changed.
-    pub sample: bool,
     reading: u64,
     was_opened: bool,
 }
@@ -96,17 +89,14 @@ impl BrokenLinks {
         self.all().iter().filter(|b| self.is_ignored(&b.path)).collect()
     }
 
-    /// The screen was opened.
-    pub fn opened(&mut self) -> Vec<Effect> {
-        if self.sample || self.was_opened { Vec::new() } else { self.read() }
+    /// The screen with made-up shortcuts, for a look at it before it is added.
+    pub fn preview() -> Self {
+        BrokenLinks { found: Some(sample()), ..Self::default() }
     }
 
-    /// The screen was left: a preview is put away.
-    pub fn left(&mut self) {
-        if self.sample {
-            *self =
-                BrokenLinks { reading: self.reading, ignored: std::mem::take(&mut self.ignored), ..Self::default() };
-        }
+    /// The screen was opened.
+    pub fn opened(&mut self) -> Vec<Effect> {
+        if self.was_opened { Vec::new() } else { self.read() }
     }
 
     fn read(&mut self) -> Vec<Effect> {
@@ -127,9 +117,6 @@ impl BrokenLinks {
     }
 
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
-        if self.sample && !matches!(msg, Msg::ShowIgnored | Msg::Preview | Msg::SwitchOn) {
-            return Vec::new();
-        }
         match msg {
             Msg::Loaded(number, result) => {
                 if number == self.reading {
@@ -198,24 +185,6 @@ impl BrokenLinks {
             }
             Msg::ShowIgnored => {
                 self.show_ignored = !self.show_ignored;
-                Vec::new()
-            }
-            Msg::SwitchOn => {
-                // What shows from here on is the person's own.
-                self.left();
-                let mut effects = vec![Effect::SwitchOn];
-                effects.extend(self.opened());
-                effects
-            }
-            Msg::Preview => {
-                let ignored = std::mem::take(&mut self.ignored);
-                *self = BrokenLinks {
-                    found: Some(sample()),
-                    sample: true,
-                    reading: self.reading,
-                    ignored,
-                    ..Self::default()
-                };
                 Vec::new()
             }
         }

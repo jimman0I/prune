@@ -77,9 +77,6 @@ pub enum Msg {
     Installed(Package, Outcome),
     /// After the one being installed.
     Stop,
-    /// The screen with made-up apps, to see it before switching it on.
-    Preview,
-    SwitchOn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,7 +94,6 @@ pub enum Effect {
     PickList,
     PickSave,
     Install(Package),
-    SwitchOn,
     Say(Said),
 }
 
@@ -114,8 +110,6 @@ pub struct Installer {
     pub filing: bool,
     pub asking: bool,
     pub problem: Option<String>,
-    /// Made-up apps are showing: winget is not asked anything.
-    pub sample: bool,
     generation: u64,
     /// The first row whose publisher was not asked for.
     next: usize,
@@ -131,7 +125,7 @@ impl Installer {
 
     /// winget can be asked for something new.
     pub fn ready(&self) -> bool {
-        self.winget == Some(true) && !self.sample && !self.installing()
+        self.winget == Some(true) && !self.installing()
     }
 
     /// The ticked ones that an install would take.
@@ -139,21 +133,23 @@ impl Installer {
         self.rows.iter().filter(|r| r.ticked && r.tickable()).count()
     }
 
+    /// The screen with made-up apps, for a look at it before it is added.
+    pub fn preview() -> Self {
+        Installer { winget: Some(true), rows: sample(), answered: true, ..Self::default() }
+    }
+
     /// The screen was opened.
     pub fn opened(&mut self) -> Vec<Effect> {
-        if self.sample || self.was_opened {
+        if self.was_opened {
             return Vec::new();
         }
         self.was_opened = true;
         vec![Effect::Look]
     }
 
-    /// The screen was left: a preview is put away. An install carries on.
+    /// The screen was left: a question is not come back to. An install carries on.
     pub fn left(&mut self) {
         self.asking = false;
-        if self.sample {
-            *self = Installer { generation: self.generation, ..Self::default() };
-        }
     }
 
     fn row(&mut self, p: &Package) -> Option<&mut Row> {
@@ -187,9 +183,6 @@ impl Installer {
     }
 
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
-        if self.sample && !matches!(msg, Msg::Preview | Msg::SwitchOn) {
-            return Vec::new();
-        }
         match msg {
             Msg::Looked(there) => {
                 self.winget = Some(there);
@@ -303,27 +296,6 @@ impl Installer {
             Msg::Stop => {
                 for row in self.rows.iter_mut().filter(|r| r.status == Status::Waiting) {
                     row.status = Status::Idle;
-                }
-                Vec::new()
-            }
-            Msg::SwitchOn => {
-                self.left();
-                let mut effects = vec![Effect::SwitchOn];
-                effects.extend(self.opened());
-                effects
-            }
-            Msg::Preview => {
-                // A run in progress is not thrown away for made-up apps.
-                if !self.installing() {
-                    let generation = self.generation + 1;
-                    *self = Installer {
-                        winget: Some(true),
-                        rows: sample(),
-                        answered: true,
-                        sample: true,
-                        generation,
-                        ..Self::default()
-                    };
                 }
                 Vec::new()
             }

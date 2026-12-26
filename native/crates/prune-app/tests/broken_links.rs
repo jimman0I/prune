@@ -94,28 +94,7 @@ fn a_shortcut_given_a_new_target_leaves_the_list() {
 }
 
 #[test]
-fn the_preview_shows_sample_data_and_asks_for_nothing() {
-    let mut s = read(&["Mine"]);
-    assert_eq!(s.update(Msg::Preview), []);
-    assert!(s.sample && !s.shown().is_empty());
-    assert!(!shown(&s).contains(&"Mine"));
-    let one = s.shown()[0].path.clone();
-    for msg in
-        [Msg::Refresh, Msg::Remove(one.clone()), Msg::RemoveAll, Msg::Change(one.clone()), Msg::Ignore(one.clone())]
-    {
-        assert_eq!(s.update(msg.clone()), [], "{msg:?}");
-    }
-    assert_eq!(s.opened(), [], "arriving on the preview reads nothing");
-    // Once left, opening the screen reads the disk again.
-    s.left();
-    assert!(matches!(s.opened()[..], [Effect::Read(_)]));
-    assert!(!s.sample && s.found.is_none());
-}
-
-#[test]
-fn switching_on_from_the_preview_reads_the_disk() {
-    let mut s = BrokenLinks::default();
-    s.update(Msg::Preview);
-    assert!(matches!(s.update(Msg::SwitchOn)[..], [Effect::SwitchOn, Effect::Read(_)]));
-    assert!(!s.sample && s.found.is_none());
+fn the_preview_is_made_up() {
+    let s = BrokenLinks::preview();
+    assert!(!s.shown().is_empty());
 }

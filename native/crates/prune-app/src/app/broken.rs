@@ -1,7 +1,6 @@
 //! The Broken shortcuts screen in the app: its messages and the work it asks for.
 use iced::Task;
 use prune_core::i18n::FluentValue;
-use prune_core::interface::BROKEN_SHORTCUTS;
 use prune_core::removal::quarantine::QuarantineOptions;
 use prune_core::shortcuts::{ignored, set_ignored};
 
@@ -12,6 +11,10 @@ use crate::screen::Screen;
 use crate::toast::{NewToast, ToastAction, Tone};
 
 impl App {
+    pub fn broken_links(&self) -> &crate::broken_links::BrokenLinks {
+        &self.broken
+    }
+
     pub(super) fn broken_access(&self) -> Laid<Message> {
         let items = access::page(&self.broken, &self.disk_map_ctx());
         lay(items.into_iter().map(|i| i.map(&Message::BrokenLinks)).collect(), self.screen.key())
@@ -21,12 +24,6 @@ impl App {
         self.broken.ignored = ignored(&self.settings);
         let effects = self.broken.opened();
         self.broken_effects(effects)
-    }
-
-    /// The screen with sample shortcuts, from the Modules page.
-    pub(super) fn broken_preview(&mut self) -> Task<Message> {
-        self.broken.update(Msg::Preview);
-        self.go(Screen::BrokenShortcuts)
     }
 
     /// What is on disk has changed while the list may be showing it.
@@ -56,7 +53,6 @@ impl App {
                 set_ignored(&mut self.settings, &paths);
                 self.save_settings()
             }
-            Effect::SwitchOn => self.switch_module_on(BROKEN_SHORTCUTS),
             Effect::Say(said) => self.broken_said(said),
         }
     }

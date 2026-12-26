@@ -32,11 +32,10 @@ pub enum Shot {
     CleanupFull,
     /// What was written will not do.
     CleanupRefused,
-    Modules,
     About,
 }
 
-pub const SHOTS: [Shot; 10] = [
+pub const SHOTS: [Shot; 9] = [
     Shot::General,
     Shot::GeneralSaid,
     Shot::GeneralPortable,
@@ -45,7 +44,6 @@ pub const SHOTS: [Shot; 10] = [
     Shot::Cleanup,
     Shot::CleanupFull,
     Shot::CleanupRefused,
-    Shot::Modules,
     Shot::About,
 ];
 
@@ -60,7 +58,6 @@ impl Shot {
             Shot::Cleanup => "cleanup",
             Shot::CleanupFull => "cleanup-full",
             Shot::CleanupRefused => "cleanup-refused",
-            Shot::Modules => "modules",
             Shot::About => "about",
         }
     }
@@ -73,7 +70,7 @@ impl Shot {
             Shot::Uninstall | Shot::UninstallPermanent => 1_500.0,
             Shot::Cleanup | Shot::CleanupRefused => 3_100.0,
             Shot::CleanupFull => 4_300.0,
-            Shot::Modules | Shot::About => 500.0,
+            Shot::About => 500.0,
         }
     }
 }
@@ -253,7 +250,6 @@ pub fn show(app: &mut App, shot: Shot) {
             send(app, Msg::Cookies(Err("Nothing could be read.".into())));
             send(app, Msg::RunTest);
         }
-        Shot::Modules => send(app, Msg::Show(Tab::Modules)),
         Shot::About => send(app, Msg::Show(Tab::About)),
     }
 }

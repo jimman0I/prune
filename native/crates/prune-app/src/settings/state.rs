@@ -1,6 +1,5 @@
 //! What Settings knows besides the settings themselves: what Windows says about
 //! Prune, what is being typed, and what each button is in the middle of.
-use crate::screen::Screen;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -32,19 +31,17 @@ pub enum Tab {
     General,
     Uninstall,
     Cleanup,
-    Modules,
     About,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 5] = [Tab::General, Tab::Uninstall, Tab::Cleanup, Tab::Modules, Tab::About];
+    pub const ALL: [Tab; 4] = [Tab::General, Tab::Uninstall, Tab::Cleanup, Tab::About];
 
     pub fn key(self) -> &'static str {
         match self {
             Tab::General => "general",
             Tab::Uninstall => "uninstall",
             Tab::Cleanup => "cleanup",
-            Tab::Modules => "modules",
             Tab::About => "about",
         }
     }
@@ -168,7 +165,6 @@ pub enum Msg {
     ReportBug,
     Show(Tab),
     /// Look at a module before switching it on.
-    PreviewModule(Screen),
     Set(&'static str, Value),
     Theme(ThemeChoice),
     Language(&'static str),
@@ -231,7 +227,6 @@ pub enum Msg {
 pub enum Effect {
     WhatsNew,
     ReportBug,
-    PreviewModule(Screen),
     Set(&'static str, Value),
     Theme(ThemeChoice),
     Language(&'static str),
@@ -382,7 +377,7 @@ impl SettingsPage {
             Tab::Cleanup => {
                 vec![Effect::ReadRan, Effect::ReadTask, Effect::ReadCleaners, Effect::TickLater(self.turn)]
             }
-            Tab::Uninstall | Tab::Modules | Tab::About => Vec::new(),
+            Tab::Uninstall | Tab::About => Vec::new(),
         }
     }
 
@@ -744,7 +739,6 @@ impl SettingsPage {
             }
             Msg::WhatsNew => return vec![Effect::WhatsNew],
             Msg::ReportBug => return vec![Effect::ReportBug],
-            Msg::PreviewModule(screen) => return vec![Effect::PreviewModule(screen)],
             Msg::Tested(outcome) => {
                 self.testing = false;
                 self.test = Some(outcome);
