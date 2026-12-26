@@ -8,6 +8,7 @@ use serde_json::Value;
 use super::{App, Message};
 use crate::access::{Item, Laid, lay};
 use crate::features::{self, Msg, Preview};
+use crate::screen::Screen;
 
 impl App {
     pub(super) fn features_update(&mut self, msg: Msg) -> Task<Message> {
@@ -24,6 +25,7 @@ impl App {
                 let Some(key) = features::setting(screen) else { return Task::none() };
                 // Added from a look at it: on to the real thing.
                 let looking = self.preview.is_some();
+                self.offer_other(screen);
                 let saved = self.switch_module_on(key);
                 if looking { Task::batch([saved, self.go(screen)]) } else { saved }
             }
@@ -39,6 +41,19 @@ impl App {
                 }
                 self.save_settings()
             }
+        }
+    }
+
+    /// Asks once, the first time, about the module that goes with `added`;
+    /// having the other one already counts as the once.
+    fn offer_other(&mut self, added: Screen) {
+        let Some((screen, asked)) = crate::offer::other(added) else { return };
+        if self.settings.rest.get(asked) == Some(&Value::Bool(true)) {
+            return;
+        }
+        self.settings.set_rest(asked, Value::Bool(true));
+        if !screen.is_on(self.modules()) {
+            self.show_modal(crate::modal::Modal::Offer(crate::offer::Offer { screen }));
         }
     }
 

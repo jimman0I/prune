@@ -58,6 +58,7 @@ pub enum Modal {
     WhatsNew(whats_new::WhatsNew),
     ModeChoice(crate::mode_choice::ModeChoice),
     StartupPicks(crate::startup::picks::Picks),
+    Offer(crate::offer::Offer),
     Shortcuts,
 }
 
@@ -82,6 +83,7 @@ pub enum ModalMsg {
     WhatsNew(whats_new::Msg),
     ModeChoice(crate::mode_choice::Msg),
     StartupPicks(crate::startup::picks::Msg),
+    Offer(crate::offer::Msg),
     Shortcuts(shortcuts::Msg),
 }
 
@@ -105,6 +107,7 @@ impl Modal {
             Modal::Tools(_) | Modal::WhatsNew(_) | Modal::ModeChoice(_) | Modal::StartupPicks(_) | Modal::Shortcuts => {
                 false
             }
+            Modal::Offer(_) => false,
         }
     }
 
@@ -129,6 +132,7 @@ impl Modal {
             Modal::WhatsNew(_) => ModalMsg::WhatsNew(whats_new::Msg::Close),
             Modal::ModeChoice(_) => ModalMsg::ModeChoice(crate::mode_choice::Msg::Close),
             Modal::StartupPicks(_) => ModalMsg::StartupPicks(crate::startup::picks::Msg::Close),
+            Modal::Offer(_) => ModalMsg::Offer(crate::offer::Msg::Close),
             Modal::Shortcuts => ModalMsg::Shortcuts(shortcuts::Msg::Close),
         }
     }
@@ -163,6 +167,7 @@ impl Modal {
             Modal::WhatsNew(w) => w.title(catalog),
             Modal::ModeChoice(_) => catalog.t("modeChoice.title", &[]),
             Modal::StartupPicks(_) => catalog.t("startup.recommended.title", &[]),
+            Modal::Offer(o) => o.title(catalog),
             Modal::Shortcuts => shortcuts::title(catalog),
         }
     }
@@ -194,6 +199,7 @@ impl Modal {
             Modal::WhatsNew(d) => all(whats_new::access(d, ctx), ModalMsg::WhatsNew),
             Modal::ModeChoice(d) => all(crate::mode_choice::access(d, ctx), ModalMsg::ModeChoice),
             Modal::StartupPicks(d) => all(crate::startup::picks::access(d, ctx), ModalMsg::StartupPicks),
+            Modal::Offer(d) => all(crate::offer::access(d, ctx), ModalMsg::Offer),
             Modal::Shortcuts => all(shortcuts::access(ctx), ModalMsg::Shortcuts),
         }
     }
@@ -219,6 +225,7 @@ impl Modal {
             Modal::WhatsNew(d) => whats_new::view(d, ctx).map(ModalMsg::WhatsNew),
             Modal::ModeChoice(d) => crate::mode_choice::view(d, ctx).map(ModalMsg::ModeChoice),
             Modal::StartupPicks(d) => crate::startup::picks::view(d, ctx).map(ModalMsg::StartupPicks),
+            Modal::Offer(d) => crate::offer::view(d, ctx).map(ModalMsg::Offer),
             Modal::Shortcuts => shortcuts::view(ctx).map(ModalMsg::Shortcuts),
         }
     }

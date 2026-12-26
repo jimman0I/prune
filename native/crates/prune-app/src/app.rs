@@ -2324,6 +2324,17 @@ impl App {
                 crate::startup::picks::Msg::TurnOff => return self.turn_off_picks(),
                 crate::startup::picks::Msg::Close => return self.close_modal(false),
             },
+            (Some(Modal::Offer(o)), ModalMsg::Offer(m)) => {
+                let screen = o.screen;
+                let closed = self.close_modal(false);
+                return match m {
+                    crate::offer::Msg::Add => {
+                        let added = self.features_update(crate::features::Msg::Add(screen));
+                        Task::batch([closed, added])
+                    }
+                    crate::offer::Msg::Close => closed,
+                };
+            }
             (Some(Modal::Shortcuts), ModalMsg::Shortcuts(crate::shortcuts::Msg::Close)) => {
                 return self.close_modal(false);
             }
