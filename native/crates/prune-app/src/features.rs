@@ -22,6 +22,7 @@ use crate::scheduled::Scheduled;
 use crate::screen::{Screen, geist};
 use crate::theme::Palette;
 use crate::uninstall::view::{label, primary};
+use crate::watch::Watch;
 
 pub const PAGE_ID: &str = "features-page";
 
@@ -46,6 +47,7 @@ pub enum Preview {
     Restore(Box<Restore>),
     Organizer(Box<Organizer>),
     Scheduled(Box<Scheduled>),
+    Watch(Box<Watch>),
 }
 
 impl Preview {
@@ -60,6 +62,7 @@ impl Preview {
             Screen::RestorePoints => Preview::Restore(Box::new(Restore::preview())),
             Screen::Organizer => Preview::Organizer(Box::new(Organizer::preview())),
             Screen::ScheduledClean => Preview::Scheduled(Box::new(Scheduled::preview())),
+            Screen::StorageWatch => Preview::Watch(Box::new(Watch::preview())),
             _ => return None,
         })
     }
@@ -75,12 +78,13 @@ impl Preview {
             Preview::Restore(_) => Screen::RestorePoints,
             Preview::Organizer(_) => Screen::Organizer,
             Preview::Scheduled(_) => Screen::ScheduledClean,
+            Preview::Watch(_) => Screen::StorageWatch,
         }
     }
 }
 
 /// The optional features, in the side bar's order.
-pub const OPTIONAL: [Screen; 9] = [
+pub const OPTIONAL: [Screen; 10] = [
     Screen::Quarantine,
     Screen::Duplicates,
     Screen::BrokenShortcuts,
@@ -90,6 +94,7 @@ pub const OPTIONAL: [Screen; 9] = [
     Screen::RestorePoints,
     Screen::Organizer,
     Screen::ScheduledClean,
+    Screen::StorageWatch,
 ];
 
 /// The setting that says whether `screen` was added.
@@ -104,6 +109,7 @@ pub fn setting(screen: Screen) -> Option<&'static str> {
         Screen::RestorePoints => Some(interface::RESTORE_POINTS),
         Screen::Organizer => Some(interface::ORGANIZER),
         Screen::ScheduledClean => Some(interface::SCHEDULED_CLEAN),
+        Screen::StorageWatch => Some(interface::STORAGE_WATCH),
         _ => None,
     }
 }
@@ -133,6 +139,9 @@ fn about(screen: Screen) -> (&'static str, &'static str) {
         ),
         Screen::ScheduledClean => {
             ("modules.scheduledClean", r#"<circle cx="36" cy="27" r="17"/><path d="M36 17v10l8 5"/>"#)
+        }
+        Screen::StorageWatch => {
+            ("modules.storageWatch", r#"<path d="M12 10v34h48"/><path d="M18 36l12-12 9 9 17-19"/>"#)
         }
         Screen::Games => (
             "modules.games",

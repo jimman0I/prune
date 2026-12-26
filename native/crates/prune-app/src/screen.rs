@@ -27,13 +27,15 @@ pub enum Screen {
     Organizer,
     /// Clears temporary files once a week.
     ScheduledClean,
+    /// Watches how big the drives and chosen folders grow.
+    StorageWatch,
     /// Where the optional screens are added.
     Features,
     Settings,
 }
 
 impl Screen {
-    pub const ORDER: [Screen; 16] = [
+    pub const ORDER: [Screen; 17] = [
         Screen::Dashboard,
         Screen::DiskMap,
         Screen::Applications,
@@ -48,6 +50,7 @@ impl Screen {
         Screen::RestorePoints,
         Screen::Organizer,
         Screen::ScheduledClean,
+        Screen::StorageWatch,
         Screen::Features,
         Screen::Settings,
     ];
@@ -76,6 +79,7 @@ impl Screen {
             Screen::RestorePoints => on.restore_points,
             Screen::Organizer => on.organizer,
             Screen::ScheduledClean => on.scheduled_clean,
+            Screen::StorageWatch => on.storage_watch,
             _ => true,
         }
     }
@@ -106,6 +110,7 @@ impl Screen {
             Screen::RestorePoints => "restorepoints",
             Screen::Organizer => "organizer",
             Screen::ScheduledClean => "scheduledClean",
+            Screen::StorageWatch => "storageWatch",
             Screen::Features => "features",
             Screen::Settings => "settings",
         }
@@ -128,6 +133,7 @@ impl Screen {
             Screen::RestorePoints => "nav.restorePoints",
             Screen::Organizer => "nav.organizer",
             Screen::ScheduledClean => "nav.scheduledClean",
+            Screen::StorageWatch => "nav.storageWatch",
             Screen::Features => "nav.features",
             Screen::Settings => "nav.settings",
         }

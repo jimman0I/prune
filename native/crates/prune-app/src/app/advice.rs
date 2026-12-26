@@ -101,6 +101,7 @@ impl App {
             Screen::RestorePoints => self.restore_advice(),
             Screen::Organizer => self.organizer_advice(),
             Screen::ScheduledClean => self.scheduled_advice(),
+            Screen::StorageWatch => self.watch_advice(),
             Screen::Settings | Screen::Features => Vec::new(),
         }
     }
@@ -330,6 +331,15 @@ impl App {
         }
         let why = Some(self.word("advice.scheduledCleanWhy"));
         vec![Line { why, ..Line::said(self.word("advice.scheduledClean")) }]
+    }
+
+    /// Says where to start; nothing is switched on for the person.
+    fn watch_advice(&self) -> Vec<Line> {
+        if self.watch.config.daily && !self.watch.config.folders.is_empty() {
+            return Vec::new();
+        }
+        let why = Some(self.word("advice.storageWatchWhy"));
+        vec![Line { why, ..Line::said(self.word("advice.storageWatch")) }]
     }
 
     fn installer_advice(&self) -> Vec<Line> {

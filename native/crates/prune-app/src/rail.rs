@@ -127,7 +127,7 @@ pub(crate) fn icon_svg(body: &str) -> String {
 }
 
 /// NavRail.jsx's line icons, path for path, in `Screen::ORDER`.
-const ICON_BODIES: [&str; 16] = [
+const ICON_BODIES: [&str; 17] = [
     // Dashboard: a gauge.
     r#"<path d="M3.6 17a9 9 0 1 1 16.8 0"/><path d="M12 15l4-5"/><path d="M12 15v.01"/>"#,
     // Disk Map: a tiled treemap.
@@ -156,6 +156,8 @@ const ICON_BODIES: [&str; 16] = [
     r#"<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 14h8"/><path d="M13 11l3 3-3 3"/>"#,
     // Scheduled clean: a clock.
     r#"<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>"#,
+    // Storage watch: a line going up.
+    r#"<path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/>"#,
     // More features: a place for one more.
     r#"<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8.5v7"/><path d="M8.5 12h7"/>"#,
     // Settings: a gear.
@@ -175,7 +177,7 @@ pub enum Stop {
 
 impl Stop {
     /// From top to bottom, as Tab goes.
-    pub const ORDER: [Stop; 17] = {
+    pub const ORDER: [Stop; 18] = {
         let s = Screen::ORDER;
         [
             Stop::Screen(s[0]),
@@ -193,13 +195,14 @@ impl Stop {
             Stop::Screen(s[12]),
             Stop::Screen(s[13]),
             Stop::Screen(s[14]),
-            Stop::Report,
             Stop::Screen(s[15]),
+            Stop::Report,
+            Stop::Screen(s[16]),
         ]
     };
 
     /// The same while there is a newer Prune to offer: above the two at the end.
-    pub const WITH_UPDATE: [Stop; 18] = {
+    pub const WITH_UPDATE: [Stop; 19] = {
         let o = Stop::ORDER;
         [
             o[0],
@@ -217,9 +220,10 @@ impl Stop {
             o[12],
             o[13],
             o[14],
-            Stop::Update,
             o[15],
+            Stop::Update,
             o[16],
+            o[17],
         ]
     };
 
@@ -243,11 +247,11 @@ impl Stop {
 }
 
 /// The icons as SVG documents, in `Screen::ORDER`.
-pub fn icon_sources() -> [String; 16] {
+pub fn icon_sources() -> [String; 17] {
     ICON_BODIES.map(icon_svg)
 }
 
-static ICONS: LazyLock<[svg::Handle; 16]> =
+static ICONS: LazyLock<[svg::Handle; 17]> =
     LazyLock::new(|| icon_sources().map(|s| svg::Handle::from_memory(s.into_bytes())));
 
 static REPORT_ICON: LazyLock<svg::Handle> =
@@ -644,6 +648,7 @@ mod tests {
             Screen::RestorePoints,
             Screen::Organizer,
             Screen::ScheduledClean,
+            Screen::StorageWatch,
             Screen::Features,
         ];
         let added = new.map(|s| s.index());

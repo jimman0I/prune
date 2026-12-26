@@ -50,6 +50,7 @@ fn screen_order_and_ids_match_3x() {
             "restorepoints",
             "organizer",
             "scheduledClean",
+            "storageWatch",
             "features",
             "settings"
         ]
@@ -73,6 +74,7 @@ fn screen_order_and_ids_match_3x() {
             "nav.restorePoints",
             "nav.organizer",
             "nav.scheduledClean",
+            "nav.storageWatch",
             "nav.features",
             "nav.settings"
         ]

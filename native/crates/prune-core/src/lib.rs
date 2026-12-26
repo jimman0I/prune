@@ -36,6 +36,7 @@ pub mod settings;
 pub mod shortcuts;
 pub mod startup;
 pub mod stats;
+pub mod storage_watch;
 pub mod system;
 pub mod uninstall;
 pub mod update_install;

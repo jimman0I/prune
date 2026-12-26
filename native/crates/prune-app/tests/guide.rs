@@ -6,7 +6,7 @@ use prune_app::screen::Screen;
 use prune_app::settings::Msg as Set;
 use prune_core::settings::Settings;
 
-const ALL: [Screen; 16] = Screen::ORDER;
+const ALL: [Screen; 17] = Screen::ORDER;
 
 fn app(settings: Settings) -> App {
     App::new(Startup { settings, reduced_motion: true, ..Startup::default() })
@@ -48,6 +48,7 @@ fn explaining(a: &App, screen: Screen) -> bool {
         Screen::RestorePoints => "Restore points let Windows go back",
         Screen::Organizer => "Sorts the files in a folder",
         Screen::ScheduledClean => "Clears temporary files once a week",
+        Screen::StorageWatch => "Notes how big your drives and folders are",
     };
     said(a).iter().any(|w| w.starts_with(start))
 }

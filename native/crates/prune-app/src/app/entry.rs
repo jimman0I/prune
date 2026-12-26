@@ -26,6 +26,7 @@ impl App {
         self.tray_present = self.tray.is_some();
         if let Some(path) = &self.settings_path {
             crate::low_disk_watch::start(path.clone(), self.in_front.clone(), tray::ask_to_open);
+            crate::watch_run::start(path.clone(), tray::ask_to_open);
         }
         self.update_button.installed = prune_core::update_install::this_copy_is_installed();
         Task::batch([self.start_schedule(), self.check_for_update()])
