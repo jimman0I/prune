@@ -87,6 +87,15 @@ impl<M> Item<M> {
         self
     }
 
+    /// The mark on the choice Prune would take, said before the rest about it.
+    /// `None` leaves the item as it is.
+    pub fn recommended(mut self, mark: Option<String>) -> Item<M> {
+        if let Some(word) = mark {
+            self.about = if self.about.is_empty() { word } else { format!("{word}. {}", self.about) };
+        }
+        self
+    }
+
     /// Which one it is, for things whose words can be the same or change: two
     /// programs with one name, the notices that come and go.
     pub fn keyed(mut self, key: impl Into<String>) -> Item<M> {

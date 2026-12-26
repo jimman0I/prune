@@ -439,7 +439,8 @@ fn rule<'a>(s: &'a DeepClean, c: &Ctx<'a>, item: &'a Row, width: f32) -> Element
     let figure = figure(item, c);
     let tags = tags(item, c);
     let tag_width = |w: &String| measure::width(w, 11.0, true).ceil() + 10.0;
-    let taken: f32 = tags.iter().map(|w| tag_width(w) + GAP).sum();
+    let recommended = item.recommended().then(|| c.t("guide.recommended"));
+    let taken: f32 = tags.iter().chain(&recommended).map(|w| tag_width(w) + GAP).sum();
     let name = rule_name(c.catalog, &item.rule);
     let own = measure::width(&name, 12.0, false).ceil() + 1.0;
     let share = share(width, own, taken, figure.width(), files != Files::None);
@@ -452,6 +453,10 @@ fn rule<'a>(s: &'a DeepClean, c: &Ctx<'a>, item: &'a Row, width: f32) -> Element
     for word in tags {
         // As tall as the name's line, so a badge never makes its row taller.
         let tag = ink_box(mono_label(word, 11.0, p.text_secondary), p.surface_hover, p.border_subtle, 4.0);
+        line = line.push(tag.padding([0.75, 5.0]));
+    }
+    if let Some(word) = recommended {
+        let tag = ink_box(mono_label(word, 11.0, p.accent_primary), p.accent_primary_soft, p.accent_primary, 4.0);
         line = line.push(tag.padding([0.75, 5.0]));
     }
     // Held back until this rule is measured: a wall of explanations before

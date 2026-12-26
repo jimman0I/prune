@@ -1,9 +1,8 @@
-//! The help strip at the top of every screen: Explain, and in Simple the
-//! advanced controls folded under More options.
+//! The help strip at the top of every screen: Explain, which waits to be
+//! pressed, and in Simple the advanced controls folded under More options.
 use accesskit::Role;
 use prune_app::app::{App, Message, Startup};
 use prune_app::screen::Screen;
-use prune_app::settings::Msg as Set;
 use prune_core::settings::Settings;
 
 const ALL: [Screen; 21] = Screen::ORDER;
@@ -82,40 +81,18 @@ fn every_screen_can_be_explained_and_full_waits_to_be_asked() {
     }
 }
 
+/// Nobody is told what they did not ask about: Simple waits too.
 #[test]
-fn simple_explains_a_screen_on_its_first_visit_only() {
+fn simple_waits_to_be_asked_and_leaving_puts_it_away() {
     let mut a = app(simple());
-    assert!(explaining(&a, Screen::Dashboard), "the first screen is a first visit");
-    for screen in ALL.into_iter().skip(1) {
-        go(&mut a, screen);
-        assert!(explaining(&a, screen), "{screen:?}: {:?}", said(&a));
-    }
     for screen in ALL {
         go(&mut a, screen);
-        assert!(!explaining(&a, screen), "{screen:?} again");
+        assert!(!explaining(&a, screen), "{screen:?} speaks unasked");
         press(&mut a, "Explain");
-        assert!(explaining(&a, screen), "{screen:?} when asked");
+        assert!(explaining(&a, screen), "{screen:?}: {:?}", said(&a));
     }
-}
-
-#[test]
-fn what_was_explained_is_remembered() {
-    let mut a = app(simple());
-    go(&mut a, Screen::Startup);
-    let mut again = app(a.settings().clone());
-    assert!(!explaining(&again, Screen::Dashboard));
-    go(&mut again, Screen::Startup);
-    assert!(!explaining(&again, Screen::Startup));
-    go(&mut again, Screen::DiskMap);
-    assert!(explaining(&again, Screen::DiskMap));
-}
-
-#[test]
-fn choosing_simple_explains_the_screen_that_is_open() {
-    let mut a = app(Settings::default());
-    go(&mut a, Screen::Applications);
-    let _ = a.update(Message::Settings(Set::Set("interfaceMode", "simple".into())));
-    assert!(explaining(&a, Screen::Applications));
+    go(&mut a, ALL[0]);
+    assert!(!explaining(&a, ALL[0]), "it was asked for once, not for good");
 }
 
 #[test]

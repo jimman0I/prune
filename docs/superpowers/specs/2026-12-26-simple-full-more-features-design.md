@@ -5,22 +5,26 @@ Settled with the owner 2026-12-26, who asked for it to be built without stopping
 ## Simple and Full
 
 - The same tabs in both. They differ in help, not in features.
-- A strip at the top of every screen holds its help, in the same place everywhere: **Explain**, **Recommended**, and in Simple **More options**. Settings has Explain only.
-- **Explain**: a panel in plain words about this screen. This PC's numbers are in Recommended's reasons. Simple opens it on a screen's first visit; Full only when pressed. Written text, no AI, nothing sent.
-- **Recommended**: the safe choices for this PC, each with a reason. Simple has them made on arrival; Full makes them when pressed. Ticked is only chosen: the action button and its confirmation stay. What Prune does not recognise is left unticked.
+Changed 2026-12-27 by the owner, after using it: a recommended option is a mark on a choice, not a list of suggestions, and nothing explains itself unasked.
+
+- A strip at the top of every screen holds its help, in the same place everywhere: **Explain**, and in Simple **More options**.
+- **Explain**: a panel in plain words about this screen, shown only when pressed, in both. Written text, no AI, nothing sent.
+- **Recommended**: a small mark on the choice Prune would take, wherever there is one to make, in both. What Prune does not recognise gets no mark.
+- Simple arrives with those choices already made where a list has ticks (duplicates, updates, the organizer); the action button and its question stay. Full only marks them.
 - **More options** (Simple): the advanced controls are folded until pressed. Full shows everything.
 
-| Screen | Recommended | Folded in Simple |
+| Screen | Marked | Folded in Simple |
 |---|---|---|
-| Dashboard | What to do first, with a link for each | Detailed drive health numbers |
-| Applications | Ticks leftovers of removed programs; names unused ones, unticked | Extra filters |
-| Startup | Ticks the chat apps and game launchers it knows | Services, scheduled tasks, adding, export |
-| Free up space | The rules that lose nothing | The full list, wiping free space |
-| Disk Map | Explains the biggest folders; ticks nothing | File types, extra columns |
-| Duplicates | Ticks extra copies in Downloads, always keeping one | Folder and size filters |
-| Quarantine | Says what is old enough to empty; ticks nothing | Deleting single batches |
-| Broken shortcuts | Ticks shortcuts that lead nowhere | Full paths |
-| Installer | Suggests a few well-known free apps; ticks nothing | Ids, exporting the list |
+| Dashboard | (its cards say what to do) | Detailed drive health numbers |
+| Applications | Restore point; the Moderate leftover scan | Extra filters |
+| Startup | Chat apps, game launchers and music apps: "Turn off" | Services, scheduled tasks, adding, export |
+| Free up space | The rules that lose nothing; Quarantine over Delete now | The full list, wiping free space |
+| Disk Map | | File types, extra columns |
+| Duplicates | Extra copies in Downloads, always keeping one | Folder and size filters |
+| Quarantine | | Deleting single batches |
+| Broken shortcuts | | Full paths |
+| Installer and Updates | Updates that keep their main version | Ids, exporting the list |
+| Settings | Quarantine for what is removed; one overwrite pass | |
 
 The "biggest folders" list inside Free up space goes: Simple has the Disk Map.
 

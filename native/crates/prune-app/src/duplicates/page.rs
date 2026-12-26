@@ -8,7 +8,9 @@ use prune_core::programs::view::format_short_date_time;
 
 use super::state::{Duplicates, Msg};
 use crate::applications::view::{PAGE_PAD_X, page_padding};
-use crate::applications::widgets::{checkbox, chip_box, ghost, mono_label, mono_plain, plain, with_alpha};
+use crate::applications::widgets::{
+    checkbox, chip_box, ghost, mono_label, mono_plain, plain, recommended_mark, with_alpha,
+};
 use crate::breath;
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::junk_dialog::{folder_line, split_path};
@@ -358,7 +360,9 @@ fn file_row<'a>(s: &'a Duplicates, file: &'a Copy, c: &Ctx<'a>, width: f32) -> E
     let ticked = s.selected.contains(&file.path);
     let toggle = Msg::Toggle(file.path.clone());
     let (tag, when) = (tag(s, file, c), when(file));
-    let taken = measure::width(&tag, 11.0, true) + measure::width(&when, 11.0, true);
+    let suggested = s.recommended.contains(&file.path).then(|| c.t("guide.recommended"));
+    let marked = suggested.as_ref().map_or(0.0, |w| measure::width(w, 11.0, true) + 12.0 + 12.0);
+    let taken = measure::width(&tag, 11.0, true) + measure::width(&when, 11.0, true) + marked;
     // The box, the tag's edges, and the gaps and padding between them all.
     let room = width - taken - 15.0 - 12.0 - 3.0 * 12.0 - 16.0;
     let (name, head, tail) = split_path(&file.path);
@@ -372,7 +376,10 @@ fn file_row<'a>(s: &'a Duplicates, file: &'a Copy, c: &Ctx<'a>, width: f32) -> E
     } else {
         chip_box(tag, iced::Color::TRANSPARENT, p.text_secondary, p.border_subtle)
     };
-    let line = row![checkbox(ticked, true, toggle.clone(), p), names, tag, mono_label(when, 11.0, p.text_muted)]
+    let line = row![checkbox(ticked, true, toggle.clone(), p), names]
+        .push(suggested.map(|w| recommended_mark(w, p)))
+        .push(tag)
+        .push(mono_label(when, 11.0, p.text_muted))
         .spacing(12)
         .align_y(Alignment::Center);
     // The whole row is the box's target.

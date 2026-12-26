@@ -127,6 +127,11 @@ pub fn chip_box<'a, M: 'a>(word: String, background: Color, ink: Color, edge: Co
         .into()
 }
 
+/// The small mark on the choice Prune would take.
+pub fn recommended_mark<'a, M: 'a>(word: String, p: &'static Palette) -> Element<'a, M> {
+    chip_box(word, p.accent_primary_soft, p.accent_primary, p.accent_primary)
+}
+
 /// The row checkbox: a 24 px target around a 15 px box (the target gives
 /// back 2 px above and below, so it lays out 20 px tall). A disabled box is
 /// drawn dim; its reason lives in the row's data for screen readers (iced has

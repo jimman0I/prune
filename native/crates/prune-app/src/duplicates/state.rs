@@ -85,7 +85,9 @@ pub struct Duplicates {
     /// Files moved since, by the batch they are in.
     gone: HashMap<String, String>,
     pub selected: HashSet<String>,
-    /// What "Recommended" ticks was ticked for this result.
+    /// The extra copies in Downloads, the ones Prune would take; found once
+    /// for each result (`advised`).
+    pub recommended: HashSet<String>,
     pub advised: bool,
     pub moving: bool,
     pub scrolled: f32,
@@ -230,6 +232,7 @@ impl Duplicates {
                 match answer {
                     Ok(found) => {
                         self.advised = false;
+                        self.recommended.clear();
                         self.whole = Some(found);
                         self.recount();
                     }

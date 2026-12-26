@@ -7,7 +7,6 @@
 //! At rest [`App::subscription`] is empty, which is what lets an idle
 //! Prune sit at 0% CPU.
 
-mod advice;
 mod broken;
 mod dashboard;
 mod disk;
@@ -22,6 +21,7 @@ mod analyzer;
 mod fresh;
 mod organizer;
 mod preferences;
+mod preselect;
 mod quarantine;
 mod report;
 mod restore;
@@ -99,10 +99,8 @@ pub struct Startup {
     pub trace_startup: Option<Instant>,
     /// Where a changed setting is saved; `None` never writes (the tests).
     pub settings_path: Option<PathBuf>,
-    /// The person's Downloads folder, for what "Recommended" ticks.
+    /// The person's Downloads folder: a copy there is the one to remove.
     pub downloads: Option<String>,
-    /// Windows' record of what was opened, and when (`prune_core::advice`).
-    pub opened: Option<Vec<(String, u64)>>,
 }
 
 /// A key press, in the shape 3.x's shortcut code reads (`event.key`,
@@ -405,7 +403,6 @@ pub struct App {
     settings_path: Option<PathBuf>,
     guide: crate::guide::Guide,
     downloads: String,
-    opened: Vec<(String, u64)>,
     /// The dialog over the page, if one is open.
     modal: Option<crate::modal::Modal>,
     /// What's new has been open since Prune started.
@@ -427,7 +424,6 @@ impl App {
     pub fn new(startup: Startup) -> Self {
         let Startup {
             downloads,
-            opened,
             settings,
             window_state,
             window_state_path,
@@ -458,7 +454,6 @@ impl App {
             settings_path,
             guide: Default::default(),
             downloads: downloads.unwrap_or_default(),
-            opened: opened.unwrap_or_default(),
             modal: None,
             whats_new_settled: false,
             start,
@@ -536,7 +531,7 @@ impl App {
             disk_saver: Default::default(),
         };
         // The first screen is a visit like any other; a later save keeps it.
-        app.guide.follow(app.screen, &mut app.settings);
+        app.guide.follow(app.screen, &app.settings);
         app
     }
 
@@ -726,19 +721,15 @@ impl App {
         if arriving && !self.deep_clean.cleaning && !self.deep_clean.confirming {
             self.deep_clean.everything = false;
         }
-        let task = if self.guide.follow(self.screen, &mut self.settings) {
-            Task::batch([task, self.save_settings()])
-        } else {
-            task
-        };
+        self.guide.follow(self.screen, &self.settings);
         // There the long list is what "More options" shows: one answer to both.
         if self.screen == Screen::DeepClean {
             self.guide.unfolded = self.deep_clean.everything;
         }
-        self.advise(false);
-        // What is named there leans on the startup list: read once.
-        let leans = matches!(self.screen, Screen::Dashboard | Screen::Applications);
-        let wanted = leans && self.recommending() && !self.startup.asked();
+        self.preselect();
+        // Simple's Dashboard counts the startup programs that can wait: read once.
+        let simple = prune_core::interface::mode(&self.settings) == prune_core::interface::Mode::Simple;
+        let wanted = simple && self.screen == Screen::Dashboard && !self.startup.asked();
         let task = if wanted { Task::batch([task, self.startup_opened()]) } else { task };
         let task = match self.next_request() {
             Some(open) => Task::batch([task, self.show_request(open)]),
@@ -847,7 +838,7 @@ impl App {
         if dialog.is_some() || self.update_is_open() {
             return (dialog, page);
         }
-        let items = crate::guide::access(&self.guide, self.screen, self.folds(), &self.catalog, &self.advice());
+        let items = crate::guide::access(&self.guide, self.screen, self.folds(), &self.catalog);
         let mut strip = crate::access::lay(items.into_iter().map(|i| i.map(&Message::Guide)).collect(), "guide");
         strip.nodes.extend(page.nodes);
         strip.top.extend(page.top);
@@ -954,15 +945,10 @@ impl App {
             Message::Features(msg) => return self.features_update(msg),
             Message::Inert => {}
             Message::Guide(msg) => {
-                self.guide.update(&msg);
+                self.guide.update(msg);
                 // Free up space: what it folds is the long list itself.
                 if msg == crate::guide::Msg::More && self.screen == Screen::DeepClean {
                     self.deep_clean.everything = self.guide.unfolded;
-                }
-                match msg {
-                    crate::guide::Msg::Recommend => self.advise(true),
-                    crate::guide::Msg::Do(act) => return self.act(act),
-                    _ => {}
                 }
             }
             Message::ReportBug => return self.open_bug_report(),
@@ -2737,8 +2723,7 @@ impl App {
         let content: Element<'_, Message> = if self.update_is_open() {
             content
         } else {
-            let advice = self.advice();
-            let strip = crate::guide::view(&self.guide, self.screen, self.folds(), &self.catalog, &advice, p);
+            let strip = crate::guide::view(&self.guide, self.screen, self.folds(), &self.catalog, p);
             column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill).into()
         };
         let menu: Element<'_, Message> = match &self.applications.menu {

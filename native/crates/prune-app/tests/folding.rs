@@ -167,23 +167,6 @@ fn quarantine_folds_deleting_single_batches() {
 }
 
 #[test]
-fn quarantine_says_how_to_reach_an_old_batch() {
-    let mut a = app("simple");
-    let _ = a.update(Message::Navigate(Screen::Quarantine));
-    let batch = Manifest {
-        program_name: "Old thing".into(),
-        created_at: Some(1),
-        batch_dir: r"C:\q\1".into(),
-        total_size_bytes: Some(5),
-        ..Manifest::default()
-    };
-    quarantine::fixture::list_batches(&mut a, Ok(vec![batch]));
-    press(&mut a, "Show one at a time");
-    assert!(a.unfolded() && named(&a, "Delete permanently"), "{}", said(&a));
-    assert!(!named(&a, "Show one at a time"));
-}
-
-#[test]
 fn broken_shortcuts_folds_full_paths() {
     let fill = |a: &mut App| {
         let link = Broken {

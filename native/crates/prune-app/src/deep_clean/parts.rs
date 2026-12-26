@@ -4,7 +4,7 @@ use iced::widget::{button, column, container, row, scrollable, space};
 use iced::{Alignment, Background, Border, Color, Element, Length, font};
 
 use crate::applications::view::scrollbar_style;
-use crate::applications::widgets::{ghost_box, icon, plain};
+use crate::applications::widgets::{ghost_box, icon, plain, recommended_mark};
 use crate::screen::geist;
 use crate::theme::Palette;
 use crate::uninstall::view::label;
@@ -84,7 +84,8 @@ pub fn passes<'a, M: Clone + 'a>(
 ) -> [Element<'a, M>; 2] {
     [1, 3].map(|n| {
         let words = label(word(&format!("deepCleanV3.overwrite.pass{n}")), 12.5, p.text_primary);
-        radio(chosen == n, words, choose(n), p)
+        let mark = (n == 1).then(|| recommended_mark(word("guide.recommended"), p));
+        radio(chosen == n, row![words].push(mark).spacing(8).align_y(Alignment::Center), choose(n), p)
     })
 }
 

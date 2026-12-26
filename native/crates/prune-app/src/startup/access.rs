@@ -8,6 +8,7 @@ use super::menu::Menu;
 use super::page::{
     folded_note, group_enabled, group_label, load_error, no_matches, removals, shown_groups, status_key, total_words,
 };
+use super::picks::mark_words;
 use super::state::{Msg, Startup};
 use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
@@ -42,8 +43,9 @@ fn entry(s: &Startup, item: &Entry, c: &Ctx) -> [Item<Msg>; 2] {
     let about = facts.into_iter().flatten().filter(|f| !f.is_empty()).collect::<Vec<_>>().join(", ");
     let free = item.note.is_none() && !s.pending.contains_key(&item.id);
     let press = free.then(|| Msg::Toggle(item.id.clone()));
+    let switch = Item::check(name("startup.switchAriaLabel"), item.enabled.into(), press).about(about);
     [
-        Item::check(name("startup.switchAriaLabel"), item.enabled.into(), press).about(about),
+        switch.recommended(mark_words(item, c.catalog)),
         Item::button(name("startup.menu.more"), Some(Msg::Menu(item.id.clone()))),
     ]
 }

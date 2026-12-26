@@ -8,7 +8,7 @@ use super::icons;
 use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
 use crate::applications::view::{PAGE_PAD_X, chip, page_padding};
-use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost};
+use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost, recommended_mark};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts::{self, hairline};
 use crate::disk_map::Ctx;
@@ -286,7 +286,9 @@ fn entry<'a>(s: &'a Installer, c: &Ctx<'a>, one: &'a Row) -> Element<'a, Msg> {
     let p = c.palette;
     let tick = checkbox(one.ticked, one.tickable() && !s.installing(), Msg::Tick(one.package.clone()), p);
     let name = label(one.package.name.as_str(), 13.5, p.text_primary).font(geist(font::Weight::Medium));
-    let top = row![name, badge(one.package.source.name(), BadgeKind::Neutral, p)].spacing(8).align_y(Alignment::Center);
+    let suggested = one.recommended().then(|| recommended_mark(c.t("guide.recommended"), p));
+    let top = row![name, badge(one.package.source.name(), BadgeKind::Neutral, p)].push(suggested);
+    let top = top.spacing(8).align_y(Alignment::Center);
     let facts = label(words::facts(one, c), 12.0, p.text_secondary);
     let mut words_side = column![top, facts].spacing(4);
     // A saved list has no names, so the name is the id already.

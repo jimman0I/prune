@@ -79,6 +79,13 @@ pub fn reason(catalog: &Catalog, why: Why) -> String {
     catalog.t(&format!("startup.recommended.{key}"), &[])
 }
 
+/// The mark on an entry that can wait, saying what is recommended for it.
+pub fn mark_words(item: &Entry, catalog: &Catalog) -> Option<String> {
+    why(item)?;
+    let word = |key: &str| catalog.t(key, &[]);
+    Some(format!("{}: {}", word("guide.recommended"), word("startup.recommended.turnOff")))
+}
+
 fn cancel(c: &Ctx) -> String {
     c.catalog.t("startup.add.cancel", &[])
 }

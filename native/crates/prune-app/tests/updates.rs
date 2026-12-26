@@ -113,7 +113,6 @@ fn simple_arrives_with_the_small_updates_ticked_and_an_untick_stays() {
     let _ = a.update(Message::Navigate(Screen::Updates));
     answer(&mut a);
     assert!(says(&a, "Update (1)"), "{:?}", names(&a));
-    assert!(says(&a, "Small updates: 1"), "{:?}", names(&a));
     let editor = found()[0].0.clone();
     let _ = a.update(Message::Updates(Msg::Tick(editor)));
     assert!(says(&a, "Update (0)"), "an untick is not undone: {:?}", names(&a));
@@ -123,4 +122,20 @@ fn simple_arrives_with_the_small_updates_ticked_and_an_untick_stays() {
 fn a_look_at_it_is_made_up() {
     let s = Installer::preview_updates();
     assert!(s.rows.iter().all(|r| r.from.is_some() && r.package.id.starts_with("Sample.")));
+}
+
+#[test]
+fn the_small_update_is_marked_and_the_big_one_is_not() {
+    let mut a = app("full");
+    let _ = a.update(Message::Navigate(Screen::Updates));
+    answer(&mut a);
+    let snap = a.access_snapshot();
+    let marked: Vec<&str> = snap
+        .page
+        .iter()
+        .filter(|(_, n)| n.description() == Some("Recommended"))
+        .filter_map(|(_, n)| n.label())
+        .collect();
+    assert_eq!(marked.len(), 1, "{:?}", names(&a));
+    assert!(marked[0].contains("2.0 \u{2192} 2.1"), "{marked:?}");
 }

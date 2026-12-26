@@ -13,7 +13,7 @@ use super::simple;
 use super::state::{DeepClean, Mode, Msg, saved_mode};
 use super::tree::Ctx;
 use super::words::cleaning;
-use crate::applications::widgets::{ghost, label, mono_plain, plain};
+use crate::applications::widgets::{ghost, label, mono_plain, plain, recommended_mark};
 use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 use crate::uninstall::view::{danger, label as sentence, primary};
@@ -253,7 +253,7 @@ fn asking<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
 fn choice<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let delete = s.mode(c.settings) == Mode::Delete;
-    let pill = |word: String, on: bool, chosen: Face, says: Msg| -> Element<'a, Msg> {
+    let pill = |words: Element<'a, Msg>, on: bool, chosen: Face, says: Msg| -> Element<'a, Msg> {
         let face = |border: Color, ink: Color| Face { fill: Color::TRANSPARENT, border, ink };
         let look = Look {
             rest: face(p.border_subtle, p.text_muted),
@@ -263,15 +263,19 @@ fn choice<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
             border_width: 1.0,
             radius: 6.0,
         };
-        SoftButton::new(mono_plain(word, 11.0), look).padding([5.0, 11.0]).selected(on).on_press(says).into()
+        let words = container(words).center_y(19);
+        SoftButton::new(words, look).padding([5.0, 11.0]).selected(on).on_press(says).into()
     };
     let keep = if saved_mode(c.settings) == Mode::Recycle { "recycle" } else { "quarantine" };
     let safe = Face { fill: p.accent_primary_soft, border: p.accent_primary, ink: p.accent_primary };
     let gone = Face { fill: p.danger_soft, border: p.danger, ink: p.danger_ink };
-    row![
-        pill(c.t(&format!("deepCleanRunRemovalV1.{keep}")), !delete, safe, Msg::DeleteNow(false)),
-        pill(c.t("deepCleanRunRemovalV1.deleteNow"), delete, gone, Msg::DeleteNow(true)),
-    ]
-    .spacing(6)
-    .into()
+    let kept = row![
+        mono_plain(c.t(&format!("deepCleanRunRemovalV1.{keep}")), 11.0),
+        recommended_mark(c.t("guide.recommended"), p),
+    ];
+    let kept = kept.spacing(6).align_y(Alignment::Center);
+    let now = mono_plain(c.t("deepCleanRunRemovalV1.deleteNow"), 11.0);
+    row![pill(kept.into(), !delete, safe, Msg::DeleteNow(false)), pill(now.into(), delete, gone, Msg::DeleteNow(true)),]
+        .spacing(6)
+        .into()
 }

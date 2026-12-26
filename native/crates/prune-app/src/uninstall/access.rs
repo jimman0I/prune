@@ -175,7 +175,8 @@ fn modes(d: &Uninstall, c: &Ctx) -> Item<dialog::Msg> {
     let t = |key: &str| c.catalog.t(key, &[]);
     let choice = |m: ScanMode| {
         let key = scan_mode_key(m);
-        Item::radio(t(&key), m == d.scan_mode(), Some(dialog::Msg::ChooseScanMode(m))).about(t(&format!("{key}Hint")))
+        let one = Item::radio(t(&key), m == d.scan_mode(), Some(dialog::Msg::ChooseScanMode(m)));
+        one.about(t(&format!("{key}Hint"))).recommended((m == ScanMode::Moderate).then(|| t("guide.recommended")))
     };
     let all = [ScanMode::Safe, ScanMode::Moderate, ScanMode::Advanced].map(choice);
     Item::group(t("uninstallerV3.scanMode.label"), all.into())
@@ -261,7 +262,8 @@ pub fn single(d: &Uninstall, c: &Ctx) -> Vec<Item<dialog::Msg>> {
                 }
                 let on = d.opts.restore_point_before_uninstall;
                 let press = Some(Msg::RestorePoint(!on));
-                out.push(Item::check(t("uninstallModal.restorePointFirst"), on.into(), press));
+                let tick = Item::check(t("uninstallModal.restorePointFirst"), on.into(), press);
+                out.push(tick.recommended(Some(t("guide.recommended"))));
                 out.push(Item::button(t("uninstallModal.startButton"), d.has_command().then_some(Msg::Start)));
             }
         }
@@ -338,7 +340,8 @@ pub fn several(b: &Batch, c: &Ctx) -> Vec<Item<batch::Msg>> {
             if b.restore_point_offered() {
                 let on = b.opts.restore_point_before_uninstall;
                 let press = Some(batch::Msg::RestorePoint(!on));
-                out.push(Item::check(t("uninstallModal.restorePointFirst"), on.into(), press));
+                let tick = Item::check(t("uninstallModal.restorePointFirst"), on.into(), press);
+                out.push(tick.recommended(Some(t("guide.recommended"))));
             }
             out.push(Item::button(t("batchUninstallModal.startButton"), Some(Msg::Start)));
         }

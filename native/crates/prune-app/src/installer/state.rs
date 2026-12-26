@@ -57,6 +57,11 @@ impl Row {
         (self.details.is_some() || self.from.is_some()) && !self.status.there()
     }
 
+    /// An update that stays within its main version: the one Prune would take.
+    pub fn recommended(&self) -> bool {
+        self.tickable() && self.from.as_deref().is_some_and(|from| small_update(from, &self.package.version))
+    }
+
     /// The one that would be installed, else the one that was saved or found.
     pub fn version(&self) -> &str {
         self.details.as_ref().and_then(|d| d.version.as_deref()).unwrap_or(&self.package.version)
@@ -203,9 +208,8 @@ impl Installer {
 
     /// Ticks the updates that stay within their main version.
     pub fn tick_small(&mut self) {
-        for row in self.rows.iter_mut().filter(|r| r.tickable()) {
-            let small = row.from.as_deref().is_some_and(|from| small_update(from, &row.package.version));
-            row.ticked |= small;
+        for row in &mut self.rows {
+            row.ticked |= row.recommended();
         }
     }
 

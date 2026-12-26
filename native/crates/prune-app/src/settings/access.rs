@@ -27,7 +27,7 @@ fn button(b: &Press) -> Item<Msg> {
 }
 
 fn radio(o: &Choice) -> Item<Msg> {
-    Item::radio(o.word.clone(), o.on, Some(o.msg.clone())).about(o.about.clone())
+    Item::radio(o.word.clone(), o.on, Some(o.msg.clone())).about(o.about.clone()).recommended(o.mark.clone())
 }
 
 fn pick(p: &Pick, s: &SettingsPage, name: &str) -> Vec<Item<Msg>> {

@@ -48,20 +48,6 @@ pub fn choose(s: &mut Settings, mode: Mode) {
     s.set_rest(KEY, Value::String(mode.word().into()));
 }
 
-/// Screens Simple has explained by itself.
-const EXPLAINED: &str = "explainedScreens";
-
-/// Whether this is the first visit to `screen`, which after this it is not.
-pub fn first_visit(s: &mut Settings, screen: &str) -> bool {
-    let mut seen = s.rest.get(EXPLAINED).and_then(Value::as_array).cloned().unwrap_or_default();
-    if seen.iter().any(|v| v.as_str() == Some(screen)) {
-        return false;
-    }
-    seen.push(Value::String(screen.into()));
-    s.set_rest(EXPLAINED, Value::Array(seen));
-    true
-}
-
 /// Marks settings as those of a first start: Simple offered, no modules yet.
 pub(crate) fn offer_simple(s: &mut Settings) {
     s.set_rest(OFFER, Value::String(Mode::Simple.word().into()));

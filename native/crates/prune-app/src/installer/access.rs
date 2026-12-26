@@ -22,7 +22,8 @@ fn entry(s: &Installer, one: &Row, c: &Ctx) -> Item<Msg> {
         words::status(one, c),
     ];
     let said = parts.into_iter().flatten().collect::<Vec<_>>().join(", ");
-    Item::check(said, toggled, free.then(|| Msg::Tick(one.package.clone())))
+    let item = Item::check(said, toggled, free.then(|| Msg::Tick(one.package.clone())));
+    item.recommended(one.recommended().then(|| c.t("guide.recommended")))
 }
 
 pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {

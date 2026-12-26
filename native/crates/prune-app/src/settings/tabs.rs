@@ -419,6 +419,7 @@ fn uninstall(c: &Ctx) -> Vec<Panel> {
         let key = format!("settings.uninstallTab.leftoverOptions.{d}");
         Choice {
             about: c.t(&format!("{key}.description")),
+            mark: (d == "quarantine").then(|| c.t("guide.recommended")),
             ..Choice::new(c.t(&format!("{key}.label")), d == chosen, Msg::Set("leftoverDestination", json!(d)))
         }
     });
@@ -590,6 +591,7 @@ fn deep_clean(s: &SettingsPage, c: &Ctx) -> Panel {
         let key = format!("settings.deepCleanRemoval.{how}");
         Choice {
             about: c.t(&format!("{key}.description")),
+            mark: (how == "quarantine").then(|| c.t("guide.recommended")),
             ..Choice::new(c.t(&format!("{key}.label")), on, Msg::Set("deepCleanRemoval", json!(how)))
         }
     });
@@ -605,8 +607,9 @@ fn deep_clean(s: &SettingsPage, c: &Ctx) -> Panel {
     p.row(opt_in(c, "deepCleanV3.overwrite", "overwriteBeforeDelete"));
     if is_true(c.settings, "overwriteBeforeDelete") {
         let three = c.settings.rest.get("overwritePasses").and_then(Value::as_u64) == Some(3);
-        let passes = [(1, !three), (3, three)].map(|(n, on)| {
-            Choice::new(c.t(&format!("deepCleanV3.overwrite.pass{n}")), on, Msg::Set("overwritePasses", json!(n)))
+        let passes = [(1, !three), (3, three)].map(|(n, on)| Choice {
+            mark: (n == 1).then(|| c.t("guide.recommended")),
+            ..Choice::new(c.t(&format!("deepCleanV3.overwrite.pass{n}")), on, Msg::Set("overwritePasses", json!(n)))
         });
         p.row(Row {
             title: c.t("deepCleanV3.overwrite.passes"),

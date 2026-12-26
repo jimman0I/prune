@@ -10,7 +10,9 @@ use super::switch::switch;
 use super::tabs::{Ctx, panels};
 use crate::admin_restart;
 use crate::applications::view::{chip, group, page_padding};
-use crate::applications::widgets::{BadgeKind, LINE, badge, checkbox, icon, mono_label, plain, with_alpha};
+use crate::applications::widgets::{
+    BadgeKind, LINE, badge, checkbox, icon, mono_label, plain, recommended_mark, with_alpha,
+};
 use crate::dashboard::page::{small, small_primary};
 use crate::deep_clean::parts::{self, cross, hairline, radio};
 use crate::reading::reading;
@@ -143,10 +145,10 @@ fn draw<'a>(block: Block, s: &'a SettingsPage, c: &Ctx<'a>) -> El<'a> {
         }
         Block::Radios { choices, .. } => {
             let one = |o: Choice| {
-                let lines = column![
-                    label(o.word, 13.5, p.text_primary).font(geist(font::Weight::Medium)),
-                    words(o.about, 12.5, Tone::Quiet, p)
-                ];
+                let word = label(o.word, 13.5, p.text_primary).font(geist(font::Weight::Medium));
+                let word =
+                    row![word].push(o.mark.map(|m| recommended_mark(m, p))).spacing(8).align_y(Alignment::Center);
+                let lines = column![word, words(o.about, 12.5, Tone::Quiet, p)];
                 radio(o.on, lines, Some(o.msg), p)
             };
             Column::with_children(choices.into_iter().map(one)).spacing(6).into()
@@ -227,7 +229,11 @@ fn draw_control<'a>(control: Control, p: &'static Palette) -> El<'a> {
         }
         Control::Chips(all) => group(all.into_iter().map(|o| chip(o.word, o.on, o.msg, p)).collect(), p),
         Control::Radios(all) => {
-            let one = |o: Choice| radio(o.on, plain(o.word, 12.5).color(p.text_primary), Some(o.msg), p);
+            let one = |o: Choice| {
+                let words =
+                    row![plain(o.word, 12.5).color(p.text_primary)].push(o.mark.map(|m| recommended_mark(m, p)));
+                radio(o.on, words.spacing(8).align_y(Alignment::Center), Some(o.msg), p)
+            };
             Column::with_children(all.into_iter().map(one)).spacing(2).into()
         }
     }

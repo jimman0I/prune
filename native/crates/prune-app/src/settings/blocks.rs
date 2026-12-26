@@ -33,11 +33,13 @@ pub struct Choice {
     pub about: String,
     pub on: bool,
     pub msg: Msg,
+    /// The word of the "Recommended" mark, on the choice that has it.
+    pub mark: Option<String>,
 }
 
 impl Choice {
     pub fn new(word: impl Into<String>, on: bool, msg: Msg) -> Choice {
-        Choice { word: word.into(), about: String::new(), on, msg }
+        Choice { word: word.into(), about: String::new(), on, msg, mark: None }
     }
 }
 

@@ -74,7 +74,8 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
             about.push(rule_description(c.catalog, &row.rule));
             about.retain(|w| !w.trim().is_empty());
             let press = (!s.cleaning).then(|| Msg::Toggle(row.rule.id.clone()));
-            items.push(Item::check(rule_name(c.catalog, &row.rule), ticked, press).about(about.join(". ")));
+            let item = Item::check(rule_name(c.catalog, &row.rule), ticked, press).about(about.join(". "));
+            items.push(item.recommended(row.recommended().then(|| c.t("guide.recommended"))));
         }
         out.push(Item::group(name, items));
     }
@@ -126,7 +127,8 @@ fn asking(s: &DeepClean, c: &Ctx) -> Vec<Item<Msg>> {
         let delete = s.mode(c.settings) == Mode::Delete;
         let recycle = super::state::saved_mode(c.settings) == Mode::Recycle;
         let keep = if recycle { "deepCleanRunRemovalV1.recycle" } else { "deepCleanRunRemovalV1.quarantine" };
-        out.push(Item::radio(t(keep), !delete, Some(Msg::DeleteNow(false))));
+        let kept = Item::radio(t(keep), !delete, Some(Msg::DeleteNow(false)));
+        out.push(kept.recommended(Some(t("guide.recommended"))));
         out.push(Item::radio(t("deepCleanRunRemovalV1.deleteNow"), delete, Some(Msg::DeleteNow(true))));
         out.push(Item::button(t("deepClean.confirm.cancel"), Some(Msg::CancelAsk)));
         out.push(Item::button(q.yes, Some(Msg::Clean)));
@@ -181,7 +183,10 @@ pub fn warning(s: &DeepClean, c: &Ctx) -> Option<(String, Vec<Item<Msg>>)> {
 }
 
 fn passes<M>(c: &Catalog, chosen: u32, choose: impl Fn(u32) -> Option<M>) -> [Item<M>; 2] {
-    [1, 3].map(|n| Item::radio(c.t(&format!("deepCleanV3.overwrite.pass{n}"), &[]), chosen == n, choose(n)))
+    [1, 3].map(|n| {
+        let one = Item::radio(c.t(&format!("deepCleanV3.overwrite.pass{n}"), &[]), chosen == n, choose(n));
+        one.recommended((n == 1).then(|| c.t("guide.recommended", &[])))
+    })
 }
 
 pub fn wipe(w: &Wipe, c: &DialogCtx) -> Vec<Item<wipe_dialog::Msg>> {

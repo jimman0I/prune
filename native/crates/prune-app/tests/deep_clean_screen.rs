@@ -239,7 +239,7 @@ fn a_rule_is_read_with_its_size_and_what_it_is() {
     assert_eq!(words(inside[2]), "Cache");
     assert_eq!(inside[2].toggled(), Some(Toggled::True));
     let about = inside[2].description().expect("more about it");
-    assert!(about.starts_with("1.8 GB") && about.contains("Rebuilt as you browse"), "{about}");
+    assert!(about.starts_with("Recommended. 1.8 GB") && about.contains("Rebuilt as you browse"), "{about}");
     let history = inside.iter().find(|n| words(n) == "Browsing history").expect("history");
     assert!(history.description().is_some_and(|d| d.contains("Loses data")));
 }

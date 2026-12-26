@@ -65,7 +65,8 @@ pub fn page(s: &Duplicates, recent: &[String], c: &Ctx) -> Vec<Item<Msg>> {
         }
         for file in g.files.iter().take(room) {
             let press = (!s.moving).then(|| Msg::Toggle(file.path.clone()));
-            items.push(Item::check(file.path.clone(), s.selected.contains(&file.path).into(), press).about(when(file)));
+            let item = Item::check(file.path.clone(), s.selected.contains(&file.path).into(), press).about(when(file));
+            items.push(item.recommended(s.recommended.contains(&file.path).then(|| c.t("guide.recommended"))));
         }
         room -= g.files.len().min(room);
         out.push(Item::group(format!("{} \u{b7} {}", group_words(g, c), group_waste(g, c)), items));

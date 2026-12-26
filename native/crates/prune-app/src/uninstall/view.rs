@@ -9,7 +9,7 @@ use prune_core::uninstall::wizard::{Handover, WizardEvent};
 
 use super::dialog::{Msg, Step, Uninstall};
 use crate::applications::widgets::label as one_line;
-use crate::applications::widgets::{checkbox, ghost, icon, mono_label, plain};
+use crate::applications::widgets::{checkbox, ghost, icon, mono_label, plain, recommended_mark};
 use crate::deep_clean::motion::{slide, spinner};
 use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
@@ -103,7 +103,9 @@ fn scan_mode_picker<'a>(mode: ScanMode, ctx: Ctx<'a>) -> Element<'a, Msg> {
     let t = |k: String| ctx.catalog.t(&k, &[]);
     let pills = [ScanMode::Safe, ScanMode::Moderate, ScanMode::Advanced].map(|m| {
         let on = m == mode;
-        button(plain(t(scan_mode_key(m)), 12.5).color(if on { p.text_primary } else { p.text_muted }))
+        let word = plain(t(scan_mode_key(m)), 12.5).color(if on { p.text_primary } else { p.text_muted });
+        let usual = (m == ScanMode::Moderate).then(|| recommended_mark(t("guide.recommended".into()), p));
+        button(row![word].push(usual).spacing(6).align_y(Alignment::Center))
             .padding([6.0, 12.0])
             .on_press(Msg::ChooseScanMode(m))
             .style(move |_, status| button::Style {
@@ -281,7 +283,8 @@ pub(super) fn restore_tick<'a, M: Clone + 'a>(on: bool, set: fn(bool) -> M, ctx:
     let p = ctx.palette;
     row![
         checkbox(on, true, set(!on), p),
-        label(ctx.catalog.t("uninstallModal.restorePointFirst", &[]), 12.5, p.text_secondary)
+        label(ctx.catalog.t("uninstallModal.restorePointFirst", &[]), 12.5, p.text_secondary),
+        recommended_mark(ctx.catalog.t("guide.recommended", &[]), p),
     ]
     .spacing(10)
     .align_y(Alignment::Center)
