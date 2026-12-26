@@ -282,6 +282,20 @@ pub fn screen_icon<'a, M: 'a>(screen: Screen, size: f32, color: Color) -> Elemen
     drawn(ICONS[screen.index()].clone(), size, color)
 }
 
+/// The same icon drawn large, with a lighter line: a feature card's picture is
+/// the icon its tab will have.
+pub fn screen_art<'a, M: 'a>(screen: Screen, size: f32, color: Color) -> Element<'a, M> {
+    static ART: LazyLock<[svg::Handle; 21]> = LazyLock::new(|| {
+        // The dots stay dots: thinned with the lines they all but vanish.
+        let light = |s: String| {
+            let thin = s.replace(r#"stroke-width="1.8""#, r#"stroke-width="1.35""#);
+            thin.replace(r#"v.01"/>"#, r#"v.01" stroke-width="2.4"/>"#)
+        };
+        icon_sources().map(|s| svg::Handle::from_memory(light(s).into_bytes()))
+    });
+    drawn(ART[screen.index()].clone(), size, color)
+}
+
 /// Everything the rail draws from.
 #[derive(Clone, Copy)]
 pub struct Rail<'a> {
