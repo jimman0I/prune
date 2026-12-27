@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = Alanın nereye gittiğini, en büyük pro
 whatsNewV40-cards-restore-title = Kaldırmadan önce geri yükleme noktası
 whatsNewV40-cards-restore-description = Ayarlar’dan kapatmadığınız sürece Prune önce Windows’tan bir tane ister.
 dashboard-largest-noneHere = Bu sürücüde yüklü program yok.
+dashboard-driveHealth-needsAdminDisk = Sıcaklık ve çalışma saatleri için yönetici erişimi gerekir.
+dashboard-driveHealth-readTemperature = Sıcaklığı oku (yönetici)
+dashboard-driveHealth-noTemperature = Bu sürücü yöneticiye bile sıcaklığını bildirmiyor.

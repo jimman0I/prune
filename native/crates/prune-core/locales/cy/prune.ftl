@@ -1999,3 +1999,6 @@ whatsNewV40-cards-drives-description = Dewiswch C:, D: neu yriant arall i weld b
 whatsNewV40-cards-restore-title = Pwynt adfer cyn i chi ddadosod
 whatsNewV40-cards-restore-description = Mae Prune yn gofyn i Windows am un yn gyntaf, oni bai eich bod yn diffodd hynny yn y Gosodiadau.
 dashboard-largest-noneHere = Nid oes rhaglen wedi’i gosod ar y gyriant hwn.
+dashboard-driveHealth-needsAdminDisk = Mae angen mynediad gweinyddwr i weld y tymheredd a’r oriau pŵer.
+dashboard-driveHealth-readTemperature = Darllen y tymheredd (gweinyddwr)
+dashboard-driveHealth-noTemperature = Nid yw’r gyriant hwn yn adrodd ei dymheredd, hyd yn oed i weinyddwr.

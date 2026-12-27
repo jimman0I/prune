@@ -2147,3 +2147,6 @@ whatsNewV40-cards-drives-description = Velg C:, D: eller en annen stasjon for å
 whatsNewV40-cards-restore-title = Et gjenopprettingspunkt før du avinstallerer
 whatsNewV40-cards-restore-description = Prune ber først Windows lage ett, med mindre du slår det av i Innstillinger.
 dashboard-largest-noneHere = Ingen installerte programmer ligger på denne stasjonen.
+dashboard-driveHealth-needsAdminDisk = Temperatur og driftstimer krever administratortilgang.
+dashboard-driveHealth-readTemperature = Les temperatur (admin)
+dashboard-driveHealth-noTemperature = Denne stasjonen oppgir ikke temperaturen, heller ikke som administrator.

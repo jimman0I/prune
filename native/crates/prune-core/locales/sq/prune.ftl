@@ -2105,3 +2105,6 @@ whatsNewV40-cards-drives-description = Zgjidhni C:, D: ose një disk tjetër pë
 whatsNewV40-cards-restore-title = Pikë rikthimi para çinstalimit
 whatsNewV40-cards-restore-description = Prune i kërkon fillimisht Windows një të tillë, përveç nëse e çaktivizoni te Cilësimet.
 dashboard-largest-noneHere = Në këtë disk nuk ka asnjë program të instaluar.
+dashboard-driveHealth-needsAdminDisk = Temperatura dhe orët e punës kërkojnë qasje administratori.
+dashboard-driveHealth-readTemperature = Lexo temperaturën (admin)
+dashboard-driveHealth-noTemperature = Ky disk nuk e raporton temperaturën, as si administrator.

@@ -2096,3 +2096,6 @@ whatsNewV40-cards-drives-description = Wybierz C:, D: lub inny dysk, by zobaczy�
 whatsNewV40-cards-restore-title = Punkt przywracania przed odinstalowaniem
 whatsNewV40-cards-restore-description = Prune najpierw prosi Windows o jego utworzenie, chyba że wyłączysz to w Ustawieniach.
 dashboard-largest-noneHere = Na tym dysku nie ma zainstalowanych programów.
+dashboard-driveHealth-needsAdminDisk = Temperatura i godziny pracy wymagają uprawnień administratora.
+dashboard-driveHealth-readTemperature = Odczytaj temperaturę (admin)
+dashboard-driveHealth-noTemperature = Ten dysk nie podaje temperatury nawet administratorowi.

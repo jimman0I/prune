@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = C:、D: などのドライブを選ぶと
 whatsNewV40-cards-restore-title = アンインストール前の復元ポイント
 whatsNewV40-cards-restore-description = 設定でオフにしない限り、Prune は先に Windows に作成を依頼します。
 dashboard-largest-noneHere = このドライブにインストールされたプログラムはありません。
+dashboard-driveHealth-needsAdminDisk = 温度と通電時間の取得には管理者権限が必要です。
+dashboard-driveHealth-readTemperature = 温度を読み取る (管理者)
+dashboard-driveHealth-noTemperature = このドライブは管理者にも温度を報告しません。

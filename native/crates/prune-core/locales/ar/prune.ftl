@@ -2164,3 +2164,6 @@ whatsNewV40-cards-drives-description = اختر C: أو D: أو قرصًا آخ�
 whatsNewV40-cards-restore-title = نقطة استعادة قبل إلغاء التثبيت
 whatsNewV40-cards-restore-description = يطلب Prune من Windows إنشاء واحدة أولًا، ما لم توقف ذلك من الإعدادات.
 dashboard-largest-noneHere = لا يوجد أي برنامج مثبّت على هذا القرص.
+dashboard-driveHealth-needsAdminDisk = تتطلب درجة الحرارة وساعات التشغيل صلاحيات المسؤول.
+dashboard-driveHealth-readTemperature = قراءة درجة الحرارة (مسؤول)
+dashboard-driveHealth-noTemperature = لا يُبلغ هذا القرص عن درجة حرارته حتى بصلاحيات المسؤول.

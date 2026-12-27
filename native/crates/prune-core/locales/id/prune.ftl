@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = Pilih C:, D:, atau drive lain untuk melih
 whatsNewV40-cards-restore-title = Titik pemulihan sebelum mencopot
 whatsNewV40-cards-restore-description = Prune meminta Windows membuatnya lebih dulu, kecuali Anda mematikannya di Pengaturan.
 dashboard-largest-noneHere = Tidak ada program terpasang di drive ini.
+dashboard-driveHealth-needsAdminDisk = Suhu dan jam menyala memerlukan akses administrator.
+dashboard-driveHealth-readTemperature = Baca suhu (admin)
+dashboard-driveHealth-noTemperature = Drive ini tidak melaporkan suhunya, bahkan sebagai administrator.

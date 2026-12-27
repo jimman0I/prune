@@ -2109,3 +2109,6 @@ whatsNewV40-cards-drives-description = Vali C:, D: või muu ketas, et näha, kuh
 whatsNewV40-cards-restore-title = Taastepunkt enne desinstallimist
 whatsNewV40-cards-restore-description = Prune palub Windowsil selle kõigepealt luua, kui sa seda Seadetes välja ei lülita.
 dashboard-largest-noneHere = Sellel kettal pole ühtegi installitud programmi.
+dashboard-driveHealth-needsAdminDisk = Temperatuuri ja töötunde saab lugeda ainult administraatorina.
+dashboard-driveHealth-readTemperature = Loe temperatuur (admin)
+dashboard-driveHealth-noTemperature = See ketas ei teata oma temperatuuri isegi administraatorile.

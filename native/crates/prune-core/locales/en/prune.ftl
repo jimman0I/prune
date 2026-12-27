@@ -2173,3 +2173,6 @@ whatsNewV40-cards-drives-description = Pick C:, D: or another drive to see where
 whatsNewV40-cards-restore-title = A restore point before you uninstall
 whatsNewV40-cards-restore-description = Prune asks Windows for one first, unless you turn that off in Settings.
 dashboard-largest-noneHere = No installed program is on this drive.
+dashboard-driveHealth-needsAdminDisk = Temperature and power-on hours need administrator access.
+dashboard-driveHealth-readTemperature = Read temperature (admin)
+dashboard-driveHealth-noTemperature = This drive doesn’t report its temperature, even as administrator.

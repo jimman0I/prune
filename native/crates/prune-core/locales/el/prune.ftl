@@ -2161,3 +2161,6 @@ whatsNewV40-cards-drives-description = Διαλέξτε C:, D: ή άλλο δί�
 whatsNewV40-cards-restore-title = Σημείο επαναφοράς πριν την απεγκατάσταση
 whatsNewV40-cards-restore-description = Το Prune ζητά πρώτα ένα από τα Windows, εκτός αν το κλείσετε στις Ρυθμίσεις.
 dashboard-largest-noneHere = Δεν υπάρχει εγκατεστημένο πρόγραμμα σε αυτόν τον δίσκο.
+dashboard-driveHealth-needsAdminDisk = Η θερμοκρασία και οι ώρες λειτουργίας χρειάζονται δικαιώματα διαχειριστή.
+dashboard-driveHealth-readTemperature = Ανάγνωση θερμοκρασίας (διαχειριστής)
+dashboard-driveHealth-noTemperature = Αυτός ο δίσκος δεν αναφέρει τη θερμοκρασία του, ούτε σε διαχειριστή.

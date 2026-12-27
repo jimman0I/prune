@@ -2151,3 +2151,6 @@ whatsNewV40-cards-drives-description = Изаберите C:, D: или друг
 whatsNewV40-cards-restore-title = Тачка враћања пре деинсталације
 whatsNewV40-cards-restore-description = Prune прво тражи од Windows-а да је направи, осим ако то искључите у Подешавањима.
 dashboard-largest-noneHere = На овом диску нема инсталираних програма.
+dashboard-driveHealth-needsAdminDisk = За температуру и сате рада потребан је администраторски приступ.
+dashboard-driveHealth-readTemperature = Очитај температуру (админ)
+dashboard-driveHealth-noTemperature = Овај диск не пријављује температуру ни администратору.

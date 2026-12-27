@@ -2073,3 +2073,6 @@ whatsNewV40-cards-drives-description = Veldu C:, D: eða annað drif til að sj�
 whatsNewV40-cards-restore-title = Endurheimtarpunktur áður en þú fjarlægir
 whatsNewV40-cards-restore-description = Prune biður Windows fyrst um einn, nema þú slökkvir á því í Stillingum.
 dashboard-largest-noneHere = Ekkert uppsett forrit er á þessu drifi.
+dashboard-driveHealth-needsAdminDisk = Hitastig og gangtími krefjast stjórnandaaðgangs.
+dashboard-driveHealth-readTemperature = Lesa hitastig (stjórnandi)
+dashboard-driveHealth-noTemperature = Þetta drif gefur ekki upp hitastig sitt, jafnvel ekki stjórnanda.

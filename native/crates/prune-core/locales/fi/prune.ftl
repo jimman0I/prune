@@ -2087,3 +2087,6 @@ whatsNewV40-cards-drives-description = Valitse C:, D: tai muu asema ja näe, mih
 whatsNewV40-cards-restore-title = Palautuspiste ennen asennuksen poistoa
 whatsNewV40-cards-restore-description = Prune pyytää ensin Windowsia luomaan sellaisen, ellet poista tätä käytöstä asetuksissa.
 dashboard-largest-noneHere = Tälle asemalle ei ole asennettu ohjelmia.
+dashboard-driveHealth-needsAdminDisk = Lämpötila ja käyttötunnit vaativat järjestelmänvalvojan oikeudet.
+dashboard-driveHealth-readTemperature = Lue lämpötila (ylläpitäjä)
+dashboard-driveHealth-noTemperature = Tämä asema ei ilmoita lämpötilaansa edes järjestelmänvalvojalle.

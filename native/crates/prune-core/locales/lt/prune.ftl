@@ -3132,3 +3132,6 @@ whatsNewV40-cards-drives-description = Pasirinkite C:, D: ar kitą diską ir pam
 whatsNewV40-cards-restore-title = Atkūrimo taškas prieš pašalinant
 whatsNewV40-cards-restore-description = „Prune“ pirmiausia paprašo „Windows“ jį sukurti, nebent tai išjungsite nuostatose.
 dashboard-largest-noneHere = Šiame diske nėra įdiegtų programų.
+dashboard-driveHealth-needsAdminDisk = Temperatūrai ir veikimo valandoms reikia administratoriaus teisių.
+dashboard-driveHealth-readTemperature = Nuskaityti temperatūrą (administratorius)
+dashboard-driveHealth-noTemperature = Šis diskas nepraneša temperatūros net administratoriui.

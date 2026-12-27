@@ -275,3 +275,22 @@ fn the_windows_drive_is_on_a_disk_with_a_number() {
     assert!(disk_number(system).is_some());
     assert_eq!(disk_number('1'), None);
 }
+
+#[test]
+fn a_hard_disk_has_no_wear_to_count() {
+    let text = |t: &str| Cell::Text(t.into());
+    let mut d = disk_of(&[
+        text("0"),
+        text("Spinning 4TB"),
+        Cell::Number(3),
+        Cell::Number(11),
+        text("4000000000000"),
+        Cell::Number(0),
+    ])
+    .expect("a disk");
+    // Windows answers "0 % worn" for a disk that has nothing to wear.
+    let row = [text("0"), Cell::Number(0), Cell::Number(34), Cell::Number(900), text("0"), Cell::Number(0)];
+    assert!(count(&mut d, &row));
+    assert!(d.spins());
+    assert_eq!((d.life_left, d.temperature_c, d.power_on_hours), (None, Some(34), Some(900)));
+}

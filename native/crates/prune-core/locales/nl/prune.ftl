@@ -2155,3 +2155,6 @@ whatsNewV40-cards-drives-description = Kies C:, D: of een ander station om te zi
 whatsNewV40-cards-restore-title = Een herstelpunt voor je iets verwijdert
 whatsNewV40-cards-restore-description = Prune vraagt Windows er eerst een te maken, tenzij je dat in Instellingen uitzet.
 dashboard-largest-noneHere = Op dit station is geen programma geïnstalleerd.
+dashboard-driveHealth-needsAdminDisk = Temperatuur en draaiuren vereisen beheerdersrechten.
+dashboard-driveHealth-readTemperature = Temperatuur uitlezen (admin)
+dashboard-driveHealth-noTemperature = Dit station meldt zijn temperatuur niet, ook niet als beheerder.

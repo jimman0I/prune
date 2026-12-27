@@ -117,6 +117,11 @@ impl Disk {
         smart > 0 || self.read_errors.unwrap_or(0) > 0 || self.write_errors.unwrap_or(0) > 0
     }
 
+    /// A hard disk, which has no rated life to use up.
+    pub fn spins(&self) -> bool {
+        self.media.as_deref() == Some("HDD")
+    }
+
     /// The drive's own log over what Windows made of it.
     pub fn with_smart(mut self, smart: Smart) -> Disk {
         self.life_left = Some(life_left(smart.percentage_used.into()));
@@ -232,7 +237,7 @@ pub fn count(disk: &mut Disk, row: &[Cell]) -> bool {
     if id.text() != Some(disk.id.as_str()) {
         return false;
     }
-    disk.life_left = wear.number().map(life_left);
+    disk.life_left = wear.number().filter(|_| !disk.spins()).map(life_left);
     disk.temperature_c = temperature.number().and_then(|t| i32::try_from(t).ok());
     disk.power_on_hours = hours.number();
     disk.read_errors = read.number();

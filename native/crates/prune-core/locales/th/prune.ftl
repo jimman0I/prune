@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = เลือก C:, D: หรือได
 whatsNewV40-cards-restore-title = จุดคืนค่าก่อนถอนการติดตั้ง
 whatsNewV40-cards-restore-description = Prune จะขอให้ Windows สร้างไว้ก่อน เว้นแต่คุณจะปิดในการตั้งค่า
 dashboard-largest-noneHere = ไม่มีโปรแกรมที่ติดตั้งอยู่บนไดรฟ์นี้
+dashboard-driveHealth-needsAdminDisk = อุณหภูมิและชั่วโมงการทำงานต้องใช้สิทธิ์ผู้ดูแลระบบ
+dashboard-driveHealth-readTemperature = อ่านอุณหภูมิ (ผู้ดูแล)
+dashboard-driveHealth-noTemperature = ไดรฟ์นี้ไม่รายงานอุณหภูมิ แม้ใช้สิทธิ์ผู้ดูแลระบบ

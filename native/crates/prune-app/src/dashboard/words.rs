@@ -320,8 +320,25 @@ pub fn verdict_word(disk: &Disk, c: &Ctx) -> String {
     }
 }
 
+/// A hard disk's line: how warm it is, how long it has run, what Windows makes
+/// of it. The sentence comes last, since it ends itself.
+fn hard_disk(disk: &Disk, hours: Option<u64>, c: &Ctx) -> String {
+    let warm = disk.temperature_c.map(|degrees| format!("{degrees} °C"));
+    let ran = hours.map(|h| c.ta("dashboard.driveHealth.poweredOn", &[("hours", grouped_count(h))]));
+    let said = c.ta("dashboard.driveHealth.reportsStatus", &[("status", text(status_word(disk, c)))]);
+    [warm, ran, Some(said)].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+}
+
+/// Whether there is nothing more to ask a hard disk for.
+fn told(disk: &Disk) -> bool {
+    disk.temperature_c.is_some() || disk.power_on_hours.is_some()
+}
+
 /// What is left of its life and how warm it is, or what Windows makes of it.
 pub fn life(disk: &Disk, c: &Ctx) -> String {
+    if disk.spins() {
+        return hard_disk(disk, None, c);
+    }
     let Some(left) = disk.life_left else {
         return c.ta("dashboard.driveHealth.reportsStatus", &[("status", text(status_word(disk, c)))]);
     };
@@ -403,6 +420,10 @@ pub fn quiet(d: &Dashboard, data: &Data, c: &Ctx) -> [Quiet; 3] {
 /// One more line than the card says: how long it has run, or what Windows
 /// would need to say more.
 pub fn more_life(disk: &Disk, c: &Ctx) -> String {
+    if disk.spins() {
+        let said = hard_disk(disk, disk.power_on_hours, c);
+        return if told(disk) { said } else { format!("{said} {}", c.t("dashboard.driveHealth.needsAdminDisk")) };
+    }
     let said = life(disk, c);
     if disk.life_left.is_none() {
         return format!("{said} {}", c.t("dashboard.driveHealth.needsAdmin"));
@@ -427,16 +448,20 @@ pub fn note(note: &Note, c: &Ctx) -> String {
     match note {
         Note::NotApproved => c.t("dashboard.driveHealth.notApproved"),
         Note::NoWear => c.t("dashboard.driveHealth.noWearData"),
+        Note::NoTemperature => c.t("dashboard.driveHealth.noTemperature"),
         Note::Failed(why) => why.clone(),
     }
 }
 
-/// "Read drive wear": only where the drive has not said.
+/// "Read drive wear", or a hard disk's temperature: only where the drive has
+/// not said.
 pub fn wear_button(d: &Dashboard, disk: &Disk, c: &Ctx) -> Option<Button> {
-    if disk.life_left.is_some() {
+    let known = if disk.spins() { told(disk) } else { disk.life_left.is_some() };
+    if known {
         return None;
     }
-    let key = if d.reading_wear { "waitingApproval" } else { "readWear" };
+    let ask = if disk.spins() { "readTemperature" } else { "readWear" };
+    let key = if d.reading_wear { "waitingApproval" } else { ask };
     let word = c.t(&format!("dashboard.driveHealth.{key}"));
     Some(Button { word, look: Look::Ghost, press: (!d.reading_wear).then_some(Msg::ReadWear) })
 }

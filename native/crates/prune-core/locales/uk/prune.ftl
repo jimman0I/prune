@@ -2012,3 +2012,6 @@ whatsNewV40-cards-drives-description = Виберіть C:, D: або інший
 whatsNewV40-cards-restore-title = Точка відновлення перед видаленням
 whatsNewV40-cards-restore-description = Prune спершу просить Windows створити її, якщо ви не вимкнули це в налаштуваннях.
 dashboard-largest-noneHere = На цьому диску немає встановлених програм.
+dashboard-driveHealth-needsAdminDisk = Для температури та годин роботи потрібні права адміністратора.
+dashboard-driveHealth-readTemperature = Зчитати температуру (адмін)
+dashboard-driveHealth-noTemperature = Цей диск не повідомляє температуру навіть адміністратору.

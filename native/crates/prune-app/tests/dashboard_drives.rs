@@ -6,7 +6,7 @@ use accesskit::Role;
 use prune_app::access::Command;
 use prune_app::app::{App, Message};
 use prune_app::dashboard::fixture::{Shot, disk, look};
-use prune_app::dashboard::state::{Look, Space, Volume, on_drive};
+use prune_app::dashboard::state::{Look, Note, Space, Volume, on_drive};
 use prune_app::dashboard::{Dashboard, Effect, Msg};
 use prune_app::deep_clean::DeepClean;
 use prune_app::render::{Options, dashboard_app};
@@ -137,4 +137,49 @@ fn a_drive_plugged_in_later_has_its_health_asked_for() {
     let effects = d.update(Msg::Looked(Arc::new(two_drives())), &clean, 0);
     assert!(matches!(effects.as_slice(), [Effect::ReadHealth]), "{effects:?}");
     assert!(d.update(Msg::Looked(Arc::new(two_drives())), &clean, 0).is_empty());
+}
+
+fn hard_disk(temperature_c: Option<i32>, power_on_hours: Option<u64>) -> Disk {
+    let media = Some("HDD".into());
+    Disk { media, life_left: None, temperature_c, power_on_hours, smart: None, ..other_disk() }
+}
+
+/// The page on a hard disk, with its details open.
+fn on_hard_disk(disk_read: Disk) -> App {
+    let mut app = two();
+    send(&mut app, Msg::Health(Ok(vec![disk(), disk_read])));
+    choose(&mut app, "D: Games");
+    app
+}
+
+#[test]
+fn a_hard_disk_is_told_by_its_status_and_temperature_not_by_wear() {
+    let app = on_hard_disk(hard_disk(Some(34), Some(9_000)));
+    let then = said(&app);
+    assert!(then.contains("34 °C · Windows reports this drive Healthy."), "{then}");
+    assert!(then.contains("9,000 h powered on"), "{then}");
+    for part in ["wear", "Wear", "life remaining", "administrator"] {
+        assert!(!then.contains(part), "{part}: {then}");
+    }
+}
+
+#[test]
+fn a_hard_disk_that_has_not_given_its_temperature_offers_to_read_it() {
+    let app = on_hard_disk(hard_disk(None, None));
+    let then = said(&app);
+    for part in ["Read temperature (admin)", "Temperature and power-on hours need administrator access."] {
+        assert!(then.contains(part), "{part}: {then}");
+    }
+    assert!(!then.contains("wear") && !then.contains("Wear"), "{then}");
+}
+
+#[test]
+fn a_hard_disk_that_says_nothing_even_to_an_administrator_is_said_so() {
+    let (mut d, clean) = (Dashboard::default(), DeepClean::default());
+    d.update(Msg::Looked(Arc::new(two_drives())), &clean, 0);
+    d.update(Msg::Pick('D'), &clean, 0);
+    d.update(Msg::Wear(Ok(vec![disk(), hard_disk(None, None)])), &clean, 0);
+    assert!(matches!(d.note, Some(Note::NoTemperature)), "{:?}", d.note);
+    d.update(Msg::Wear(Ok(vec![disk(), hard_disk(Some(31), None)])), &clean, 0);
+    assert!(d.note.is_none(), "{:?}", d.note);
 }

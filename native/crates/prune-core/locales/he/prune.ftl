@@ -2217,3 +2217,6 @@ whatsNewV40-cards-drives-description = בחרו C:, D: או כונן אחר כד
 whatsNewV40-cards-restore-title = נקודת שחזור לפני הסרת התקנה
 whatsNewV40-cards-restore-description = Prune מבקש מ-Windows ליצור נקודה תחילה, אלא אם כיביתם זאת בהגדרות.
 dashboard-largest-noneHere = אין תוכנה מותקנת בכונן הזה.
+dashboard-driveHealth-needsAdminDisk = קריאת הטמפרטורה ושעות הפעולה דורשת הרשאות מנהל.
+dashboard-driveHealth-readTemperature = קריאת טמפרטורה (מנהל)
+dashboard-driveHealth-noTemperature = הכונן הזה לא מדווח על הטמפרטורה שלו, גם למנהל.

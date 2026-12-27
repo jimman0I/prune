@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = 选择 C:、D: 或其他驱动器，查�
 whatsNewV40-cards-restore-title = 卸载前的还原点
 whatsNewV40-cards-restore-description = 除非你在设置中关闭，Prune 会先让 Windows 创建一个。
 dashboard-largest-noneHere = 此驱动器上没有已安装的程序。
+dashboard-driveHealth-needsAdminDisk = 读取温度和通电时间需要管理员权限。
+dashboard-driveHealth-readTemperature = 读取温度（管理员）
+dashboard-driveHealth-noTemperature = 即使以管理员身份，此驱动器也不报告温度。

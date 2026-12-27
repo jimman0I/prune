@@ -2218,3 +2218,6 @@ whatsNewV40-cards-drives-description = Choisissez C:, D: ou un autre lecteur pou
 whatsNewV40-cards-restore-title = Un point de restauration avant de désinstaller
 whatsNewV40-cards-restore-description = Prune en demande d’abord un à Windows, sauf si vous le désactivez dans les Paramètres.
 dashboard-largest-noneHere = Aucun programme n’est installé sur ce lecteur.
+dashboard-driveHealth-needsAdminDisk = La température et les heures de fonctionnement nécessitent des droits d’administrateur.
+dashboard-driveHealth-readTemperature = Lire la température (admin)
+dashboard-driveHealth-noTemperature = Ce lecteur ne communique pas sa température, même à un administrateur.

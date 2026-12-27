@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = Pilih C:, D: atau pemacu lain untuk melih
 whatsNewV40-cards-restore-title = Titik pemulihan sebelum menyahpasang
 whatsNewV40-cards-restore-description = Prune meminta Windows membuatnya dahulu, melainkan anda mematikannya dalam Tetapan.
 dashboard-largest-noneHere = Tiada program dipasang pada pemacu ini.
+dashboard-driveHealth-needsAdminDisk = Suhu dan jam hidup memerlukan akses pentadbir.
+dashboard-driveHealth-readTemperature = Baca suhu (pentadbir)
+dashboard-driveHealth-noTemperature = Pemacu ini tidak melaporkan suhunya, walaupun sebagai pentadbir.

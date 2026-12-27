@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = C:, D: 또는 다른 드라이브를 골�
 whatsNewV40-cards-restore-title = 제거하기 전의 복원 지점
 whatsNewV40-cards-restore-description = 설정에서 끄지 않으면 Prune이 먼저 Windows에 복원 지점을 요청합니다.
 dashboard-largest-noneHere = 이 드라이브에는 설치된 프로그램이 없습니다.
+dashboard-driveHealth-needsAdminDisk = 온도와 사용 시간은 관리자 권한이 필요합니다.
+dashboard-driveHealth-readTemperature = 온도 읽기 (관리자)
+dashboard-driveHealth-noTemperature = 이 드라이브는 관리자 권한으로도 온도를 알려 주지 않습니다.

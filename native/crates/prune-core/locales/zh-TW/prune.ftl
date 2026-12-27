@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = 選擇 C:、D: 或其他磁碟機，查�
 whatsNewV40-cards-restore-title = 解除安裝前的還原點
 whatsNewV40-cards-restore-description = 除非你在設定中關閉，Prune 會先讓 Windows 建立一個。
 dashboard-largest-noneHere = 此磁碟機上沒有已安裝的程式。
+dashboard-driveHealth-needsAdminDisk = 讀取溫度和通電時間需要系統管理員權限。
+dashboard-driveHealth-readTemperature = 讀取溫度（系統管理員）
+dashboard-driveHealth-noTemperature = 即使以系統管理員身分，此磁碟機也不回報溫度。

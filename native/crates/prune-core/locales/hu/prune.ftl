@@ -1971,3 +1971,6 @@ whatsNewV40-cards-drives-description = Válaszd a C:, D: vagy másik meghajtót,
 whatsNewV40-cards-restore-title = Visszaállítási pont eltávolítás előtt
 whatsNewV40-cards-restore-description = A Prune előbb kér egyet a Windowstól, hacsak ezt ki nem kapcsolod a Beállításokban.
 dashboard-largest-noneHere = Ezen a meghajtón nincs telepített program.
+dashboard-driveHealth-needsAdminDisk = A hőmérséklethez és az üzemórákhoz rendszergazdai jog kell.
+dashboard-driveHealth-readTemperature = Hőmérséklet olvasása (rendszergazda)
+dashboard-driveHealth-noTemperature = Ez a meghajtó rendszergazdaként sem közli a hőmérsékletét.

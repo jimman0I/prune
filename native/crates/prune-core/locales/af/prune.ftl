@@ -2125,3 +2125,6 @@ whatsNewV40-cards-drives-description = Kies C:, D: of ’n ander skyf om te sien
 whatsNewV40-cards-restore-title = ’n Herstelpunt voor jy deïnstalleer
 whatsNewV40-cards-restore-description = Prune vra eers vir Windows een, tensy jy dit in Instellings afskakel.
 dashboard-largest-noneHere = Geen geïnstalleerde program is op hierdie skyf nie.
+dashboard-driveHealth-needsAdminDisk = Temperatuur en aan-ure vereis administrateurtoegang.
+dashboard-driveHealth-readTemperature = Lees temperatuur (admin)
+dashboard-driveHealth-noTemperature = Hierdie skyf rapporteer nie sy temperatuur nie, selfs nie as administrateur nie.

@@ -2143,3 +2143,6 @@ whatsNewV40-cards-drives-description = Vælg C:, D: eller et andet drev for at s
 whatsNewV40-cards-restore-title = Et gendannelsespunkt, før du afinstallerer
 whatsNewV40-cards-restore-description = Prune beder først Windows om et, medmindre du slår det fra i Indstillinger.
 dashboard-largest-noneHere = Der er ingen installerede programmer på dette drev.
+dashboard-driveHealth-needsAdminDisk = Temperatur og driftstimer kræver administratoradgang.
+dashboard-driveHealth-readTemperature = Aflæs temperatur (admin)
+dashboard-driveHealth-noTemperature = Dette drev oplyser ikke sin temperatur, heller ikke som administrator.

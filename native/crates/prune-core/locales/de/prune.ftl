@@ -2129,3 +2129,6 @@ whatsNewV40-cards-drives-description = Wählen Sie C:, D: oder ein anderes Laufw
 whatsNewV40-cards-restore-title = Ein Wiederherstellungspunkt vor dem Deinstallieren
 whatsNewV40-cards-restore-description = Prune lässt Windows zuerst einen anlegen, sofern Sie das nicht in den Einstellungen abschalten.
 dashboard-largest-noneHere = Auf diesem Laufwerk ist kein Programm installiert.
+dashboard-driveHealth-needsAdminDisk = Temperatur und Betriebsstunden erfordern Administratorrechte.
+dashboard-driveHealth-readTemperature = Temperatur auslesen (Admin)
+dashboard-driveHealth-noTemperature = Dieses Laufwerk meldet seine Temperatur auch als Administrator nicht.

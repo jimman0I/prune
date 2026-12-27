@@ -2105,3 +2105,6 @@ whatsNewV40-cards-drives-description = Vyberte C:, D: nebo jiný disk a uvidíte
 whatsNewV40-cards-restore-title = Bod obnovení před odinstalací
 whatsNewV40-cards-restore-description = Prune nejdřív požádá Windows o jeho vytvoření, pokud to v Nastavení nevypnete.
 dashboard-largest-noneHere = Na tomto disku není žádný nainstalovaný program.
+dashboard-driveHealth-needsAdminDisk = Teplota a hodiny provozu vyžadují oprávnění správce.
+dashboard-driveHealth-readTemperature = Načíst teplotu (správce)
+dashboard-driveHealth-noTemperature = Tento disk neuvádí teplotu ani správci.

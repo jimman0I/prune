@@ -2137,3 +2137,6 @@ whatsNewV40-cards-drives-description = Trieu C:, D: o una altra unitat per veure
 whatsNewV40-cards-restore-title = Un punt de restauració abans de desinstal·lar
 whatsNewV40-cards-restore-description = Prune en demana un a Windows primer, si no ho desactiveu a la Configuració.
 dashboard-largest-noneHere = No hi ha cap programa instal·lat en aquesta unitat.
+dashboard-driveHealth-needsAdminDisk = La temperatura i les hores d’engegada necessiten accés d’administrador.
+dashboard-driveHealth-readTemperature = Llegeix la temperatura (admin)
+dashboard-driveHealth-noTemperature = Aquesta unitat no informa de la temperatura, ni tan sols com a administrador.

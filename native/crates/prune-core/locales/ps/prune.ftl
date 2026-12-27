@@ -2134,3 +2134,6 @@ whatsNewV40-cards-drives-description = C:، D: یا بل ډرایو وټاکئ �
 whatsNewV40-cards-restore-title = د لرې کولو دمخه د بیا رغونې ټکی
 whatsNewV40-cards-restore-description = Prune لومړی له Windows څخه یو غواړي، پرته له دې چې په امستنو کې یې بند کړئ.
 dashboard-largest-noneHere = په دې ډرایو کې هېڅ نصب شوی پروګرام نشته.
+dashboard-driveHealth-needsAdminDisk = تودوخه او د روښانه پاتې کېدو ساعتونه د مدیر لاسرسی غواړي.
+dashboard-driveHealth-readTemperature = تودوخه ولولئ (مدیر)
+dashboard-driveHealth-noTemperature = دا ډرایو خپله تودوخه نه ښيي، حتی مدیر ته هم.

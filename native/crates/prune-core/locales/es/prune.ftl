@@ -2166,3 +2166,6 @@ whatsNewV40-cards-drives-description = Elige C:, D: u otra unidad para ver en qu
 whatsNewV40-cards-restore-title = Un punto de restauración antes de desinstalar
 whatsNewV40-cards-restore-description = Prune pide uno a Windows primero, salvo que lo desactives en Ajustes.
 dashboard-largest-noneHere = No hay ningún programa instalado en esta unidad.
+dashboard-driveHealth-needsAdminDisk = La temperatura y las horas de encendido requieren acceso de administrador.
+dashboard-driveHealth-readTemperature = Leer temperatura (admin)
+dashboard-driveHealth-noTemperature = Esta unidad no informa de su temperatura, ni siquiera como administrador.

@@ -1967,3 +1967,6 @@ whatsNewV40-cards-drives-description = Chọn C:, D: hoặc ổ khác để xem 
 whatsNewV40-cards-restore-title = Điểm khôi phục trước khi gỡ cài đặt
 whatsNewV40-cards-restore-description = Prune yêu cầu Windows tạo một điểm trước, trừ khi bạn tắt trong Cài đặt.
 dashboard-largest-noneHere = Không có chương trình nào được cài trên ổ này.
+dashboard-driveHealth-needsAdminDisk = Cần quyền quản trị viên để xem nhiệt độ và số giờ hoạt động.
+dashboard-driveHealth-readTemperature = Đọc nhiệt độ (quản trị)
+dashboard-driveHealth-noTemperature = Ổ này không báo nhiệt độ, kể cả với quản trị viên.

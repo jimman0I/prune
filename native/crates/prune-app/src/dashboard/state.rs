@@ -72,6 +72,8 @@ pub enum Note {
     NotApproved,
     /// Asked as administrator, the drive still does not say.
     NoWear,
+    /// The same for a hard disk, which has no wear to ask for.
+    NoTemperature,
     Failed(String),
 }
 
@@ -260,8 +262,13 @@ impl Dashboard {
                     Err(Elevation::Failed(why)) => Some(Note::Failed(why)),
                     Ok(disks) => {
                         self.disks = Some(Ok(disks));
-                        let known = self.disk().is_some_and(|d| d.life_left.is_some());
-                        (!known).then_some(Note::NoWear)
+                        match self.disk() {
+                            Some(disk) if disk.spins() => {
+                                let told = disk.temperature_c.is_some() || disk.power_on_hours.is_some();
+                                (!told).then_some(Note::NoTemperature)
+                            }
+                            disk => (!disk.is_some_and(|d| d.life_left.is_some())).then_some(Note::NoWear),
+                        }
                     }
                 };
             }
