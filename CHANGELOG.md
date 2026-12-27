@@ -5,36 +5,69 @@ see v1.0.1 below) are documented here.
 
 ## v4.0.0
 
-Prune is now a native Windows app. It was rewritten from the ground up in Rust: the browser engine and the background service that 3.x ran on are gone. What Prune does, and the rules it follows before it removes anything, are the same.
+Prune is now a native Windows app, rewritten from the ground up in Rust: the browser engine and the background service that 3.x ran on are gone. It also comes in two ways, Simple or Full, and has a shelf of optional tabs you add only if you want them. The rules Prune follows before it removes anything are the same.
 
-### Changed
+### Simple and Full
 
-- **It opens faster and uses far less memory.** On the PC it is developed on, the window is there in about 0.28 seconds instead of 0.54, and with the Dashboard open Prune takes about 50 MB of memory instead of 454.
-- **Nothing runs while nothing happens.** With the window open and idle, Prune uses no processor time that can be measured.
-- **Applications shows what is installed much sooner.** The list comes first, and sizes fill in as they are measured.
-- **The download is much smaller.** The installer is 10.7 MB; 3.2.2 was 120 MB. Installed, Prune takes 39 MB instead of 385.
-- **There is no local web service any more.** 3.x's window talked to a service on `127.0.0.1`. Prune 4 is one program and listens on nothing.
-- **A maximized window is used in full.** Pages, tables and descriptions reach its right edge. 3.x stopped at 1,400 pixels and left the rest empty.
-- **The command line prints directly.** `prune-cli` is now a program of its own, `prune-cli.exe`. Scripts and scheduled tasks that name `prune-cli.cmd` keep working.
-- **The leftover scan starts by itself after an uninstall.** 3.x waited for one more click. You still choose what is removed, and the window can be closed while it searches.
-- **A moving bar shows that Prune is working** while a program is uninstalled, leftovers are searched for and removed, and Store apps are removed.
+- **Choose how Prune looks.** It asks once, and Settings > General changes it. Both have the same tabs.
+- **Simple** keeps the advanced controls behind **More options**, and arrives with the safe choices already ticked where a list has ticks. Nothing happens until you press the button and confirm.
+- **Full** shows every control.
+- **A "Recommended" mark** sits on the choice Prune would take, wherever there is one to make.
+- **Explain**, at the top of each screen, says in plain words what the screen does. It opens only when you press it.
 
-- **The freed space counts up** when a Deep Clean finishes. With Windows' animation effects off, it is simply shown.
+### More features: optional tabs
+
+A new tab lists them. Each has a preview made of example data, and can be added or removed at any time. Removing one deletes nothing.
+
+- **Installer:** find apps in winget or open a saved list, tick what you want, and winget installs them. Prune never downloads or runs an installer itself.
+- **App updates:** the apps winget has a newer version of, updated only when you tick them.
+- **Games:** the games your launchers have installed, with a page for each: size, time played, when it was last played, and Uninstall. League of Legends and Teamfight Tactics keep no total on the PC, so Prune counts each game from its log and adds it to the total you type in once.
+- **Game analyzer:** records a minute of a game's frames, says what limits it, and offers tweaks you can undo.
+- **Organizer:** sorts the files in a folder into folders inside it. You see every move first, and can put the whole batch back. An optional local model, downloaded only if you ask, can suggest folders for files the rules cannot place.
+- **Similar photos:** alike pictures side by side, with the ones you tick going into Quarantine.
+- **Broken shortcuts:** shortcuts whose program is gone, to repair or remove.
+- **Restore points:** the space they take, and deleting the ones you choose.
+- **Storage watch:** which folders grew, when a drive will be full, and two days compared.
+- **Storage report:** one page about your disk to save or copy.
+- **Scheduled safe clean:** temporary files once a week, into Quarantine, with a notice saying what it cleared.
+- **Fresh PC setup:** Windows settings and preinstalled apps, ticked by hand, with a restore point first.
+- **Duplicate files and Quarantine** are on this shelf too. If you are updating they stay in the side bar; a new install starts without them.
 
 ### Added
 
+- **A restore point before every uninstall,** ticked unless you turn it off in Settings. If Windows makes none, Prune says so, and offers to turn System Protection on when that is why.
+- **A progress bar for Deep Clean,** with how much is done, about how long is left and what it is working on.
+- **The update is a screen of its own,** with the version and the release notes, a download bar, and Try again if it fails.
+- **Cookies for Opera, Vivaldi, Waterfox and LibreWolf,** opt-in like the other browsers'.
 - **`prune-cli programs`** lists the installed programs, with their sizes, versions and uninstall commands.
 - **Screen readers can read the whole app.** Every screen and dialog gives Windows' own accessibility interface its names, states and values.
+- **A crash log on your PC,** in `%LOCALAPPDATA%\Prune\crash.log`. It is never sent anywhere.
+
+### Changed
+
+- **It opens faster and uses far less memory.** With the Dashboard open, Prune takes under 100 MB of memory instead of 454.
+- **The download is much smaller.** The installer is about 12 MB; 3.2.2 was 120 MB. Installed, Prune takes about 48 MB instead of 385.
+- **Applications shows what is installed much sooner.** The list comes first, and sizes fill in as they are measured.
+- **There is no local web service any more.** 3.x's window talked to a service on `127.0.0.1`. Prune 4 is one program and listens on nothing.
+- **A maximized window is used in full.** Pages, tables and descriptions reach its right edge. 3.x stopped at 1,400 pixels and left the rest empty.
+- **The leftover scan starts by itself after an uninstall.** 3.x waited for one more click. You still choose what is removed, and the window can be closed while it searches.
+- **A moving bar shows that Prune is working** while a program is uninstalled, leftovers are searched for and removed, and Store apps are removed.
+- **The freed space counts up** when a Deep Clean finishes. With Windows' animation effects off, it is simply shown.
+- **League of Legends game logs are no longer ticked by default,** so your play time is not thrown away by a routine clean.
+- **The part of Prune that runs as administrator no longer follows folder links made without administrator rights.**
+- **The command line prints directly.** `prune-cli` is now a program of its own, `prune-cli.exe`. Scripts and scheduled tasks that name `prune-cli.cmd` keep working.
 
 ### Fixed
 
 - **An install for everyone on the PC keeps what you chose in the installer.** The language and the daily update check picked there were saved where Prune did not look, so it opened as if nothing had been picked.
 - **Installing or removing Prune while it runs closes it first,** also in an install for everyone on the PC.
 - **Leftovers no longer include parts of Windows or of other programs.** In Advanced scans one ordinary word in a program's name, such as "Printer", was enough to list Windows' own registry entries, and a maker's shared settings were listed while another of its programs was still installed. Neither is offered any more.
+- **Names written without spaces are found, and generic words no longer count.** `File Converter` now finds `FileConverter`, and a word such as "file" no longer matches other programs' keys.
 - **Programs whose uninstall command is registered without quotes can be uninstalled.** Steam, WinRAR and many others leave them out, and a path with a space in it, such as `C:\Program Files`, was then cut short, so their uninstaller never started.
 - **A program that is still installed is never treated as removed.** When several programs were uninstalled together, one whose uninstaller had not worked was listed as uninstalled and its files were offered as leftovers. It is now listed as failed, and the uninstall history no longer records it.
 - **Leftovers no longer include the folder of a program's maker.** Uninstalling one Canon program offered the whole `Program Files (x86)\Canon` folder, other Canon software included, and uninstalling a web app could offer the profile of the browser it runs in. Only the program's own folder is offered now, unless nothing else is in the maker's.
 - **Restoring a registry backup no longer stops at the first entry Windows refuses.** The rest is put back, and the backup is kept if anything is still missing.
+- **An account that never installed a program just for itself sees its program list,** where 3.x showed an empty one.
 
 ### Updating from 3.x
 
@@ -42,6 +75,8 @@ Prune is now a native Windows app. It was rewritten from the ground up in Rust: 
 - **Going back works too.** Everything 4.0 writes can be read by 3.2 and later.
 
 ## v3.3.1
+
+Not published on its own; these fixes are part of 4.0.0.
 
 ### Fixed
 
