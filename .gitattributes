@@ -1,0 +1,8 @@
+# How GitHub works out what the repository is written in. Prune 4 is native/.
+# The folders below are 3.x, kept as the description of what 4.0 has to do.
+backend/** linguist-vendored
+frontend/** linguist-vendored
+electron/** linguist-vendored
+
+# Translations, not code.
+*.ftl linguist-detectable=false
