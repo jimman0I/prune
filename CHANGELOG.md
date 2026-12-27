@@ -47,7 +47,7 @@ A new tab lists them. Each has a preview made of example data, and can be added 
 
 ### Changed
 
-- **It opens faster and uses far less memory.** With the Dashboard open, Prune takes under 100 MB of memory instead of 454.
+- **It uses far less memory.** With the Dashboard open, Prune takes under 100 MB of memory instead of 454.
 - **The download is much smaller.** The installer is about 12 MB; 3.2.2 was 120 MB. Installed, Prune takes about 48 MB instead of 385.
 - **Applications shows what is installed much sooner.** The list comes first, and sizes fill in as they are measured.
 - **There is no local web service any more.** 3.x's window talked to a service on `127.0.0.1`. Prune 4 is one program and listens on nothing.
