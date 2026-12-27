@@ -123,7 +123,9 @@ describe('while a large folder is scanned', () => {
 
     const seen = events((await scan).body);
     expect(seen.at(-1)[0]).toBe('done');
-  }, 30000);
+    // Writing the 20,000 files counts against this limit, and on a GitHub runner
+    // that alone can pass 30 s. What is being tested is the 500 ms above.
+  }, 120000);
 });
 
 describe('GET /deep-clean/execute/stream on the worker', () => {
