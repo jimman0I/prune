@@ -10,8 +10,8 @@ An uninstaller, disk map, cleaner and drive-health check for Windows 10 and 11. 
 [![Latest release](https://img.shields.io/github/v/release/jimman0I/prune?color=0ea5e9&label=release)](https://github.com/jimman0I/prune/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/jimman0I/prune/total?color=22c55e)](https://github.com/jimman0I/prune/releases)
 [![Join the Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/tFr63z6Ccy)
-[![Build](https://img.shields.io/github/actions/workflow/status/jimman0I/prune/build.yml?branch=master&label=build)](https://github.com/jimman0I/prune/actions/workflows/build.yml)
-[![License](https://img.shields.io/github/license/jimman0I/prune?color=eab308)](LICENSE)
+[![Build](https://github.com/jimman0I/prune/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/jimman0I/prune/actions/workflows/build.yml)
+[![License](https://img.shields.io/badge/license-MIT-eab308)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/Jimmanol)
 
 [Download](https://github.com/jimman0I/prune/releases/latest) · [Quick start](#quick-start) · [Report a bug](https://github.com/jimman0I/prune/issues/new)
