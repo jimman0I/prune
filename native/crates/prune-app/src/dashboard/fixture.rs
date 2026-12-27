@@ -11,7 +11,7 @@ use prune_core::stats::Stats;
 use prune_core::uninstall::elevate::Elevation;
 use prune_core::windows_tools::TOOLS;
 
-use super::state::{Entry, Look, Msg, Space};
+use super::state::{Entry, Look, Msg, Space, Volume};
 use super::tools;
 use crate::app::{App, Message};
 use crate::applications::fixture::Fixture;
@@ -93,6 +93,12 @@ pub fn look() -> Look {
     let entry = |name: &str, hours: u64, bytes| Entry { name: name.into(), at: Some(now() - hours * HOUR), bytes };
     Look {
         space: Some(Ok(Space { letter: 'C', free: 212 * GB, total: 931 * GB })),
+        drives: vec![Volume {
+            space: Space { letter: 'C', free: 212 * GB, total: 931 * GB },
+            label: String::new(),
+            disk: Some(0),
+            system: true,
+        }],
         freed: Stats { freed_bytes: 48 * GB, since: Some(1_760_000_000_000) },
         last_run: Some(run(true, 3 * GB, 0)),
         history: vec![
@@ -154,13 +160,13 @@ pub fn show(app: &mut App, shot: Shot) {
             })),
         );
         let quiet = Disk { life_left: None, smart: None, read_errors: Some(12), ..disk() };
-        send(app, Msg::Health(Ok(Some(Box::new(quiet)))));
+        send(app, Msg::Health(Ok(vec![quiet])));
         send(app, Msg::DriveDetails);
         send(app, Msg::Wear(Err(Elevation::Cancelled)));
         return;
     }
     send(app, Msg::Looked(Arc::new(look())));
-    send(app, Msg::Health(Ok(Some(Box::new(disk())))));
+    send(app, Msg::Health(Ok(vec![disk()])));
     match shot {
         Shot::Ready => clean::list(app),
         Shot::Tools => {

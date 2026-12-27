@@ -20,6 +20,7 @@ use crate::whats_new::{self, WhatsNew};
 /// Long enough for the window to be drawn and looked at.
 const SETTLE: Duration = Duration::from_millis(700);
 const SEEN: &str = "lastSeenVersion";
+const UPDATES_ASKED: &str = "updatesAsked";
 
 /// A dialog that comes by itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,13 +57,19 @@ impl App {
         !self.whats_new_settled && is_due(VERSION, self.settings.rest.get(SEEN).and_then(Value::as_str))
     }
 
-    /// What still has to come by itself. The Simple or Full question goes
+    /// The first start's question: a mode not yet chosen, or updates not yet
+    /// asked about.
+    fn question_due(&self) -> bool {
+        interface::chosen(&self.settings).is_none() || !self.settings.rest.contains_key(UPDATES_ASKED)
+    }
+
+    /// What still has to come by itself. The first start's question goes
     /// first, so that What's new leads through the side bar they chose.
     pub fn next_notice(&self) -> Option<Notice> {
-        match interface::chosen(&self.settings) {
-            None => Some(Notice::ModeQuestion),
-            Some(_) => self.whats_new_due().then_some(Notice::WhatsNew),
+        if self.question_due() {
+            return Some(Notice::ModeQuestion);
         }
+        self.whats_new_due().then_some(Notice::WhatsNew)
     }
 
     /// Has the next notice come soon. Not for a window that saves nothing (the
@@ -77,15 +84,27 @@ impl App {
 
     /// Its moment came. Like What's new, it waits its turn.
     pub(super) fn mode_question_comes(&mut self) {
-        let unanswered = interface::chosen(&self.settings).is_none();
-        if unanswered && !self.hidden_to_tray && self.modal.is_none() && !self.warning_is_open() {
-            let picked = interface::offered(&self.settings);
-            self.modal = Some(Modal::ModeChoice(ModeChoice { picked }));
+        if self.question_due() && !self.hidden_to_tray && self.modal.is_none() && !self.warning_is_open() {
+            let picked = interface::chosen(&self.settings).unwrap_or_else(|| interface::offered(&self.settings));
+            // Yes is what Prune would take.
+            self.modal = Some(Modal::ModeChoice(ModeChoice { picked, auto: true }));
         }
     }
 
-    pub(super) fn answer_mode(&mut self, mode: Mode) -> Task<Message> {
+    /// `updates` is `None` when the question was closed: nothing about them
+    /// changes then.
+    pub(super) fn answer_mode(&mut self, mode: Mode, updates: Option<bool>) -> Task<Message> {
         interface::choose(&mut self.settings, mode);
+        self.settings.set_rest(UPDATES_ASKED, Value::Bool(true));
+        // "No" means Prune installs nothing by itself; a daily check that was
+        // already on stays on.
+        let mut switched = Vec::new();
+        if let Some(auto) = updates {
+            self.settings.set_rest("autoInstallUpdates", Value::Bool(auto));
+            if auto {
+                switched.push(self.settings_update(crate::settings::Msg::Set("updateCheck", Value::Bool(true))));
+            }
+        }
         let saved = self.save_settings();
         self.anchor_mark();
         let closed = self.close_modal(false);
@@ -93,7 +112,8 @@ impl App {
             Screen::Dashboard if self.settings_path.is_some() => self.startup_for_dashboard(),
             _ => Task::none(),
         };
-        Task::batch([saved, closed, startup])
+        switched.extend([saved, closed, startup]);
+        Task::batch(switched)
     }
 
     /// Its moment came. Behind a dialog or in the tray it waits for another one.
@@ -122,6 +142,7 @@ impl App {
             whats_new::Msg::Show(Place::Dashboard) => self.go(Screen::Dashboard),
             whats_new::Msg::Show(Place::Applications) => self.go(Screen::Applications),
             whats_new::Msg::Show(Place::Quarantine) => self.go(Screen::Quarantine),
+            whats_new::Msg::Show(Place::Features) => self.go(Screen::Features),
             whats_new::Msg::Show(Place::SettingsGeneral) => {
                 let shown = self.settings_update(crate::settings::Msg::Show(Tab::General));
                 Task::batch([shown, self.go(Screen::Settings)])

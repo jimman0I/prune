@@ -107,6 +107,51 @@ pub fn list_local_drives() -> Vec<LocalDrive> {
         .collect()
 }
 
+/// The number of the physical disk the volume `letter:` is on, as Windows'
+/// disk list counts them. Asked with no access, so it takes no administrator.
+/// `None` where one number does not say it: a volume spread over several disks.
+#[cfg(windows)]
+pub fn disk_number(letter: char) -> Option<u32> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::Storage::FileSystem::{
+        CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    };
+    use windows::Win32::System::IO::DeviceIoControl;
+    use windows::core::HSTRING;
+
+    const IOCTL_STORAGE_GET_DEVICE_NUMBER: u32 = 0x002D_1080;
+    if !letter.is_ascii_alphabetic() {
+        return None;
+    }
+    let path = HSTRING::from(format!(r"\\.\{letter}:"));
+    let share = FILE_SHARE_READ | FILE_SHARE_WRITE;
+    // STORAGE_DEVICE_NUMBER: the device's type, its number, the partition.
+    let mut answer = [0u32; 3];
+    let mut returned = 0u32;
+    // SAFETY: the handle is closed here; the answer's true length goes with it.
+    let asked = unsafe {
+        let volume = CreateFileW(&path, 0, share, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None).ok()?;
+        let asked = DeviceIoControl(
+            volume,
+            IOCTL_STORAGE_GET_DEVICE_NUMBER,
+            None,
+            0,
+            Some(answer.as_mut_ptr().cast()),
+            size_of_val(&answer) as u32,
+            Some(&raw mut returned),
+            None,
+        );
+        let _ = CloseHandle(volume);
+        asked
+    };
+    (asked.is_ok() && returned as usize == size_of_val(&answer)).then_some(answer[1])
+}
+
+#[cfg(not(windows))]
+pub fn disk_number(_letter: char) -> Option<u32> {
+    None
+}
+
 /// The drive letter and colon a path starts with, upper case; empty when it has none.
 pub fn drive_of(path: &Path) -> String {
     let text = path.to_string_lossy();

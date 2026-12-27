@@ -31,9 +31,24 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
         out.push(Item::button(c.t("dashboardQolV3.lowDisk.openDiskMap"), Some(Msg::Go(Screen::DiskMap))));
     }
 
+    let chosen = d.volume().map(|v| v.space.letter);
+    let drives: Vec<Item<Msg>> = d
+        .look
+        .drives
+        .iter()
+        .map(|v| {
+            let letter = v.space.letter;
+            Item::radio(words::drive_name(v), chosen == Some(letter), Some(Msg::Pick(letter)))
+        })
+        .collect();
+    if !drives.is_empty() {
+        out.push(Item::group(c.t("diskMapV3.drives.label"), drives));
+    }
+
+    let programs = words::programs(d, data);
     let mut space = vec![Item::text(words::summary(d, c))];
     if let Some(known) = words::space_known(d) {
-        let legend = words::legend(known, data, c);
+        let legend = words::legend(known, &programs, data, c);
         space.extend(legend.parts.into_iter().map(|(_, name, value)| Item::text(format!("{name} {value}"))));
         space.extend(legend.notes.into_iter().map(Item::text));
     }
@@ -42,18 +57,18 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
     let open = || Some(Msg::Go(Screen::Applications));
     let mut top = vec![Item::button(c.t("dashboard.largest.openApplications"), open())];
     if data.measured {
-        let rows = largest(data.programs);
+        let rows = largest(programs.iter().copied());
         if rows.is_empty() {
-            top.push(Item::text(c.t("dashboard.largest.none")));
+            top.push(Item::text(words::nothing_listed(&programs, c)));
         }
         top.extend(
             rows.into_iter().map(|(p, bytes, _)| Item::button(format!("{}, {}", p.name, c.size(bytes)), open())),
         );
-        let other = words::space_known(d).map_or(0, |s| breakdown(s, data.programs).other);
+        let other = words::space_known(d).map_or(0, |s| breakdown(s, programs.iter().copied()).other);
         if other > 0 {
             let size = [("size", c.size(other).into())];
             top.push(Item::text(c.ta("dashboard.largest.notInList", &size)));
-            top.push(Item::button(c.t("dashboard.largest.seeDiskMap"), Some(Msg::Go(Screen::DiskMap))));
+            top.push(Item::button(c.t("dashboard.largest.seeDiskMap"), Some(Msg::SeeMap)));
         }
     } else {
         top.push(Item::live(c.t("dashboard.largest.measuring")));

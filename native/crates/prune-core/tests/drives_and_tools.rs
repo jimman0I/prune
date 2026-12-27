@@ -265,3 +265,13 @@ fn a_file_that_cannot_be_written_does_not_make_it_tell_twice() {
     }
     assert_eq!(times, 1);
 }
+
+// Reads this machine: which physical disk the Windows drive is on.
+#[cfg(windows)]
+#[test]
+fn the_windows_drive_is_on_a_disk_with_a_number() {
+    use prune_core::clean::local_drives::disk_number;
+    let system = std::env::var("SystemDrive").ok().and_then(|d| d.chars().next()).unwrap_or('C');
+    assert!(disk_number(system).is_some());
+    assert_eq!(disk_number('1'), None);
+}

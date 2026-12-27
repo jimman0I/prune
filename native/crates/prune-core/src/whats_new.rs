@@ -8,6 +8,8 @@ pub enum Place {
     Applications,
     Quarantine,
     SettingsGeneral,
+    /// The shelf of optional tabs.
+    Features,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,9 +35,11 @@ pub const ENTRIES: [Entry; 1] = [Entry {
     version: (4, 0),
     namespace: "whatsNewV40",
     cards: &[
-        card("native", Some(Place::Dashboard)),
-        card("programs", Some(Place::Applications)),
-        card("idle", None),
+        card("native", None),
+        card("simple", Some(Place::SettingsGeneral)),
+        card("more", Some(Place::Features)),
+        card("drives", Some(Place::Dashboard)),
+        card("restore", Some(Place::Applications)),
         card("kept", Some(Place::Quarantine)),
     ],
 }];

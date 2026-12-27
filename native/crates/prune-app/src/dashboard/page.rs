@@ -58,6 +58,9 @@ fn body<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -> El<'a
     }
     tools = tools.push(small(c.t("windowsToolsV1.button"), Some(Msg::OpenTools), p));
     let mut out = column![ends(heading(c.t("nav.dashboard"), 30.0, 1.0, p), tools, 16.0, 12.0), space().height(32)];
+    if !d.look.drives.is_empty() {
+        out = out.push(drive_picker(d, p)).push(space().height(24));
+    }
     if !d.look.low.is_empty() {
         out = out.push(low_disk(d, c)).push(space().height(24));
     }
@@ -219,6 +222,30 @@ fn low_disk<'a>(d: &Dashboard, c: &Ctx<'a>) -> El<'a> {
         .into()
 }
 
+/* -------------------------------------------------------------- the drives */
+
+/// A button for each drive; the page below is about the pressed one.
+fn drive_picker<'a>(d: &Dashboard, p: &'static Palette) -> El<'a> {
+    let chosen = d.volume().map(|v| v.space.letter);
+    let buttons = d.look.drives.iter().map(|volume| {
+        let letter = volume.space.letter;
+        let on = chosen == Some(letter);
+        let face = |fill: Color, border: Color| Face { fill, border, ink: p.text_primary };
+        let held = face(p.accent_primary_soft, p.accent_primary);
+        let look = SoftLook {
+            rest: if on { held } else { face(Color::TRANSPARENT, p.border_subtle) },
+            hover: if on { held } else { face(p.surface_hover, p.border_hover) },
+            press: if on { held } else { face(p.surface_strong, p.border_hover) },
+            selected: None,
+            border_width: 1.0,
+            radius: 8.0,
+        };
+        let word = plain(words::drive_name(volume), 13.0).font(geist(font::Weight::Medium));
+        SoftButton::new(word, look).padding([8.0, 15.0]).on_press(Msg::Pick(letter)).into()
+    });
+    Row::with_children(buttons).spacing(8).wrap().vertical_spacing(8).into()
+}
+
 /* --------------------------------------------------------- the drive's space */
 
 fn bar<'a>(width: f32, height: f32, fill: Color, radius: border::Radius) -> El<'a> {
@@ -251,7 +278,8 @@ fn space_question<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32
     let inside = width - 2.0;
     let share = |bytes: u64| inside * (bytes as f64 / known.total as f64) as f32;
     let used = known.used();
-    let programs = if data.measured { breakdown(known, data.programs).programs.min(used) } else { 0 };
+    let listed = words::programs(d, data);
+    let programs = if data.measured { breakdown(known, listed.iter().copied()).programs.min(used) } else { 0 };
     let (left, right) = (share(programs), share(used - programs));
     let round = |start: bool, end: bool| border::Radius {
         top_left: if start { 5.0 } else { 0.0 },
@@ -272,7 +300,7 @@ fn space_question<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32
         ..container::Style::default()
     });
     let low = (known.free as f64) < known.total as f64 * LOW;
-    let legend = words::legend(known, data, c);
+    let legend = words::legend(known, &listed, data, c);
     let parts = legend.parts.into_iter().map(|(part, name, value)| {
         let (fill, edge) = match part {
             Part::Programs => (p.text_secondary, Color::TRANSPARENT),
@@ -309,8 +337,9 @@ fn largest_programs<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f
     let p = c.palette;
     let title = label(c.t("dashboard.largest.heading"), 15.0, p.text_primary).font(geist(font::Weight::Medium));
     let mut more = Row::new().spacing(12).align_y(Alignment::Center);
+    let listed = words::programs(d, data);
     if data.measured {
-        let n = [("count", prune_core::i18n::count(data.programs.len()))];
+        let n = [("count", prune_core::i18n::count(listed.len()))];
         more = more.push(mono_label(c.ta("dashboard.largest.installedCount", &n), 12.0, p.text_muted));
     }
     let open = Msg::Go(Screen::Applications);
@@ -334,9 +363,9 @@ fn largest_programs<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f
         }
         return out.into();
     }
-    let top = largest(data.programs);
+    let top = largest(listed.iter().copied());
     if top.is_empty() {
-        let none = label(c.t("dashboard.largest.none"), 13.0, p.text_secondary);
+        let none = label(words::nothing_listed(&listed, c), 13.0, p.text_secondary);
         out = out.push(container(none).padding([12.0, 0.0]));
     } else {
         out = out.push(hairline(p.border_subtle));
@@ -364,11 +393,11 @@ fn largest_programs<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f
             );
         out = out.push(press).push(hairline(p.border_subtle));
     }
-    let other = words::space_known(d).map_or(0, |s| breakdown(s, data.programs).other);
+    let other = words::space_known(d).map_or(0, |s| breakdown(s, listed.iter().copied()).other);
     if other > 0 {
         let size = [("size", c.size(other).into())];
         let said = label(c.ta("dashboard.largest.notInList", &size), 13.0, p.text_secondary);
-        let see = link(c.t("dashboard.largest.seeDiskMap"), p.text_primary, Msg::Go(Screen::DiskMap), p);
+        let see = link(c.t("dashboard.largest.seeDiskMap"), p.text_primary, Msg::SeeMap, p);
         out = out.push(space().height(12)).push(row![said, see].spacing(4).wrap());
     }
     out.into()

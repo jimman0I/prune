@@ -39,10 +39,25 @@ impl Space {
     }
 }
 
+/// One of the drives the person can choose between.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Volume {
+    pub space: Space,
+    /// The name Windows shows for it; often empty.
+    pub label: String,
+    /// The physical disk it is on, where one number says it.
+    pub disk: Option<u32>,
+    /// The one Windows is on.
+    pub system: bool,
+}
+
 /// What is read whenever the screen comes up, and every minute it stays.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Look {
+    /// Windows' own drive.
     pub space: Option<Result<Space, String>>,
+    /// Every drive there is to choose, Windows' own among them.
+    pub drives: Vec<Volume>,
     pub low: Vec<LowDrive>,
     /// A schedule is on, and this is what it owes.
     pub due: Option<Due>,
@@ -65,7 +80,12 @@ pub enum Msg {
     Looked(Arc<Look>),
     /// A minute has passed.
     Tick,
-    Health(Result<Option<Box<Disk>>, String>),
+    /// Every physical disk, in Windows' order.
+    Health(Result<Vec<Disk>, String>),
+    /// The drive the page is about.
+    Pick(char),
+    /// "See it in Disk Map", for that drive.
+    SeeMap,
     Go(Screen),
     OpenHistory,
     OpenTools,
@@ -98,6 +118,8 @@ pub enum Effect {
     OpenHistory,
     OpenTools,
     ReviewStartup,
+    /// Disk Map, on this drive.
+    Map(char),
 }
 
 /// What the "Clean recommended" card shows.
@@ -113,8 +135,10 @@ pub enum Phase {
 #[derive(Debug, Default)]
 pub struct Dashboard {
     pub look: Look,
-    /// The first disk Windows lists, and what it says of itself.
-    pub disk: Option<Result<Option<Box<Disk>>, String>>,
+    /// The disks Windows lists, and what each says of itself.
+    pub disks: Option<Result<Vec<Disk>, String>>,
+    /// The drive chosen; Windows' own until one is.
+    picked: Option<char>,
     pub drive_open: bool,
     /// Folded is what is remembered: the list starts open.
     pub activity_folded: bool,
@@ -153,8 +177,22 @@ impl Dashboard {
         self.confirm = None;
     }
 
+    /// The chosen drive, while it is there.
+    pub fn volume(&self) -> Option<&Volume> {
+        let find = |letter: char| self.look.drives.iter().find(|v| v.space.letter == letter);
+        let system = || self.look.drives.iter().find(|v| v.system);
+        self.picked.and_then(find).or_else(system)
+    }
+
+    /// The physical disk the chosen drive is on. Where Windows does not say
+    /// which, only a machine with one disk can be answered for.
     pub fn disk(&self) -> Option<&Disk> {
-        self.disk.as_ref()?.as_ref().ok()?.as_deref()
+        let disks = self.disks.as_ref()?.as_ref().ok()?;
+        let Some(volume) = self.volume() else { return disks.first() };
+        match volume.disk {
+            Some(number) => disks.iter().find(|d| d.id.parse() == Ok(number)),
+            None => disks.first().filter(|_| disks.len() == 1),
+        }
     }
 
     pub fn phase(&self, clean: &DeepClean) -> Phase {
@@ -176,14 +214,32 @@ impl Dashboard {
         let scan = Effect::Clean(deep_clean::Msg::Preview);
         let free = clean.groups.is_some() && self.phase(clean) == Phase::Idle;
         match msg {
-            Msg::Looked(look) => self.look = (*look).clone(),
+            Msg::Looked(look) => {
+                let letters = |l: &Look| l.drives.iter().map(|v| v.space.letter).collect::<Vec<_>>();
+                let (was, is) = (letters(&self.look), letters(&look));
+                self.look = (*look).clone();
+                // A drive came or went: its disk may not be in the list.
+                if !was.is_empty() && was != is {
+                    return vec![Effect::ReadHealth];
+                }
+            }
             Msg::Tick => {
                 self.waiting = !self.away;
                 if !self.away {
                     return vec![Effect::Look, Effect::Wait];
                 }
             }
-            Msg::Health(answer) => self.disk = Some(answer),
+            Msg::Health(answer) => self.disks = Some(answer),
+            Msg::Pick(letter) => {
+                self.picked = Some(letter);
+                self.note = None;
+            }
+            Msg::SeeMap => {
+                return vec![match self.volume() {
+                    Some(volume) => Effect::Map(volume.space.letter),
+                    None => Effect::Go(Screen::DiskMap),
+                }];
+            }
             Msg::Go(screen) => return vec![Effect::Go(screen)],
             Msg::OpenHistory => return vec![Effect::OpenHistory],
             Msg::OpenTools => return vec![Effect::OpenTools],
@@ -203,9 +259,8 @@ impl Dashboard {
                     Err(Elevation::Cancelled) => Some(Note::NotApproved),
                     Err(Elevation::Failed(why)) => Some(Note::Failed(why)),
                     Ok(disks) => {
-                        let first = disks.into_iter().next();
-                        let known = first.as_ref().is_some_and(|d| d.life_left.is_some());
-                        self.disk = Some(Ok(first.map(Box::new)));
+                        self.disks = Some(Ok(disks));
+                        let known = self.disk().is_some_and(|d| d.life_left.is_some());
                         (!known).then_some(Note::NoWear)
                     }
                 };
@@ -261,8 +316,9 @@ pub struct Breakdown {
     pub exceeds_used: bool,
 }
 
-pub fn breakdown(space: Space, programs: &[Program]) -> Breakdown {
+pub fn breakdown<'a>(space: Space, programs: impl IntoIterator<Item = &'a Program>) -> Breakdown {
     let used = space.used();
+    let programs: Vec<&Program> = programs.into_iter().collect();
     let sum: u64 = programs.iter().filter_map(|p| p.size_bytes).sum();
     Breakdown {
         programs: sum,
@@ -272,10 +328,26 @@ pub fn breakdown(space: Space, programs: &[Program]) -> Breakdown {
     }
 }
 
+/// The drive a program sits on, from where its files are said to be.
+fn program_drive(program: &Program) -> Option<char> {
+    let places = [&program.install_location, &program.display_icon, &program.uninstall_string];
+    places.into_iter().flatten().find_map(|place| {
+        let mut chars = place.trim_start_matches([' ', '"']).chars();
+        let letter = chars.next().filter(char::is_ascii_alphabetic)?;
+        (chars.next() == Some(':')).then_some(letter.to_ascii_uppercase())
+    })
+}
+
+/// The programs on drive `letter`. One that says nothing of where it is counts
+/// on Windows' own drive.
+pub fn on_drive(programs: &[Program], letter: char, system: char) -> Vec<&Program> {
+    programs.iter().filter(|p| program_drive(p).unwrap_or(system) == letter).collect()
+}
+
 /// The largest programs, each with its share of the largest one.
-pub fn largest(programs: &[Program]) -> Vec<(&Program, u64, f32)> {
+pub fn largest<'a>(programs: impl IntoIterator<Item = &'a Program>) -> Vec<(&'a Program, u64, f32)> {
     let mut sized: Vec<(&Program, u64)> =
-        programs.iter().filter_map(|p| Some((p, p.size_bytes.filter(|b| *b > 0)?))).collect();
+        programs.into_iter().filter_map(|p| Some((p, p.size_bytes.filter(|b| *b > 0)?))).collect();
     sized.sort_by_key(|(_, bytes)| std::cmp::Reverse(*bytes));
     sized.truncate(TOP);
     let most = sized.first().map_or(1, |(_, bytes)| *bytes) as f32;

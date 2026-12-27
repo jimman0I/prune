@@ -35,6 +35,8 @@ A new tab lists them. Each has a preview made of example data, and can be added 
 
 ### Added
 
+- **Every drive on the Dashboard.** Pick C:, D: or another fixed drive at the top to see where its space goes, the largest programs on it and the health of the disk it is on. Windows' drive is shown first.
+- **Prune can keep itself up to date.** Its first start asks, along with Simple or Full, and Settings changes it. The installer no longer asks about update checks.
 - **A restore point before every uninstall,** ticked unless you turn it off in Settings. If Windows makes none, Prune says so, and offers to turn System Protection on when that is why.
 - **A progress bar for Deep Clean,** with how much is done, about how long is left and what it is working on.
 - **The update is a screen of its own,** with the version and the release notes, a download bar, and Try again if it fails.

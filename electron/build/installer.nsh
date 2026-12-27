@@ -693,6 +693,10 @@
   LangString updatesCheckbox ${LANG_TRADCHINESE} "每天檢查一次更新（之後可在 Prune 的設定中變更）"
 
   Function updatesPageCreate
+    ; Prune 4 asks this itself, in the window it shows at its first start.
+    !ifdef PRUNE_APP_ASKS_ABOUT_UPDATES
+      Abort
+    !endif
     ; Asked on a fresh install only -- see the top of this file.
     !insertmacro PruneOwnFolder
     StrCpy $0 "$APPDATA\Prune\settings.json"

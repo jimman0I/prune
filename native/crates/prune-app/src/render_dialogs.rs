@@ -483,7 +483,7 @@ pub fn dialog_app(shot: Shot, o: &Options) -> App {
         Shot::UndoToast => None,
         Shot::ModeQuestion => {
             let picked = prune_core::interface::Mode::Full;
-            Some(Modal::ModeChoice(crate::mode_choice::ModeChoice { picked }))
+            Some(Modal::ModeChoice(crate::mode_choice::ModeChoice { picked, auto: true }))
         }
         Shot::StartupPicks => {
             use crate::startup::picks::{Line, Picks};

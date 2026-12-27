@@ -835,7 +835,10 @@ impl DiskMap {
                 if !first {
                     return self.refresh(env);
                 }
-                let start = drives.iter().find(|d| d.system).or(drives.first()).map_or('C', |d| d.letter);
+                // A drive asked for before the list was read stays asked for.
+                let asked = self.letter().filter(|l| drives.iter().any(|d| d.letter == *l));
+                let system = || drives.iter().find(|d| d.system).or(drives.first()).map(|d| d.letter);
+                let start = asked.or_else(system).unwrap_or('C');
                 return self.go(root_of_drive(start), env);
             }
             Msg::Remembered(memory) => self.memory = memory.as_ref().clone(),

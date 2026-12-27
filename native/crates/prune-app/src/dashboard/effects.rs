@@ -3,7 +3,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use iced::Task;
-use prune_core::clean::local_drives::{drive_of, drive_space};
+use prune_core::clean::local_drives::{disk_number, drive_of, drive_space, list_local_drives};
 use prune_core::clean::report;
 use prune_core::clean::schedule::{LocalZone, due_run, schedule_of};
 use prune_core::data_dirs::history_file;
@@ -12,7 +12,7 @@ use prune_core::uninstall::elevate::Elevation;
 use prune_core::{health, history, low_disk, stats};
 use serde_json::Value;
 
-use super::state::{Entry, Look, Msg, RECENT, Space};
+use super::state::{Entry, Look, Msg, RECENT, Space, Volume};
 use crate::disk_map::effects::answered;
 use crate::modal::PANICKED;
 
@@ -26,6 +26,18 @@ fn space() -> Result<Space, String> {
     let letter = system_letter();
     let (free, total) = drive_space(Path::new(&format!("{letter}:\\"))).map_err(|e| e.to_string())?;
     Ok(Space { letter, free, total })
+}
+
+/// The drives to choose between: the fixed ones, not memory sticks.
+fn drives() -> Vec<Volume> {
+    let fixed = list_local_drives().into_iter().filter(|d| !d.removable);
+    fixed
+        .filter_map(|d| {
+            let letter = d.disk.drive.chars().next()?;
+            let space = Space { letter, free: d.disk.free_bytes, total: d.disk.total_bytes };
+            Some(Volume { space, label: d.disk.label, disk: disk_number(letter), system: d.system })
+        })
+        .collect()
 }
 
 pub fn entry(line: &Value) -> Entry {
@@ -45,6 +57,7 @@ pub fn look(settings: &Settings, now_ms: u64) -> Task<Msg> {
         let now = i64::try_from(now_ms).unwrap_or(i64::MAX);
         Look {
             space: Some(space()),
+            drives: drives(),
             low: low_disk::find(percent),
             due: schedule.map(|s| due_run(Some(&s), last, now, &LocalZone)),
             freed: stats::read(),
@@ -56,10 +69,7 @@ pub fn look(settings: &Settings, now_ms: u64) -> Task<Msg> {
 }
 
 pub fn read_health() -> Task<Msg> {
-    let read = || {
-        let disks = health::read().ok_or_else(|| "Windows did not answer.".to_owned())?;
-        Ok(disks.into_iter().next().map(Box::new))
-    };
+    let read = || health::read().ok_or_else(|| "Windows did not answer.".to_owned());
     answered(read, || Err(PANICKED.into())).map(Msg::Health)
 }
 

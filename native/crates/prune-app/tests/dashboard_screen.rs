@@ -58,6 +58,7 @@ fn short(effects: &[Effect]) -> Vec<&'static str> {
             Effect::OpenHistory => "history",
             Effect::OpenTools => "tools",
             Effect::ReviewStartup => "startup",
+            Effect::Map(_) => "map",
         })
         .collect()
 }
@@ -328,7 +329,7 @@ fn everything_on_the_page_can_be_pressed() {
     for what in [
         "OpenTools",
         "Go(Applications)",
-        "Go(DiskMap)",
+        "SeeMap",
         "Go(DeepClean)",
         "Rescan",
         "Begin",

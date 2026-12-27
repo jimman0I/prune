@@ -2305,13 +2305,18 @@ impl App {
                     d.picked = mode;
                     return Task::none();
                 }
+                crate::mode_choice::Msg::Updates(auto) => {
+                    d.auto = auto;
+                    return Task::none();
+                }
                 crate::mode_choice::Msg::Continue => {
-                    let picked = d.picked;
-                    return self.answer_mode(picked);
+                    let (picked, auto) = (d.picked, d.auto);
+                    return self.answer_mode(picked, Some(auto));
                 }
                 crate::mode_choice::Msg::Close => {
-                    let offered = interface::offered(&self.settings);
-                    return self.answer_mode(offered);
+                    let kept = interface::chosen(&self.settings);
+                    let kept = kept.unwrap_or_else(|| interface::offered(&self.settings));
+                    return self.answer_mode(kept, None);
                 }
             },
             (Some(Modal::StartupPicks(d)), ModalMsg::StartupPicks(m)) => match m {

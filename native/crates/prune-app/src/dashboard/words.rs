@@ -5,7 +5,7 @@ use prune_core::i18n::{FluentValue, count, grouped, grouped_count};
 use prune_core::programs::model::Program;
 use prune_core::relative_time::{ago, medium_date};
 
-use super::state::{Dashboard, Msg, Note, Phase, Space, breakdown};
+use super::state::{Dashboard, Msg, Note, Phase, Space, Volume, breakdown, on_drive};
 use crate::deep_clean::DeepClean;
 use crate::deep_clean::state::Mode;
 use crate::deep_clean::words::result_sentences;
@@ -72,7 +72,29 @@ fn text(v: impl Into<String>) -> FluentValue<'static> {
 /* ------------------------------------------------------------------- space */
 
 pub fn space_known(d: &Dashboard) -> Option<Space> {
-    d.look.space.as_ref()?.as_ref().ok().copied().filter(|s| s.total > 0)
+    let windows = || d.look.space.as_ref()?.as_ref().ok().copied();
+    d.volume().map(|v| v.space).or_else(windows).filter(|s| s.total > 0)
+}
+
+/// Said where the list of largest programs is empty.
+pub fn nothing_listed(listed: &[&Program], c: &Ctx) -> String {
+    let key = if listed.is_empty() { "dashboard.largest.noneHere" } else { "dashboard.largest.none" };
+    c.t(key)
+}
+
+/// What a drive's button says: its letter, and its name where it has one.
+pub fn drive_name(volume: &Volume) -> String {
+    let letter = volume.space.letter;
+    if volume.label.is_empty() { format!("{letter}:") } else { format!("{letter}: {}", volume.label) }
+}
+
+/// The programs the page is about: with more than one drive, the chosen one's.
+pub fn programs<'a>(d: &Dashboard, data: &Data<'a>) -> Vec<&'a Program> {
+    let system = d.look.drives.iter().find(|v| v.system).map(|v| v.space.letter);
+    match (d.volume(), system) {
+        (Some(chosen), Some(system)) if d.look.drives.len() > 1 => on_drive(data.programs, chosen.space.letter, system),
+        _ => data.programs.iter().collect(),
+    }
 }
 
 pub fn summary(d: &Dashboard, c: &Ctx) -> String {
@@ -99,15 +121,15 @@ pub struct Legend {
     pub notes: Vec<String>,
 }
 
-pub fn legend(space: Space, data: &Data, c: &Ctx) -> Legend {
+pub fn legend(space: Space, programs: &[&Program], data: &Data, c: &Ctx) -> Legend {
     let name = |key: &str| c.t(&format!("dashboard.space.{key}"));
     let free = (Part::Free, name("legendFree"), c.size(space.free));
     if !data.measured {
         let used = (Part::Other, name("legendUsed"), c.size(space.used()));
-        let programs = (Part::Programs, format!("{}:", name("legendPrograms")), c.t("dashboard.measuring"));
-        return Legend { parts: vec![used, programs, free], notes: Vec::new() };
+        let measuring = (Part::Programs, format!("{}:", name("legendPrograms")), c.t("dashboard.measuring"));
+        return Legend { parts: vec![used, measuring, free], notes: Vec::new() };
     }
-    let b = breakdown(space, data.programs);
+    let b = breakdown(space, programs.iter().copied());
     let mut notes = Vec::new();
     if b.unsized_count > 0 {
         notes.push(c.ta("dashboard.space.unsized", &[("count", count(b.unsized_count))]));
@@ -317,14 +339,14 @@ fn drive(d: &Dashboard, c: &Ctx) -> Quiet {
         lines: vec![(Kind::Plain, words)],
         button: None,
     };
-    match &d.disk {
-        None => only(c.t("dashboard.driveHealth.loading")),
-        Some(Err(why)) => only(c.ta("dashboard.driveHealth.error", &[("message", text(&**why))])),
-        Some(Ok(None)) => {
+    match (&d.disks, d.disk()) {
+        (None, _) => only(c.t("dashboard.driveHealth.loading")),
+        (Some(Err(why)), _) => only(c.ta("dashboard.driveHealth.error", &[("message", text(&**why))])),
+        (Some(Ok(_)), None) => {
             let why = text("Disk health is unavailable on this machine.");
             only(c.ta("dashboard.driveHealth.error", &[("message", why)]))
         }
-        Some(Ok(Some(disk))) => {
+        (Some(Ok(_)), Some(disk)) => {
             let value = match disk.score() {
                 Some(score) => c.ta("dashboard.quiet.scoreOf", &[("score", text(score.to_string()))]),
                 None => verdict_word(disk, c),

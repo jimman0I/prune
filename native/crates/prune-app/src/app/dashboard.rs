@@ -101,6 +101,14 @@ impl App {
             Effect::ReadWear => effects::read_wear().map(Message::Dashboard),
             Effect::Clean(msg) => self.deep_clean_update(msg),
             Effect::Go(screen) => self.go(screen),
+            Effect::Map(letter) => {
+                let opened = self.go(crate::screen::Screen::DiskMap);
+                // Where Disk Map is already on that drive, the folder stays.
+                if self.disk_map.letter() == Some(letter) {
+                    return opened;
+                }
+                Task::batch([opened, self.disk_map_update(crate::disk_map::Msg::Drive(letter))])
+            }
             Effect::ReviewStartup => {
                 self.open_picks();
                 Task::none()

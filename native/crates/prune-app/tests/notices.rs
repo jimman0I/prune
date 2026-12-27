@@ -210,6 +210,7 @@ fn show_me_goes_there_and_counts_as_seen() {
         (Place::Quarantine, Screen::Quarantine),
         (Place::SettingsGeneral, Screen::Settings),
         (Place::Dashboard, Screen::Dashboard),
+        (Place::Features, Screen::Features),
     ] {
         let mut app = app_last_seen(Some("3.3.0"));
         let _ = app.update(Message::Settings(settings::Msg::Show(Tab::Cleanup)));
@@ -221,6 +222,19 @@ fn show_me_goes_there_and_counts_as_seen() {
         if place == Place::SettingsGeneral {
             assert_eq!(app.settings_page().tab, Tab::General);
         }
+    }
+}
+
+#[test]
+fn whats_new_tells_what_this_version_brought() {
+    let mut app = app_last_seen(Some("3.3.0"));
+    let _ = app.update(Message::WhatsNewDue);
+    let said: Vec<String> =
+        app.access_snapshot().page.iter().filter_map(|(_, n)| n.label().map(str::to_owned)).collect();
+    for card in
+        ["Simple or Full", "More features", "Every drive on the Dashboard", "A restore point before you uninstall"]
+    {
+        assert!(said.iter().any(|s| s == card), "{card}: {said:?}");
     }
 }
 
