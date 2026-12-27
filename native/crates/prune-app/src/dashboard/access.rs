@@ -72,23 +72,21 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
     }
 
     for quiet in words::quiet(d, data, c) {
+        let folds = quiet.button.as_ref().is_some_and(|b| b.press == Some(Msg::DriveDetails));
         let mut items = vec![Item::text(joined(quiet.lines))];
-        items.extend(quiet.button.map(|b| {
-            let folds = b.press == Some(Msg::DriveDetails);
-            if folds { button(b).open(d.drive_open) } else { button(b) }
-        }));
+        items.extend(quiet.button.map(|b| if folds { button(b).open(d.drive_open) } else { button(b) }));
         out.push(Item::group(quiet.title, items));
-    }
-    if let Some(disk) = d.disk().filter(|_| d.drive_open) {
-        let mut items = vec![Item::text(words::made_of(disk)), Item::text(words::more_life(disk, c))];
-        items.extend(words::wear_button(d, disk, c).map(button));
-        items.push(Item::live(d.note.as_ref().map(|n| words::note(n, c)).unwrap_or_default()));
-        if let Some(smart) = disk.smart.as_ref().filter(|_| !c.folded) {
-            let rows = words::smart(smart, c);
-            items.extend(rows.into_iter().map(|(name, value, _)| Item::text(format!("{name}: {value}"))));
+        if let Some(disk) = d.disk().filter(|_| folds && d.drive_open) {
+            let mut items = vec![Item::text(words::made_of(disk)), Item::text(words::more_life(disk, c))];
+            items.extend(words::wear_button(d, disk, c).map(button));
+            items.push(Item::live(d.note.as_ref().map(|n| words::note(n, c)).unwrap_or_default()));
+            if let Some(smart) = disk.smart.as_ref().filter(|_| !c.folded) {
+                let rows = words::smart(smart, c);
+                items.extend(rows.into_iter().map(|(name, value, _)| Item::text(format!("{name}: {value}"))));
+            }
+            items.extend(words::uncorrected(disk, c).map(Item::text));
+            out.push(Item::group(c.t("dashboard.systemHealth.driveDetailHeading"), items));
         }
-        items.extend(words::uncorrected(disk, c).map(Item::text));
-        out.push(Item::group(c.t("dashboard.systemHealth.driveDetailHeading"), items));
     }
 
     let title = c.t("dashboard.recentActivity.title");

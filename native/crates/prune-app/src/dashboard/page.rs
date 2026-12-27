@@ -424,8 +424,10 @@ fn quiet_items<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -
         }
         let title = label(title, 13.0, p.text_secondary).font(geist(font::Weight::Medium));
         let mut item = column![title, space().height(8), column(lines.into_iter().map(|l| line(l, p))).spacing(4)];
+        // The drive's details belong to the item that opens them.
+        let folds = button.as_ref().is_some_and(|b| b.press == Some(Msg::DriveDetails));
         if let Some(b) = button {
-            let b = if b.press == Some(Msg::DriveDetails) {
+            let b = if folds {
                 let chevron = icon(if d.drive_open { DOWN } else { RIGHT }, 14.0, p.text_muted);
                 let word = plain(b.word, 12.0).font(geist(font::Weight::Medium));
                 small_box(row![word, chevron].spacing(8).align_y(Alignment::Center), b.press, p)
@@ -435,9 +437,9 @@ fn quiet_items<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -
             item = item.push(space().height(12)).push(b);
         }
         out = out.push(container(item).padding([20.0, 24.0]).width(Length::Fill));
-    }
-    if let Some(disk) = d.disk().filter(|_| d.drive_open) {
-        out = out.push(hairline(p.border_subtle)).push(details(d, disk, c, width));
+        if let Some(disk) = d.disk().filter(|_| folds && d.drive_open) {
+            out = out.push(details(d, disk, c, width));
+        }
     }
     panel(out, p).padding(1).into()
 }
@@ -511,7 +513,8 @@ fn details<'a>(d: &'a Dashboard, disk: &'a Disk, c: &Ctx<'a>, width: f32) -> El<
         out = out.push(space().height(6)).push(label(errors, 12.5, p.danger_ink));
     }
     let line = row![gauge, out.width(Length::Fill)].spacing(24).align_y(Alignment::Center);
-    container(line).padding(24).into()
+    // The item above has already left room over them.
+    container(line).padding(Padding { top: 0.0, right: 24.0, bottom: 24.0, left: 24.0 }).into()
 }
 
 /* --------------------------------------------------------- recent activity */

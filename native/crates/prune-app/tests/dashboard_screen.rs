@@ -300,6 +300,15 @@ fn a_screen_reader_hears_the_figures_and_cleans() {
 }
 
 #[test]
+fn the_drive_s_details_open_under_drive_health() {
+    let app = at(Shot::Found);
+    let page = app.access_snapshot().page;
+    let place = |name: &str| page.iter().position(|(_, n)| n.label() == Some(name));
+    let places = ["Drive health", "Drive detail", "Junk files", "Left behind"].map(|n| place(n).expect(n));
+    assert!(places.is_sorted(), "{places:?}");
+}
+
+#[test]
 fn a_short_drive_and_a_missed_schedule_are_told() {
     let app = at(Shot::Trouble);
     for words in
