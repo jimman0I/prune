@@ -99,8 +99,11 @@ fn a_new_target_keeps_the_rest_of_the_shortcut() {
     retarget(&link, &new).unwrap();
 
     let now = shortcut::read(&link.display().to_string()).unwrap();
-    assert_eq!((now.target.to_lowercase(), now.arguments.as_str()), (new.to_lowercase(), "--quiet"));
-    assert_eq!(now.folder.to_lowercase(), t.0.display().to_string().to_lowercase());
+    // Windows may spell a path back in full where it was written with a short
+    // alias (`RUNNER~1`), so the two are compared as files, not as text.
+    let file = |p: &str| fs::canonicalize(p).unwrap();
+    assert_eq!((file(&now.target), now.arguments.as_str()), (file(&new), "--quiet"));
+    assert_eq!(file(&now.folder), file(&t.0.display().to_string()));
 }
 
 #[test]
