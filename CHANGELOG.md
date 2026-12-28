@@ -3,6 +3,16 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
+## v4.0.1
+
+Finds leftovers that 4.0.0 could miss.
+
+### Fixed
+
+- **Prune waits for the uninstaller to finish before it looks for leftovers.** Some uninstallers keep working for up to a second after the program is gone from the installed list, and 4.0.0 could look too early. After Firefox it left out the two folders with nearly all of what stays behind, and after Notepad++ it could list folders that were just being deleted.
+- **A settings folder with a short name is found.** VLC keeps its settings in a folder called `vlc`, which a search for "VLC media player" missed. Prune now also looks for a folder with the same name as the one the program was installed in, when that name is part of the program's name. It is graded *possible*, so check it before you tick it.
+- **No more false "couldn't be removed".** When a registry key was removed together with the key above it, the summary said it had failed and needed administrator rights.
+
 ## v4.0.0
 
 Prune is now a native Windows app, rewritten from the ground up in Rust: the browser engine and the background service that 3.x ran on are gone. It also comes in two ways, Simple or Full, and has a shelf of optional tabs you add only if you want them. The rules Prune follows before it removes anything are the same.

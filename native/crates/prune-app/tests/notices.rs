@@ -218,7 +218,7 @@ fn show_me_goes_there_and_counts_as_seen() {
         let _ = app.update(Message::Modal(ModalMsg::WhatsNew(whats_new::Msg::Show(place))));
         assert!(app.modal().is_none());
         assert_eq!(app.screen(), screen);
-        assert_eq!(app.settings().rest["lastSeenVersion"], "4.0.0");
+        assert_eq!(app.settings().rest["lastSeenVersion"], env!("CARGO_PKG_VERSION"));
         if place == Place::SettingsGeneral {
             assert_eq!(app.settings_page().tab, Tab::General);
         }

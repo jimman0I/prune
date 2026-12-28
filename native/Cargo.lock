@@ -2910,7 +2910,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
 name = "prune-app"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -2930,7 +2930,7 @@ dependencies = [
 
 [[package]]
 name = "prune-cli"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "prune-core",
  "rusqlite",
@@ -2939,7 +2939,7 @@ dependencies = [
 
 [[package]]
 name = "prune-core"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "flate2",
  "fluent-bundle",
@@ -2956,7 +2956,7 @@ dependencies = [
 
 [[package]]
 name = "prune-measure"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "serde_json",
  "windows",
@@ -2964,7 +2964,7 @@ dependencies = [
 
 [[package]]
 name = "prune-model"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "candle-core",
  "candle-transformers",
