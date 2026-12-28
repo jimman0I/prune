@@ -91,7 +91,7 @@ Drawn by Prune itself, with example programs and files.
 2. Run it. Windows will show a SmartScreen warning because Prune isn't code-signed yet: click **More info**, then **Run anyway**. (Why, and how to check the file, is below.)
 3. Open Prune and pick a program under **Applications**, or start with **Disk Map**.
 
-The `-win.zip` on the same page is the same app without an installer. Updates are off until you turn them on in Settings; after that, one click installs a new version.
+The `-win.zip` on the same page is the same app without an installer. The first time Prune starts it asks whether to update itself. The switch in that window is already on, so turn it off there if you don't want that. You can change it later in Settings.
 
 <details>
 <summary><b>Checking the download</b></summary>
@@ -120,7 +120,7 @@ It isn't a code signature, so SmartScreen still warns, but it shows the file cam
 
 No telemetry, crash reports or analytics. Prune is one program on your PC: it runs no service and listens on no port.
 
-Prune goes online for two things, and only if you ask. The first is the update check, which is off until you turn it on. Then Prune asks `api.github.com` once a day whether there's a newer release, sending nothing but a User-Agent. Clicking the update button downloads the installer from the GitHub release. The second is the Organizer's optional local model, downloaded from huggingface.co when you press its download button; it then runs on your PC and nothing about your files is sent. The only code that reaches the internet is [`updates.rs`](native/crates/prune-core/src/updates.rs), [`update_install.rs`](native/crates/prune-core/src/update_install.rs) and [`local_model.rs`](native/crates/prune-core/src/local_model.rs), through [`http.rs`](native/crates/prune-core/src/http.rs). The optional Installer and App updates tabs run Windows' own winget, which goes online itself. [PRIVACY.md](PRIVACY.md) lists what Prune keeps on your PC and where.
+Prune goes online for two things, and only if you ask. The first is the update check. Prune asks about it the first time it starts, with the switch already on, and nothing is sent before you answer. While the check is on, Prune asks `api.github.com` once a day whether there's a newer release, sending nothing but a User-Agent. The installer comes from the GitHub release, when you click the update button or by itself if you left automatic updates on. The second is the Organizer's optional local model, downloaded from huggingface.co when you press its download button; it then runs on your PC and nothing about your files is sent. The only code that reaches the internet is [`updates.rs`](native/crates/prune-core/src/updates.rs), [`update_install.rs`](native/crates/prune-core/src/update_install.rs) and [`local_model.rs`](native/crates/prune-core/src/local_model.rs), through [`http.rs`](native/crates/prune-core/src/http.rs). The optional Installer and App updates tabs run Windows' own winget, which goes online itself. [PRIVACY.md](PRIVACY.md) lists what Prune keeps on your PC and where.
 
 ## How it's built
 

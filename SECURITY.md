@@ -100,21 +100,22 @@ or not something a report can change:
 ## What Prune does not do
 
 Stated because it removes a whole category of question, and because it is
-verifiable rather than a promise: **nothing Prune does leaves the
-machine unless you turn on the update check.** There is no telemetry, no
+verifiable rather than a promise: **nothing leaves the machine before you
+have answered whether Prune may check for updates.** There is no telemetry, no
 crash reporting and no analytics.
 
-Prune listens on no port and has no service. There is one opt-in exception to
-its silence: **Settings → Check for updates**, off by default — the installer
-asks too, on a fresh install, with the box unticked. When it is on, Prune asks
+Prune listens on no port and has no service. The main exception to its silence
+is **Settings → Check for updates**. The installer asks about it with the box
+unticked, and Prune asks the first time it starts, with the switch for automatic
+updates already on. When the check is on, Prune asks
 `https://api.github.com/repos/jimman0I/prune/releases/latest` at most once
 a day, sending a User-Agent and nothing else. The link it opens is built
 from the checked version number, never taken from GitHub's reply.
 
 Installing an update is a separate step, and it is the user's. When the
 check has found a newer release, a button appears at the bottom of the side
-bar; only clicking it — or turning on **Install updates automatically**,
-also off by default — makes Prune download the installer from that GitHub
+bar; only clicking it — or having **Install updates automatically** on, which is
+the switch in that first question — makes Prune download the installer from that GitHub
 release, check it against the SHA-512 in the release's `latest.yml`, and run
 it. Where the update comes from is fixed in the build, and any version other
 than the one shown is refused.

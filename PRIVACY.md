@@ -14,12 +14,14 @@ you.
   carries what you wrote plus Prune's version, your Windows version and the
   architecture, and no paths, scan results or username. Prune posts nothing:
   you read the report on GitHub's page and submit it yourself, or don't.
-- **Settings → Check for updates** is off by default. The installer's
-  Updates page offers the same choice as an unticked box. Turned on, Prune asks
-  `api.github.com` once a day whether a newer release exists. The request
-  carries a User-Agent and nothing else. The installer is downloaded, from the
-  GitHub release, only when you click the update button, or on its own if you
-  also turned on **Install updates automatically**. It is kept in
+- **Settings → Check for updates** is off until you answer. The installer's
+  Updates page asks with an unticked box. Prune asks again the first time it
+  starts, with the switch for automatic updates already on: leave it on and
+  press Continue, and the check is on; switch it off, and it is not. While it is
+  on, Prune asks `api.github.com` once a day whether a newer release exists. The
+  request carries a User-Agent and nothing else. The installer is downloaded, from the
+  GitHub release, only when you click the update button, or on its own if
+  **Install updates automatically** is on. It is kept in
   `%LOCALAPPDATA%\Prune\updates` until the new version has started.
 - **The Organizer's local model** is optional and downloaded from huggingface.co
   only when you press its download button. It runs on your PC, and no file name
