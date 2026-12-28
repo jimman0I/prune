@@ -24,7 +24,7 @@ use crate::settings::Settings;
 /// Windows validates its own files against. Lower-case substrings of a
 /// forward-slash, separator-wrapped path: directory names, not patterns that
 /// need a glob engine. The person's own list is added to this, never replaces it.
-pub const DEFAULT_EXCLUDED: [&str; 16] = [
+pub const DEFAULT_EXCLUDED: [&str; 17] = [
     "/system volume information/",
     "/$recycle.bin/",
     "/_restore/",
@@ -41,6 +41,8 @@ pub const DEFAULT_EXCLUDED: [&str; 16] = [
     "/virusdefs/",
     "/sendto/",
     "/i386/",
+    // Where File Explorer keeps the folders pinned to Quick access.
+    "/f01b4d95cf55d32a.automaticdestinations-ms/",
 ];
 
 /// One comparable spelling for a path: trimmed, lower-cased, forward-slashed,

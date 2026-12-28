@@ -225,7 +225,10 @@ fn the_jump_list_rule_keeps_the_pinned_folders_file_out_of_its_delete() {
     let rules = builtin();
     let r = rules.iter().find(|r| r.id == "recent_items_jumplists").expect("the rule exists");
     let Action::Delete { exclude_names, .. } = &r.actions[0] else { panic!("{:?}", r.actions) };
-    assert_eq!(exclude_names, &vec!["5f7b5f1e01b83767.automaticDestinations-ms".to_owned()]);
+    // Windows keeps the pinned folders in the first; the second is an older list of the same kind.
+    for name in ["f01b4d95cf55d32a.automaticDestinations-ms", "5f7b5f1e01b83767.automaticDestinations-ms"] {
+        assert!(exclude_names.iter().any(|n| n == name), "{name} is deleted: {exclude_names:?}");
+    }
 }
 
 #[test]

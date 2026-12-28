@@ -1208,7 +1208,7 @@
       "%APPDATA%\\Microsoft\\Windows\\Recent\\AutomaticDestinations",
       "%APPDATA%\\Microsoft\\Windows\\Recent\\CustomDestinations"
     ],
-    "excludeNames": ["5f7b5f1e01b83767.automaticDestinations-ms"],
+    "excludeNames": ["f01b4d95cf55d32a.automaticDestinations-ms", "5f7b5f1e01b83767.automaticDestinations-ms"],
     "is_safe": true,
     "recommended": false
   },

@@ -42,8 +42,8 @@ fn a_blank_exclusion_cannot_match_everything() {
 // ------------------------------------------------------------- isExcluded
 
 #[test]
-fn the_default_list_is_3xs_sixteen_fragments() {
-    assert_eq!(DEFAULT_EXCLUDED.len(), 16);
+fn the_default_list_is_3xs_sixteen_fragments_and_the_pins_file() {
+    assert_eq!(DEFAULT_EXCLUDED.len(), 17);
     assert_eq!(DEFAULT_EXCLUDED[0], "/system volume information/");
     assert_eq!(DEFAULT_EXCLUDED[15], "/i386/");
 }
@@ -498,4 +498,11 @@ fn the_hand_edited_file_cannot_smuggle_a_destructive_value_past_a_switch() {
     assert_eq!(g.overwrite_passes, 0);
     assert!(!g.delete_locked_on_restart);
     assert_eq!(g.removal, Removal::Quarantine);
+}
+
+#[test]
+fn no_cleaner_may_take_the_file_that_holds_the_quick_access_pins() {
+    let recent = r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Recent\AutomaticDestinations";
+    assert!(is_excluded(&format!(r"{recent}\f01b4d95cf55d32a.automaticDestinations-ms"), &[], &[]));
+    assert!(!is_excluded(&format!(r"{recent}\9b9cdc69c1c24e2b.automaticDestinations-ms"), &[], &[]));
 }
