@@ -126,6 +126,8 @@ trust as downloading it from the release page by hand. Every file on a
 release carries a build attestation you can check yourself; see the README.
 
 Grep for it: `native/crates/prune-core/src/http.rs` is the only code that opens
-a connection. `updates.rs` (the check) and `update_install.rs` (the download)
-are the only code that calls it, and neither does anything while the update
-check is off.
+a connection. Three files call it: `updates.rs` (the check) and
+`update_install.rs` (the download), which do nothing while the update check is
+off, and `local_model.rs`, which downloads the Organizer's optional model when
+its download button is pressed. The Installer and App updates tabs run
+Windows' own winget, which goes online itself.

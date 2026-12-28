@@ -7,7 +7,8 @@ where, and how you get it back or get rid of it.
 
 ## What leaves your PC
 
-Nothing, unless you ask for it. There are two cases, and both start with you.
+Nothing, unless you ask for it. There are four cases, and all of them start with
+you.
 
 - **Report a bug** opens a prefilled GitHub issue in your browser. The address
   carries what you wrote plus Prune's version, your Windows version and the
@@ -20,6 +21,12 @@ Nothing, unless you ask for it. There are two cases, and both start with you.
   GitHub release, only when you click the update button, or on its own if you
   also turned on **Install updates automatically**. It is kept in
   `%LOCALAPPDATA%\Prune\updates` until the new version has started.
+- **The Organizer's local model** is optional and downloaded from huggingface.co
+  only when you press its download button. It runs on your PC, and no file name
+  or anything else about your files is sent.
+- **Installer and App updates** are optional tabs that run winget, Windows' own
+  package manager. winget goes online itself: it sends what you search for to
+  the sources set up on your PC, and downloads the apps you tick.
 
 ## What Prune keeps on your PC
 
