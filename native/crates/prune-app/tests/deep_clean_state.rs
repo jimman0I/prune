@@ -225,6 +225,52 @@ fn a_remembered_scan_is_shown_at_once_and_nothing_is_scanned() {
     assert!(screen.s.can_clean() && screen.s.selected_from_cache());
 }
 
+/// Opens the screen again, as coming back to it does.
+fn come_back(screen: &mut Screen) {
+    assert_eq!(screen.s.opened(), [Effect::Load]);
+    screen.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory: Memory::default() })));
+}
+
+#[test]
+fn a_scan_from_yesterday_is_shown_and_measured_again_when_the_screen_opens() {
+    const DAY: u64 = 24 * 60 * 60 * 1000;
+    let memory = remembered(&Settings::default());
+    let start = |now| Screen { s: DeepClean::default(), now, ..Screen::new() };
+    let list = |screen: &mut Screen| {
+        screen.send(Msg::Listed(Arc::new(Listed { rules: Ok(rules()), memory: memory.clone() })));
+    };
+
+    let mut next_day = start(NOW + DAY);
+    next_day.s.opened();
+    list(&mut next_day);
+    assert!(next_day.s.scanning, "\"nothing needs cleaning right now\" must be about now");
+    assert_eq!(next_day.size("cache"), Some(100), "the old size stays until the new one is known");
+
+    let mut same_day = start(NOW + DAY - 1);
+    same_day.s.opened();
+    list(&mut same_day);
+    assert!(!same_day.s.scanning);
+
+    // The Dashboard reads it first and starts nothing; opening the screen does.
+    let mut from_dashboard = start(NOW + DAY);
+    assert_eq!(from_dashboard.s.preload(), [Effect::Load]);
+    list(&mut from_dashboard);
+    assert!(!from_dashboard.s.scanning && from_dashboard.s.has_scanned);
+    come_back(&mut from_dashboard);
+    assert!(from_dashboard.s.scanning);
+}
+
+#[test]
+fn a_window_left_open_for_days_measures_again_when_the_screen_opens() {
+    let mut screen = Screen::scanned();
+    screen.now += 60 * 60 * 1000;
+    come_back(&mut screen);
+    assert!(!screen.s.scanning, "an hour is not old");
+    screen.now += 24 * 60 * 60 * 1000;
+    come_back(&mut screen);
+    assert!(screen.s.scanning);
+}
+
 #[test]
 fn a_remembered_scan_under_other_exclusions_or_another_version_is_not_used() {
     let memory = remembered(&Settings::default());
@@ -403,6 +449,20 @@ fn select_everything_leaves_out_what_loses_data_the_wipe_and_what_cannot_be_read
     assert_eq!(screen.s.selected, set(&["cache", "history", "temp"]));
     screen.send(Msg::ClearSelection);
     assert!(screen.s.selected.is_empty() && !screen.s.can_clean());
+}
+
+#[test]
+fn recommended_ticks_what_simple_mode_would_clean_and_nothing_else() {
+    let mut screen = Screen::scanned();
+    screen.send(Msg::ClearSelection);
+    screen.send(Msg::Toggle("logs".into()));
+    screen.send(Msg::SelectRecommended);
+    assert_eq!(screen.s.selected, set(&["cache", "temp"]));
+    assert!(screen.s.warnings.is_empty(), "nothing it ticks has to be asked about");
+    screen.start_clean();
+    let before = screen.s.selected.clone();
+    assert_eq!(screen.send(Msg::SelectRecommended), []);
+    assert_eq!(screen.s.selected, before, "what is being cleaned stays as it is");
 }
 
 #[test]

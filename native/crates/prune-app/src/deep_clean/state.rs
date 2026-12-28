@@ -158,6 +158,9 @@ const GUESS_AFTER_MS: u64 = 3_000;
 const GUESS_AFTER_SHARE: f64 = 0.02;
 /// The guess is said in steps of this, so that it does not flicker.
 const GUESS_STEP_MS: u64 = 5_000;
+/// A measurement older than this is taken again when the screen opens: Simple
+/// mode says "nothing needs cleaning right now" from it.
+const OLD_SCAN_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// What a clean came to. Freed and moved stay two numbers: only the first is
 /// space on the drive.
@@ -225,6 +228,8 @@ pub enum Msg {
     Toggle(String),
     ToggleCategory(String),
     SelectEverything,
+    /// The ticks Prune would choose, in place of these.
+    SelectRecommended,
     ClearSelection,
     Filter(String),
     /// Fold or unfold a category.
@@ -401,6 +406,8 @@ pub struct DeepClean {
     opened: bool,
     /// The scan that the first opening starts by itself is still owed.
     owes_scan: bool,
+    /// The rules are being read because the screen was opened.
+    opening: bool,
     /// Numbers each scan and clean, so a late answer is dropped.
     number: u64,
     /// What the sizes on screen depend on, to remember them under.
@@ -415,6 +422,7 @@ impl DeepClean {
     pub fn opened(&mut self) -> Vec<Effect> {
         self.owes_scan |= !self.opened;
         self.opened = true;
+        self.opening = true;
         if self.busy() { Vec::new() } else { vec![Effect::Load] }
     }
 
@@ -656,6 +664,11 @@ impl DeepClean {
                     self.selected = ids.map(|r| r.rule.id.clone()).collect();
                 }
             }
+            Msg::SelectRecommended => {
+                if !self.cleaning {
+                    self.selected = self.rows().filter(|r| r.recommended()).map(|r| r.rule.id.clone()).collect();
+                }
+            }
             Msg::ClearSelection => {
                 if !self.cleaning {
                     self.selected.clear();
@@ -808,8 +821,10 @@ impl DeepClean {
         }
         self.groups = Some(groups);
         let owed = std::mem::take(&mut self.owes_scan);
+        let opening = std::mem::take(&mut self.opening);
+        let old = |at: Option<u64>| opening && at.is_some_and(|at| env.now_ms.saturating_sub(at) >= OLD_SCAN_MS);
         if same {
-            if owed && !self.has_scanned {
+            if (owed && !self.has_scanned) || old(self.scanned_at) {
                 self.start_scan(env, out);
             }
             return;
@@ -836,6 +851,9 @@ impl DeepClean {
                 self.restored = true;
                 self.scanned_at = Some(scan.saved_at);
                 self.prune_selection();
+                if old(self.scanned_at) {
+                    self.start_scan(env, out);
+                }
             }
             _ if owed => self.start_scan(env, out),
             _ => {}

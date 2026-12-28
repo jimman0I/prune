@@ -164,6 +164,13 @@ fn clean_stays_disabled_until_something_ticked_is_measured() {
 }
 
 #[test]
+fn the_full_list_has_a_recommended_choice_beside_everything() {
+    let s = Screen::usual();
+    let links = pressable(s.footer(), Size::new(1400.0, 400.0));
+    assert!(links.contains("SelectRecommended") && links.contains("SelectEverything"), "{links}");
+}
+
+#[test]
 fn a_total_nobody_measured_says_so() {
     let mut s = Screen::listed();
     s.send(Msg::ClearSelection);

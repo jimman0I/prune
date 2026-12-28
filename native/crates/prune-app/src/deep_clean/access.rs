@@ -144,6 +144,7 @@ fn bar(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
     if s.groups.is_some() {
         let idle = !s.cleaning;
         let some = idle && !s.selected.is_empty();
+        out.push(Item::button(t("guide.recommended"), idle.then_some(Msg::SelectRecommended)));
         out.push(Item::button(t("deepClean.footer.selectEverything"), idle.then_some(Msg::SelectEverything)));
         out.push(Item::button(t("deepClean.footer.clear"), some.then_some(Msg::ClearSelection)));
         let n = [("count", count(s.selected.len()))];

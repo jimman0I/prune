@@ -153,6 +153,8 @@ fn picked<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let some = idle && !s.selected.is_empty();
     let picks = row![
         dot(p.text_muted),
+        link(c.t("guide.recommended"), idle.then_some(Msg::SelectRecommended), p),
+        dot(p.border_subtle),
         link(c.t("deepClean.footer.selectEverything"), idle.then_some(Msg::SelectEverything), p),
         dot(p.border_subtle),
         link(c.t("deepClean.footer.clear"), some.then_some(Msg::ClearSelection), p),
