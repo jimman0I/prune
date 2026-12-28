@@ -3,6 +3,24 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
+## v4.0.2
+
+Keeps your Quick access pins, and adds Recommended to Full mode.
+
+### Added
+
+- **Full mode's Deep Clean has a Recommended choice,** beside Select everything. It ticks what Simple mode would clean and nothing else.
+
+### Fixed
+
+- **Cleaning jump lists no longer removes your Quick access pins.** The "Recent Items & Jump Lists" cleaner in Deep Clean, which is off unless you tick it, deleted the file where File Explorer keeps them. That file is now protected from every cleaner, including your own.
+- **Free up space no longer answers from an old measurement.** It could say that nothing needs cleaning right now long after it last looked. Opening it, or Deep Clean, now measures again when the last time was more than a day ago.
+- **A program installed with monitoring gets its Monitored badge right away.** The list showed it only after Prune was started again, and the record itself said "Not installed here".
+- **A recorded install no longer includes Prune's own files.** Prune writes its settings and Quarantine while it watches, and the record could list them as part of the program. Older records that did are read without them.
+- **Release notes on the update screen are not cut in the middle of a word,** and no longer show stray asterisks.
+- **The privacy page names everything that goes online.** It said the update check is off by default, without saying that the question on the first start has its switch already on. It also left out the Organizer's optional model, downloaded only when you press its button, and winget, which the Installer and App updates tabs run.
+- **Moving one photo to Quarantine says "1 copy",** not "1 copies".
+
 ## v4.0.1
 
 Finds leftovers that 4.0.0 could miss.
