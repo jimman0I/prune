@@ -104,6 +104,28 @@ pub fn scan_files(name: &str, publisher: &str, roots: &[String]) -> Group<FileIt
     Group::of(items)
 }
 
+/// The folders directly under the roots called exactly one of `names`
+/// (`own_folder_names`), besides those `found` already has.
+pub fn with_folders_named(mut found: Group<FileItem>, names: &[String], roots: &[String]) -> Group<FileItem> {
+    if names.is_empty() || !found.ok {
+        return found;
+    }
+    for root in roots {
+        for entry in read_dir(Path::new(root)).unwrap_or_default() {
+            if !entry.is_dir || entry.hidden || entry.is_link || !names.contains(&entry.name.to_lowercase()) {
+                continue;
+            }
+            let path = format!(r"{}\{}", root.trim_end_matches('\\'), entry.name);
+            if found.items.iter().any(|i| i.path.eq_ignore_ascii_case(&path)) {
+                continue;
+            }
+            let size_bytes = measure_folder(&path, &[]);
+            found.items.push(FileItem { path, size_bytes, ..FileItem::default() });
+        }
+    }
+    found
+}
+
 /// The Advanced search: the walk below every root, matching the name, the
 /// publisher or one distinctive word; then crash artifacts named for the
 /// executable. A match under a user-data root is marked so the scan never

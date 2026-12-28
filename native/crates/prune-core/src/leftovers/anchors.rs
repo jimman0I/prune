@@ -9,6 +9,7 @@
 //! a removal would be refused.
 use super::model::Anchors;
 use crate::programs::protection::{Env, anchor_folders_from_command, os_component_refusal, permanent_deletion_refusal};
+use crate::programs::unregistered::is_generic_word;
 
 fn is_unc(path: &str) -> bool {
     let b = path.as_bytes();
@@ -65,6 +66,27 @@ fn is_inner_folder(name: &str) -> bool {
         || plain.starts_with("version-")
         || (version.starts_with(|c: char| c.is_ascii_digit())
             && version.chars().all(|c| c.is_ascii_digit() || c == '.'))
+}
+
+/// The names of the folders the program was in that also name the program: the
+/// `VLC` of `VideoLAN\VLC` is a word of "VLC media player", and what it calls
+/// its settings folder. Short ones count, which a search by the words of the
+/// name leaves out, because here the program uses the word by itself.
+pub fn own_folder_names(name: &str, dirs: &[String]) -> Vec<String> {
+    let name = name.to_lowercase();
+    let mut found: Vec<String> = Vec::new();
+    for dir in dirs {
+        let leaf = dir.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or("").to_lowercase();
+        let names_it = leaf.len() >= 2
+            && leaf.contains(|c: char| c.is_alphabetic())
+            && name.split(|c: char| !c.is_alphanumeric()).any(|word| word == leaf)
+            && !is_inner_folder(&leaf)
+            && !is_generic_word(&leaf);
+        if names_it && !found.contains(&leaf) {
+            found.push(leaf);
+        }
+    }
+    found
 }
 
 /// Whether a folder holds nothing besides `child`. One that cannot be read

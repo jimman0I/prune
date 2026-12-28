@@ -173,14 +173,18 @@ const STOP_WORDS: &[&str] = &[
     "panel",
 ];
 
+/// Whether a lower-case word says nothing about which program it names.
+pub fn is_generic_word(word: &str) -> bool {
+    STOP_WORDS.contains(&word)
+}
+
 /// The distinctive lower-case words of a product name and its publisher, in
 /// order, without duplicates.
 pub fn product_tokens(texts: &[&str]) -> Vec<String> {
     let mut tokens: Vec<String> = Vec::new();
     for text in texts {
         for word in text.to_lowercase().split(|c: char| !(c.is_ascii_alphanumeric() || c == '+' || c == '#')) {
-            let keep =
-                word.len() >= 4 && !word.starts_with(|c: char| c.is_ascii_digit()) && !STOP_WORDS.contains(&word);
+            let keep = word.len() >= 4 && !word.starts_with(|c: char| c.is_ascii_digit()) && !is_generic_word(word);
             if keep && !tokens.iter().any(|t| t == word) {
                 tokens.push(word.to_owned());
             }

@@ -12,9 +12,11 @@
 //! group that could not run is `ok: false` without failing the others.
 use std::collections::HashSet;
 
-use super::anchors::{anchor_directories, virtual_store_mirrors};
+use super::anchors::{anchor_directories, own_folder_names, virtual_store_mirrors};
 use super::exclusions::without_excluded;
-use super::files::{scan_anchor_files, scan_files, scan_files_advanced, search_roots, with_anchor_files};
+use super::files::{
+    scan_anchor_files, scan_files, scan_files_advanced, search_roots, with_anchor_files, with_folders_named,
+};
 use super::model::*;
 use super::modes::{FileRoot, advanced_file_roots};
 use super::pattern::{Matchers, Pattern, classify_label};
@@ -427,11 +429,12 @@ pub fn scan_for_leftovers(req: &ScanRequest, installed: &[Program], src: &ScanSo
         let advanced = req.mode == ScanMode::Advanced;
         std::thread::scope(|s| {
             let files = s.spawn(|| {
-                if advanced {
+                let found = if advanced {
                     scan_files_advanced(name, publisher, &ctx.tokens, &src.file_roots, &src.walk, env)
                 } else {
                     scan_files(name, publisher, &src.search_roots)
-                }
+                };
+                with_folders_named(found, &own_folder_names(name, &ctx.referenced_dirs), &src.search_roots)
             });
             let registry = s.spawn(|| {
                 let opts = RegistryScanOptions {

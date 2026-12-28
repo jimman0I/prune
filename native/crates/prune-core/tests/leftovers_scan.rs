@@ -815,3 +815,56 @@ fn holds_back_what_a_host_or_a_sister_program_still_uses() {
     assert!(refused(r"C:\Program Files\Vendor\Shared"));
     assert!(!refused(r"C:\Program Files\Vendor\Product"));
 }
+
+// ------------------------------------- folders named like the program's own
+
+/// The folders offered for `name`, installed in `...\Maker\<own>` and gone
+/// from there, with one folder of each of `beside` in its data root.
+fn named_like_its_own(name: &str, own: &str, beside: &[&str], installed: &[Program]) -> Vec<(String, Confidence)> {
+    let b = base("own-name");
+    let mut src = quiet(env());
+    src.search_roots = vec![b.0.join("Roaming").display().to_string()];
+    for one in beside {
+        folder(&b, &["Roaming", one]);
+    }
+    let gone = b.0.join("Programs").join("Maker").join(own).display().to_string();
+    let request = ScanRequest { anchors: anchors(Some(&gone), None), ..req(name, "VideoLAN", ScanMode::Moderate) };
+    let found = scan_for_leftovers(&request, installed, &src).files.items;
+    found.iter().map(|i| (i.path.rsplit('\\').next().unwrap().to_owned(), i.confidence.unwrap())).collect()
+}
+
+#[test]
+fn offers_the_data_folder_named_like_the_folder_the_program_was_in() {
+    // VLC keeps its settings in `Roaming\vlc`; "VLC media player" and
+    // "VideoLAN" both miss it.
+    let found = named_like_its_own("VLC media player", "VLC", &["vlc", "vlcj", "Other"], &[]);
+    assert_eq!(found, vec![("vlc".to_owned(), Confidence::Possible)]);
+}
+
+#[test]
+fn a_folder_name_that_says_nothing_about_the_program_is_not_searched_for() {
+    // Not a word of its name, a word any program could have, and a folder
+    // every installer makes.
+    assert!(named_like_its_own("VLC media player", "Stuff", &["Stuff"], &[]).is_empty());
+    assert!(named_like_its_own("VLC media player", "media", &["media"], &[]).is_empty());
+    assert!(named_like_its_own("VLC media player", "player", &["player"], &[]).is_empty());
+    assert!(named_like_its_own("Acme Client", "client", &["client"], &[]).is_empty());
+    assert!(named_like_its_own("Acme 7", "7", &["7"], &[]).is_empty());
+}
+
+#[test]
+fn a_folder_another_installed_program_goes_by_stays() {
+    let other = program("Skins", "VLC Skin Editor", None, None);
+    assert!(named_like_its_own("VLC media player", "VLC", &["vlc"], &[other]).is_empty());
+}
+
+#[test]
+fn safe_does_not_guess_by_the_folders_name() {
+    let b = base("own-name-safe");
+    let mut src = quiet(env());
+    folder(&b, &["Roaming", "vlc"]);
+    src.search_roots = vec![b.0.join("Roaming").display().to_string()];
+    let gone = b.0.join("VLC").display().to_string();
+    let request = ScanRequest { anchors: anchors(Some(&gone), None), ..req("VLC media player", "", ScanMode::Safe) };
+    assert!(scan_for_leftovers(&request, &[], &src).files.items.is_empty());
+}
