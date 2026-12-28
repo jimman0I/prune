@@ -93,6 +93,8 @@ Drawn by Prune itself, with example programs and files.
 
 The `-win.zip` on the same page is the same app without an installer. The first time Prune starts it asks whether to update itself. The switch in that window is already on, so turn it off there if you don't want that. You can change it later in Settings.
 
+Prune has no telemetry, so I only know how it's used if you say. [Tell me what you use it for](https://github.com/jimman0I/prune/discussions/17), or what made you stop. One line is enough.
+
 <details>
 <summary><b>Checking the download</b></summary>
 
