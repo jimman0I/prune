@@ -16,6 +16,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
+use super::family::Family;
 use super::foreground::bring_to_front;
 use super::model::UninstallEvent;
 use super::options::UninstallOptions;
@@ -42,6 +43,7 @@ pub struct Target {
 pub type WizardStarter<'a> = &'a dyn Fn(u32, Sender<WizardEvent>);
 
 /// The things a run reaches outside itself for.
+#[derive(Clone, Copy)]
 pub struct RunHooks<'a> {
     /// Starts the command line; the app's is [`cmd_spawn`].
     pub spawn: &'a dyn Fn(&str) -> io::Result<Child>,
@@ -202,10 +204,16 @@ pub fn run_uninstaller_with(
 /// The before-uninstall steps: restore point, registry backup.
 pub type PreSteps<'a> = &'a dyn Fn(&str, &UninstallOptions, &dyn Fn(UninstallEvent)) -> PreOutcome;
 
-/// How long to keep looking while the entry is still listed after the
-/// uninstaller exits. Some uninstallers (7-Zip's, NSIS's) copy themselves to a
-/// temp folder, start that copy and exit at once; the entry goes a few seconds
-/// later. Asking only once called every one of them "still installed".
+/// How long to keep looking after the uninstaller exits, while the entry is
+/// still listed or something the uninstaller started still runs. Some
+/// uninstallers (7-Zip's, NSIS's) copy themselves to a temp folder, start that
+/// copy and exit at once; the entry goes a few seconds later. Asking only once
+/// called every one of them "still installed".
+///
+/// The entry is not the last thing to go either. Firefox's goes a second
+/// before the uninstaller of its maintenance service has run, Notepad++'s
+/// before its folders. A scan started then offers folders that are about to go,
+/// and holds back the ones that stay as another program's.
 #[derive(Debug, Clone, Copy)]
 pub struct Settle {
     pub grace: Duration,
@@ -267,7 +275,16 @@ pub fn uninstall_program_with(
         quiet_uninstall_string: program.quiet_uninstall_string.clone(),
         running,
     };
-    match run_uninstaller_with(&target, opts.answer_wizards, on_event, &sys.hooks) {
+    let family = Family::new();
+    let spawn = |command: &str| {
+        let child = (sys.hooks.spawn)(command)?;
+        if let Some(family) = &family {
+            family.adopt(&child);
+        }
+        Ok(child)
+    };
+    let hooks = RunHooks { spawn: &spawn, ..sys.hooks };
+    match run_uninstaller_with(&target, opts.answer_wizards, on_event, &hooks) {
         Err(message) => on_event(UninstallEvent::Error(message)),
         Ok(code) => {
             // The exit code alone proves nothing (an MSI entry with the
@@ -287,9 +304,10 @@ pub fn uninstall_program_with(
             // waiting would hold the dialog (and every program of a batch)
             // for the whole grace period before saying so.
             let may_be_handing_off = code == Some(0);
-            while still && may_be_handing_off && started.elapsed() < sys.settle.grace {
+            let working = || family.as_ref().is_some_and(Family::is_working);
+            while may_be_handing_off && started.elapsed() < sys.settle.grace && (still || working()) {
                 std::thread::sleep(sys.settle.every);
-                still = listed();
+                still = still && listed();
             }
             on_event(UninstallEvent::Done { code, still_installed: Some(still) });
         }

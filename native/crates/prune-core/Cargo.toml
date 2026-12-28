@@ -63,6 +63,7 @@ windows = { workspace = true, features = [
     "Win32_System_Performance",
     "Win32_System_SystemServices",
     "Win32_System_IO",
+    "Win32_System_JobObjects",
     # Notifications.
     "UI_Notifications",
     "Data_Xml_Dom",

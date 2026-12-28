@@ -443,6 +443,59 @@ fn waits_for_an_uninstaller_that_hands_off_to_a_copy_of_itself() {
     assert_eq!(reads, 5, "one before, three still listed, one gone");
 }
 
+/// An uninstaller that starts a helper and exits at once, with its entry
+/// already gone. The helper works on for about `seconds`, then writes `file`.
+fn hands_off_to_a_helper(d: &Dir, seconds: u32, settle: Settle) -> (Vec<E>, bool, Duration) {
+    let done = d.0.join("done.txt");
+    let helper = d.0.join("helper.cmd");
+    let ping = prune_core::system::system_program("ping.exe").unwrap();
+    let script =
+        format!("@\"{}\" -n {} 127.0.0.1 >nul\r\n@echo x>\"{}\"\r\n", ping.display(), seconds + 1, done.display());
+    fs::write(&helper, script).unwrap();
+    let w = world(vec![program("Thing", Some(r#""C:\nowhere\uninst.exe""#))]);
+    let first = Mutex::new(true);
+    let list = || if std::mem::take(&mut *first.lock().unwrap()) { w.before.clone() } else { vec![] };
+    let spawn = |_: &str| cmd_spawn(&format!("start \"\" /b cmd.exe /d /c \"{}\"", helper.display()));
+    let events = Mutex::new(Vec::new());
+    let sys = UninstallSystem {
+        list: &list,
+        is_running_under: &|_| None,
+        pre: &|_, _, _| PreOutcome { proceed: true, reason: None },
+        hooks: RunHooks { spawn: &spawn, foreground: &no_fg, wizard: &no_wizard },
+        settle,
+    };
+    let started = std::time::Instant::now();
+    uninstall_program_with("Thing", &defaults(), &|e| events.lock().unwrap().push(e), &sys).unwrap();
+    (events.into_inner().unwrap(), done.exists(), started.elapsed())
+}
+
+#[test]
+fn is_not_done_while_a_helper_the_uninstaller_started_still_works() {
+    // Firefox's and Notepad++'s: the entry goes first, the folders (and the
+    // Mozilla service's own entry) up to a second later. A scan in between
+    // listed folders that were about to go and missed the ones that stayed.
+    let settle = Settle { grace: Duration::from_secs(20), every: Duration::from_millis(10) };
+    let (events, finished, _) = hands_off_to_a_helper(&dir(), 2, settle);
+    assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(false) }));
+    assert!(finished, "done was said while the helper was still working");
+}
+
+#[test]
+fn a_helper_that_stays_holds_it_up_no_longer_than_the_grace() {
+    let settle = Settle { grace: Duration::from_millis(300), every: Duration::from_millis(10) };
+    let d = dir();
+    let (events, finished, took) = hands_off_to_a_helper(&d, 5, settle);
+    assert_eq!(events.last(), Some(&E::Done { code: Some(0), still_installed: Some(false) }));
+    assert!(!finished && took < Duration::from_secs(4), "{took:?}");
+    // The helper still runs from the folder: let it end before that goes.
+    for _ in 0..200 {
+        if d.0.join("done.txt").exists() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 #[test]
 fn stops_waiting_and_says_still_installed_when_the_entry_never_goes() {
     let settle = Settle { grace: Duration::from_millis(60), every: Duration::from_millis(10) };

@@ -3,6 +3,7 @@
 //! updates.
 
 pub mod elevate;
+pub mod family;
 pub mod foreground;
 pub mod model;
 pub mod options;
