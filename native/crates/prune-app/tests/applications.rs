@@ -406,6 +406,49 @@ fn the_toolbars_tools_open_their_dialogs() {
     assert!(app.modal().is_none());
 }
 
+/// A recorded install put VLC on the PC and its record in the folder; the list
+/// and the dialog were both read before that.
+#[test]
+fn a_recorded_install_is_read_into_the_list_and_the_open_dialog() {
+    use prune_app::modal::ModalMsg;
+    use prune_app::uninstall::monitor;
+    use prune_core::monitor::traces::Summary;
+    let mut app = opened(Fixture::Loaded);
+    send(&mut app, Msg::Inert(Tool::Monitor));
+    let Some(Modal::Monitor(d)) = app.modal() else { panic!("the monitor is open") };
+    let (generation, known) = (d.generation, d.programs.len());
+    let trace = Summary {
+        id: "aaaaaaaaaaaaaaaa".into(),
+        created_at: 1,
+        installer: String::new(),
+        program_name: Some("Acme".into()),
+        publisher: None,
+        version: None,
+        registry_key: Some(r"HKLM:\SOFTWARE\Acme".into()),
+        also_installed: vec![],
+        file_count: 1,
+        registry_count: 1,
+        task_count: 0,
+        service_count: 0,
+        partial: false,
+        imported_at: None,
+    };
+    let say = |app: &mut App, traces| {
+        let _ = app.update(Message::Modal(ModalMsg::Monitor(monitor::Msg::Traces(generation, traces))));
+    };
+    say(&mut app, vec![]);
+    assert!(!app.applications().load_running());
+    say(&mut app, vec![trace]);
+    assert!(app.applications().load_running(), "the list is read again");
+
+    let load = app.applications().load_number();
+    let mut list: Vec<_> = fixture::programs(prune_app::applications::today());
+    list.truncate(1);
+    send(&mut app, Msg::Stage(Delivery::from_load(load, Stage::List(list))));
+    let Some(Modal::Monitor(d)) = app.modal() else { panic!("still open") };
+    assert_ne!(d.programs.len(), known, "\"Not installed here\" is about the list as it is now");
+}
+
 /* ------------------------------------------------- loading and polling */
 
 #[test]

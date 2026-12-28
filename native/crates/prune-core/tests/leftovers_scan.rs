@@ -596,6 +596,19 @@ fn no_trace_changes_nothing() {
 }
 
 #[test]
+fn a_record_that_names_prunes_own_files_never_offers_them() {
+    let b = base("own-trace");
+    let own = folder(&b, &["AppData", "Roaming", "Prune"]);
+    let also = folder(&b, &["AppData", "Local", "Prune", "Quarantine"]);
+    let theirs = folder(&b, &["AppData", "Roaming", "Prune Juice"]);
+    let file = b.0.join("trace.json");
+    let entry = |path: &str| json!({ "path": path, "isDirectory": true });
+    fs::write(&file, json!({ "files": [entry(&own), entry(&also), entry(&theirs)] }).to_string()).unwrap();
+    let found = load_trace_findings(&file).unwrap();
+    assert_eq!(found.files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), [theirs.as_str()]);
+}
+
+#[test]
 fn load_trace_findings_keeps_only_what_is_still_there() {
     let b = base("load");
     let present = folder(&b, &["Data", "Acme"]);

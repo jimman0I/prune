@@ -112,6 +112,8 @@ pub enum Effect {
     LoadTraces {
         generation: u64,
     },
+    /// The records changed: the program list shows them too.
+    ReadPrograms,
     PickInstaller {
         generation: u64,
     },
@@ -164,6 +166,10 @@ pub struct MonitorDialog {
     pub traces: Vec<Summary>,
     pub programs: Vec<Installed>,
     pub generation: u64,
+    /// A record was made, deleted or imported since this opened.
+    pub changed: bool,
+    /// The records that were there on opening have arrived.
+    listed: bool,
     /// A poll is waiting on its timer; there is never more than one.
     polling: bool,
     today: String,
@@ -182,6 +188,8 @@ impl MonitorDialog {
             traces: vec![],
             programs,
             generation,
+            changed: false,
+            listed: false,
             polling: false,
             today,
         };
@@ -261,8 +269,11 @@ impl MonitorDialog {
                 vec![Effect::Cancel { generation: g }]
             }
             Msg::Traces(gen_, traces) if gen_ == g => {
+                let news = self.listed && self.traces != traces;
+                self.listed = true;
+                self.changed |= news;
                 self.traces = traces;
-                vec![]
+                if news { vec![Effect::ReadPrograms] } else { vec![] }
             }
             Msg::Delete(id) => vec![Effect::Delete { generation: g, id }],
             Msg::Export(id) if !self.transferring => {

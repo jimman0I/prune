@@ -179,6 +179,25 @@ fn the_side_lists_are_their_own_and_other_accounts_stay_empty() {
     );
 }
 
+/// A program recorded a moment ago gets its Monitored badge from this read.
+#[cfg(windows)]
+#[test]
+fn a_refresh_reads_the_recorded_installs_again() {
+    let dir = std::env::temp_dir().join(format!("prune-refresh-{}", std::process::id()));
+    let traces = dir.join("install-traces");
+    std::fs::create_dir_all(&traces).unwrap();
+    let one = r#"{"id":"aaaaaaaaaaaaaaaa","createdAt":1,"program":{"name":"Acme"}}"#;
+    std::fs::write(traces.join("aaaaaaaaaaaaaaaa.json"), one).unwrap();
+    let found = Mutex::new(None);
+    prune_core::programs::loader::load_refresh(Some(dir.join("folder-sizes.json")), traces, &|stage| {
+        if let Stage::Traces(t) = stage {
+            *found.lock().unwrap() = Some(t.len());
+        }
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(found.into_inner().unwrap(), Some(1));
+}
+
 #[cfg(windows)]
 #[test]
 fn the_whole_load_arrives_in_pieces_and_ends_like_3x() {

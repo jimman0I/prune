@@ -419,11 +419,16 @@ pub fn load_basics(sizes_store_path: Option<std::path::PathBuf>, send: &(dyn Fn(
 /// rescan has landed. Here nothing is cached behind a backend, so all of it is
 /// read now, in one pass. The rest (versions, dates, signatures, Chocolatey,
 /// extensions, the side lists) is not re-read, as in 3.x: a program installed
-/// meanwhile shows those blanks until the next launch or a Retry.
-pub fn load_refresh(sizes_store_path: Option<std::path::PathBuf>, send: &(dyn Fn(Stage) + Sync)) {
+/// meanwhile shows those blanks until the next launch or a Retry. The recorded
+/// installs are: an install just recorded gets its Monitored badge from here.
+pub fn load_refresh(
+    sizes_store_path: Option<std::path::PathBuf>,
+    traces_root: std::path::PathBuf,
+    send: &(dyn Fn(Stage) + Sync),
+) {
     use std::sync::mpsc;
 
-    use super::{extensions, folder_sizes, icons, package_icons, registry, sizes, store};
+    use super::{accounts, extensions, folder_sizes, icons, package_icons, registry, sizes, store};
 
     #[cfg(windows)]
     let _mta = KeepMta::hold();
@@ -436,6 +441,7 @@ pub fn load_refresh(sizes_store_path: Option<std::path::PathBuf>, send: &(dyn Fn
         }
     };
     send(Stage::List(list.clone()));
+    guarded("traces", send, || send(Stage::Traces(accounts::list_traces(&traces_root))));
     let list = &list;
     let (store_tx, store_rx) = mpsc::channel::<Vec<Program>>();
 

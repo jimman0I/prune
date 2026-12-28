@@ -346,8 +346,8 @@ impl Applications {
         }
         self.load_running = Some(self.load);
         let sizes = prune_core::programs::folder_sizes::default_path(&self.settings_path);
-        let load = self.load;
-        load_stream(load, move |send| load_refresh(Some(sizes), send))
+        let (load, traces) = (self.load, self.traces_root());
+        load_stream(load, move |send| load_refresh(Some(sizes), traces, send))
     }
 
     /// The number of the current load (each Retry or refresh takes the next).
@@ -377,10 +377,15 @@ impl Applications {
         self.list_arrived
     }
 
+    /// Where the install monitor keeps its records.
+    fn traces_root(&self) -> std::path::PathBuf {
+        self.settings_path.parent().map_or_else(|| "install-traces".into(), |d| d.join("install-traces"))
+    }
+
     fn start_load(&mut self) -> Task<Msg> {
         self.load_running = Some(self.load);
         let sizes = prune_core::programs::folder_sizes::default_path(&self.settings_path);
-        let traces = self.settings_path.parent().map_or_else(|| "install-traces".into(), |d| d.join("install-traces"));
+        let traces = self.traces_root();
         load_stream(self.load, move |send| load_all(Some(sizes), traces, send))
     }
 

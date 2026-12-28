@@ -125,6 +125,10 @@ fn walk(roots: &[Root], limits: &Limits, mut visit: impl FnMut(&Item) -> bool) -
                     if is_directory && CHURN.contains(&name.as_str()) {
                         continue;
                     }
+                    // Prune's settings and Quarantine, which it writes while it watches.
+                    if is_directory && depth == 0 && name == "prune" {
+                        continue;
+                    }
                     let (size_bytes, mtime_ms) = if is_directory {
                         (0, 0)
                     } else {

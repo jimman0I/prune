@@ -1388,6 +1388,12 @@ impl App {
             _ => None,
         };
         let task = self.applications.update(m).map(Message::Applications);
+        if news.is_some()
+            && let Some(crate::modal::Modal::Monitor(d)) = &mut self.modal
+        {
+            let programs: Vec<_> = self.applications.all_programs().cloned().collect();
+            d.programs = crate::uninstall::monitor::Installed::of(&programs);
+        }
         match news.filter(|_| self.screen == Screen::Games) {
             Some(finished) => Task::batch([task, self.games_programs_changed(finished)]),
             None => task,
@@ -2207,6 +2213,7 @@ impl App {
                 after(Duration::from_millis(1500), Message::Modal(ModalMsg::Monitor(Msg::Poll(generation))))
             }
             Effect::LoadTraces { generation } => crate::modal::monitor_traces(generation),
+            Effect::ReadPrograms => self.applications.refresh().map(Message::Applications),
             Effect::PickInstaller { generation } => crate::modal::monitor_pick(generation),
             Effect::Start { generation, path } => crate::modal::monitor_start(monitor, generation, path),
             Effect::Finish { generation } => crate::modal::monitor_finish(monitor, generation),
@@ -2230,7 +2237,11 @@ impl App {
                 };
                 self.toast(NewToast { tone, ..NewToast::new(words) })
             }
-            Effect::Close => self.close_modal(false),
+            // Read again here: the read above does nothing while another runs.
+            Effect::Close => {
+                let changed = matches!(&self.modal, Some(crate::modal::Modal::Monitor(d)) if d.changed);
+                self.close_modal(changed)
+            }
         }
     }
 

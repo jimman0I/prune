@@ -95,6 +95,18 @@ fn it_stops_polling_when_the_monitor_stops_and_reloads_the_records_when_one_is_m
 }
 
 #[test]
+fn a_new_a_deleted_and_an_imported_record_are_shown_in_the_program_list_too() {
+    let mut d = opened();
+    let one = || summary("aaaaaaaaaaaaaaaa", Some("Acme"), None);
+    assert!(d.update(Msg::Traces(G, vec![])).is_empty(), "what was there already is no news");
+    assert!(!d.changed);
+    assert_eq!(d.update(Msg::Traces(G, vec![one()])), [Effect::ReadPrograms], "the badge, and the program itself");
+    assert!(d.changed);
+    assert!(d.update(Msg::Traces(G, vec![one()])).is_empty());
+    assert_eq!(d.update(Msg::Traces(G, vec![])), [Effect::ReadPrograms]);
+}
+
+#[test]
 fn an_answer_for_another_dialog_is_dropped() {
     let mut d = opened();
     assert!(d.update(Msg::Polled(G + 1, status(State::Installing))).is_empty());

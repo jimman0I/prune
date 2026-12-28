@@ -35,6 +35,13 @@ fn str_of<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
     v.get(key).and_then(Value::as_str)
 }
 
+/// Whether a path is in Prune's own data: 4.0.1 and older could record what
+/// Prune wrote while it watched an install.
+fn is_prunes_own(path: &str) -> bool {
+    let path = format!("{}\\", path.replace('/', "\\").to_lowercase());
+    [r"\appdata\roaming\prune\", r"\appdata\local\prune\"].iter().any(|own| path.contains(own))
+}
+
 /// The files that still exist (a folder measured again, a file at its
 /// recorded size), the keys and values still there, the tasks still
 /// registered, and the services as recorded. `None` when the file cannot be
@@ -46,7 +53,7 @@ pub fn load_trace_findings(trace_file: &Path) -> Option<TraceFindings> {
 
     for entry in trace.get("files").and_then(Value::as_array).into_iter().flatten() {
         let Some(path) = str_of(entry, "path") else { continue };
-        if !Path::new(path).exists() {
+        if is_prunes_own(path) || !Path::new(path).exists() {
             continue;
         }
         let size_bytes = if entry.get("isDirectory").and_then(Value::as_bool) == Some(true) {

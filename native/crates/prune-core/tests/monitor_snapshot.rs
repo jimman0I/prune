@@ -107,6 +107,19 @@ fn folders_that_churn_on_their_own_are_left_out() {
 }
 
 #[test]
+fn prunes_own_folder_is_never_part_of_a_programs_record() {
+    let d = dir("own");
+    put(&d.0, &["root", "Prune", "settings.json"], b"{}");
+    let before = capture_files(&roots(&d.0), &Limits::default());
+    // Prune writes here itself while the installer runs.
+    put(&d.0, &["root", "Prune", "folder-sizes.json"], b"{}");
+    put(&d.0, &["root", "Prune", "quarantine", "x.bin"], b"x");
+    let acme = put(&d.0, &["root", "Acme", "Prune", "tool.exe"], b"x");
+    let after = diff_files(&before, &roots(&d.0), &Limits::default());
+    assert_eq!(paths(&after), [acme.parent().unwrap().parent().unwrap().display().to_string()]);
+}
+
+#[test]
 fn a_new_folder_buried_deeper_than_a_program_would_put_one_is_not_reported() {
     let d = dir("deep");
     put(&d.0, &["root", "Existing", "Deep", "Deeper", "Deepest", "x.txt"], b"1");
