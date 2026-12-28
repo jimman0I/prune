@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::model::{Counts, FailedFile, MovedFile, RegistryTarget};
 use super::regexe::{delete_key, delete_value, export_key, import_file};
 use super::tally::{removal_counts, tally_path};
-use crate::leftovers::registry::is_protected_key;
+use crate::leftovers::registry::{canonical_key_path, is_protected_key};
 
 /// `manifest.json`, field for field and in 3.x's order. Every field has a
 /// default, so a manifest an older 3.x wrote (no counts) still reads.
@@ -184,6 +184,18 @@ fn remove_batch_dir(batch: &Path) -> io::Result<()> {
         _ => {}
     }
     std::fs::remove_dir(batch)
+}
+
+/// Whether this was in a key that has been removed whole: gone with it, in its
+/// backup, and like a file that is no longer there, nothing left to do.
+fn went_with_a_key(entry: &RegistryTarget, removed: &[RegistryTarget]) -> bool {
+    let path = canonical_key_path(entry.path());
+    removed.iter().any(|r| match r {
+        RegistryTarget::Key(above) => {
+            path.strip_prefix(&canonical_key_path(above)).is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+        }
+        RegistryTarget::Value { .. } => false,
+    })
 }
 
 /// Whether the key a backup was made of reads exactly as the backup does.
@@ -406,6 +418,9 @@ impl Store {
 
         let mut backups = 0usize;
         for entry in keys {
+            if went_with_a_key(entry, &st.exported) {
+                continue;
+            }
             if let RegistryTarget::Key(path) = entry
                 && is_protected_key(path)
             {

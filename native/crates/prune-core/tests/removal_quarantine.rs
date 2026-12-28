@@ -222,6 +222,28 @@ fn reports_a_value_it_could_not_remove_naming_the_value() {
 }
 
 #[test]
+fn what_went_with_the_key_above_it_is_not_reported_as_a_failure() {
+    // Firefox leaves `Software\mozilla.org` and the scan lists `mozilla.org\Mozilla`
+    // too: the second was gone with the first, and was said to need administrator.
+    let reg = |args: &[&str]| std::process::Command::new("reg.exe").args(args).output().unwrap().status.success();
+    let e = setup("nested");
+    let k = Key::new("nested");
+    let inner = format!(r"HKCU\{}\Inner", k.name);
+    assert!(reg(&["add", &inner, "/v", "Setting", "/d", "on", "/f"]));
+    let above = RegistryTarget::Key(k.ps());
+    let below = RegistryTarget::Key(format!(r"{}\Inner", k.ps()));
+    let value = RegistryTarget::Value { path: inner.clone(), value_name: "Setting".into() };
+    // A name that only starts the same is another key.
+    let other = RegistryTarget::Key(format!("{}-other", k.ps()));
+    let m = e.store.quarantine_and_delete("T", &[], &[above.clone(), below, value, other.clone()], &opts());
+    assert!(!k.exists());
+    assert_eq!(m.registry_keys, vec![above]);
+    assert_eq!(m.failed_registry_keys, vec![other]);
+    e.store.restore(&batch(&m)).unwrap();
+    assert!(reg(&["query", &inner, "/v", "Setting"]), "the inner key came back with the one above it");
+}
+
+#[test]
 fn quarantine_refuses_protected_key_even_if_asked() {
     let e = setup("protected");
     let windows = RegistryTarget::Key(r"HKLM:\SOFTWARE\Microsoft".into());
