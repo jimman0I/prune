@@ -7,6 +7,7 @@ use std::time::Duration;
 use iced::Task;
 use iced::widget::operation;
 use prune_core::disk::exclude::Exclusions;
+use prune_core::i18n::count;
 use prune_core::similar_photos;
 
 use super::{App, Message, after};
@@ -86,7 +87,7 @@ impl App {
                 });
             }
             Effect::SayMoved(n, batches) => {
-                let words = self.catalog.t("duplicates.toasts.moved", &[("count", n.to_string().into())]);
+                let words = self.catalog.t("duplicates.toasts.moved", &[("count", count(n))]);
                 let undo = self.catalog.t("dashboardQolV3.undo.action", &[]);
                 return self.toast(NewToast {
                     tone: Tone::Success,
@@ -96,7 +97,7 @@ impl App {
                 });
             }
             Effect::SayFailed(n) => {
-                let words = self.catalog.t("duplicates.toasts.failed", &[("count", n.to_string().into())]);
+                let words = self.catalog.t("duplicates.toasts.failed", &[("count", count(n))]);
                 let detail = Some(self.catalog.t("duplicates.toasts.failedDetail", &[]));
                 return self.toast(NewToast { tone: Tone::Danger, detail, ..NewToast::new(words) });
             }

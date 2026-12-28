@@ -35,7 +35,7 @@ pub enum Note {
 }
 
 const MOST_NOTES: usize = 40;
-const MOST_CHARS: usize = 300;
+const MOST_CHARS: usize = 600;
 
 /// The notes of a release, read from its markdown: headings, bullets and
 /// paragraphs. Comments, pictures, tables and code are left out, and a link
@@ -85,7 +85,37 @@ fn plain(line: &str) -> String {
         rest = &rest[end + 1..];
     }
     out.push_str(rest);
-    out.replace("**", "").replace('`', "").trim().chars().take(MOST_CHARS).collect()
+    shorten(&emphasis_off(&out.replace("**", "").replace('`', "")))
+}
+
+/// `*word*` and `_word_` become the word. A star or underscore that is not one
+/// of a pair around words (`*.tmp`, `my_folder`) stays.
+fn emphasis_off(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let word = |i: Option<usize>| i.and_then(|i| chars.get(i)).is_some_and(|c| c.is_alphanumeric());
+    let gap = |i: Option<usize>| i.and_then(|i| chars.get(i)).is_none_or(|c| c.is_whitespace());
+    let mut gone = vec![false; chars.len()];
+    let mut open: Option<usize> = None;
+    for (i, c) in chars.iter().enumerate().filter(|(_, c)| matches!(c, '*' | '_')) {
+        let (before, after) = (i.checked_sub(1), Some(i + 1));
+        match open {
+            Some(from) if chars[from] == *c && !gap(before) && !word(after) => {
+                (gone[from], gone[i], open) = (true, true, None);
+            }
+            _ if !word(before) && !gap(after) => open = Some(i),
+            _ => {}
+        }
+    }
+    chars.iter().zip(gone).filter(|(_, gone)| !gone).map(|(c, _)| c).collect()
+}
+
+/// At most `MOST_CHARS`, ending at a whole word and an ellipsis when cut.
+fn shorten(line: &str) -> String {
+    let line = line.trim();
+    let Some((end, _)) = line.char_indices().nth(MOST_CHARS) else { return line.to_owned() };
+    let room = line[..end].char_indices().last().map_or(0, |(at, _)| at);
+    let cut = line[..end].rfind(char::is_whitespace).filter(|at| *at > 0).unwrap_or(room);
+    format!("{}\u{2026}", line[..cut].trim_end())
 }
 
 /// What the check found.

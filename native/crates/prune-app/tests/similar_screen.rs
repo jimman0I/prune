@@ -91,3 +91,13 @@ fn the_screen_reader_hears_both_of_a_pair() {
         assert!(words.iter().any(|w| w.contains(name)), "{words:?}");
     }
 }
+
+#[test]
+fn one_moved_photo_is_said_as_one() {
+    let settings = prune_core::settings::begin("en-US", false);
+    let mut a = App::new(Startup { settings, reduced_motion: true, ..Startup::default() });
+    let how = Moved { moved: vec![("X:\\p\\a.jpg".into(), "batch".into())], failed: 0 };
+    let _ = a.update(Message::SimilarPhotos(Msg::Moved(Arc::new(how))));
+    let said: Vec<_> = a.toasts().list().iter().map(|t| t.message.as_str()).collect();
+    assert_eq!(said, ["Moved 1 copy to quarantine."]);
+}
