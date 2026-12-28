@@ -17,6 +17,9 @@ because they happen once per release rather than once per build.
 3. **Run the tests**: `cargo test --workspace` in `native/`.
 4. **`cargo deny check licenses` and `cargo deny check advisories`** in
    `native/`: what is linked into the programs is what ships.
+5. **Go through [the feature checklist](docs/FEATURE-CHECKLIST.md)** in a clean
+   Windows Sandbox, on the build that will ship. The code tests do not press
+   the buttons.
 
 ## The build
 
@@ -129,8 +132,8 @@ miss at the moment they become possible.
   what that costs the user and how to verify a download instead.
 - **Updates without consent.** Since 2.5.0 Prune installs its own
   updates, but only from the side-bar button or with **Install updates
-  automatically** turned on, and only with the update check on — all three
-  off by default. What follows for releases: the tag must be a plain
+  automatically** on, and only with the update check on. The first start asks
+  about both, with the switch already on. What follows for releases: the tag must be a plain
   `vX.Y.Z` (anything else reads as "not a release Prune could read"); a
   draft or pre-release is never offered; and a published release reaches
   every installed copy with the check on within a day. There is no staged
