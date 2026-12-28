@@ -46,6 +46,25 @@ It's in 40 languages.
 - **Honest numbers.** Sizes are measured on your disk, not estimated. When Prune can't measure something it says why instead of showing `0 B`.
 - **Batch uninstalls without clicking through wizards.** It uses the vendor's silent option where one exists; otherwise it can answer the wizard for you, and hands it back when a question is really yours.
 
+<a id="before-and-after"></a>
+
+## Before and after: uninstalling Firefox
+
+Firefox 162.0 in a clean Windows Sandbox: installed, opened on one web page for less than a minute, then uninstalled with Prune 4.0.1.
+
+| | Files | Size | Registry keys |
+|---|---:|---:|---:|
+| Installed and used | 543 | 891.3 MB | 90 |
+| After Firefox's own uninstaller | 367 | 154.3 MB | 14 |
+| After Prune removed the leftovers | 0 | 0 MB | 0 |
+| After pressing Restore in Quarantine | 367 | 154.3 MB | 14 |
+
+<img src="docs/screenshots/firefox-leftovers-dark.png" alt="Prune's summary after uninstalling Firefox: 372 items quarantined, 154.3 MB freed, 367 files, 4 registry keys and 1 value" width="880" />
+
+- **How it was counted.** A separate script, not Prune, listed every file and registry key with Mozilla or Firefox in its path at each step. System Restore is off in the Sandbox, so the summary says no restore point was created.
+- **What was ticked.** All nine leftovers Prune found. Most of the space is the Firefox profile, with its bookmarks, saved passwords and cache, so Prune grades it *possible* and leaves it unticked. Keep it if you plan to reinstall Firefox.
+- **Not every program leaves this much.** In the same test Notepad++ 8.9.9.1 left no files and three registry keys, and Prune removed one of them. VLC 3.0.24 left two small settings files and five registry keys. Prune removed the files and missed the keys.
+
 ## Screens
 
 Drawn by Prune itself, with example programs and files.
