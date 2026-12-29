@@ -88,7 +88,7 @@ Drawn by Prune itself, with example programs and files.
 ## Quick start
 
 1. Download `Prune-Setup-<version>.exe` from the [latest release](https://github.com/jimman0I/prune/releases/latest).
-2. Run it. Windows will show a SmartScreen warning because Prune isn't code-signed yet: click **More info**, then **Run anyway**. (Why, and how to check the file, is below.)
+2. Run it. Windows will show a SmartScreen warning because Prune isn't code-signed: click **More info**, then **Run anyway**. (Why, and how to check the file, is below.)
 3. Open Prune and pick a program under **Applications**, or start with **Disk Map**.
 
 The `-win.zip` on the same page is the same app without an installer. The first time Prune starts it asks whether to update itself. The switch in that window is already on, so turn it off there if you don't want that. You can change it later in Settings.
@@ -152,11 +152,11 @@ The installer also needs Node.js 24, for the tool that packs it: `cd electron &&
 - Programs whose installer Prune can't identify run their own uninstall wizard. A wrong silent flag is worse than a visible dialog. Game launchers always show their own.
 - Overwriting files before deleting them isn't reliable on SSDs. Prune says so where you turn it on.
 - **Delete permanently**, if you choose it in Settings, can't be undone. It's off by default, and Windows, drive roots, Program Files and your profile's own folders are refused regardless.
-- Unsigned until code signing is approved (below), so SmartScreen keeps warning.
+- Prune isn't code-signed, so SmartScreen warns the first time you run it (see below).
 
 ## Code signing policy
 
-Prune has applied to [SignPath Foundation](https://signpath.org) for free code signing. Releases are unsigned until that is accepted.
+Releases aren't code-signed for now. The free program for open source projects, [SignPath Foundation](https://signpath.org), asks for a better-known project first, so Prune will apply again later. Until then you can [check the download](#quick-start) yourself: every file has a SHA-256 and a record of the commit it was built from.
 
 - Committers and reviewers: [contributors](https://github.com/jimman0I/prune/graphs/contributors)
 - Approvers: [jimman0I](https://github.com/jimman0I)
