@@ -166,7 +166,7 @@ fn it_comes_once_after_an_update() {
     assert_eq!(app.settings().rest["lastSeenVersion"], env!("CARGO_PKG_VERSION"));
     let _ = app.update(Message::WhatsNewDue);
     assert!(app.modal().is_none());
-    let mut seen = app_last_seen(Some("4.0.0"));
+    let mut seen = app_last_seen(Some("4.1.0"));
     let _ = seen.update(Message::WhatsNewDue);
     assert!(seen.modal().is_none());
 }
@@ -211,6 +211,9 @@ fn show_me_goes_there_and_counts_as_seen() {
         (Place::SettingsGeneral, Screen::Settings),
         (Place::Dashboard, Screen::Dashboard),
         (Place::Features, Screen::Features),
+        (Place::Appearance, Screen::Settings),
+        (Place::DiskMap, Screen::DiskMap),
+        (Place::DeepClean, Screen::DeepClean),
     ] {
         let mut app = app_last_seen(Some("3.3.0"));
         let _ = app.update(Message::Settings(settings::Msg::Show(Tab::Cleanup)));
@@ -222,6 +225,28 @@ fn show_me_goes_there_and_counts_as_seen() {
         if place == Place::SettingsGeneral {
             assert_eq!(app.settings_page().tab, Tab::General);
         }
+        if place == Place::Appearance {
+            assert_eq!(app.settings_page().tab, Tab::Appearance);
+        }
+    }
+}
+
+/// A tab someone has not added is met on the shelf of optional tabs.
+#[test]
+fn show_me_opens_an_optional_tab_only_when_it_is_added() {
+    for (place, tab, screen) in [
+        (Place::Organizer, "moduleOrganizer", Screen::Organizer),
+        (Place::FreshSetup, "moduleFreshSetup", Screen::FreshSetup),
+    ] {
+        for added in [false, true] {
+            let mut settings = Settings::default();
+            settings.set_rest("lastSeenVersion", json!("3.3.0"));
+            settings.set_rest(tab, json!(added));
+            let mut app = App::new(Startup { settings, reduced_motion: true, ..Startup::default() });
+            let _ = app.update(Message::WhatsNewDue);
+            let _ = app.update(Message::Modal(ModalMsg::WhatsNew(whats_new::Msg::Show(place))));
+            assert_eq!(app.screen(), if added { screen } else { Screen::Features }, "{tab} {added}");
+        }
     }
 }
 
@@ -231,9 +256,7 @@ fn whats_new_tells_what_this_version_brought() {
     let _ = app.update(Message::WhatsNewDue);
     let said: Vec<String> =
         app.access_snapshot().page.iter().filter_map(|(_, n)| n.label().map(str::to_owned)).collect();
-    for card in
-        ["Simple or Full", "More features", "Every drive on the Dashboard", "A restore point before you uninstall"]
-    {
+    for card in ["Make it yours", "Tick and remove in the Disk Map", "Check my folders", "More to clean"] {
         assert!(said.iter().any(|s| s == card), "{card}: {said:?}");
     }
 }

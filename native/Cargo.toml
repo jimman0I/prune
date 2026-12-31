@@ -4,7 +4,7 @@ members = ["crates/prune-core", "crates/prune-app", "crates/prune-model", "crate
 exclude = ["vendor"]
 
 [workspace.package]
-version = "4.0.2"
+version = "4.1.0"
 edition = "2024"
 license = "MIT"
 rust-version = "1.101"

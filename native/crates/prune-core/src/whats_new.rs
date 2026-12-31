@@ -10,6 +10,12 @@ pub enum Place {
     SettingsGeneral,
     /// The shelf of optional tabs.
     Features,
+    Appearance,
+    DiskMap,
+    DeepClean,
+    /// Optional tabs: the shelf stands in for one that is not added.
+    Organizer,
+    FreshSetup,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,18 +37,32 @@ const fn card(id: &'static str, place: Option<Place>) -> Card {
 }
 
 /// One for each feature release since 4.0.
-pub const ENTRIES: [Entry; 1] = [Entry {
-    version: (4, 0),
-    namespace: "whatsNewV40",
-    cards: &[
-        card("native", None),
-        card("simple", Some(Place::SettingsGeneral)),
-        card("more", Some(Place::Features)),
-        card("drives", Some(Place::Dashboard)),
-        card("restore", Some(Place::Applications)),
-        card("kept", Some(Place::Quarantine)),
-    ],
-}];
+pub const ENTRIES: [Entry; 2] = [
+    Entry {
+        version: (4, 0),
+        namespace: "whatsNewV40",
+        cards: &[
+            card("native", None),
+            card("simple", Some(Place::SettingsGeneral)),
+            card("more", Some(Place::Features)),
+            card("drives", Some(Place::Dashboard)),
+            card("restore", Some(Place::Applications)),
+            card("kept", Some(Place::Quarantine)),
+        ],
+    },
+    Entry {
+        version: (4, 1),
+        namespace: "whatsNewV41",
+        cards: &[
+            card("look", Some(Place::Appearance)),
+            card("dashboard", Some(Place::Dashboard)),
+            card("diskmap", Some(Place::DiskMap)),
+            card("check", Some(Place::Organizer)),
+            card("clean", Some(Place::DeepClean)),
+            card("fresh", Some(Place::FreshSetup)),
+        ],
+    },
+];
 
 /// The first two numbers of a version; what follows the third does not matter.
 fn parse(version: &str) -> Option<(u64, u64)> {

@@ -53,6 +53,11 @@ fn mark<'a>(card: &Card, p: &'static Palette) -> Element<'a, Msg> {
         Some(Place::Quarantine) => Screen::Quarantine,
         Some(Place::SettingsGeneral) => Screen::Settings,
         Some(Place::Features) => Screen::Features,
+        Some(Place::Appearance) => Screen::Settings,
+        Some(Place::DiskMap) => Screen::DiskMap,
+        Some(Place::DeepClean) => Screen::DeepClean,
+        Some(Place::Organizer) => Screen::Organizer,
+        Some(Place::FreshSetup) => Screen::FreshSetup,
         None => return icon(MOON, 20.0, p.accent_primary),
     };
     rail::screen_icon(screen, 20.0, p.accent_primary)

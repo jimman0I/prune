@@ -3,6 +3,36 @@
 All notable changes to Prune (formerly named unrevo -- rebranded 2026-09-01,
 see v1.0.1 below) are documented here.
 
+## v4.1.0
+
+Make it yours: your colour, your icon and your layout, one button to check your folders, and more to clean.
+
+### Added
+
+- **Appearance has a tab of its own.** Pick teal, blue, purple, pink, grey or any colour, comfortable or compact lists, and one of four app icons. The side bar's tabs can be moved, switched off, named and put on the right.
+- **What's new** after updating shows what this version brought, with a way to each.
+- **Edit layout** on the Dashboard and the Disk Map moves, hides and resizes what is on them. The columns of Applications and Startup can be chosen and moved, and so can the groups on Deep Clean and Startup.
+- **Four buttons on the Dashboard:** Free up space, Uninstall a program, Make my PC start faster and See what's taking space.
+- **The Disk Map has tick boxes.** Tick things in different folders, review them, and move them all to Quarantine in one press, with one Undo.
+- **The Organizer can check your folders.** It looks at Desktop, Downloads, Documents, Pictures, Videos and Music at once, shows where each loose file would go, and moves them only when you press the button. One Undo puts all of them back.
+- **Recommended in Broken shortcuts, App updates and the Organizer.** It only ticks; you still press the button and answer the question.
+- **A bigger Fresh PC setup:** 31 settings and 40 preinstalled apps, with Recommended and Undo. The new ones are offered on Windows 11.
+- **244 apps in the Installer,** in eleven groups, with a filter.
+- **More to clean in Free up space:** AMD installer files and shader cache, NVIDIA's compute cache, the Riot Client's cache, old Discord and Obsidian update files, and Roblox and Fortnite leftovers. Fortnite replays are listed but never recommended.
+- **Startup switches Store apps too,** under their real names.
+
+### Fixed
+
+- **Steam's shader cache is cleaned in every Steam library,** not only the first.
+- **The Riot Client's log cleaner now shows up.** Riot writes its name with a space after it, so Prune did not recognise it.
+- **A renamed or second cloud folder is no longer sorted like any other folder.** Prune reads where OneDrive, Dropbox, Google Drive and iCloud keep their folders.
+- **The Disk Map keeps "What grew" after a fast scan,** and shows the dates it compares.
+- **After an uninstall, files moved to Quarantine or the Recycle Bin are no longer called freed.** The space comes back when you empty it.
+- **Free up space measures faster,** and its Recommended and Select everything buttons are easy to see.
+- **Prune uses less memory** after the Organizer's optional model is removed.
+- **A long path in a notice is cut in the middle** instead of running out of its card.
+- **The logo has no white rim.**
+
 ## v4.0.2
 
 Keeps your Quick access pins, and adds Recommended to Full mode.

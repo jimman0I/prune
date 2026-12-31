@@ -143,11 +143,23 @@ impl App {
             whats_new::Msg::Show(Place::Applications) => self.go(Screen::Applications),
             whats_new::Msg::Show(Place::Quarantine) => self.go(Screen::Quarantine),
             whats_new::Msg::Show(Place::Features) => self.go(Screen::Features),
-            whats_new::Msg::Show(Place::SettingsGeneral) => {
-                let shown = self.settings_update(crate::settings::Msg::Show(Tab::General));
-                Task::batch([shown, self.go(Screen::Settings)])
-            }
+            whats_new::Msg::Show(Place::DiskMap) => self.go(Screen::DiskMap),
+            whats_new::Msg::Show(Place::DeepClean) => self.go(Screen::DeepClean),
+            whats_new::Msg::Show(Place::Organizer) => self.go_if_added(Screen::Organizer),
+            whats_new::Msg::Show(Place::FreshSetup) => self.go_if_added(Screen::FreshSetup),
+            whats_new::Msg::Show(Place::SettingsGeneral) => self.show_settings(Tab::General),
+            whats_new::Msg::Show(Place::Appearance) => self.show_settings(Tab::Appearance),
         };
         Task::batch([saved, closed, gone])
+    }
+
+    fn go_if_added(&mut self, screen: Screen) -> Task<Message> {
+        let screen = if screen.is_on(self.modules()) { screen } else { Screen::Features };
+        self.go(screen)
+    }
+
+    fn show_settings(&mut self, tab: Tab) -> Task<Message> {
+        let shown = self.settings_update(crate::settings::Msg::Show(tab));
+        Task::batch([shown, self.go(Screen::Settings)])
     }
 }

@@ -8,7 +8,8 @@ $IP=[Windows.Automation.InvokePattern]::Pattern; $SP=[Windows.Automation.Selecti
 $data="$env:APPDATA\Prune"; $local="$env:LOCALAPPDATA\Prune"
 function Say($t){ "$(Get-Date -f HH:mm:ss) $($t -join "`r`n     ")" | Add-Content $log -Encoding utf8 }
 function Check($what,$ok,$why=''){ Say "$(if($ok){'PASS'}else{'FAIL'}) $what$(if($why -ne ''){" | $why"})"; if(!$ok){ $script:fails++; Shot "fail$($script:fails)" } }
-function Shot($n){ $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save("$o\$n.png"); $g.Dispose(); $i.Dispose() }
+# The copy skips pixels of exactly 13,11,12 (GDI+ marks its buffer with it), so the picture starts that colour.
+function Shot($n){ $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.Clear([Drawing.Color]::FromArgb(13,11,12)); $g.CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save("$o\$n.png"); $g.Dispose(); $i.Dispose() }
 function Win { foreach($r in Get-Process Prune -ErrorAction Ignore){ $h=[W]::Top($r.Id,$false); if($h -ne 0){ return $A::FromHandle($h) } } }
 function All { $w=Win; if($w){ $w.FindAll($Tree::Descendants,$any) } }
 function Names { All | % { "[$($_.Current.ControlType.ProgrammaticName -replace 'ControlType.')$(if(!$_.Current.IsEnabled){' off'})] $($_.Current.Name)" } }
