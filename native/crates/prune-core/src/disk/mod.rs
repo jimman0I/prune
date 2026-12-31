@@ -4,7 +4,7 @@
 //! reads the drive's own file table ([`ntfs`], administrator only), the folder
 //! walk opens every folder ([`walk`], no permission needed). Both give the same
 //! [`Tree`], and everything the screen shows is worked out from that.
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 pub mod archive;
 pub mod biggest;
@@ -81,7 +81,7 @@ pub struct Folded {
     #[serde(rename = "a", default, skip_serializing_if = "Option::is_none")]
     pub allocated: Option<u64>,
     /// What types they were; only on blocks big enough for it to be worth it.
-    #[serde(rename = "e", default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(rename = "e", default, skip_serializing_if = "Vec::is_empty", deserialize_with = "snug")]
     pub exts: Vec<ExtRow>,
 }
 
@@ -90,6 +90,21 @@ pub struct Folded {
 pub struct Counts {
     pub files: u64,
     pub folders: u64,
+}
+
+/// Reads a list without the room for more that reading leaves behind: most
+/// folders hold a few things, and what was kept spare for them took as much
+/// memory again as the scan.
+pub(crate) fn snug<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Vec<T>, D::Error> {
+    let mut list = Vec::deserialize(d)?;
+    list.shrink_to_fit();
+    Ok(list)
+}
+
+fn snug_or_none<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<Node>>, D::Error> {
+    let mut list: Option<Vec<Node>> = Option::deserialize(d)?;
+    list.iter_mut().for_each(Vec::shrink_to_fit);
+    Ok(list)
 }
 
 /// A file or a folder. Names only: where it is follows from its place in the tree.
@@ -117,7 +132,7 @@ pub struct Node {
     pub links: Option<u16>,
     /// What is inside, largest first. `None` for a file, and for a folder past
     /// the depth the scan keeps.
-    #[serde(rename = "c", default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "c", default, skip_serializing_if = "Option::is_none", deserialize_with = "snug_or_none")]
     pub children: Option<Vec<Node>>,
     #[serde(rename = "g", default, skip_serializing_if = "Option::is_none")]
     pub folded: Option<Box<Folded>>,

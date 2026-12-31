@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::paths::join;
-use super::{Counts, Folded, Kind, Mark, Node, Tree, sort_by_size};
+use super::{Counts, Folded, Kind, Mark, Node, Tree, snug, sort_by_size};
 
 pub const VERSION: u64 = 1;
 const MAX_NODES: u64 = 3_000_000;
@@ -56,7 +56,7 @@ pub struct Folder {
     pub own_files: Option<u64>,
     #[serde(rename = "fb", default, skip_serializing_if = "Option::is_none", deserialize_with = "figure")]
     pub own_bytes: Option<u64>,
-    #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty", deserialize_with = "snug")]
     pub children: Vec<Folder>,
 }
 

@@ -25,6 +25,7 @@ use crate::applications::view::scrollbar_style;
 use crate::applications::widgets::{IconHandle, LINE, TICK, icon, label, mono_label, mono_plain, plain, with_alpha};
 use crate::measure;
 use crate::screen::geist;
+use crate::soft::{Face, Look, SoftButton};
 use crate::theme::Palette;
 
 pub const FILTER_ID: &str = "deep-clean-filter";
@@ -301,7 +302,7 @@ pub fn view<'a>(s: &'a DeepClean, c: Ctx<'a>) -> Element<'a, Msg> {
         let width = (size.width - SCROLLBAR).max(0.0);
         let mut col = column![];
         if !s.cleaning {
-            col = col.push(filter_row(s, &c, size.width)).push(hairline(p.border_subtle));
+            col = col.push(filter_row(s, &c, size.width)).push(picks(s, &c)).push(hairline(p.border_subtle));
         }
         col.push(list(s, &c, width)).into()
     });
@@ -349,6 +350,51 @@ fn filter_row<'a>(s: &'a DeepClean, c: &Ctx<'a>, width: f32) -> Element<'a, Msg>
         .padding([8.0, 12.0])
         .align_y(Alignment::Center)
         .into()
+}
+
+/// Whether each of the three choices can be pressed now.
+pub fn choices(s: &DeepClean, c: &Ctx) -> [(String, Option<Msg>); 3] {
+    let idle = !s.cleaning;
+    [
+        (c.t("guide.recommended"), idle.then_some(Msg::SelectRecommended)),
+        (c.t("deepClean.footer.selectEverything"), idle.then_some(Msg::SelectEverything)),
+        (c.t("applications.clearSelection"), (idle && !s.selected.is_empty()).then_some(Msg::ClearSelection)),
+    ]
+}
+
+/// What to tick, in one press. Right above the boxes it ticks: as words in the
+/// bar at the foot of the window, nobody saw them.
+fn picks<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let [(recommended, take), (everything, all), (clear, none)] = choices(s, c);
+    let quiet = |fill: Color, border: Color| Face { fill, border, ink: p.text_primary };
+    let other = Look {
+        rest: quiet(p.surface_subtle, p.control_border),
+        hover: quiet(p.surface_hover, p.control_border_hover),
+        press: quiet(p.surface_strong, p.control_border_hover),
+        selected: None,
+        border_width: 1.0,
+        radius: 8.0,
+    };
+    // The colours of the mark its rows carry.
+    let ours = |fill: Color| Face { fill, border: p.accent_primary, ink: p.accent_primary };
+    let strong = with_alpha(p.accent_primary, (p.accent_primary_soft.a * 1.8).min(1.0));
+    let first = Look { rest: ours(p.accent_primary_soft), hover: ours(strong), press: ours(strong), ..other };
+    let off = |look: Look| {
+        let dim = |f: Face| Face {
+            fill: Color::TRANSPARENT,
+            border: f.border.scale_alpha(0.45),
+            ink: f.ink.scale_alpha(0.45),
+        };
+        Look { rest: dim(look.rest), ..look }
+    };
+    let one = |word: String, look: Look, says: Option<Msg>| {
+        let look = if says.is_some() { look } else { off(look) };
+        let word = container(plain(word, 12.5).font(geist(font::Weight::Medium))).center_y(28);
+        SoftButton::new(word, look).padding([1.0, 13.0]).on_press_maybe(says)
+    };
+    let buttons = row![one(recommended, first, take), one(everything, other, all), one(clear, other, none)].spacing(8);
+    container(buttons.wrap().vertical_spacing(8)).padding(Padding { bottom: 10.0, ..[0.0, 12.0].into() }).into()
 }
 
 fn list<'a>(s: &'a DeepClean, c: &Ctx<'a>, width: f32) -> Element<'a, Msg> {

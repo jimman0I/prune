@@ -164,10 +164,12 @@ fn clean_stays_disabled_until_something_ticked_is_measured() {
 }
 
 #[test]
-fn the_full_list_has_a_recommended_choice_beside_everything() {
+fn what_to_tick_is_not_chosen_down_here_where_nobody_saw_it() {
     let s = Screen::usual();
-    let links = pressable(s.footer(), Size::new(1400.0, 400.0));
-    assert!(links.contains("SelectRecommended") && links.contains("SelectEverything"), "{links}");
+    let bar = pressable(s.footer(), Size::new(1400.0, 400.0));
+    for one in ["SelectRecommended", "SelectEverything", "ClearSelection"] {
+        assert!(!bar.contains(one), "{one} in {bar}");
+    }
 }
 
 #[test]
@@ -211,7 +213,7 @@ fn the_hint_goes_once_a_scan_has_run() {
 
 #[test]
 fn it_says_what_clean_does_with_the_files() {
-    let mut s = Screen::usual();
+    let s = Screen::usual();
     for (mode, words) in [
         (Mode::Quarantine, "Moves to Quarantine."),
         (Mode::Recycle, "Moves to the Recycle Bin."),
@@ -219,8 +221,6 @@ fn it_says_what_clean_does_with_the_files() {
     ] {
         assert_eq!(footer::mode_words(mode, &s.ctx()), words);
     }
-    s.send(Msg::Toggle("cache".into()));
-    assert!(pressable(s.footer(), Size::new(1400.0, 400.0)).contains("ClearSelection"));
 }
 
 /* ------------------------------------------------------------ the question */
@@ -277,7 +277,7 @@ fn cancel_becomes_stop_once_the_clean_runs_and_stop_says_it_is_stopping() {
     let number = s.clean();
     let running = pressable(s.footer(), size);
     assert!(running.contains("StopClean") && !running.contains("CancelAsk"), "{running}");
-    assert!(!running.contains("DeleteNow") && !running.contains("ClearSelection"), "{running}");
+    assert!(!running.contains("DeleteNow"), "{running}");
     assert!(s.send(Msg::StopClean).contains(&Effect::StopClean));
     assert!(s.s.stopping);
     // Nothing is left to press: the rule it is on is finished first.

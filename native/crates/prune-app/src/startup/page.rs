@@ -3,8 +3,10 @@
 use iced::widget::{Row, button, column, container, mouse_area, responsive, row, space, stack, text, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
 use prune_core::i18n::{FluentValue, count};
+use prune_core::startup::careful::careful;
 use prune_core::startup::model::{Group, Item};
 
+use super::careful::reason;
 use super::picks::mark_words;
 use super::state::{Msg, Startup, Which};
 use crate::applications::grid::share;
@@ -426,6 +428,9 @@ fn names<'a>(
     let ink = if item.enabled { p.text_primary } else { p.text_secondary };
     let mut lines = column![plain(measure::fit(&item.name, width, 12.5, false), 12.5).color(ink)].spacing(2);
     lines = lines.push(mark_words(item, c.catalog).map(|w| recommended_mark(w, p)));
+    if let Some(why) = careful(item) {
+        lines = lines.push(label(reason(c.catalog, why), 11.0, p.warning));
+    }
     if let Some(note) = item.note.filter(|_| !note_said) {
         lines = lines.push(label(note, 11.0, p.text_muted));
     }

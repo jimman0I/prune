@@ -75,6 +75,8 @@ fn body<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, wide: bool) -> Element<'a, M
     }
     if let Some(growth) = s.grown() {
         out = out.push(scan::under(scan::growth(s, growth, c, width), 16.0));
+    } else if s.comparing() {
+        out = out.push(scan::under(scan::comparing(c), 16.0));
     }
     if shown.picture.is_none() {
         out = out.push(scan::under(label(c.t("diskMapV3.crawl.partialNote"), 12.5, p.text_secondary), 12.0));

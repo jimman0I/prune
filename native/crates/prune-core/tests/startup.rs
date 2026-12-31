@@ -9,14 +9,14 @@ use prune_core::programs::protection::canonical;
 use prune_core::programs::running::ProcessInfo;
 use prune_core::removal::model::RegistryTarget;
 use prune_core::startup::approved::{self, bytes, is_enabled, kind_for};
+use prune_core::startup::careful::{Careful, careful};
 use prune_core::startup::change::{
-    self, Change, Kind, add_shortcut, add_value, approve, arguments_of, refusal, switching,
+    self, Change, Kind, add_shortcut, add_value, app_is_on, approve, arguments_of, refusal, switch_app, switching,
 };
 use prune_core::startup::export::{Format, Words, write};
 use prune_core::startup::icons::{source_of, started_by_updater};
 use prune_core::startup::model::{
-    Action, Counts, Item, Raw, Source, actions, appx_name, broken_batch, counts, disabled_batch, filter, group,
-    normalize, removal,
+    Action, Counts, Item, Raw, Source, actions, broken_batch, counts, disabled_batch, filter, group, normalize, removal,
 };
 use prune_core::startup::places::RunKey;
 use prune_core::startup::processes::split_task;
@@ -107,10 +107,33 @@ fn an_entry_is_checked_only_where_it_names_a_full_path() {
     assert_eq!(expanded.exists, Some(true), "{:?}", expanded.executable);
     assert_eq!(normalize(run("", "x.exe")), None);
     assert_eq!(normalize(run("Empty", "  ")), None);
-    let store = Raw { name: "Microsoft.Todos".into(), source: Source::Appx, enabled: Some(false), ..Raw::default() };
+    let store = Raw { name: "Microsoft To Do".into(), source: Source::Appx, enabled: Some(false), ..Raw::default() };
     let store = item(store);
-    assert_eq!((store.name.as_str(), store.enabled), ("Todos", false));
-    assert_eq!((appx_name("App"), appx_name("Odd.")), ("App", "Odd."));
+    assert_eq!((store.name.as_str(), store.enabled), ("Microsoft To Do", false));
+}
+
+/// Rewards is `Microsoft.24183918CCDA` to its package: no name to put in a list.
+#[test]
+fn a_store_app_goes_by_the_name_windows_shows_for_it() {
+    use prune_core::startup::appx::{is_of_family, text_reference};
+    let package = "Maker.App_2.1.0.0_x64__8wekyb3d8bbwe";
+    assert!(is_of_family(package, "maker.app_8wekyb3d8bbwe"));
+    for other in ["Maker.App_other", "Maker.Apple_8wekyb3d8bbwe", "Maker.App", ""] {
+        assert!(!is_of_family(package, other), "{other}");
+    }
+    // What updates leave behind, and a bundle's own record: no texts to look a name up in.
+    for piece in ["split.scale-150", "split.language-el", "~"] {
+        let package = format!("Maker.App_1.9.0.0_neutral_{piece}_8wekyb3d8bbwe");
+        assert!(!is_of_family(&package, "Maker.App_8wekyb3d8bbwe"), "{package}");
+    }
+    assert!(is_of_family("Maker.Shell_1.0.0.0_neutral_neutral_cw5n1h2txyewy", "Maker.Shell_cw5n1h2txyewy"));
+    assert_eq!(text_reference(package, "Crosshair X"), None, "a name that is written out is the name");
+    let asked = |declared| text_reference(package, declared).unwrap();
+    let whole = |text: &str| format!("@{{{package}?ms-resource://{text}}}");
+    assert_eq!(asked("ms-resource:AppName"), whole("Maker.App/Resources/AppName"));
+    assert_eq!(asked("ms-resource:/Core/AppName"), whole("Maker.App/Core/AppName"));
+    assert_eq!(asked("ms-resource://Maker.App/Core/AppName"), whole("Maker.App/Core/AppName"));
+    assert_eq!(asked("@{ready?x}"), "@{ready?x}");
 }
 
 #[test]
@@ -257,7 +280,11 @@ fn each_kind_of_entry_is_switched_where_windows_keeps_it() {
     let policy = item(Raw { registry_key: Some(POLICY), location: "Run (policy)", ..run("A", "a.exe") });
     assert!(once.note.unwrap().contains("RunOnce") && policy.note.unwrap().contains("policy"));
     assert!(kind_for(&once).is_none() && switching(&policy, true).is_none());
-    assert!(from(Source::Appx, "Windows app", "x").note.unwrap().contains("Store app"));
+    let app = from(Source::Appx, "Windows app", r"Maker.Chat_abc\Start");
+    assert_eq!(
+        (app.note, switching(&app, false)),
+        (None, Some(Change::App { key: r"Maker.Chat_abc\Start".into(), enabled: false }))
+    );
     assert!(approved::refusal(&task).is_none());
     assert!(
         Change::Approve { machine: false, kind: r"..\Run".into(), name: "x".into(), enabled: true }.apply().is_err()
@@ -269,6 +296,7 @@ fn a_change_survives_the_trip_to_an_elevated_prune() {
     let all = [
         Change::Approve { machine: true, kind: "Run".into(), name: "É".into(), enabled: true },
         Change::Task { key: r"\a".into(), enabled: false },
+        Change::App { key: r"a\b".into(), enabled: false },
         Change::Service { name: "s".into(), enabled: true },
         Change::ServiceProcess { name: "s".into(), run: true },
         Change::Add { name: "n".into(), command: "c".into(), machine: true, kind: Kind::RunOnce },
@@ -276,6 +304,63 @@ fn a_change_survives_the_trip_to_an_elevated_prune() {
     for change in all {
         let text = serde_json::to_string(&change).unwrap();
         assert_eq!(serde_json::from_str::<Change>(&text).unwrap(), change, "{text}");
+    }
+}
+
+/// A Store app's startup task as Windows keeps it, in a throwaway key.
+#[test]
+fn a_store_app_is_switched_the_way_windows_does_it() {
+    let key = Key::new("app");
+    let reg = |args: &[&str]| {
+        let done = std::process::Command::new("reg.exe").args(args).output().unwrap();
+        (done.status.success(), String::from_utf8_lossy(&done.stdout).into_owned())
+    };
+    let task = |name: &str| format!(r"{}\Maker.Chat_abc\{name}", key.0.replacen("HKCU:", "HKCU", 1));
+    let make = |name: &str, state: u32| {
+        let state = state.to_string();
+        assert!(reg(&["add", &task(name), "/v", "State", "/t", "REG_DWORD", "/d", &state, "/f"]).0);
+    };
+    // The type and the number, as Windows' own tool writes them.
+    let value = |name: &str, value: &str| {
+        let (_, said) = reg(&["query", &task(name), "/v", value]);
+        said.lines()
+            .find(|l| l.trim_start().starts_with(value))
+            .map(|l| l.split_whitespace().skip(1).collect::<Vec<_>>().join(" "))
+    };
+    let dword = |n: u32| Some(format!("REG_DWORD {n:#x}"));
+    make("Start", 2);
+    assert!(!switch_app(&key.0, r"Maker.Chat_abc\Start", false, 1_796_627_987).unwrap());
+    // Off because the person said so, which the app itself cannot undo.
+    assert_eq!(value("Start", "State"), dword(1));
+    assert_eq!(value("Start", "LastDisabledTime"), Some(format!("REG_QWORD {:#x}", 1_796_627_987_u64)));
+    assert!(switch_app(&key.0, r"Maker.Chat_abc\Start", true, 5).unwrap());
+    assert_eq!(value("Start", "State"), dword(2));
+    assert_eq!(value("Start", "UserEnabledStartupOnce"), dword(1));
+    // Set by an organisation's policy: neither is Prune's to change.
+    for (name, state) in [("Kept off", 3), ("Kept on", 4)] {
+        make(name, state);
+        assert!(switch_app(&key.0, &format!(r"Maker.Chat_abc\{name}"), true, 5).unwrap_err().words.contains("policy"));
+        assert_eq!(value(name, "State"), dword(state));
+    }
+    // One that is gone is not made up.
+    assert!(switch_app(&key.0, r"Maker.Chat_abc\Gone", true, 5).is_err());
+    assert_eq!(value("Gone", "State"), None);
+    assert!(app_is_on(2) && app_is_on(4) && !app_is_on(0) && !app_is_on(1) && !app_is_on(3));
+}
+
+#[test]
+fn what_would_be_missed_is_known_by_its_program() {
+    let of = |path: &str| careful(&item(run("A", path)));
+    assert_eq!(of(r"C:\WINDOWS\system32\SecurityHealthSystray.exe"), Some(Careful::Security));
+    let defender = r"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe";
+    assert_eq!(of(&format!("\"{defender}\"")), Some(Careful::Security));
+    let sound = r"C:\Windows\System32\DriverStore\FileRepository\realtek.inf_amd64_1\RtkAudUService64.exe -background";
+    assert_eq!(of(sound), Some(Careful::Driver));
+    assert_eq!(of(r"C:\Windows\system32\ctfmon.exe"), Some(Careful::Input));
+    for ordinary in
+        [r"C:\Program Files\Steam\steam.exe -silent", r"C:\Games\DriverStore helper\x.exe", "rundll32.exe a.dll,b"]
+    {
+        assert_eq!(of(ordinary), None, "{ordinary}");
     }
 }
 

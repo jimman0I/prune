@@ -15,6 +15,7 @@ use prune_core::leftovers::modes::FileRoot;
 use prune_core::leftovers::registry::RegistryRoots;
 use prune_core::leftovers::scan::{
     Feed, ScanContext, ScanRequest, ScanSources, finish_files, finish_registry, finish_tasks, scan_for_leftovers,
+    without_nested,
 };
 use prune_core::leftovers::services::ServiceRecord;
 use prune_core::leftovers::tasks::TaskRecord;
@@ -880,4 +881,23 @@ fn safe_does_not_guess_by_the_folders_name() {
     let gone = b.0.join("VLC").display().to_string();
     let request = ScanRequest { anchors: anchors(Some(&gone), None), ..req("VLC media player", "", ScanMode::Safe) };
     assert!(scan_for_leftovers(&request, &[], &src).files.items.is_empty());
+}
+
+#[test]
+fn a_folder_inside_a_listed_one_is_not_listed_again() {
+    let item = |path: &str, confidence| FileItem { size_bytes: 80, confidence: Some(confidence), ..f(path) };
+    let left = |items: Vec<FileItem>| -> Vec<String> {
+        let result = ScanResult { files: Group::of(items), ..ScanResult::default() };
+        without_nested(result).files.items.into_iter().map(|i| i.path).collect()
+    };
+    use Confidence::*;
+    // A game that names its folder and, for its icon, a folder in it.
+    let game = left(vec![item(r"C:\Games\Over\_retail_", Certain), item(r"c:\games\over\", Certain)]);
+    assert_eq!(game, [r"c:\games\over\"]);
+    // One that only starts with the same letters is another folder.
+    let beside = [r"C:\Games\Over", r"C:\Games\Overlay"];
+    assert_eq!(left(beside.map(|p| item(p, Certain)).to_vec()), beside);
+    // The outer one is not ticked: the inner one has to stay to be.
+    let unsure = [(r"C:\Games\Over", Possible), (r"C:\Games\Over\_retail_", Certain)];
+    assert_eq!(left(unsure.map(|(p, c)| item(p, c)).to_vec()).len(), 2);
 }

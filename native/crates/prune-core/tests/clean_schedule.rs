@@ -297,7 +297,10 @@ fn a_scheduled_run_never_searches_the_whole_profile() {
     let left_out: Vec<_> =
         all.iter().filter(|r| !measured.iter().any(|m| m.id == r.id)).map(|r| (r.id.as_str(), r.recommended)).collect();
     assert_eq!(left_out.len(), 5, "{left_out:?}");
-    assert!(left_out.iter().all(|(id, recommended)| id.starts_with("deepscan_") && !recommended));
+    assert!(left_out.iter().all(|(id, _)| id.starts_with("deepscan_")));
+    // The other three can each be the only copy of something.
+    let harmless: Vec<_> = left_out.iter().filter(|(_, recommended)| *recommended).map(|(id, _)| *id).collect();
+    assert_eq!(harmless, ["deepscan_ds_store", "deepscan_thumbs_db"]);
     // A rule that does more than search is still measured for the rest.
     let mixed = parse_rules(
         r#"[{"id":"m","category":"c","name":"n","actions":[

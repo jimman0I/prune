@@ -37,6 +37,11 @@ pub enum Change {
         key: String,
         enabled: bool,
     },
+    /// A Store app's own startup task, `<package family>\<task>`.
+    App {
+        key: String,
+        enabled: bool,
+    },
     Service {
         name: String,
         enabled: bool,
@@ -84,6 +89,36 @@ pub fn approve(key: &str, name: &str, enabled: bool, now_ms: u64) -> Result<bool
     Ok(approved::is_enabled(Some(&after)))
 }
 
+/// Windows' states of a Store app's startup task: 0 off, 1 off because the person
+/// said so (the app cannot undo it), 2 on, 3 and 4 off and on by policy.
+pub fn app_is_on(state: u32) -> bool {
+    matches!(state, 2 | 4)
+}
+
+/// Switches the task `key` under `root` as Windows' Startup Apps page does, and
+/// reads back what Windows now has.
+pub fn switch_app(root: &str, key: &str, enabled: bool, now_secs: u64) -> Result<bool, Problem> {
+    let path = format!(r"{root}\{key}");
+    let state = |key: &Key| match key.value("State") {
+        Some(Value::Dword(state)) => Some(state),
+        _ => None,
+    };
+    // Only one that is there: writing would make up a task Windows does not know.
+    let was = open_key(&path).as_ref().and_then(state).ok_or(STALE)?;
+    if was > 2 {
+        return Err("This app\u{2019}s startup is set by a policy on this PC.".into());
+    }
+    let (root, path) = root_of(&path).ok_or("That is not a registry key.")?;
+    let key = Key::create(root, path)?;
+    key.set_dword("State", if enabled { 2 } else { 1 })?;
+    if enabled {
+        key.set_dword("UserEnabledStartupOnce", 1)?;
+    } else {
+        key.set_qword("LastDisabledTime", now_secs)?;
+    }
+    Ok(app_is_on(state(&key).ok_or("The change was written but could not be read back.")?))
+}
+
 /// Adds a value under `key`. One that is already there is never overwritten.
 pub fn add_value(key: &str, name: &str, command: &str) -> Result<(), Problem> {
     let (root, path) = root_of(key).ok_or("That is not a registry key.")?;
@@ -121,6 +156,9 @@ impl Change {
                 approve(&format!(r"{}:\{}\{kind}", hive(*machine), approved::ROOT), name, *enabled, now_ms())
             }
             Change::Task { key, enabled } => task(key, TaskWork::Enable(*enabled)),
+            Change::App { key, enabled } => {
+                switch_app(&format!(r"HKCU:\{}", super::places::APPX_ROOT), key, *enabled, now_ms() / 1000)
+            }
             Change::Service { name, enabled } => service(name, ServiceWork::Automatic(*enabled)),
             Change::ServiceProcess { name, run } => {
                 service(name, if *run { ServiceWork::Start } else { ServiceWork::Stop })
@@ -151,7 +189,7 @@ impl Change {
         match self {
             Change::Approve { machine, .. } | Change::Add { machine, .. } => *machine,
             Change::Service { .. } | Change::ServiceProcess { .. } => true,
-            Change::Task { .. } => false,
+            Change::Task { .. } | Change::App { .. } => false,
         }
     }
 
@@ -197,6 +235,7 @@ const STALE: &str = "That entry is no longer in the startup locations.";
 pub fn switching(item: &Item, enabled: bool) -> Option<Change> {
     match item.source {
         Source::Task => Some(Change::Task { key: item.key.clone()?, enabled }),
+        Source::Appx => Some(Change::App { key: item.key.clone()?, enabled }),
         Source::Service => Some(Change::Service { name: item.key.clone()?, enabled }),
         _ => Some(Change::Approve {
             machine: item.machine,

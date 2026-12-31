@@ -283,7 +283,7 @@ fn a_reader_can_write_in_the_filter() {
 fn a_reader_can_do_a_whole_clean() {
     let mut app = at(Shot::Scanned);
     let first = app.deep_clean().selected.clone();
-    press(&mut app, Role::Button, "Clear");
+    press(&mut app, Role::Button, "Clear selection");
     assert!(app.deep_clean().selected.is_empty());
     assert!(find(&app, Role::Button, "Clean").1.is_disabled());
     press(&mut app, Role::Button, "Select everything");
@@ -313,9 +313,9 @@ fn what_happens_is_said_once_and_not_rule_by_rule() {
     assert_ne!(said(&at(Shot::Scanned)), running);
 
     let done = said(&at(Shot::CleanedToQuarantine));
-    assert!(done.contains("Moved 4.3 GB to Quarantine."), "{done}");
+    assert!(done.contains("Moved 4.4 GB to Quarantine."), "{done}");
     let ask = said(&at(Shot::Confirm));
-    assert!(ask.contains("Move 48 items (4.3 GB) to Quarantine?"), "{ask}");
+    assert!(ask.contains("Move 50 items (4.4 GB) to Quarantine?"), "{ask}");
 }
 
 #[test]

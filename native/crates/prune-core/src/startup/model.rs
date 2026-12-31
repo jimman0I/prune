@@ -74,14 +74,6 @@ impl Item {
     }
 }
 
-/// A Store package's own name out of its identity: `Microsoft.Todos` -> `Todos`.
-pub fn appx_name(package: &str) -> &str {
-    match package.rsplit_once('.') {
-        Some((_, tail)) if !tail.is_empty() => tail,
-        _ => package,
-    }
-}
-
 /// `None` for an entry with no name, or no command where one belongs.
 pub fn normalize(raw: Raw) -> Option<Item> {
     let command = raw.command.trim().to_owned();
@@ -94,7 +86,7 @@ pub fn normalize(raw: Raw) -> Option<Item> {
     let scope = if raw.machine { "machine" } else { "user" };
     let mut item = Item {
         id: format!("{}:{scope}:{}:{}", raw.source.word(), raw.location, raw.key.as_deref().unwrap_or(&raw.name)),
-        name: if raw.source == Source::Appx { appx_name(&raw.name).to_owned() } else { raw.name.clone() },
+        name: raw.name.clone(),
         approved_name: raw.approved_name.unwrap_or(raw.name),
         machine: raw.machine,
         location: raw.location.to_owned(),

@@ -151,10 +151,10 @@ pub fn save_auto(letter: char, tree: Arc<Tree>, source: Source, capacity: Option
     let save = move || {
         let archive = compact(&tree, &format!("{letter}:"));
         let details = Details { label, source, truncated: false };
-        // Nobody asked for it, so nobody is told when it does not work.
+        // Nobody asked for it, so nothing is said when it does not work.
         Library::system().save_auto(letter, capacity, archive, &details).is_ok()
     };
-    answered(save, || false).then(move |ok| if ok { Task::done(Msg::AutoSaved(letter)) } else { Task::none() })
+    answered(save, || false).map(move |saved| Msg::AutoSaved(letter, saved))
 }
 
 pub fn move_it(subject: Box<Subject>) -> Task<Msg> {

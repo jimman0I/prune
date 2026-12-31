@@ -19,7 +19,7 @@ use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use super::cancel::Cancel;
-use crate::programs::walk::{ReadDirError, list_tree, read_dir_checked};
+use crate::programs::walk::{ReadDirError, list_trees, read_dir_checked, walk_threads};
 
 /// One real file a rule's paths currently match.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -155,37 +155,58 @@ pub fn collect_files(
     exclude_names: Option<&HashSet<String>>,
     files_only: bool,
 ) {
-    collect_files_until(target, sink, denied, exclude_names, files_only, &Cancel::never());
+    collect_files_until(&[target.to_owned()], sink, denied, exclude_names, files_only, &Cancel::never());
 }
 
-/// [`collect_files`] that stops, quietly, once `cancel` is set. What it had
+/// Targets looked at by one thread: fewer than this need no second one.
+const A_THREADS_WORTH: usize = 256;
+
+/// What each target is, in their order. `metadata` follows a link: a matched path
+/// may itself be a junction. Tens of thousands of them, one after another, take
+/// longer than the walk that follows.
+fn look_at(targets: &[String], cancel: &Cancel) -> Vec<std::io::Result<std::fs::Metadata>> {
+    let look = |some: &[String]| -> Vec<_> {
+        some.iter().take_while(|_| !cancel.is_cancelled()).map(std::fs::metadata).collect()
+    };
+    if targets.len() <= A_THREADS_WORTH {
+        return look(targets);
+    }
+    let share = targets.len().div_ceil(walk_threads()).max(A_THREADS_WORTH);
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = targets.chunks(share).map(|some| scope.spawn(move || look(some))).collect();
+        parts.into_iter().flat_map(|p| p.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    })
+}
+
+/// [`collect_files`] for several targets, in one walk, that stops, quietly, once
+/// `cancel` is set. What it had
 /// already handed to `sink` stays handed; the caller decides what a cut-short
 /// walk means (a scan drops it).
 pub fn collect_files_until(
-    target: &str,
+    targets: &[String],
     sink: &mut dyn FnMut(FoundFile),
     denied: &mut Vec<String>,
     exclude_names: Option<&HashSet<String>>,
     files_only: bool,
     cancel: &Cancel,
 ) {
-    // `metadata` follows a link: the matched path itself may be a junction.
-    match std::fs::metadata(target) {
-        Err(e) => {
-            if is_denied(&e) {
-                denied.push(target.to_owned());
+    let mut folders = Vec::new();
+    for (target, meta) in targets.iter().zip(look_at(targets, cancel)) {
+        if cancel.is_cancelled() {
+            return;
+        }
+        match meta {
+            Err(e) if is_denied(&e) => denied.push(target.clone()),
+            Err(_) => {}
+            Ok(meta) if meta.is_file() => {
+                sink(FoundFile { path: target.clone(), size_bytes: meta.len(), mtime_ms: modified_ms(&meta) });
             }
-            return;
+            Ok(meta) if meta.is_dir() && !files_only => folders.push(target.clone()),
+            Ok(_) => {}
         }
-        Ok(meta) if meta.is_file() => {
-            sink(FoundFile { path: target.to_owned(), size_bytes: meta.len(), mtime_ms: modified_ms(&meta) });
-            return;
-        }
-        Ok(meta) if !meta.is_dir() || files_only => return,
-        Ok(_) => {}
     }
 
-    list_tree(target.to_owned(), &mut |dir, depth, listing, next| {
+    list_trees(folders, &mut |dir, depth, listing, next| {
         if cancel.is_cancelled() {
             return ControlFlow::Break(());
         }
@@ -256,9 +277,7 @@ pub fn walk_paths(
         if !is_drive(drive) || expanded.trim_start().starts_with(r"\\") {
             continue;
         }
-        for matched in resolve_glob(drive, rest) {
-            collect_files_until(&matched, sink, denied, exclude.as_ref(), files_only, &Cancel::never());
-        }
+        collect_files_until(&resolve_glob(drive, rest), sink, denied, exclude.as_ref(), files_only, &Cancel::never());
     }
 }
 

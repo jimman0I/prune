@@ -2,6 +2,9 @@
 //! browserExtensions.test.js and firefoxExtensions.test.js, and checked
 //! against what 3.x returned on the same machine.
 
+#[path = "support/gone.rs"]
+mod gone;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -213,6 +216,7 @@ fn scratch(name: &str) -> PathBuf {
     ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
+    gone::when_over(&dir);
     dir
 }
 

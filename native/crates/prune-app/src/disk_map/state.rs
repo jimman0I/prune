@@ -229,7 +229,8 @@ pub enum Msg {
     Moved(Box<Subject>, Result<String, MoveError>),
     /// An Undo brought these Quarantine batches back.
     Restored(Vec<String>),
-    AutoSaved(char),
+    /// A scan was saved to be compared later, or could not be.
+    AutoSaved(char, bool),
     FoldGrowth,
     OpenSaved,
     ShowSaved(Arc<(Meta, Tree)>),
@@ -375,6 +376,9 @@ pub struct DiskMap {
     pub growth: HashMap<char, Arc<GrowthView>>,
     /// Drives scanned since Prune opened, so what grew is worth telling.
     just_saved: BTreeSet<char>,
+    /// Drives whose new scan is not compared with the one before yet, and how
+    /// many of their scans are still being saved.
+    comparing: HashMap<char, u32>,
     pub walk: Option<Walk>,
     /// Why the walk of a folder failed.
     pub failed: Option<(String, String)>,
@@ -427,6 +431,7 @@ impl Default for DiskMap {
             last: HashMap::new(),
             growth: HashMap::new(),
             just_saved: BTreeSet::new(),
+            comparing: HashMap::new(),
             walk: None,
             failed: None,
             scanning: None,
@@ -604,9 +609,17 @@ impl DiskMap {
         let letter = self.letter()?;
         let manual = self.saved.as_ref().is_some_and(|(at, _)| *at == letter);
         let told = self.is_last_scan() || self.just_saved.contains(&letter);
-        (self.remember && !manual && told && self.walking().is_none())
+        (self.remember && !manual && told && !self.comparing.contains_key(&letter) && self.walking().is_none())
             .then(|| self.growth.get(&letter).map(Arc::as_ref))
             .flatten()
+    }
+
+    /// Whether the scan on the page is still being saved and compared, which takes
+    /// a while on a large drive.
+    pub fn comparing(&self) -> bool {
+        self.letter().is_some_and(|l| self.comparing.contains_key(&l))
+            && self.old().is_none()
+            && self.walking().is_none()
     }
 
     /// The path of a row, if it is a thing of its own.
@@ -868,6 +881,8 @@ impl DiskMap {
                     Some(g) => self.growth.insert(letter, g),
                     None => self.growth.remove(&letter),
                 };
+                // Until every scan is saved, this is about the ones before.
+                self.comparing.retain(|l, saving| *l != letter || *saving > 0);
             }
             Msg::Go(path) => return self.go(path, env),
             Msg::Up => {
@@ -1042,7 +1057,16 @@ impl DiskMap {
                     return self.refresh(env);
                 }
             }
-            Msg::AutoSaved(letter) => {
+            Msg::AutoSaved(letter, saved) => {
+                if let Some(saving) = self.comparing.get_mut(&letter) {
+                    *saving = saving.saturating_sub(1);
+                }
+                if !saved {
+                    // What is known is about the scans before this one.
+                    self.comparing.remove(&letter);
+                    self.growth.remove(&letter);
+                    return Vec::new();
+                }
                 self.just_saved.insert(letter);
                 self.last.remove(&letter);
                 return vec![Effect::LoadGrowth(letter)];
@@ -1167,9 +1191,14 @@ impl DiskMap {
         effects
     }
 
-    fn save_auto(&self, letter: char, tree: &Arc<Tree>, source: Source, env: &Env) -> Option<Effect> {
+    fn save_auto(&mut self, letter: char, tree: &Arc<Tree>, source: Source, env: &Env) -> Option<Effect> {
         let capacity = self.drives.iter().flatten().find(|d| d.letter == letter).map(|d| d.total);
         let label = env.ta("diskMapQolV3.auto.label", &format!("{letter}:"));
+        // Something to compare it with: the scan before, of this sitting or the last.
+        let before = matches!(self.last.get(&letter), Some(Last::Found(_))) || self.just_saved.contains(&letter);
+        if env.remember() && (before || self.comparing.contains_key(&letter)) {
+            *self.comparing.entry(letter).or_default() += 1;
+        }
         env.remember().then(|| Effect::SaveAuto { letter, tree: tree.clone(), source, capacity, label })
     }
 

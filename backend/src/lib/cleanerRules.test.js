@@ -1673,8 +1673,8 @@ describe('the Deep scan rules', () => {
     expect(patternsOf('deepscan_thumbs_db')).toEqual(THUMBS_DB);
   });
 
-  it('are never recommended, so nothing ticks them by default', () => {
-    for (const rule of deep) expect(rule.recommended, rule.id).toBe(false);
+  it('recommend only the two that nothing on Windows needs', () => {
+    expect(deep.filter((r) => r.recommended).map((r) => r.id).sort()).toEqual(['deepscan_ds_store', 'deepscan_thumbs_db']);
   });
 
   it('mark the ones that can hold the only copy of something as risky', () => {

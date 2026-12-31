@@ -1,6 +1,9 @@
 //! Other accounts, install-monitor records and the hidden list, ported from
 //! 3.x's otherAccounts.test.js, installTraces.test.js and hiddenPrograms.test.js.
 
+#[path = "support/gone.rs"]
+mod gone;
+
 use std::collections::HashSet;
 
 use prune_core::programs::accounts::*;
@@ -49,6 +52,7 @@ fn scratch(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("prune-traces-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
+    gone::when_over(&dir);
     dir
 }
 

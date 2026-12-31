@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use prune_core::disk::archive::{self, Archive, Folder, TopFile, compact, expand, parse};
-use prune_core::disk::compare::{Caveat, caveats, compare, growth};
+use prune_core::disk::compare::{Caveat, caveats, compare, date_growth, growth};
 use prune_core::disk::memory::{Estimate, Memory, estimate};
 use prune_core::disk::saved::{Details, Library, Meta, Source, is_id};
 use prune_core::disk::{Counts, Folded, Mark, Node, Tree};
@@ -215,6 +215,39 @@ fn what_grew_is_a_few_folders_and_never_the_drive() {
 }
 
 #[test]
+fn a_folder_that_grew_says_when_something_in_it_was_last_written() {
+    const MB: u64 = 1024 * 1024;
+    let at = |mut f: Folder, date: u64| {
+        f.modified = Some(date);
+        f
+    };
+    let scan = |size: u64| {
+        let deep = at(dir("deep", MB, vec![at(dir("later", MB, vec![]), 700)]), 300);
+        let games = at(dir("Games", size, vec![deep]), 200);
+        // Its name begins like the other one's: its file is not in there.
+        let more = at(dir("Games2", 2 * size, vec![]), 100);
+        let mut scan = archive(dir("C:", 3 * size, vec![games, more]));
+        let file =
+            |path: &str, date| TopFile { path: path.into(), size: MB, modified: Some(date), ..TopFile::default() };
+        scan.top = vec![
+            file(r"C:\Games\world.sav", 800),
+            file(r"C:\Games2\save.bin", 850),
+            file(r"C:\Games\wrong.bin", 9_999),
+        ];
+        scan
+    };
+    let newer = scan(50 * MB);
+    let mut c = compare(&scan(10 * MB), &newer, 25);
+    date_growth(&mut c, &newer, 1_000);
+    let rows = growth(&c);
+    let of = |path: &str| rows.iter().find(|r| r.path == path).unwrap().changed;
+    assert_eq!(of(r"C:\Games"), Some(800), "the file, and not the one dated after the scan");
+    assert_eq!(of(r"C:\Games2"), Some(850));
+    date_growth(&mut c, &newer, 750);
+    assert_eq!(growth(&c).iter().find(|r| r.path == r"C:\Games").unwrap().changed, Some(700), "a folder far down");
+}
+
+#[test]
 fn a_comparison_says_what_makes_it_less_sure() {
     let meta = |truncated, capacity_bytes, source| Meta { truncated, capacity_bytes, source, ..Meta::default() };
     let plain = meta(false, Some(100), Source::Fast);
@@ -383,4 +416,15 @@ fn the_time_left_is_only_what_the_last_scan_took() {
     assert_eq!(estimate(Some(8000), 2500), Estimate::Left(6));
     assert_eq!(estimate(Some(8000), 8000), Estimate::Overrun);
     assert_eq!(estimate(Some(1), 0), Estimate::Left(1));
+}
+
+#[test]
+fn a_saved_scan_that_is_read_takes_no_more_room_than_it_needs() {
+    let folders = (1..8).map(|n| dir(&n.to_string(), 1, (0..n).map(|i| dir(&i.to_string(), 1, vec![])).collect()));
+    let saved = archive(dir("C:", 7, folders.collect()));
+    let (read, _) = parse(&serde_json::to_vec(&saved).unwrap()).unwrap();
+    fn spare(f: &Folder) -> usize {
+        f.children.capacity() - f.children.len() + f.children.iter().map(spare).sum::<usize>()
+    }
+    assert_eq!(spare(&read.root), 0);
 }

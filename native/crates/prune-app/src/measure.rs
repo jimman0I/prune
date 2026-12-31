@@ -100,6 +100,31 @@ pub fn fit(text: &str, room: f32, size: f32, monospace: bool) -> String {
     answer
 }
 
+/// A path as it fits in `room` px at `size`: unchanged when it fits, else cut in
+/// the middle, so where it is and the file's own name both stay. Two thirds of
+/// what is kept is the end, which is what tells two files of one folder apart.
+pub fn fit_middle(text: &str, room: f32, size: f32, monospace: bool) -> String {
+    if width(text, size, monospace) <= room {
+        return text.to_owned();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let cut = |kept: usize| {
+        let head = kept / 3;
+        let (start, end) = (&chars[..head], &chars[chars.len() - (kept - head)..]);
+        format!("{}\u{2026}{}", start.iter().collect::<String>(), end.iter().collect::<String>())
+    };
+    let (mut low, mut high) = (0usize, chars.len().saturating_sub(1));
+    while low < high {
+        let middle = (low + high).div_ceil(2);
+        if width(&cut(middle), size, monospace) <= room {
+            low = middle;
+        } else {
+            high = middle - 1;
+        }
+    }
+    cut(low)
+}
+
 type ClampKey = (String, u32, u32, u32, usize);
 
 thread_local! {

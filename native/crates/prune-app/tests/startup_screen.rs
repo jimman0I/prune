@@ -12,6 +12,7 @@ use prune_app::applications::RowMove;
 use prune_app::modal::{Modal, ModalMsg};
 use prune_app::render::{Options, draw_view, narrow_client_px, startup_app};
 use prune_app::startup::add::{self, Add};
+use prune_app::startup::careful;
 use prune_app::startup::effects::answer;
 use prune_app::startup::fixture::{SHOTS, Shot, id_of, items, listed};
 use prune_app::startup::menu::Choice;
@@ -19,6 +20,7 @@ use prune_app::startup::page::widths;
 use prune_app::startup::state::{Said, Taken, Which};
 use prune_app::startup::{Effect, Msg, Startup};
 use prune_app::toast::{ToastAction, Tone};
+use prune_core::startup::careful::Careful;
 use prune_core::startup::change::Kind;
 use prune_core::startup::export::Format;
 use prune_core::startup::model::Action;
@@ -112,7 +114,7 @@ fn a_switch_shows_at_once_and_goes_back_when_it_fails() {
 fn a_declined_prompt_is_no_problem_and_two_can_be_on_their_way() {
     let mut s = listed();
     let (a, b) = (id_of("SecurityHealth"), id_of("Print service"));
-    step(&mut s, Msg::Toggle(a.clone()));
+    step(&mut s, Msg::TurnOff(a.clone()));
     step(&mut s, Msg::Toggle(b.clone()));
     step(&mut s, Msg::Toggled(a, Err(Elevation::Cancelled)));
     assert!(on(&s, "SecurityHealth") && !on(&s, "Print service"));
@@ -124,6 +126,46 @@ fn what_cannot_be_switched_here_is_not() {
     let mut s = listed();
     assert!(step(&mut s, Msg::Toggle(id_of("Finish update"))).is_empty());
     assert!(step(&mut s, Msg::Toggle("no such entry".into())).is_empty());
+}
+
+#[test]
+fn what_would_be_missed_is_asked_about_every_time_it_is_turned_off() {
+    let mut s = listed();
+    let id = id_of("SecurityHealth");
+    let ask = Effect::AskToTurnOff { id: id.clone(), name: "SecurityHealth".into(), why: Careful::Security };
+    assert_eq!(step(&mut s, Msg::Toggle(id.clone())), std::slice::from_ref(&ask));
+    assert!(on(&s, "SecurityHealth") && s.pending.is_empty(), "nothing is changed before the answer");
+    assert_eq!(step(&mut s, Msg::TurnOff(id.clone())), [Effect::Switch { id: id.clone(), enabled: false }]);
+    step(&mut s, Msg::Toggled(id.clone(), Ok(())));
+    // Back on without a question, and off again with one.
+    assert_eq!(step(&mut s, Msg::Toggle(id.clone())), [Effect::Switch { id: id.clone(), enabled: true }]);
+    step(&mut s, Msg::Toggled(id.clone(), Ok(())));
+    assert_eq!(step(&mut s, Msg::Toggle(id.clone())), [ask]);
+    assert!(step(&mut s, Msg::TurnOff("no such entry".into())).is_empty());
+}
+
+#[test]
+fn the_question_names_the_entry_says_why_and_can_be_left() {
+    let mut app = at(Shot::Listed);
+    let id = id_of("SecurityHealth");
+    let answer = |app: &mut App, msg| {
+        let _ = app.update(Message::Modal(ModalMsg::StartupCareful(msg)));
+    };
+    send(&mut app, Msg::Toggle(id.clone()));
+    let said = format!("{:?}", tree(&app.access_snapshot()));
+    assert!(said.contains("Turn off SecurityHealth?") && said.contains("protection"), "{said}");
+    answer(&mut app, careful::Msg::Close);
+    assert!(app.modal().is_none() && on(app.startup(), "SecurityHealth"));
+    send(&mut app, Msg::Toggle(id));
+    answer(&mut app, careful::Msg::TurnOff);
+    assert!(app.modal().is_none() && !on(app.startup(), "SecurityHealth"));
+}
+
+#[test]
+fn the_warning_is_said_with_the_entry_itself() {
+    let app = at(Shot::Listed);
+    let said = format!("{:?}", tree(&app.access_snapshot()));
+    assert_eq!(said.matches("Part of your PC").count(), 1, "{said}");
 }
 
 // -------------------------------------------------------------------- removing

@@ -229,3 +229,25 @@ fn the_app_shows_nothing_and_schedules_nothing_without_toasts() {
     assert!(app.toasts().is_empty());
     assert_eq!(app.toasts().next_wake(0), None);
 }
+
+/// The paths of locked files ran out of the side of the card (seen on the
+/// owner's PC, 4.0.2): whatever their length, nothing is drawn past the words.
+#[test]
+fn long_paths_stay_inside_the_card() {
+    use prune_app::render::{draw_view, register_fonts};
+    register_fonts();
+    let p = prune_app::theme::palette(true);
+    let look = |path: &str| {
+        let mut t = Toasts::with_reduced_motion(true);
+        t.add(NewToast { tone: Tone::Warning, paths: vec![path.into(); 5], ..plain("Skipped 38 locked files.") }, NOW);
+        let view = prune_app::toast::view(&t, NOW, p, prune_app::rail::glass(p, true));
+        draw_view(view, p, true, iced::Size::new(1000, 400), 1.0, &[], None)
+    };
+    let (short, long) = (look("C:"), look(&format!(r"C:\Users\someone\AppData\{}\data_0", r"Cache\".repeat(20))));
+    // 24 to the window's edge, 16 of padding and the 24 px close button.
+    let words_end = 1000 - (prune_app::toast::RIGHT as usize + 16 + 24);
+    let past = (0..400 * 1000)
+        .filter(|i| i % 1000 >= words_end && short.rgba[i * 4..i * 4 + 4] != long.rgba[i * 4..i * 4 + 4])
+        .count();
+    assert_eq!(past, 0, "{past} pixels of a path are drawn past the card's words");
+}

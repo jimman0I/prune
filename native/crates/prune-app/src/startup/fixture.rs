@@ -23,19 +23,22 @@ pub enum Shot {
     NoMatch,
     /// One is being switched, one could not be, one shows its whole path.
     Busy,
+    /// Asked about before it is turned off.
+    Careful,
     Menu,
     Export,
     Add,
     AddFailed,
 }
 
-pub const SHOTS: [Shot; 10] = [
+pub const SHOTS: [Shot; 11] = [
     Shot::Loading,
     Shot::Failed,
     Shot::Empty,
     Shot::Listed,
     Shot::NoMatch,
     Shot::Busy,
+    Shot::Careful,
     Shot::Menu,
     Shot::Export,
     Shot::Add,
@@ -51,6 +54,7 @@ impl Shot {
             Shot::Listed => "listed",
             Shot::NoMatch => "no-match",
             Shot::Busy => "busy",
+            Shot::Careful => "careful",
             Shot::Menu => "menu",
             Shot::Export => "export",
             Shot::Add => "add",
@@ -251,7 +255,7 @@ pub fn show(app: &mut App, shot: Shot) {
     match shot {
         Shot::NoMatch => send(app, Msg::Search("toaster".into())),
         Shot::Busy => {
-            send(app, Msg::Toggle(id_of("SecurityHealth")));
+            send(app, Msg::TurnOff(id_of("SecurityHealth")));
             let refused = Elevation::Failed("Windows still has this entry on after the change.".into());
             send(app, Msg::Toggled(id_of("SecurityHealth"), Err(refused)));
             send(app, Msg::Toggle(id_of("Notes")));
@@ -259,6 +263,7 @@ pub fn show(app: &mut App, shot: Shot) {
             send(app, Msg::Remove(id_of("Old Printer Monitor")));
             send(app, Msg::RemoveAll(Which::Disabled));
         }
+        Shot::Careful => send(app, Msg::Toggle(id_of("SecurityHealth"))),
         Shot::Menu => send(app, Msg::Menu(id_of("Cloud Drive"))),
         Shot::Export => send(app, Msg::ExportMenu),
         Shot::Add | Shot::AddFailed => {

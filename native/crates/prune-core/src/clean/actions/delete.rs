@@ -108,26 +108,21 @@ pub fn scan_matches(
     let mut top = TopFiles::default();
     let (mut size_bytes, mut file_count, mut held_count) = (0u64, 0u64, 0u64);
     let mut denied = Vec::new();
-    for one in matches {
-        if cancel.is_cancelled() {
-            break;
+    let mut sink = |file: FoundFile| {
+        if let Some(counted) = counted.as_deref_mut()
+            && !counted.insert(file.path.to_lowercase())
+        {
+            return;
         }
-        let mut sink = |file: FoundFile| {
-            if let Some(counted) = counted.as_deref_mut()
-                && !counted.insert(file.path.to_lowercase())
-            {
-                return;
-            }
-            if hold_reason(&file.path, file.mtime_ms, &options).is_some() {
-                held_count += 1;
-                return;
-            }
-            size_bytes += file.size_bytes;
-            file_count += 1;
-            top.add(&file.path, file.size_bytes);
-        };
-        collect_files_until(one, &mut sink, &mut denied, exclude.as_ref(), target.files_only, cancel);
-    }
+        if hold_reason(&file.path, file.mtime_ms, &options).is_some() {
+            held_count += 1;
+            return;
+        }
+        size_bytes += file.size_bytes;
+        file_count += 1;
+        top.add(&file.path, file.size_bytes);
+    };
+    collect_files_until(matches, &mut sink, &mut denied, exclude.as_ref(), target.files_only, cancel);
     DeleteScan { size_bytes, file_count, held_count, accessible: denied.is_empty(), files: top.to_vec() }
 }
 

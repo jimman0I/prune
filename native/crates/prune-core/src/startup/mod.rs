@@ -5,6 +5,8 @@
 //! Scheduler and the Service Control Manager directly. What needs an
 //! administrator is a [`change::Change`] handed to a second, elevated Prune.
 pub mod approved;
+pub mod appx;
+pub mod careful;
 pub mod change;
 pub mod export;
 pub mod icons;

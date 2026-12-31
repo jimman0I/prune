@@ -42,7 +42,8 @@ Commands
 Selecting rules
   --rules a,b          Exactly these rule ids.
   --preset recommended The rules the app ticks by default. Skips rules that
-                       lose data (history, cookies, ...): name those with --rules.
+                       lose data (history, cookies, ...) or search the whole
+                       user folder: name those with --rules.
   --except x,y         Leave these out of the selection.
   (preview and list default to every rule; clean requires a selection.)
 
@@ -148,7 +149,8 @@ fn select<'a>(all: &'a [Rule], named: &[String], preset: bool, except: &[String]
     } else {
         let mut seen = HashSet::new();
         if preset {
-            let ticked = all.iter().filter(|r| r.recommended && !r.risky && !r.confirm_every_time);
+            let quick = |r: &&Rule| !r.risky && !r.confirm_every_time && !r.only_searches();
+            let ticked = all.iter().filter(|r| r.recommended).filter(quick);
             selected.extend(ticked.filter(|r| seen.insert(r.id.as_str())));
         }
         for id in named {

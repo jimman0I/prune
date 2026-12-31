@@ -1786,7 +1786,7 @@
       }
     ],
     "is_safe": false,
-    "recommended": false
+    "recommended": true
   },
   {
     "id": "deepscan_thumbs_db",
@@ -1804,6 +1804,6 @@
       }
     ],
     "is_safe": false,
-    "recommended": false
+    "recommended": true
   }
 ]

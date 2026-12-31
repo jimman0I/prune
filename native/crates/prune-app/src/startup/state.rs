@@ -5,6 +5,7 @@ use std::sync::Arc;
 use iced::Point;
 use iced::widget::image;
 use prune_core::programs::icons::IconImage;
+use prune_core::startup::careful::{Careful, careful};
 use prune_core::startup::export::Format;
 use prune_core::startup::model::{
     Action, Batch, Counts, Group, Item, broken_batch, counts, disabled_batch, filter, group, removal,
@@ -39,6 +40,8 @@ pub enum Msg {
     Refresh,
     Search(String),
     Toggle(String),
+    /// Off without the question, which was answered.
+    TurnOff(String),
     Toggled(String, Result<(), Elevation>),
     /// Show or hide the whole of this entry's launch path.
     Path(String),
@@ -85,6 +88,12 @@ pub enum Effect {
     Switch {
         id: String,
         enabled: bool,
+    },
+    /// An entry the person may miss: asked about first.
+    AskToTurnOff {
+        id: String,
+        name: String,
+        why: Careful,
     },
     Process {
         id: String,
@@ -204,11 +213,17 @@ impl Startup {
         if new.is_empty() { Vec::new() } else { vec![Effect::LoadIcons(Arc::new(new))] }
     }
 
-    fn toggle(&mut self, id: String) -> Vec<Effect> {
+    fn toggle(&mut self, id: String, asked: bool) -> Vec<Effect> {
         let Some(item) = self.item(&id).filter(|i| i.note.is_none() && !self.pending.contains_key(&i.id)) else {
             return Vec::new();
         };
         let enabled = !item.enabled;
+        if asked && enabled {
+            return Vec::new();
+        }
+        if let Some(why) = careful(item).filter(|_| !enabled && !asked) {
+            return vec![Effect::AskToTurnOff { name: item.name.clone(), id, why }];
+        }
         self.errors.remove(&id);
         self.pending.insert(id.clone(), enabled);
         self.set(&id, enabled);
@@ -294,7 +309,8 @@ impl Startup {
             }
             Msg::Refresh => return self.changed(),
             Msg::Search(query) => self.query = query,
-            Msg::Toggle(id) => return self.toggle(id),
+            Msg::Toggle(id) => return self.toggle(id, false),
+            Msg::TurnOff(id) => return self.toggle(id, true),
             Msg::Toggled(id, result) => return self.toggled(&id, result),
             Msg::Path(id) => {
                 if !self.paths.remove(&id) {

@@ -145,9 +145,11 @@ impl Library {
         let files = || -> std::io::Result<()> {
             std::fs::create_dir_all(&self.dir)?;
             let file = std::io::BufWriter::new(std::fs::File::create(self.archive_file(&id))?);
-            let mut gz = flate2::write::GzEncoder::new(file, flate2::Compression::default());
-            serde_json::to_writer(&mut gz, archive)?;
-            gz.finish()?.flush()?;
+            let gz = flate2::write::GzEncoder::new(file, flate2::Compression::default());
+            // The JSON comes a few bytes at a time, and each would be a call of its own to pack.
+            let mut json = std::io::BufWriter::with_capacity(1 << 16, gz);
+            serde_json::to_writer(&mut json, archive)?;
+            json.into_inner()?.finish()?.flush()?;
             // The card last: without one there is nothing to list.
             std::fs::write(self.meta_file(&id), serde_json::to_vec(&meta)?)
         };
@@ -232,7 +234,8 @@ impl Library {
     pub fn compare(&self, a: &str, b: &str) -> Option<(Meta, Meta, Comparison)> {
         let (a, b) = (self.load(a)?, self.load(b)?);
         let (older, newer) = if a.0.saved_at <= b.0.saved_at { (a, b) } else { (b, a) };
-        let comparison = compare::compare(&older.1, &newer.1, compare::LIMIT);
+        let mut comparison = compare::compare(&older.1, &newer.1, compare::LIMIT);
+        compare::date_growth(&mut comparison, &newer.1, newer.0.saved_at);
         Some((older.0, newer.0, comparison))
     }
 }

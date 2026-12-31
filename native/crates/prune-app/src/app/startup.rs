@@ -13,6 +13,7 @@ use crate::access::{Laid, lay};
 use crate::applications::RowMove;
 use crate::modal::{Modal, ModalMsg};
 use crate::startup::add::{self, Add};
+use crate::startup::careful::Ask;
 use crate::startup::picks::{self, Picks};
 use crate::startup::state::{Said, Taken, Which};
 use crate::startup::{Effect, Msg, Startup, access, effects, page};
@@ -64,6 +65,14 @@ impl App {
         Task::batch(switched.into_iter().chain([closed]))
     }
 
+    /// The question was answered: this one goes off.
+    pub(super) fn turn_off_asked(&mut self) -> Task<Message> {
+        let Some(Modal::StartupCareful(ask)) = &self.modal else { return Task::none() };
+        let id = ask.id.clone();
+        let closed = self.close_modal(false);
+        Task::batch([self.startup_update(Msg::TurnOff(id)), closed])
+    }
+
     /// Something elsewhere brought entries back.
     pub(super) fn startup_changed(&mut self) -> Task<Message> {
         self.startup_update(Msg::Refresh)
@@ -110,6 +119,10 @@ impl App {
             Effect::ReadSoon => after(SETTLE, Message::Startup(Msg::Refresh)),
             Effect::LoadIcons(items) => effects::load_icons(items).map(Message::Startup),
             Effect::Switch { id, enabled } => effects::switch(id, enabled).map(Message::Startup),
+            Effect::AskToTurnOff { id, name, why } => {
+                self.modal = Some(Modal::StartupCareful(Ask { id, name, why }));
+                Task::none()
+            }
             Effect::Process { id, name, run } => effects::process(id, name, run).map(Message::Startup),
             Effect::OpenLocation(item) => effects::open_location(item).map(Message::Startup),
             Effect::OpenFolder(item) => effects::open_folder(item).map(Message::Startup),

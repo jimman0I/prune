@@ -6,12 +6,11 @@ use prune_core::disk::Mark;
 use prune_core::disk::paths::breadcrumbs;
 use prune_core::disk::view::Column;
 use prune_core::i18n::FluentValue;
-use prune_core::relative_time::ago;
 
 use super::dialogs::{self, Comparing, Dialog, Saved};
 use super::state::{DiskMap, Msg, View};
 use super::table::{Ctx, FILE_SORTS, columns, empty_words, file_sort_word, heading, types_footer, value};
-use super::words::{day, row_name, signed};
+use super::words::{day, moment, row_name, signed};
 use super::{page, scan};
 use crate::access::{Item, MAX_ROWS};
 use crate::uninstall::view::Ctx as DialogCtx;
@@ -142,21 +141,26 @@ fn chooser(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
 }
 
 fn growth(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
-    let Some(g) = s.grown() else { return Vec::new() };
+    let Some(g) = s.grown() else {
+        let words = || format!("{}: {}", c.t("diskMapQolV3.growth.title"), c.t("diskMapV3.compare.loading"));
+        return s.comparing().then(|| Item::live(words())).into_iter().collect();
+    };
     let open = !s.memory.growth_collapsed;
     let total = c.a("diskMapV3.compare.total", signed(g.delta, c.units));
     let mut out = vec![Item::button(c.t("diskMapQolV3.growth.title"), Some(Msg::FoldGrowth)).open(open).about(total)];
     if open {
-        out.push(Item::text(
-            c.a("diskMapQolV3.growth.comparedWith", ago(c.catalog.code(), g.older.saved_at, s.now_ms)),
-        ));
+        out.push(Item::text(c.a("diskMapQolV3.growth.comparedWith", moment(Some(g.older.saved_at.cast_signed())))));
         if g.rows.is_empty() {
             out.push(Item::text(c.t("diskMapQolV3.growth.nothing")));
         }
         out.extend(g.rows.iter().map(|r| {
             let grown = signed(i64::try_from(r.bytes).unwrap_or(i64::MAX), c.units);
-            let new = if r.is_new { c.t("diskMapQolV3.growth.newFolder") } else { String::new() };
-            Item::button(format!("{} {grown}", r.path), Some(Msg::Go(scan::grown_path(g, &r.path)))).about(new)
+            let changed = r.changed.map(|at| {
+                format!("{}: {}", c.t("diskMap.folderTable.columns.modified"), moment(Some(at.cast_signed())))
+            });
+            let new = r.is_new.then(|| c.t("diskMapQolV3.growth.newFolder"));
+            let about = new.into_iter().chain(changed).collect::<Vec<_>>().join(", ");
+            Item::button(format!("{} {grown}", r.path), Some(Msg::Go(scan::grown_path(g, &r.path)))).about(about)
         }));
         out.extend(g.caveats.iter().map(|k| Item::text(c.t(scan::caveat(*k)))));
         out.push(Item::text(c.t("diskMapQolV3.growth.foldedNote")));

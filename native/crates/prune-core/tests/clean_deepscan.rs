@@ -532,3 +532,33 @@ fn a_tree_is_listed_folder_by_folder_and_only_where_asked() {
     // The root, `in`, and forty folders with one inside each.
     assert_eq!((many, seen.len()), (82, 82));
 }
+
+#[test]
+fn several_trees_are_one_walk_and_each_folder_is_listed_once() {
+    let sc = Scratch::new("trees");
+    // Looked into at once, and too many for that.
+    for count in [3, 40] {
+        let roots: Vec<String> = (0..count).map(|n| format!(r"{}\{count}-{n}", s(&sc.root()))).collect();
+        for n in 0..count {
+            sc.touch(&format!("{count}-{n}/deeper/file.txt"), "x");
+        }
+        let mut seen = Vec::new();
+        prune_core::programs::walk::list_trees(roots, &mut |dir, depth, listing, next| {
+            seen.push(dir.to_owned());
+            let folders = listing.unwrap().into_iter().filter(|e| e.is_dir);
+            next.extend(folders.map(|e| (format!(r"{dir}\{}", e.name), depth + 1)));
+            assert_eq!(depth, usize::from(dir.ends_with("deeper")));
+            std::ops::ControlFlow::Continue(())
+        });
+        seen.sort();
+        let many = seen.len();
+        seen.dedup();
+        assert_eq!((many, seen.len()), (2 * count, 2 * count));
+    }
+    let stopped = std::cell::Cell::new(0);
+    prune_core::programs::walk::list_trees(vec![s(&sc.root()); 3], &mut |_, _, _, _| {
+        stopped.set(stopped.get() + 1);
+        std::ops::ControlFlow::Break(())
+    });
+    assert_eq!(stopped.get(), 1, "a stop is a stop for all of them");
+}

@@ -3,6 +3,9 @@
 
 #![cfg(windows)]
 
+#[path = "support/gone.rs"]
+mod gone;
+
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -116,6 +119,7 @@ fn scratch() -> PathBuf {
         std::env::temp_dir().join(format!("prune-exe-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
+    gone::when_over(&dir);
     dir
 }
 

@@ -3,6 +3,9 @@
 //! clean against a temp folder. One test, because it changes the process
 //! environment and test threads share it.
 
+#[path = "support/gone.rs"]
+mod gone;
+
 use std::path::PathBuf;
 
 use prune_core::clean::rules::{load_all, load_builtin, normalize};
@@ -11,6 +14,7 @@ use serde_json::json;
 fn temp_file(name: &str, text: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("PruneTest-{}-{}", std::process::id(), name));
     std::fs::create_dir_all(&dir).unwrap();
+    gone::when_over(&dir);
     let file = dir.join("cleaners.json");
     std::fs::write(&file, text).unwrap();
     file

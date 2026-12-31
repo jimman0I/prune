@@ -3,6 +3,7 @@
 //! decides, [`effects`] does the work, the rest draws.
 pub mod access;
 pub mod add;
+pub mod careful;
 pub mod effects;
 pub mod fixture;
 pub mod menu;

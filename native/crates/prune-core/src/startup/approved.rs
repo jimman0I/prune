@@ -35,12 +35,9 @@ pub fn kind_for(item: &Item) -> Option<&'static str> {
 /// Why an entry cannot be switched here.
 pub fn refusal(item: &Item) -> Option<&'static str> {
     match item.source {
-        Source::Task | Source::Service => {
+        Source::Task | Source::Service | Source::Appx => {
             item.key.is_none().then_some("Windows identifies this entry by a name the list did not receive.")
         }
-        Source::Appx => Some(
-            "This is a Store app\u{2019}s own startup task. It is switched from the app\u{2019}s settings or from Windows\u{2019} Startup Apps page.",
-        ),
         _ if is_policy(item) => Some(
             r"This entry is set by policy (Policies\Explorer\Run). Windows does not keep an on/off record for it, so it cannot be switched here — it is removed in the Registry Editor or by the policy that wrote it.",
         ),

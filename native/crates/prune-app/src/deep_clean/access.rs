@@ -1,13 +1,13 @@
 //! What the Deep Clean screen and its dialogs say to a screen reader: the same
 //! words the views draw, from the same functions, and the same messages.
 use accesskit::Toggled;
-use prune_core::i18n::{Catalog, FluentValue, count, grouped, grouped_count};
+use prune_core::i18n::{Catalog, FluentValue, grouped, grouped_count};
 use prune_core::programs::view::{format_bytes, format_short_date_time};
 
 use super::junk_dialog::{self, Junk, Phase, ROWS_PER_GROUP};
 use super::shred_dialog::{self, Shred, Stage};
 use super::state::{DeepClean, Env, Mode, Msg, Tick};
-use super::tree::{Ctx, figure, tags};
+use super::tree::{self, Ctx, figure, tags};
 use super::wipe_dialog::{self, Wipe};
 use super::words::{category_name, rule_description, rule_name};
 use super::{banners, footer, log, page, simple, warning};
@@ -55,6 +55,8 @@ pub fn page(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
     out.extend(page::hidden_note(s, c).map(Item::text));
     if s.groups.is_some() && !s.cleaning {
         out.push(Item::field(t("deepClean.tree.filterPlaceholder"), s.query.clone(), Some(Msg::Filter(String::new()))));
+        out.push(Item::text(tree::summary(s, c)));
+        out.extend(tree::choices(s, c).map(|(word, says)| Item::button(word, says)));
     }
     let env = Env { settings: c.settings, catalog: *c.catalog, now_ms };
     for group in s.shown(&env) {
@@ -141,15 +143,6 @@ fn bar(s: &DeepClean, c: &Ctx, now_ms: u64) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
     let (lead, amount, missing) = footer::total(s, c);
     let mut out = vec![Item::text(format!("{lead} {amount} {}", missing.unwrap_or_default()).trim_end())];
-    if s.groups.is_some() {
-        let idle = !s.cleaning;
-        let some = idle && !s.selected.is_empty();
-        out.push(Item::button(t("guide.recommended"), idle.then_some(Msg::SelectRecommended)));
-        out.push(Item::button(t("deepClean.footer.selectEverything"), idle.then_some(Msg::SelectEverything)));
-        out.push(Item::button(t("deepClean.footer.clear"), some.then_some(Msg::ClearSelection)));
-        let n = [("count", count(s.selected.len()))];
-        out.push(Item::text(c.catalog.t("deepClean.footer.selectedCount", &n)));
-    }
     if s.confirming {
         out.extend(asking(s, c));
         return out;

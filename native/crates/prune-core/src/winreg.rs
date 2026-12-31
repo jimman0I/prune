@@ -148,6 +148,10 @@ impl Key {
         self.set(name, REG_DWORD, &number.to_le_bytes())
     }
 
+    pub fn set_qword(&self, name: &str, number: u64) -> Result<(), String> {
+        self.set(name, REG_QWORD, &number.to_le_bytes())
+    }
+
     /// Takes the value away; one that is already gone is no error.
     pub fn delete_value(&self, name: &str) -> Result<(), String> {
         // SAFETY: the handle is open for writing and the name is a wide string.

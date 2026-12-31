@@ -487,11 +487,31 @@ pub fn scan_for_leftovers(req: &ScanRequest, installed: &[Program], src: &ScanSo
     }
 }
 
+/// Leaves out a file or folder that lies in another one listed: removing the
+/// outer one takes it too, so it was counted twice and then "couldn't be
+/// removed". It stays when the scan is less sure of the outer one, which is
+/// then not ticked. Asked last: what the guards or the person's exclusions held
+/// back covers nothing.
+pub fn without_nested(mut result: ScanResult) -> ScanResult {
+    let sure = |i: &FileItem| match i.confidence {
+        Some(Confidence::Certain) => 2,
+        Some(Confidence::Likely) => 1,
+        _ => 0,
+    };
+    let bare = |i: &FileItem| i.path.to_lowercase().replace('/', r"\").trim_end_matches('\\').to_owned();
+    let listed: Vec<_> = result.files.items.iter().map(|i| (format!(r"{}\", bare(i)), sure(i))).collect();
+    result.files.items.retain(|i| {
+        let path = bare(i);
+        !listed.iter().any(|(outer, how)| path.starts_with(outer.as_str()) && *how >= sure(i))
+    });
+    result
+}
+
 /// The scan the uninstall dialog asks for: this machine, the installed list
 /// read fresh (a failed read is an empty list, never a failed scan), and the
 /// person's exclusions applied (3.x's `/leftovers/scan` route).
 pub fn run(req: &ScanRequest, opts: &UninstallOptions) -> ScanResult {
     let installed = crate::programs::registry::list_installed_programs();
     let result = scan_for_leftovers(req, &installed, &ScanSources::system());
-    without_excluded(result, &opts.exclude_folders, &opts.exclude_registry_keys)
+    without_nested(without_excluded(result, &opts.exclude_folders, &opts.exclude_registry_keys))
 }

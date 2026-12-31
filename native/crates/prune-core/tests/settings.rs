@@ -1,3 +1,6 @@
+#[path = "support/gone.rs"]
+mod gone;
+
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -15,6 +18,7 @@ fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("prune-settings-{}-{name}-{n}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
+    gone::when_over(&dir);
     dir.join("settings.json")
 }
 

@@ -2338,6 +2338,10 @@ impl App {
                 crate::startup::picks::Msg::TurnOff => return self.turn_off_picks(),
                 crate::startup::picks::Msg::Close => return self.close_modal(false),
             },
+            (Some(Modal::StartupCareful(_)), ModalMsg::StartupCareful(m)) => match m {
+                crate::startup::careful::Msg::TurnOff => return self.turn_off_asked(),
+                crate::startup::careful::Msg::Close => return self.close_modal(false),
+            },
             (Some(Modal::Offer(o)), ModalMsg::Offer(m)) => {
                 let screen = o.screen;
                 let closed = self.close_modal(false);

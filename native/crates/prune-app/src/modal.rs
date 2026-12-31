@@ -58,6 +58,7 @@ pub enum Modal {
     WhatsNew(whats_new::WhatsNew),
     ModeChoice(crate::mode_choice::ModeChoice),
     StartupPicks(crate::startup::picks::Picks),
+    StartupCareful(crate::startup::careful::Ask),
     Offer(crate::offer::Offer),
     Shortcuts,
 }
@@ -83,6 +84,7 @@ pub enum ModalMsg {
     WhatsNew(whats_new::Msg),
     ModeChoice(crate::mode_choice::Msg),
     StartupPicks(crate::startup::picks::Msg),
+    StartupCareful(crate::startup::careful::Msg),
     Offer(crate::offer::Msg),
     Shortcuts(shortcuts::Msg),
 }
@@ -103,7 +105,7 @@ impl Modal {
             Modal::Shred(s) => s.busy(),
             Modal::AddStartup(a) => a.busy,
             Modal::BugReport(b) => b.busy(),
-            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) => false,
+            Modal::Wipe(_) | Modal::Disk(_) | Modal::Duplicates(_) | Modal::StartupCareful(_) => false,
             Modal::Tools(_) | Modal::WhatsNew(_) | Modal::ModeChoice(_) | Modal::StartupPicks(_) | Modal::Shortcuts => {
                 false
             }
@@ -132,6 +134,7 @@ impl Modal {
             Modal::WhatsNew(_) => ModalMsg::WhatsNew(whats_new::Msg::Close),
             Modal::ModeChoice(_) => ModalMsg::ModeChoice(crate::mode_choice::Msg::Close),
             Modal::StartupPicks(_) => ModalMsg::StartupPicks(crate::startup::picks::Msg::Close),
+            Modal::StartupCareful(_) => ModalMsg::StartupCareful(crate::startup::careful::Msg::Close),
             Modal::Offer(_) => ModalMsg::Offer(crate::offer::Msg::Close),
             Modal::Shortcuts => ModalMsg::Shortcuts(shortcuts::Msg::Close),
         }
@@ -167,6 +170,7 @@ impl Modal {
             Modal::WhatsNew(w) => w.title(catalog),
             Modal::ModeChoice(_) => catalog.t("modeChoice.title", &[]),
             Modal::StartupPicks(_) => catalog.t("startup.recommended.title", &[]),
+            Modal::StartupCareful(d) => d.title(catalog),
             Modal::Offer(o) => o.title(catalog),
             Modal::Shortcuts => shortcuts::title(catalog),
         }
@@ -199,6 +203,7 @@ impl Modal {
             Modal::WhatsNew(d) => all(whats_new::access(d, ctx), ModalMsg::WhatsNew),
             Modal::ModeChoice(d) => all(crate::mode_choice::access(d, ctx), ModalMsg::ModeChoice),
             Modal::StartupPicks(d) => all(crate::startup::picks::access(d, ctx), ModalMsg::StartupPicks),
+            Modal::StartupCareful(d) => all(crate::startup::careful::access(d, ctx), ModalMsg::StartupCareful),
             Modal::Offer(d) => all(crate::offer::access(d, ctx), ModalMsg::Offer),
             Modal::Shortcuts => all(shortcuts::access(ctx), ModalMsg::Shortcuts),
         }
@@ -225,6 +230,7 @@ impl Modal {
             Modal::WhatsNew(d) => whats_new::view(d, ctx).map(ModalMsg::WhatsNew),
             Modal::ModeChoice(d) => crate::mode_choice::view(d, ctx).map(ModalMsg::ModeChoice),
             Modal::StartupPicks(d) => crate::startup::picks::view(d, ctx).map(ModalMsg::StartupPicks),
+            Modal::StartupCareful(d) => crate::startup::careful::view(d, ctx).map(ModalMsg::StartupCareful),
             Modal::Offer(d) => crate::offer::view(d, ctx).map(ModalMsg::Offer),
             Modal::Shortcuts => shortcuts::view(ctx).map(ModalMsg::Shortcuts),
         }
@@ -326,7 +332,8 @@ pub fn forced_scan(job: ForcedJob, opts: UninstallOptions, generation: u64) -> T
                 &installed,
                 &ScanSources::system(),
             )
-            .map(|r| Box::new(without_excluded(r, &opts.exclude_folders, &opts.exclude_registry_keys)));
+            .map(|r| without_excluded(r, &opts.exclude_folders, &opts.exclude_registry_keys))
+            .map(|r| Box::new(prune_core::leftovers::scan::without_nested(r)));
             send(single(dialog::Msg::Scanned(generation, result)));
         },
         Some(panicked),

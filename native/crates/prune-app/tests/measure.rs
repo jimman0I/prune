@@ -1,7 +1,7 @@
 //! Text cut where it really stops fitting (3.x's `truncate`): measured with
 //! the same text engine the window draws with, not estimated per glyph.
 
-use prune_app::measure::{fit, width};
+use prune_app::measure::{fit, fit_middle, width};
 use prune_app::render::register_fonts;
 
 fn ready() {
@@ -98,4 +98,28 @@ fn asking_twice_gives_the_same_answer() {
     let a = fit("Microsoft Visual C++ 2015-2022 Redistributable", 130.0, 12.5, false);
     let b = fit("Microsoft Visual C++ 2015-2022 Redistributable", 130.0, 12.5, false);
     assert_eq!(a, b);
+}
+
+#[test]
+fn a_path_is_cut_in_the_middle_and_keeps_its_start_and_its_file_name() {
+    ready();
+    let path = r"C:\Users\someone\AppData\Local\Steam\htmlcache\Default\Cache\Cache_Data\data_0";
+    assert_eq!(fit_middle(path, 2000.0, 11.0, true), path, "one that fits is left alone");
+    for room in [120.0, 247.0, 330.0] {
+        let cut = fit_middle(path, room, 11.0, true);
+        let (start, end) = cut.split_once('\u{2026}').expect("a cut path says so");
+        assert!(path.starts_with(start) && path.ends_with(end), "{cut}");
+        assert!(start.starts_with('C') && end.ends_with("data_0"), "{cut}");
+        let wide = width(&cut, 11.0, true);
+        assert!(wide <= room && wide > room - 14.0, "{cut} is {wide} wide in {room}");
+    }
+}
+
+#[test]
+fn a_middle_cut_survives_no_room_and_other_scripts() {
+    ready();
+    assert_eq!(fit_middle(r"C:\a", 0.0, 11.0, true), "\u{2026}");
+    assert_eq!(fit_middle("", 0.0, 11.0, true), "");
+    let cut = fit_middle(r"C:\Χρήστες\Λήψεις\Φωτογραφίες διακοπών\αρχείο.tmp", 160.0, 11.0, true);
+    assert!(cut.ends_with(".tmp") && width(&cut, 11.0, true) <= 160.0, "{cut}");
 }

@@ -744,3 +744,19 @@ fn a_tree_survives_the_trip_from_the_elevated_copy() {
     assert!(drives[2].result.is_err());
     assert_eq!(drives[3].result, Err("The drive was not part of the scan.".into()));
 }
+
+/// Lists that only one or three things are in, as most folders are: room for
+/// more stays empty for as long as the app is open, and on a real drive that
+/// was as much memory again as the scan.
+#[test]
+fn a_scan_that_is_read_back_takes_no_more_room_than_it_needs() {
+    let files = |n: usize| (0..n).map(|i| Node::file(format!("{i}.bin"), 1)).collect::<Vec<_>>();
+    let folders = (1..8).map(|n| Node::folder(format!("{n}"), files(n))).collect();
+    let tree = Tree { root: Node::folder("C:", folders), ..Tree::default() };
+    let read: Tree = serde_json::from_slice(&serde_json::to_vec(&tree).unwrap()).unwrap();
+    assert_eq!(read, tree);
+    fn spare(n: &Node) -> usize {
+        n.children.iter().map(|c| c.capacity() - c.len() + c.iter().map(spare).sum::<usize>()).sum()
+    }
+    assert_eq!(spare(&read.root), 0);
+}

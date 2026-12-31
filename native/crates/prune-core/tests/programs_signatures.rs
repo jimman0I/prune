@@ -2,6 +2,9 @@
 //! checked against what 3.x's `/api/programs/signatures` returned (Windows'
 //! own `Get-AuthenticodeSignature`) for the same files.
 
+#[path = "support/gone.rs"]
+mod gone;
+
 use std::collections::HashMap;
 
 use prune_core::programs::model::{Program, SigStatus, Signature};
@@ -83,6 +86,7 @@ fn windows_answers_become_valid_unsigned_or_broken_and_nothing_else() {
 fn temp_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("prune-sig-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
+    gone::when_over(&dir);
     dir
 }
 
@@ -185,6 +189,7 @@ mod windows_only {
 
         let dir = std::env::temp_dir().join(format!("prune-sig-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
+        super::gone::when_over(&dir);
         let plain = dir.join("tool.exe");
         std::fs::write(&plain, b"MZ not really a program").unwrap();
         let answer = check_file(plain.to_str().unwrap());
@@ -213,6 +218,7 @@ mod windows_only {
         let system = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
         let dir = std::env::temp_dir().join(format!("prune-sig-broken-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
+        super::gone::when_over(&dir);
         // A file signed inside itself, so it is still signed once copied out of Windows' catalogs.
         let probe = dir.join("probe.exe");
         let source = [

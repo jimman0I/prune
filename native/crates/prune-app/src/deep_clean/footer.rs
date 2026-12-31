@@ -9,13 +9,11 @@ use prune_core::relative_time;
 use super::ends::ends;
 use super::log;
 use super::parts::stop;
-use super::simple;
 use super::state::{DeepClean, Mode, Msg, saved_mode};
 use super::tree::Ctx;
 use super::words::cleaning;
-use crate::applications::widgets::{ghost, label, mono_plain, plain, recommended_mark};
+use crate::applications::widgets::{ghost, label, mono_plain, recommended_mark};
 use crate::soft::{Face, Look, SoftButton};
-use crate::theme::Palette;
 use crate::uninstall::view::{danger, label as sentence, primary};
 
 /// "Total space to free: 1.2 GB · 3 not measured", in its three parts. A total
@@ -135,7 +133,7 @@ fn how_far<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     out.into()
 }
 
-/// The left end: the total, and one click for everything or nothing.
+/// The left end: the total.
 fn picked<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     let p = c.palette;
     let (lead, amount, missing) = total(s, c);
@@ -144,43 +142,7 @@ fn picked<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
     if let Some(missing) = missing {
         sum = sum.push(label(missing.trim_start().to_owned(), 13.0, p.text_muted));
     }
-    // The short list has its own ticks, so only the sum belongs to it.
-    if s.groups.is_none() || simple::shows(s, c.settings) {
-        return sum.into();
-    }
-    let idle = !s.cleaning;
-    let dot = |colour: Color| label("\u{b7}", 11.5, colour);
-    let some = idle && !s.selected.is_empty();
-    let picks = row![
-        dot(p.text_muted),
-        link(c.t("guide.recommended"), idle.then_some(Msg::SelectRecommended), p),
-        dot(p.border_subtle),
-        link(c.t("deepClean.footer.selectEverything"), idle.then_some(Msg::SelectEverything), p),
-        dot(p.border_subtle),
-        link(c.t("deepClean.footer.clear"), some.then_some(Msg::ClearSelection), p),
-        mono_plain(c.catalog.t("deepClean.footer.selectedCount", &[("count", count(s.selected.len()))]), 11.5)
-            .color(p.text_muted),
-    ]
-    .spacing(6)
-    .align_y(Alignment::Center);
-    row![sum, picks].spacing(12).align_y(Alignment::Center).wrap().vertical_spacing(4).into()
-}
-
-/// A word that is a button: 24 px tall to press.
-fn link<'a>(word: String, on_press: Option<Msg>, p: &'static Palette) -> Element<'a, Msg> {
-    let face = |ink: Color| Face { fill: Color::TRANSPARENT, border: Color::TRANSPARENT, ink };
-    let rest =
-        if on_press.is_some() { p.text_secondary } else { Color { a: p.text_secondary.a * 0.4, ..p.text_secondary } };
-    let look = Look {
-        rest: face(rest),
-        hover: face(p.accent_primary),
-        press: face(p.accent_primary),
-        selected: None,
-        border_width: 0.0,
-        radius: 4.0,
-    };
-    let word = container(plain(word, 11.5)).center_y(24);
-    SoftButton::new(word, look).padding([0.0, 4.0]).on_press_maybe(on_press).into()
+    sum.into()
 }
 
 /// The right end while nothing is asked.

@@ -215,6 +215,22 @@ fn the_preset_cleans_only_what_the_app_would_tick() {
     assert!(ran.out.contains("Freed "), "{}", ran.out);
 }
 
+/// The scheduled clean is this preset, and a search of the whole user folder
+/// takes many seconds for a few small files.
+#[test]
+fn the_preset_never_searches_by_name_but_a_named_rule_does() {
+    let f = Fixture::new("searches");
+    std::fs::write(f.work("other").join("Thumbs.db"), "x").unwrap();
+    let mut rules: Value = serde_json::from_str(&std::fs::read_to_string(f.path("cleaners.json")).unwrap()).unwrap();
+    rules.as_array_mut().unwrap().push(json!({
+        "id": "fx_search", "category": "Fixture", "name": "Fixture search", "description": "Looks by name.",
+        "recommended": true, "actions": [{ "type": "deepscan", "root": f.work("other"), "patterns": ["^Thumbs\\.db$"] }],
+    }));
+    std::fs::write(f.path("cleaners.json"), rules.to_string()).unwrap();
+    assert_eq!(f.run(&["preview", "--preset", "recommended", "--json"]).ids(), ["fx_cache"]);
+    assert_eq!(f.run(&["preview", "--rules", "fx_search", "--json"]).json()["rules"][0]["fileCount"], json!(1));
+}
+
 #[test]
 fn a_report_is_left_only_when_asked_and_keeps_earlier_runs() {
     let f = Fixture::new("report");

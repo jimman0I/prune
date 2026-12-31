@@ -23,7 +23,7 @@ const LOG_WIDTH: f32 = 360.0;
 const RECEIPT_WIDTH: f32 = 260.0;
 const LOG_HEIGHT: f32 = 176.0;
 /// The tree is never squeezed under this: the page scrolls instead.
-const TREE_MIN: f32 = 240.0;
+const TREE_MIN: f32 = 280.0;
 
 /// How wide the tree is where `width` is shared with the log. `narrow` runs
 /// from 0 (choosing) to 1 (cleaning).

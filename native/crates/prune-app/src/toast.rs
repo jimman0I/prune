@@ -264,6 +264,11 @@ pub enum Msg {
 }
 
 const ACCENT_WIDTH: f32 = 3.0;
+const CLOSE_WIDTH: f32 = 24.0;
+const GAP: f32 = 12.0;
+const SIDE: f32 = 16.0;
+/// What the card leaves its words: all but the padding, the bar, the close button and the gaps.
+const WORDS: f32 = WIDTH - 2.0 * SIDE - ACCENT_WIDTH - CLOSE_WIDTH - 2.0 * GAP;
 
 fn accent(tone: Tone, p: &Palette) -> (Color, Color) {
     match tone {
@@ -298,11 +303,13 @@ fn card<'a>(t: &'a Toast, armed: bool, p: &'static Palette, glass: container::St
         );
     }
     for path in &t.paths {
-        body = body.push(mono_label(path.as_str(), 11.0, p.text_muted).wrapping(text::Wrapping::None));
+        // One line each, cut in the middle: iced lets a longer line run out of the card.
+        let fits = crate::measure::fit_middle(path, WORDS, 11.0, true);
+        body = body.push(mono_label(fits, 11.0, p.text_muted).wrapping(text::Wrapping::None));
     }
     let close = button(crate::applications::widgets::icon(CLOSE, 11.0, p.text_muted))
-        .width(24)
-        .height(24)
+        .width(CLOSE_WIDTH)
+        .height(CLOSE_WIDTH)
         .padding(6.5)
         .on_press_maybe(armed.then(|| Msg::Dismiss(t.id.clone())))
         .style(move |_, status| button::Style {
@@ -316,10 +323,10 @@ fn card<'a>(t: &'a Toast, armed: bool, p: &'static Palette, glass: container::St
         border: Border { radius: 2.0.into(), ..Border::default() },
         ..container::Style::default()
     });
-    let content = row![stripe, body, close].spacing(12).height(Length::Shrink);
+    let content = row![stripe, body, close].spacing(GAP).height(Length::Shrink);
     let panel = container(content)
         .width(WIDTH)
-        .padding([12.0, 16.0])
+        .padding([12.0, SIDE])
         .style(move |_| container::Style { border: Border { color: edge, ..glass.border }, ..glass });
     let id = t.id.clone();
     let out = t.id.clone();

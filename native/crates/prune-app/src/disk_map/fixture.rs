@@ -36,6 +36,8 @@ pub enum Shot {
     Failed,
     /// The last scan, and what grew since the one before.
     Last,
+    /// Scanned again, and that is being compared.
+    Comparing,
     Menu,
     Properties,
     Move,
@@ -43,7 +45,7 @@ pub enum Shot {
     Compared,
 }
 
-pub const SHOTS: [Shot; 17] = [
+pub const SHOTS: [Shot; 18] = [
     Shot::Chooser,
     Shot::Fast,
     Shot::Declined,
@@ -56,6 +58,7 @@ pub const SHOTS: [Shot; 17] = [
     Shot::Stopped,
     Shot::Failed,
     Shot::Last,
+    Shot::Comparing,
     Shot::Menu,
     Shot::Properties,
     Shot::Move,
@@ -78,6 +81,7 @@ impl Shot {
             Shot::Stopped => "stopped",
             Shot::Failed => "failed",
             Shot::Last => "last",
+            Shot::Comparing => "comparing",
             Shot::Menu => "menu",
             Shot::Properties => "properties",
             Shot::Move => "move",
@@ -248,7 +252,13 @@ fn scans() -> Vec<Meta> {
 }
 
 fn grown() -> GrowthView {
-    let row = |path: &str, mb: u64, is_new: bool| Growth { path: path.into(), bytes: mb * MB, is_new };
+    let row = |path: &str, mb: u64, is_new: bool| Growth {
+        path: path.into(),
+        bytes: mb * MB,
+        is_new,
+        // Between the two scans, which were seven days ago and two.
+        changed: Some(DAY.unsigned_abs() - 2 * 86_400_000 - mb * 12_000),
+    };
     GrowthView {
         older: meta("old", "", 7, 183 * GB),
         newer: meta("new", "", 0, 197 * GB),
@@ -303,7 +313,8 @@ fn go(app: &mut App, shot: Shot) {
     let memory = Memory { fast_scan_ms: Some(4_200), ..Memory::default() };
     send(app, Msg::Remembered(Arc::new(memory)));
     send(app, Msg::Drives(Arc::new(drives())));
-    let last = (shot == Shot::Last).then(|| Arc::new((meta("last", "", 2, 197 * GB), drive_tree(false))));
+    let last = matches!(shot, Shot::Last | Shot::Comparing)
+        .then(|| Arc::new((meta("last", "", 2, 197 * GB), drive_tree(false))));
     send(app, Msg::Last('C', last));
     match shot {
         Shot::Chooser => {}
@@ -370,6 +381,7 @@ fn go(app: &mut App, shot: Shot) {
                     path: path.into(),
                     before: before * MB,
                     after: after * MB,
+                    changed: None,
                 };
                 let comparison = Comparison {
                     total_before: 183 * GB,

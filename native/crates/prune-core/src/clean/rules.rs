@@ -144,6 +144,14 @@ pub struct Rule {
     pub imported: bool,
 }
 
+impl Rule {
+    /// Whether all it does is look for file names through the whole user folder,
+    /// which takes many seconds: no clean nobody is waiting for does that.
+    pub fn only_searches(&self) -> bool {
+        self.actions.iter().all(|a| matches!(a, Action::Deepscan { .. }))
+    }
+}
+
 /// A rule, or the file of rules, that cannot be used.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RuleError {

@@ -1,9 +1,11 @@
 //! What the Startup screen and its Add dialog say to a screen reader: the words
 //! the page draws, from the same functions, and the same messages.
 use prune_core::i18n::FluentValue;
+use prune_core::startup::careful::careful;
 use prune_core::startup::model::Item as Entry;
 
 use super::add::{self, Add, KINDS, SCOPES};
+use super::careful::reason;
 use super::menu::Menu;
 use super::page::{
     folded_note, group_enabled, group_label, load_error, no_matches, removals, shown_groups, status_key, total_words,
@@ -35,6 +37,7 @@ fn entry(s: &Startup, item: &Entry, c: &Ctx) -> [Item<Msg>; 2] {
     let facts = [
         Some(c.t(status_key(item))),
         s.errors.get(&item.id).cloned(),
+        careful(item).map(|why| reason(c.catalog, why)),
         item.note.map(str::to_owned),
         item.description.clone(),
         item.publisher.clone(),

@@ -9,6 +9,7 @@ use prune_app::access::{Command, tree};
 use prune_app::app::{App, KeyInput, Message};
 use prune_app::applications::RowMove;
 use prune_app::disk_map::dialogs::{self, Dialog, Saved};
+use prune_app::disk_map::effects::what_grew;
 use prune_app::disk_map::fixture::{SHOTS, Shot, drive_tree, drives};
 use prune_app::disk_map::menu::Action;
 use prune_app::disk_map::state::{DiskMap, Effect, Env, FastAnswer, Step, View};
@@ -17,6 +18,7 @@ use prune_app::into_view;
 use prune_app::modal::Modal;
 use prune_app::render::{Options, disk_map_app, draw_view, narrow_client_px};
 use prune_app::toast::Tone;
+use prune_core::disk::compare::Comparison;
 use prune_core::disk::ntfs::volume::Stats;
 use prune_core::disk::paths::MoveError;
 use prune_core::disk::saved::{Meta, Source};
@@ -194,6 +196,62 @@ fn a_scan_that_missed_part_of_the_index_is_not_kept_as_the_last_one() {
     let partial = ('C', Ok((Arc::new(drive_tree(false)), Stats { complete: false, ..Stats::default() })));
     let effects = s.send(Msg::FastDone(n, Arc::new(FastAnswer::Drives(vec![partial]))));
     assert!(!kinds(&effects).contains(&"SaveAuto".to_owned()));
+}
+
+/// A comparison of the drive's last two scans, the newer one of `at`.
+fn grown(at: u64) -> Msg {
+    let of = |saved_at| Meta { root: r"C:\".into(), saved_at, ..Meta::default() };
+    Msg::Grown('C', Some(Arc::new(what_grew(of(at - 1), of(at), &Comparison::default()))))
+}
+
+/// Opened on the scan Prune kept, with what grew before it.
+fn remembered() -> Alone {
+    let mut s = Alone::new(json!({}));
+    s.map.opened();
+    s.send(Msg::Drives(Arc::new(drives())));
+    let meta = Meta { root: r"C:\".into(), saved_at: 5, ..Meta::default() };
+    s.send(Msg::Last('C', Some(Arc::new((meta, drive_tree(false))))));
+    s.send(grown(5));
+    assert!(s.map.grown().is_some());
+    s
+}
+
+fn scan(s: &mut Alone) -> Vec<Effect> {
+    s.send(Msg::Fast);
+    let n = s.map.scanning.as_ref().unwrap().number;
+    s.send(Msg::FastDone(n, Arc::new(FastAnswer::Drives(vec![fast('C')]))))
+}
+
+#[test]
+fn what_grew_stays_on_the_page_while_a_finished_scan_is_saved_and_compared() {
+    let mut s = remembered();
+    // Twice: the second scan of a sitting is no different.
+    for at in [10, 20] {
+        assert!(kinds(&scan(&mut s)).contains(&"SaveAuto".to_owned()));
+        assert!(s.map.comparing() && s.map.grown().is_none(), "the figures are of the scan before");
+        // The answer about the scan before, late.
+        s.send(grown(at - 1));
+        assert!(s.map.comparing(), "the new scan is not saved yet");
+        assert_eq!(kinds(&s.send(Msg::AutoSaved('C', true))), ["LoadGrowth"]);
+        assert!(s.map.comparing());
+        s.send(grown(at));
+        assert!(!s.map.comparing());
+        assert_eq!(s.map.grown().unwrap().newer.saved_at, at);
+    }
+}
+
+#[test]
+fn a_scan_that_could_not_be_saved_is_not_compared_for_ever() {
+    let mut s = remembered();
+    scan(&mut s);
+    assert!(s.send(Msg::AutoSaved('C', false)).is_empty());
+    assert!(!s.map.comparing() && s.map.grown().is_none());
+}
+
+#[test]
+fn the_first_scan_of_a_drive_has_nothing_to_be_compared_with() {
+    let s = Alone::scanned();
+    assert!(!s.map.comparing() && s.map.grown().is_none());
 }
 
 // --------------------------------------------------------------- walking folders

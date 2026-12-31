@@ -92,13 +92,36 @@ pub type Visit<'a> =
 /// of a walk, and a disk answers many at a time. `visit` runs on the calling
 /// thread, one folder at a time, in no promised order.
 pub fn list_tree(root: String, visit: &mut Visit) {
+    list_trees(vec![root], visit);
+}
+
+/// More than eight at once made no walk faster.
+pub(crate) fn walk_threads() -> usize {
+    std::thread::available_parallelism().map_or(4, |n| n.get()).min(8)
+}
+
+/// Few enough to be looked into before any thread is started.
+const FEW: usize = 8;
+
+/// [`list_tree`] for several trees in one walk: a Temp folder can hold tens of
+/// thousands of folders, and a set of threads for each is most of the time.
+pub fn list_trees(roots: Vec<String>, visit: &mut Visit) {
     let mut next = Vec::new();
-    let first = read_dir_checked(Path::new(&root));
-    // A folder with nothing under it needs no threads.
-    if visit(&root, 0, first, &mut next).is_break() || next.is_empty() {
+    if roots.len() <= FEW {
+        for root in roots {
+            let listing = read_dir_checked(Path::new(&root));
+            if visit(&root, 0, listing, &mut next).is_break() {
+                return;
+            }
+        }
+    } else {
+        next.extend(roots.into_iter().map(|root| (root, 0)));
+    }
+    // Folders with nothing under them need no threads.
+    if next.is_empty() {
         return;
     }
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
+    let threads = walk_threads();
     let (jobs, queue) = mpsc::channel::<(String, usize)>();
     let (done, listings) = mpsc::channel();
     let queue = Mutex::new(queue);

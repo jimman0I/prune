@@ -124,29 +124,6 @@ pub fn service_entries(services: Vec<ServiceRecord>, switched_off: &[String], sy
     services.into_iter().filter(ours).map(entry).collect()
 }
 
-#[cfg(windows)]
-fn appx_entries() -> Vec<Raw> {
-    use crate::winreg::{Key, Root, Value};
-    let mut out = Vec::new();
-    let Some(root) = Key::open(Root::CurrentUser, super::places::APPX_ROOT) else { return out };
-    for package in root.subkey_names() {
-        let Some(key) = root.open_sub(&package) else { continue };
-        for task in key.subkey_names() {
-            let Some(Value::Dword(state)) = key.open_sub(&task).and_then(|k| k.value("State")) else { continue };
-            out.push(Raw {
-                name: package.split('_').next().unwrap_or("").to_owned(),
-                key: Some(format!(r"{package}\{task}")),
-                location: "Windows app",
-                source: Source::Appx,
-                // 0 and 1 are the two ways of being off.
-                enabled: Some(state == 2),
-                ..Raw::default()
-            });
-        }
-    }
-    out
-}
-
 /// Windows' own on/off records: `(machine, kind, name in lower case)` to bytes.
 pub type Decisions = HashMap<(bool, &'static str, String), Vec<u8>>;
 
@@ -238,7 +215,7 @@ fn entries() -> Vec<Item> {
     raw.extend(task_entries(tasks));
     let off = switched_off_services(&crate::data_dirs::startup_services_off_file());
     raw.extend(service_entries(services, &off, &system32));
-    raw.extend(appx_entries());
+    raw.extend(super::appx::entries());
     settle(raw, &decisions(approved::ROOT))
 }
 

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 struct File(PathBuf);
 impl Drop for File {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(self.0.parent().unwrap());
+        let _ = fs::remove_dir_all(self.0.parent().unwrap().parent().unwrap());
     }
 }
 fn file() -> File {

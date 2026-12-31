@@ -19,9 +19,12 @@ use prune_core::clean::engine::{Event as Job, RuleScan, ScanSummary};
 use prune_core::clean::rules::parse_rules;
 use prune_core::clean::top_files::TopFile;
 use prune_core::clean::ui_memory::Memory;
-use prune_core::i18n::Catalog;
+use prune_core::i18n::{Catalog, LANGUAGES};
 use prune_core::settings::{Settings, SizeUnits};
 use serde_json::json;
+
+mod support;
+use support::pressable;
 
 const RULES: &str = r#"[
  {"id":"cache","category":"Brave","name":"Cache","description":"Saved copies of pages.","paths":["C:\\a\\*"],"recommended":true},
@@ -144,8 +147,9 @@ impl Screen {
     }
 }
 
-/// The filter row: 32.75 px of box, 16 of padding, a hairline; and the border.
-const LIST_TOP: f32 = 1.0 + 48.75 + 1.0;
+/// The filter row, 32.75 px of box and 16 of padding; the buttons under it, 30 px
+/// and 10 of padding; a hairline; and the border.
+const LIST_TOP: f32 = 1.0 + 48.75 + 40.0 + 1.0;
 
 /// The y of the middle of line `n` when nothing wraps: a heading, then rules.
 fn rule_y(headings: usize, rules: usize) -> f32 {
@@ -255,6 +259,35 @@ fn a_heading_stays_in_sight_until_its_own_section_ends() {
 /* --------------------------------------------------------------- the mouse */
 
 #[test]
+fn what_to_tick_is_chosen_with_buttons_above_the_list() {
+    let mut s = Screen::scanned();
+    let size = Size::new(s.width, s.height);
+    s.send(Msg::ClearSelection);
+    let none = pressable(tree::view(&s.s, s.ctx()), size);
+    assert!(none.contains("SelectRecommended") && none.contains("SelectEverything"), "{none}");
+    assert!(!none.contains("ClearSelection"), "nothing is ticked: {none}");
+    s.send(Msg::SelectRecommended);
+    assert!(pressable(tree::view(&s.s, s.ctx()), size).contains("ClearSelection"));
+    // The first one is the one to take, and its whole height answers.
+    for y in [LIST_TOP - 1.0 - 10.0 - 28.0, LIST_TOP - 1.0 - 10.0 - 2.0] {
+        assert_eq!(said(&s.click(Point::new(40.0, y))), "[SelectRecommended]", "{y}");
+    }
+}
+
+/// In fourteen languages the word for Clear was the word on the Clean button.
+#[test]
+fn unticking_everything_is_never_called_what_clean_is() {
+    let mut s = Screen::scanned();
+    for lang in LANGUAGES {
+        s.catalog = Catalog::load(lang);
+        let words = tree::choices(&s.s, &s.ctx()).map(|(word, _)| word);
+        let clean = s.catalog.t("deepClean.clean", &[]);
+        assert!(!words.contains(&clean), "{}: {words:?}", lang);
+        assert!(words[0] != words[1] && words[1] != words[2], "{}: {words:?}", lang);
+    }
+}
+
+#[test]
 fn anywhere_on_a_line_ticks_it_once_and_so_does_its_box() {
     let s = Screen::listed();
     let y = rule_y(1, 0);
@@ -283,7 +316,7 @@ fn a_folded_section_gives_its_room_back() {
 #[test]
 fn a_pinned_heading_takes_the_click_and_the_line_under_it_does_not() {
     let mut s = Screen::listed();
-    s.height = 120.0;
+    s.height = 160.0;
     // Scrolled by one line: "Cache" is now wholly under its heading.
     let at = Point::new(80.0, LIST_TOP + HEADING / 2.0);
     assert_eq!(said(&s.click_after_scroll(at, RULE)), r#"[Fold("Brave")]"#);
@@ -421,9 +454,9 @@ fn differing(a: &Image, b: &Image, (x0, x1): (u32, u32), (y0, y1): (u32, u32)) -
 #[test]
 fn a_pinned_heading_covers_the_words_that_pass_under_it() {
     let mut s = Screen::scanned();
-    s.height = 160.0;
+    s.height = 200.0;
     let wheel = |y: f32| Event::Mouse(mouse::Event::WheelScrolled { delta: mouse::ScrollDelta::Pixels { x: 0.0, y } });
-    let over = Some(Point::new(300.0, 100.0));
+    let over = Some(Point::new(300.0, 140.0));
     let (still, moved) = (s.draw_after(&[], over), s.draw_after(&[wheel(-15.0)], over));
     keep("still", &still);
     keep("pinned", &moved);
@@ -431,7 +464,7 @@ fn a_pinned_heading_covers_the_words_that_pass_under_it() {
     let heading = (LIST_TOP as u32 + 1, (LIST_TOP + HEADING) as u32 - 1);
     assert_eq!(differing(&still, &moved, (2, 740), heading), 0);
     // ...and the rows under it did move.
-    assert!(differing(&still, &moved, (2, 740), (heading.1 + 2, 150)) > 200);
+    assert!(differing(&still, &moved, (2, 740), (heading.1 + 2, 190)) > 200);
 }
 
 #[test]

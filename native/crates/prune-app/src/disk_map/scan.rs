@@ -2,7 +2,7 @@
 //! `DriveRootPrompt`, `DiskScanProgress`, `LastScanBanner` and `GrowthSummary`).
 use iced::widget::{button, column, container, mouse_area, row, space};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
-use prune_core::disk::compare::Caveat;
+use prune_core::disk::compare::{Caveat, Growth};
 use prune_core::disk::memory::{Estimate, estimate};
 use prune_core::disk::paths::drive_letter_of;
 use prune_core::disk::saved::Source;
@@ -13,7 +13,7 @@ use prune_core::relative_time::ago;
 
 use super::state::{DiskMap, DriveInfo, FastRun, GrowthView, Msg, Picture, Walk};
 use super::table::{Ctx, panel};
-use super::words::{clock, duration, signed};
+use super::words::{clock, duration, moment, signed};
 use crate::applications::widgets::{
     BadgeKind, TICK, badge, checkbox, chip_box, ghost, icon, mono_label, plain, with_alpha,
 };
@@ -464,6 +464,15 @@ pub fn grown_path(g: &GrowthView, path: &str) -> String {
     }
 }
 
+/// In the place of what grew, until the new scan has been compared.
+pub fn comparing<'a>(c: Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let title = container(plain(c.t("diskMapQolV3.growth.title"), 13.0).font(geist(font::Weight::Medium))).center_y(28);
+    let word = mono_label(c.t("diskMapV3.compare.loading"), 12.5, p.text_secondary);
+    let line = row![title, space().width(Length::Fill), word].align_y(Alignment::Center);
+    panel(container(line).padding([0.0, 4.0]), p).padding([12.0, 16.0]).into()
+}
+
 pub fn growth<'a>(s: &'a DiskMap, g: &'a GrowthView, c: Ctx<'a>, width: f32) -> Element<'a, Msg> {
     let p = c.palette;
     let open = !s.memory.growth_collapsed;
@@ -483,19 +492,27 @@ pub fn growth<'a>(s: &'a DiskMap, g: &'a GrowthView, c: Ctx<'a>, width: f32) -> 
                 ..button::Style::default()
             }
         });
+    let date = |r: &Growth| r.changed.map(|at| moment(Some(at.cast_signed())));
+    let dates = g.rows.iter().filter_map(date).map(|d| measure::width(&d, 11.5, true)).fold(0.0, f32::max).ceil();
     let total = mono_label(c.a("diskMapV3.compare.total", signed(g.delta, c.units)), 12.5, p.text_secondary);
     let mut out = column![row![title, space().width(Length::Fill), total].align_y(Alignment::Center)];
     if open {
-        let when = ago(c.catalog.code(), g.older.saved_at, s.now_ms);
-        out =
-            out.push(label(c.a("diskMapQolV3.growth.comparedWith", when), 11.5, p.text_muted)).push(space().height(6));
+        let when = moment(Some(g.older.saved_at.cast_signed()));
+        let compared = label(c.a("diskMapQolV3.growth.comparedWith", when), 11.5, p.text_muted);
+        let mut heads = row![container(compared).width(Length::Fill)].spacing(12).align_y(Alignment::End);
+        if dates > 0.0 {
+            let word = mono_label(c.t("diskMap.folderTable.columns.modified"), 11.5, p.text_muted);
+            heads = heads.push(container(word).padding(Padding::ZERO.right(4)));
+        }
+        out = out.push(heads).push(space().height(6));
         if g.rows.is_empty() {
             out = out.push(label(c.t("diskMapQolV3.growth.nothing"), 12.5, p.text_secondary));
         }
         for r in &g.rows {
             let new = r.is_new.then(|| c.t("diskMapQolV3.growth.newFolder"));
             let tag = new.as_ref().map_or(0.0, |w| measure::width(w, 11.0, true) + 24.0);
-            let room = (width - 34.0 - 92.0 - 12.0 - 8.0 - tag).max(60.0);
+            let room =
+                (width - 34.0 - 92.0 - 12.0 - 8.0 - tag - if dates > 0.0 { dates + 12.0 } else { 0.0 }).max(60.0);
             let grown = i64::try_from(r.bytes).unwrap_or(i64::MAX);
             let mut line = row![
                 container(mono_label(signed(grown, c.units), 12.0, p.text_primary)).width(92).align_x(Alignment::End),
@@ -505,6 +522,9 @@ pub fn growth<'a>(s: &'a DiskMap, g: &'a GrowthView, c: Ctx<'a>, width: f32) -> 
             .align_y(Alignment::Center);
             if let Some(word) = new {
                 line = line.push(chip_box(word, Color::TRANSPARENT, p.text_secondary, p.control_border));
+            }
+            if let Some(date) = date(r) {
+                line = line.push(space().width(Length::Fill)).push(mono_label(date, 11.5, p.text_muted));
             }
             let press = button(container(line).center_y(26).width(Length::Fill))
                 .padding([0.0, 4.0])

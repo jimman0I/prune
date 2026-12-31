@@ -31,9 +31,11 @@ iced_tiny_skia = { path = "vendor/iced_tiny_skia" }
 
 # Debug information is most of what a test build leaves on the disk: over 70 GB
 # in a month, since every rebuild writes new files and nothing deletes the old
-# ones. Line numbers for Prune's own code are enough to read a panic by.
+# ones. With line numbers for Prune's own code each test program still came with
+# 115 MB of them, 60 GB in three days; without, it is 16 MB. A panic says its own
+# line either way. For a backtrace with lines: CARGO_PROFILE_DEV_DEBUG=1.
 [profile.dev]
-debug = "line-tables-only"
+debug = false
 
 [profile.dev.package."*"]
 debug = false
