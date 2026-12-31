@@ -2,6 +2,8 @@
 use iced::{Font, font};
 use prune_core::interface::{Mode, Modules};
 
+use crate::bar::Bar;
+
 /// A place in the app. The order of [`Screen::ORDER`] is 3.x's
 /// `SCREEN_ORDER` (`frontend/src/lib/screenOrder.js`): Ctrl+1 to Ctrl+8 go to
 /// the Nth entry, and Settings is last because it sits in the rail's footer.
@@ -67,16 +69,16 @@ impl Screen {
         Screen::Settings,
     ];
 
-    /// The screens the side bar lists with the modules that are on, in its
-    /// order. Simple and Full list the same.
-    pub fn listed(on: Modules) -> Vec<Screen> {
-        Screen::ORDER.into_iter().filter(|s| s.is_on(on)).collect()
+    /// The screens the side bar lists, in its order. Simple and Full list the
+    /// same. `Modules` alone gives Prune's own arrangement.
+    pub fn listed(bar: impl Into<Bar>) -> Vec<Screen> {
+        bar.into().listed()
     }
 
     /// The screens Ctrl+digit reaches: More features takes no number, so that
     /// the others keep theirs.
-    pub fn numbered(on: Modules) -> Vec<Screen> {
-        Screen::listed(on).into_iter().filter(|s| *s != Screen::Features).collect()
+    pub fn numbered(bar: impl Into<Bar>) -> Vec<Screen> {
+        Screen::listed(bar).into_iter().filter(|s| *s != Screen::Features).collect()
     }
 
     /// Not a module, or one that is switched on.

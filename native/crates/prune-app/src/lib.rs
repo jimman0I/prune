@@ -7,6 +7,7 @@ pub mod analyzer;
 pub mod app;
 pub mod applications;
 pub mod aurora;
+pub mod bar;
 pub mod breath;
 pub mod broken_links;
 pub mod bug_report;
