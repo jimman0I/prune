@@ -1,7 +1,7 @@
 //! What the page and the screen reader both say.
 use prune_core::i18n::FluentValue;
 
-use super::state::{Installer, Kind, Row, Status};
+use super::state::{Fold, Installer, Kind, Row, Status};
 use crate::disk_map::Ctx;
 
 fn counted(c: &Ctx, key: &str, count: usize) -> String {
@@ -24,6 +24,14 @@ pub fn news(s: &Installer, c: &Ctx) -> String {
         (false, _) => String::new(),
         (true, 0) => c.t(none),
         (true, n) => counted(c, found, n),
+    }
+}
+
+/// The button under a long group.
+pub fn fold(fold: Fold, c: &Ctx) -> String {
+    match fold.open {
+        true => c.t("junkFiles.group.showFewer"),
+        false => c.ta("junkFiles.group.showAll", &[("n", FluentValue::from(fold.total))]),
     }
 }
 

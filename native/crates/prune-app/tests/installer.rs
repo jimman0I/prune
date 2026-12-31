@@ -211,12 +211,50 @@ fn a_category_narrows_what_is_shown() {
 
 #[test]
 fn popular_apps_carry_their_own_icons() {
-    let without: Vec<&str> = prune_core::popular::APPS
-        .iter()
-        .filter(|a| prune_app::installer::icons::of(a.id).is_none())
-        .map(|a| a.name)
-        .collect();
-    // The five no icon set carries keep their first letter.
-    assert_eq!(without, ["Playnite", "WinRAR", "Everything", "Rufus", "SumatraPDF"]);
+    let apps = prune_core::popular::APPS;
+    let with = apps.iter().filter(|a| prune_app::installer::icons::of(a.id).is_some()).count();
+    // The rest keep their first letter.
+    assert_eq!(with, 37);
     assert!(prune_app::installer::icons::of("Unknown.Package").is_none());
+}
+
+fn names(s: &Installer, category: Category) -> Vec<&'static str> {
+    s.shown(category).0.iter().map(|a| a.name).collect()
+}
+
+#[test]
+fn a_long_group_is_folded_until_asked_for() {
+    let mut s = opened();
+    let (first, fold) = s.shown(Category::Utilities);
+    assert!(first.len() == 8 && fold.is_some_and(|f| !f.open && f.total > 40), "{}", first.len());
+    s.update(Msg::Unfold(Category::Utilities));
+    let (all, fold) = s.shown(Category::Utilities);
+    assert!(fold.is_some_and(|f| f.open && f.total == all.len()));
+    s.update(Msg::Unfold(Category::Utilities));
+    assert_eq!(s.shown(Category::Utilities).0.len(), 8);
+    // A short group has nothing to unfold.
+    assert!(s.shown(Category::Tools).1.is_none());
+}
+
+#[test]
+fn a_picked_app_stays_in_sight_when_its_group_is_folded() {
+    let mut s = opened();
+    s.update(Msg::Unfold(Category::Utilities));
+    let last = prune_core::popular::APPS.iter().rfind(|a| a.category == Category::Utilities).unwrap();
+    s.update(Msg::Pick(last.package()));
+    s.update(Msg::Unfold(Category::Utilities));
+    assert_eq!(names(&s, Category::Utilities).len(), 9);
+    assert!(names(&s, Category::Utilities).contains(&last.name));
+}
+
+#[test]
+fn typing_narrows_the_list_and_one_group_chosen_shows_all_of_it() {
+    let mut s = opened();
+    s.update(Msg::Query("fire".into()));
+    assert_eq!(names(&s, Category::Browsers), ["Firefox", "Firefox ESR"]);
+    assert!(s.shown(Category::Browsers).1.is_none() && names(&s, Category::Games).is_empty());
+    s.update(Msg::Query(String::new()));
+    s.update(Msg::Category(Some(Category::Development)));
+    let (all, fold) = s.shown(Category::Development);
+    assert!(all.len() > 40 && fold.is_none());
 }

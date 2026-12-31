@@ -14,11 +14,19 @@ fn every_category_has_apps_and_no_app_is_listed_twice() {
 }
 
 #[test]
-fn each_is_a_winget_package_with_an_id_winget_can_be_asked_for() {
+fn each_is_a_package_winget_can_be_asked_for() {
     for app in APPS {
-        assert!(app.id.contains('.') && !app.id.contains(' '), "{}", app.id);
+        assert!(prune_core::winget::valid_id(app.id), "{}", app.id);
+        // The Store's ids are one word, winget's own have a dot.
+        assert_eq!(app.id.contains('.'), app.source == Source::Winget, "{}", app.id);
         let package = app.package();
         assert_eq!((package.id.as_str(), package.name.as_str()), (app.id, app.name));
-        assert_eq!((package.source, package.version.as_str()), (Source::Winget, ""));
+        assert_eq!((package.source, package.version.as_str()), (app.source, ""));
     }
+}
+
+#[test]
+fn the_list_is_the_whole_one() {
+    assert_eq!(APPS.len(), 244);
+    assert_eq!(APPS.iter().filter(|a| a.source == Source::MsStore).count(), 2);
 }

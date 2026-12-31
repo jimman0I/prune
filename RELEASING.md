@@ -17,6 +17,8 @@ because they happen once per release rather than once per build.
 3. **Run the tests**: `cargo test --workspace` in `native/`.
 4. **`cargo deny check licenses` and `cargo deny check advisories`** in
    `native/`: what is linked into the programs is what ships.
+   Also `node native/tools/check-app-ids.mjs`: winget renames and removes
+   the ids in the Installer's list.
 5. **Go through [the feature checklist](docs/FEATURE-CHECKLIST.md)** in a clean
    Windows Sandbox, on the build that will ship. The code tests do not press
    the buttons.

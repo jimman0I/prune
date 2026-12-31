@@ -3,7 +3,7 @@
 use crate::density;
 use iced::widget::{button, column, container, responsive, row, space, svg, text, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
-use prune_core::popular::{APPS, App, Category};
+use prune_core::popular::{App, Category};
 
 use super::icons;
 use super::state::{Installer, Kind, Msg, Row, Status};
@@ -111,10 +111,15 @@ fn popular<'a>(s: &'a Installer, c: &Ctx<'a>, room: f32) -> Element<'a, Msg> {
     out = out.push(chips.spacing(4).wrap());
     let columns = (((room + GAP) / (TILE + GAP)) as usize).max(1);
     let wide = (room - GAP * (columns - 1) as f32) / columns as f32;
-    for category in Category::ALL.into_iter().filter(|k| s.category.is_none_or(|on| on == *k)) {
+    let mut any = false;
+    for category in Category::ALL {
+        let (apps, fold) = s.shown(category);
+        if apps.is_empty() {
+            continue;
+        }
+        any = true;
         let head = label(c.t(category.key()), 14.0, p.text_primary).font(geist(font::Weight::Semibold));
         out = out.push(space().height(20)).push(head).push(space().height(10));
-        let apps: Vec<&App> = APPS.iter().filter(|a| a.category == category).collect();
         let mut grid = column![].spacing(GAP);
         for line in apps.chunks(columns) {
             let mut across = row![].spacing(GAP);
@@ -124,6 +129,13 @@ fn popular<'a>(s: &'a Installer, c: &Ctx<'a>, room: f32) -> Element<'a, Msg> {
             grid = grid.push(across);
         }
         out = out.push(grid);
+        if let Some(fold) = fold {
+            let more = ghost(words::fold(fold, c), 12.0, false, Some(Msg::Unfold(category)), p);
+            out = out.push(space().height(8)).push(more);
+        }
+    }
+    if !any {
+        out = out.push(space().height(20)).push(label(c.t("installer.none"), 13.0, p.text_secondary));
     }
     out.into()
 }
@@ -238,7 +250,9 @@ fn tools<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
     if !c.folded {
         lists = lists.push(file("installer.save", Msg::Save));
     }
-    ends(search, lists, 16.0, 8.0)
+    // Held to the field and its button: a row with a field in it takes the
+    // whole line otherwise, and the lists go under it.
+    ends(container(search).max_width(520), lists, 16.0, 8.0)
 }
 
 /// Tick all and Install; the question before installing; or Stop.

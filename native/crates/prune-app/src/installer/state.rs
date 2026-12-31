@@ -1,10 +1,21 @@
 //! What the screen knows and what each message does to it. Two screens keep a
 //! list like this: apps to put on the PC, and newer versions of those on it.
-use prune_core::popular::Category;
+use prune_core::popular::{APPS, App, Category};
 use prune_core::winget::{Details, Outcome, Package, Source, small_update};
 
 /// How many publishers are asked for at once.
 const AT_ONCE: usize = 4;
+
+/// How many of a group's apps are on screen before it is unfolded.
+const FIRST: usize = 8;
+
+/// The button under a long group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Fold {
+    pub open: bool,
+    /// Apps in the group.
+    pub total: usize,
+}
 
 /// What the list is for.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -109,6 +120,8 @@ pub enum Msg {
     /// Put back everything chosen.
     Clear,
     Category(Option<Category>),
+    /// Show all of a long group, or its first few again.
+    Unfold(Category),
     /// From a search or a list to the popular apps.
     Back,
 }
@@ -151,6 +164,7 @@ pub struct Installer {
     pub problem: Option<String>,
     /// The popular apps are narrowed to these.
     pub category: Option<Category>,
+    unfolded: Vec<Category>,
     generation: u64,
     /// The first row whose publisher was not asked for.
     next: usize,
@@ -191,6 +205,36 @@ impl Installer {
 
     pub fn picked(&self, package: &Package) -> bool {
         self.rows.iter().any(|r| r.picked && r.package.id == package.id && r.package.source == package.source)
+    }
+
+    /// The popular apps of a group as they are on screen: those that match
+    /// what is typed; in a folded group the first few, and what was picked.
+    pub fn shown(&self, category: Category) -> (Vec<&'static App>, Option<Fold>) {
+        if self.category.is_some_and(|on| on != category) {
+            return (Vec::new(), None);
+        }
+        // Without the spaces, so that "vscode" finds VS Code.
+        let close = |words: &str| words.to_lowercase().replace(' ', "");
+        let typed = close(&self.query);
+        let has = |words: &str| close(words).contains(&typed);
+        let mut apps: Vec<&App> = APPS.iter().filter(|a| a.category == category).collect();
+        if !typed.is_empty() {
+            apps.retain(|a| has(a.name));
+            return (apps, None);
+        }
+        // A group asked for by itself is what was asked for.
+        if self.category.is_some() || apps.len() <= FIRST {
+            return (apps, None);
+        }
+        let fold = Fold { open: self.unfolded.contains(&category), total: apps.len() };
+        if !fold.open {
+            let mut at = 0;
+            apps.retain(|a| {
+                at += 1;
+                at <= FIRST || self.picked(&a.package())
+            });
+        }
+        (apps, Some(fold))
     }
 
     /// The list of newer versions.
@@ -380,6 +424,15 @@ impl Installer {
             }
             Msg::Category(category) => {
                 self.category = category;
+                Vec::new()
+            }
+            Msg::Unfold(category) => {
+                match self.unfolded.iter().position(|c| *c == category) {
+                    Some(at) => {
+                        self.unfolded.remove(at);
+                    }
+                    None => self.unfolded.push(category),
+                }
                 Vec::new()
             }
             Msg::Back => {

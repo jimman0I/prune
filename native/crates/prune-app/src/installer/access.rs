@@ -2,7 +2,7 @@
 //! same messages.
 use prune_core::i18n::FluentValue;
 
-use prune_core::popular::{APPS, Category};
+use prune_core::popular::Category;
 
 use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
@@ -94,16 +94,30 @@ fn popular(s: &Installer, c: &Ctx, mut out: Vec<Item<Msg>>) -> Vec<Item<Msg>> {
     for one in Category::ALL {
         out.push(Item::radio(c.t(one.key()), s.category == Some(one), Some(Msg::Category(Some(one)))));
     }
-    for app in APPS.iter().filter(|a| s.category.is_none_or(|on| on == a.category)) {
-        let chosen = s.rows.iter().find(|r| r.package.id == app.id && r.picked);
-        let said = match chosen {
-            Some(one) => {
-                format!("{}, {}", app.name, words::status(one, c).unwrap_or_else(|| words::facts(one, c)))
-            }
-            None => app.name.to_owned(),
-        };
-        let toggled = if chosen.is_some() { Toggled::True } else { Toggled::False };
-        out.push(Item::check(said, toggled, s.ready().then(|| Msg::Pick(app.package()))));
+    let mut any = false;
+    for category in Category::ALL {
+        let (apps, fold) = s.shown(category);
+        if !apps.is_empty() {
+            any = true;
+            out.push(Item::text(c.t(category.key())));
+        }
+        for app in apps {
+            let chosen = s.rows.iter().find(|r| r.package.id == app.id && r.picked);
+            let said = match chosen {
+                Some(one) => {
+                    format!("{}, {}", app.name, words::status(one, c).unwrap_or_else(|| words::facts(one, c)))
+                }
+                None => app.name.to_owned(),
+            };
+            let toggled = if chosen.is_some() { Toggled::True } else { Toggled::False };
+            out.push(Item::check(said, toggled, s.ready().then(|| Msg::Pick(app.package()))));
+        }
+        if let Some(fold) = fold {
+            out.push(Item::button(words::fold(fold, c), Some(Msg::Unfold(category))));
+        }
+    }
+    if !any {
+        out.push(Item::text(c.t("installer.none")));
     }
     out
 }
