@@ -17,6 +17,8 @@ use crate::screen::{Screen, geist};
 use crate::theme::Palette;
 use crate::uninstall::view::label;
 
+/// From the top of the page to just under the strip's buttons.
+const STRIP: f32 = 52.0;
 /// As wide as a line is comfortable to read.
 const WIDTH: f32 = 720.0;
 
@@ -115,12 +117,28 @@ pub fn access(
     out
 }
 
-pub fn view<'a>(
+/// Edit layout's editor while it is open: under its button, over the page,
+/// which stays where it is.
+pub fn editor<'a>(
     guide: &Guide,
     screen: Screen,
     folds: bool,
     settings: &Settings,
     groups: &arrange::Groups,
+    catalog: &'a Catalog,
+    p: &'static Palette,
+) -> Option<Element<'a, Msg>> {
+    guide.arranging.then(|| {
+        let panel = arrange::view(settings, screen, groups, folds && !guide.unfolded, catalog, p);
+        let pad = Padding { top: STRIP, right: PAGE_PAD_X, bottom: 0.0, left: PAGE_PAD_X };
+        container(panel).padding(pad).width(Length::Fill).into()
+    })
+}
+
+pub fn view<'a>(
+    guide: &Guide,
+    screen: Screen,
+    folds: bool,
     catalog: &'a Catalog,
     p: &'static Palette,
 ) -> Element<'a, Msg> {
@@ -139,9 +157,6 @@ pub fn view<'a>(
             ..container::Style::default()
         });
         out = out.push(panel);
-    }
-    if guide.arranging {
-        out = out.push(arrange::view(settings, screen, groups, folds && !guide.unfolded, catalog, p));
     }
     let pad = Padding { top: 10.0, right: PAGE_PAD_X, bottom: 0.0, left: PAGE_PAD_X };
     container(out).padding(pad).width(Length::Fill).into()

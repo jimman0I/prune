@@ -659,7 +659,16 @@ impl SettingsPage {
             Slot::Exclusion | Slot::Location | Slot::Pattern | Slot::Cookie | Slot::Accent => None,
         };
         self.troubles.remove(&slot);
+        // Six digits can be nothing but the whole colour, so it shows at once;
+        // the rest waits for Enter.
+        let digits = text.trim().trim_start_matches('#');
+        let whole = slot == Slot::Accent && digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit());
+        let colour = whole.then(|| read_colour(&text)).flatten();
         self.typed.insert(slot, text);
+        if let Some(colour) = colour {
+            self.sliding = None;
+            return vec![accent_to(Accent::Custom(colour))];
+        }
         set.map(|(key, value)| Effect::Set(key, value)).into_iter().collect()
     }
 

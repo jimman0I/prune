@@ -36,8 +36,8 @@ impl Operation for Words {
     }
 }
 
-/// Where `said` is in the window as drawn, if it is.
-fn place(app: &App, said: &str) -> Option<Rectangle> {
+/// Each place `said` is in the window as drawn.
+fn places(app: &App, said: &str) -> Vec<Rectangle> {
     let window = Size::new(1400.0, 2400.0);
     let renderer = iced_tiny_skia::Renderer::new(Font::DEFAULT, Pixels(16.0));
     let mut tree = Tree::empty();
@@ -46,7 +46,12 @@ fn place(app: &App, said: &str) -> Option<Rectangle> {
     let node = element.as_widget_mut().layout(&mut tree, &renderer, &Limits::new(Size::ZERO, window));
     let mut words = Words(Vec::new());
     element.as_widget_mut().operate(&mut tree, Layout::new(&node), &renderer, &mut words);
-    words.0.into_iter().find(|(text, at)| text == said && at.x > 90.0).map(|w| w.1)
+    words.0.into_iter().filter(|(text, at)| text == said && at.x > 90.0).map(|w| w.1).collect()
+}
+
+/// Where `said` is first, if it is.
+fn place(app: &App, said: &str) -> Option<Rectangle> {
+    places(app, said).first().copied()
 }
 
 const SPACE: &str = "Where is my space going?";
@@ -233,4 +238,16 @@ fn a_column_is_hidden_or_moved_on_the_disk_map() {
         send(&mut a, Msg::Shift(Part::Columns, "modified", -1));
     }
     assert!(x(&a, "Modified").unwrap() < x(&a, "Size").unwrap());
+}
+
+#[test]
+fn the_editor_floats_over_the_page_and_moves_nothing() {
+    let mut a = app();
+    // The card's own heading comes before anything the editor lists.
+    let before = places(&a, SPACE);
+    assert_eq!(before.len(), 1);
+    send(&mut a, Msg::Arrange);
+    let after = places(&a, SPACE);
+    assert!(after.contains(&before[0]), "the heading stays put: {before:?} {after:?}");
+    assert_eq!(after.len(), 2, "and the editor names the card: {after:?}");
 }

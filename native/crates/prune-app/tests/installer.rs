@@ -258,3 +258,26 @@ fn typing_narrows_the_list_and_one_group_chosen_shows_all_of_it() {
     let (all, fold) = s.shown(Category::Development);
     assert!(all.len() > 40 && fold.is_none());
 }
+
+#[test]
+fn without_winget_the_apps_can_still_be_filtered() {
+    use accesskit::{Action, Role};
+    use prune_app::access::tree;
+    use prune_app::app::{App, Message, Startup};
+    use prune_app::screen::Screen;
+
+    let mut settings = prune_core::settings::Settings::default();
+    settings.set_rest("moduleInstaller", true.into());
+    let mut app = App::new(Startup { settings, ..Startup::default() });
+    let _ = app.update(Message::Navigate(Screen::Installer));
+    let _ = app.update(Message::Installer(Msg::Looked(false)));
+
+    let nodes = tree(&app.access_snapshot()).nodes;
+    let named = |role: Role, name: &str| {
+        let found = nodes.iter().find(|(_, n)| n.role() == role && n.label() == Some(name));
+        found.unwrap_or_else(|| panic!("no {role:?} \"{name}\"")).1.clone()
+    };
+    let field = named(Role::SearchInput, "Search winget");
+    assert!(field.supports_action(Action::SetValue), "the box filters Prune's own list");
+    assert!(named(Role::Button, "Search").is_disabled(), "winget itself cannot be asked");
+}

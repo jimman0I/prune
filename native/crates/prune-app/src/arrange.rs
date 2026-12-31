@@ -206,5 +206,6 @@ pub fn view<'a>(
             ..container::Style::default()
         });
     // Under its button, at the strip's end.
-    row![space().width(Length::Fill), panel].into()
+    // Opaque: a press on the panel does not reach the page under it.
+    row![space().width(Length::Fill), iced::widget::opaque(panel)].into()
 }

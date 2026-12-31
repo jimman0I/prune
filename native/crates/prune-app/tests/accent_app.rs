@@ -194,3 +194,19 @@ fn appearance_is_its_own_tab_and_holds_the_theme_and_the_accent() {
     assert!(!themes(&app));
     assert!(!blocks(&app).iter().any(|b| matches!(b, Block::Swatches { .. })));
 }
+
+#[test]
+fn a_whole_hex_colour_is_taken_as_it_is_typed() {
+    let mut app = app();
+    press(&mut app, 5);
+    let before = accent(&app);
+    send(&mut app, Msg::Type(Slot::Accent, "#ff88".into()));
+    assert_eq!(accent(&app), before, "not a colour yet");
+    send(&mut app, Msg::Type(Slot::Accent, "#ff8800".into()));
+    assert_eq!(accent(&app), Accent::Custom([0xff, 0x88, 0x00]));
+    send(&mut app, Msg::Type(Slot::Accent, "22aa44".into()));
+    assert_eq!(accent(&app), Accent::Custom([0x22, 0xaa, 0x44]));
+    // Three numbers wait for Enter: "25, 1, 5" is also the start of "25, 1, 50".
+    send(&mut app, Msg::Type(Slot::Accent, "25, 1, 5".into()));
+    assert_eq!(accent(&app), Accent::Custom([0x22, 0xaa, 0x44]));
+}

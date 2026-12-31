@@ -2881,8 +2881,14 @@ impl App {
             content
         } else {
             let (folds, groups) = (self.folds(), self.layout_groups());
-            let strip = crate::guide::view(&self.guide, self.screen, folds, &self.settings, &groups, &self.catalog, p);
-            column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill).into()
+            let strip = crate::guide::view(&self.guide, self.screen, folds, &self.catalog, p);
+            let page = column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill);
+            match crate::guide::editor(&self.guide, self.screen, folds, &self.settings, &groups, &self.catalog, p) {
+                Some(editor) => {
+                    stack![page, editor.map(Message::Guide)].width(Length::Fill).height(Length::Fill).into()
+                }
+                None => page.into(),
+            }
         };
         let menu: Element<'_, Message> = match &self.applications.menu {
             Some(m) if self.screen == Screen::Applications => {

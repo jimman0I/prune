@@ -221,7 +221,8 @@ fn tools<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
     }
     let field = text_input(&c.t("installer.search"), &s.query)
         .id(SEARCH_ID)
-        .on_input_maybe(ready.then_some(Msg::Query as fn(String) -> Msg))
+        // It filters Prune's own list too, which needs no winget.
+        .on_input_maybe((!s.installing()).then_some(Msg::Query as fn(String) -> Msg))
         .on_submit(Msg::Search)
         .padding(Padding { top: 9.0, right: 14.0, bottom: 9.0, left: 14.0 })
         .size(13)

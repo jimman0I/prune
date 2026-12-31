@@ -38,7 +38,7 @@ pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
     if s.kind == Kind::Update {
         out.push(Item::button(c.t("updates.check"), (ready && !s.searching).then_some(Msg::Check)));
     } else {
-        let written = ready.then(|| Msg::Query(String::new()));
+        let written = (!s.installing()).then(|| Msg::Query(String::new()));
         out.push(Item::field(c.t("installer.search"), s.query.clone(), written));
         let find = (ready && !s.query.trim().is_empty()).then_some(Msg::Search);
         out.push(Item::button(c.t("installer.find"), find));
