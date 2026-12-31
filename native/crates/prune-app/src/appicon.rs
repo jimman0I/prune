@@ -135,11 +135,17 @@ pub fn point_shortcuts(shortcuts: &[PathBuf], exe: &Path, dir: &Path, look: Look
         Some(path)
     };
     let wanted = file.as_ref().map_or_else(|| exe.clone(), |f| f.display().to_string());
+    // Windows keeps a folder's long name in a shortcut, and a program can be
+    // started by its short one, so the file is compared, not only the words.
+    let on_disk = std::fs::canonicalize(&exe).ok();
+    let this_copy = |target: &str| {
+        target.eq_ignore_ascii_case(&exe) || (on_disk.is_some() && std::fs::canonicalize(target).ok() == on_disk)
+    };
     let mut changed = false;
     for path in shortcuts.iter().filter(|p| p.is_file()) {
         let path = path.display().to_string();
         let Some(found) = shortcut::read(&path) else { continue };
-        if !found.target.eq_ignore_ascii_case(&exe) {
+        if !this_copy(&found.target) {
             continue;
         }
         // One nobody gave a picture already shows the program's.

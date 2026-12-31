@@ -99,6 +99,28 @@ fn only_shortcuts_to_this_copy_take_the_icon_and_the_first_one_gives_it_back() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+// Windows keeps a folder's long name in a shortcut, and a program can be
+// started by a short one, or by any other way of writing the same place.
+#[cfg(windows)]
+#[test]
+fn a_shortcut_to_this_copy_written_another_way_is_still_this_copy() {
+    let dir = std::env::temp_dir().join(format!("prune-icon-spelling-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let exe = dir.join("Prune.exe");
+    std::fs::write(&exe, b"x").unwrap();
+    let path = dir.join("Prune.lnk");
+    let s = Shortcut { target: exe.display().to_string(), ..Shortcut::default() };
+    shortcut::write(&path, &s).unwrap();
+
+    let started_as = dir.join(".").join("Prune.exe");
+    let paths = [path.clone()];
+    let look = Look { design: Design::Today, accent: Some([9, 8, 7]), light: false };
+    point_shortcuts(&paths, &started_as, &dir.join("icons"), look);
+    let icon = shortcut::read(&path.display().to_string()).unwrap().icon.0;
+    assert!(icon.ends_with(".ico"), "{icon:?}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn the_picker_shows_each_as_it_will_sit_on_the_taskbar() {
     // A dark taskbar under a light app.
