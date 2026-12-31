@@ -11,7 +11,7 @@ use crate::update_button::{self, Effect, Msg, Phase, UpdateButton};
 impl App {
     /// The rows of the side bar now.
     pub fn stops(&self) -> Vec<Stop> {
-        Stop::order(self.offered_update().is_some(), self.modules())
+        Stop::order(self.offered_update().is_some(), self.bar())
     }
 
     pub fn update_is_open(&self) -> bool {

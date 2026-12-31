@@ -50,11 +50,11 @@ impl App {
 
     /// The first screen reads what it shows once its first frame is there. Not
     /// for a window that saves nothing (the renders, the tests).
-    pub(super) fn start_dashboard(&mut self) -> Task<Message> {
-        if self.settings_path.is_none() || self.screen != Screen::Dashboard {
+    pub(super) fn start_screen(&mut self) -> Task<Message> {
+        if self.settings_path.is_none() {
             return Task::none();
         }
-        self.dashboard_opened()
+        self.opened(self.screen)
     }
 
     pub(super) fn dashboard_opened(&mut self) -> Task<Message> {

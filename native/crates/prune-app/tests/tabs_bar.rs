@@ -1,7 +1,9 @@
 //! The side bar as arranged: the order of the tabs, which are hidden, the side
 //! it is on and whether it says their names.
 
+use prune_app::app::{App, KeyInput, Message, Startup as Launch};
 use prune_app::bar::Bar;
+use prune_app::rail::{COLLAPSED_WIDTH, EXPANDED_WIDTH};
 use prune_app::screen::Screen;
 use prune_core::settings::Settings;
 use serde_json::{Value, json};
@@ -103,4 +105,53 @@ fn a_dragged_tab_takes_the_place_of_the_one_it_is_over() {
     assert_eq!(listed(&[("tabOrder", moved)])[..3], [Dashboard, DeepClean, DiskMap]);
     let moved = Bar::of(&Settings::default()).placed(Dashboard, Applications);
     assert_eq!(listed(&[("tabOrder", moved)])[..3], [DiskMap, Applications, Dashboard]);
+}
+
+// ---------------------------------------------------------------- in the app
+
+fn app(pairs: &[(&str, Value)]) -> App {
+    App::new(Launch { settings: with(pairs), reduced_motion: true, ..Launch::default() })
+}
+
+fn names(a: &App) -> Vec<String> {
+    a.access_snapshot().nav.into_iter().map(|(name, _)| name).collect()
+}
+
+fn ctrl(a: &mut App, n: usize) {
+    let _ = a.update(Message::Key(KeyInput::ctrl(&n.to_string(), &format!("Digit{n}"))));
+}
+
+#[test]
+fn the_app_opens_on_the_first_tab_with_the_mark_on_it() {
+    let a = app(&[("tabsHidden", json!(["dashboard"]))]);
+    assert_eq!(a.screen(), DiskMap);
+    assert_eq!(a.mark(), prune_app::rail::mark_anchor(DiskMap, a.bar()));
+    assert_eq!(app(&[]).screen(), Dashboard);
+}
+
+#[test]
+fn the_side_bar_and_ctrl_digits_follow_the_order_and_what_is_hidden() {
+    // Saved the way the app saves it: every tab named.
+    let order = Bar::of(&Settings::default()).placed(DeepClean, Dashboard);
+    let mut a = app(&[("tabOrder", order), ("tabsHidden", json!(["diskmap"]))]);
+    let got = names(&a);
+    assert_eq!(got[..2], ["Deep Clean", "Dashboard"], "{got:?}");
+    assert!(!got.iter().any(|n| n == "Disk Map"), "{got:?}");
+    assert_eq!(got.last().unwrap(), "Settings");
+    ctrl(&mut a, 2);
+    assert_eq!(a.screen(), Dashboard);
+    ctrl(&mut a, 1);
+    assert_eq!(a.screen(), DeepClean);
+}
+
+#[test]
+fn with_names_the_bar_stays_wide_until_the_window_is_too_narrow() {
+    let mut a = app(&[]);
+    assert_eq!(a.rail_room(), COLLAPSED_WIDTH);
+    let _ = a.update(Message::Settings(prune_app::settings::Msg::Set("tabNames", json!(true))));
+    assert_eq!(a.rail_room(), EXPANDED_WIDTH);
+    let _ = a.update(Message::WindowResized(1000.0));
+    assert_eq!(a.rail_room(), COLLAPSED_WIDTH);
+    let _ = a.update(Message::WindowResized(1400.0));
+    assert_eq!(a.rail_room(), EXPANDED_WIDTH);
 }

@@ -23,11 +23,12 @@
 use std::sync::LazyLock;
 
 use iced::widget::{button, column, container, mouse_area, pin, responsive, row, scrollable, space, stack, svg, text};
-use iced::{Background, Border, Color, Element, Length, Padding, Shadow, alignment, font};
+use iced::{Background, Border, Color, Element, Length, Padding, Shadow, Size, alignment, font};
 
 use prune_core::i18n::Catalog;
 use prune_core::interface::{Mode, Modules};
 
+use crate::bar::Bar;
 use crate::overflow::overflow;
 use crate::screen::{Screen, geist, mono};
 use crate::theme::Palette;
@@ -76,8 +77,8 @@ pub fn may_crowd(rows: usize) -> bool {
 
 /// How far down a crowded rail's list to be, from 0 to 1, so that `screen`'s
 /// row is in sight. `None` for one that is not in the list.
-pub fn list_share(screen: Screen, on: Modules) -> Option<f32> {
-    let listed = Screen::listed(on);
+pub fn list_share(screen: Screen, bar: impl Into<Bar>) -> Option<f32> {
+    let listed = Screen::listed(bar);
     // Settings is the last listed, and stays at the foot.
     let list = listed.len() - 1;
     let at = listed.iter().position(|s| *s == screen).filter(|i| *i < list)?;
@@ -86,16 +87,16 @@ pub fn list_share(screen: Screen, on: Modules) -> Option<f32> {
 
 /// Where the mark sits for `screen`, as `(top, share)`: its offset from the
 /// panel's top is `top + share × content_height`.
-pub fn mark_anchor(screen: Screen, on: Modules) -> (f32, f32) {
+pub fn mark_anchor(screen: Screen, bar: impl Into<Bar>) -> (f32, f32) {
     match screen {
         Screen::Settings => (-(ROW_HEIGHT - RAIL_PAD), 1.0),
-        s => (RAIL_PAD + row_of(s, on).unwrap_or(0) as f32 * (ROW_HEIGHT + ROW_GAP), 0.0),
+        s => (RAIL_PAD + row_of(s, bar.into()).unwrap_or(0) as f32 * (ROW_HEIGHT + ROW_GAP), 0.0),
     }
 }
 
 /// The row of `screen` in the side bar, where it has one.
-fn row_of(screen: Screen, on: Modules) -> Option<usize> {
-    Screen::listed(on).iter().position(|s| *s == screen)
+fn row_of(screen: Screen, bar: Bar) -> Option<usize> {
+    Screen::listed(bar).iter().position(|s| *s == screen)
 }
 
 /// 3.x's `markOffset`: the mark's offset from the panel's top for `screen`,
@@ -184,72 +185,16 @@ pub enum Stop {
 }
 
 impl Stop {
-    /// From top to bottom, as Tab goes.
-    pub const ORDER: [Stop; 22] = {
-        let s = Screen::ORDER;
-        [
-            Stop::Screen(s[0]),
-            Stop::Screen(s[1]),
-            Stop::Screen(s[2]),
-            Stop::Screen(s[3]),
-            Stop::Screen(s[4]),
-            Stop::Screen(s[5]),
-            Stop::Screen(s[6]),
-            Stop::Screen(s[7]),
-            Stop::Screen(s[8]),
-            Stop::Screen(s[9]),
-            Stop::Screen(s[10]),
-            Stop::Screen(s[11]),
-            Stop::Screen(s[12]),
-            Stop::Screen(s[13]),
-            Stop::Screen(s[14]),
-            Stop::Screen(s[15]),
-            Stop::Screen(s[16]),
-            Stop::Screen(s[17]),
-            Stop::Screen(s[18]),
-            Stop::Screen(s[19]),
-            Stop::Report,
-            Stop::Screen(s[20]),
-        ]
-    };
-
-    /// The same while there is a newer Prune to offer: above the two at the end.
-    pub const WITH_UPDATE: [Stop; 23] = {
-        let o = Stop::ORDER;
-        [
-            o[0],
-            o[1],
-            o[2],
-            o[3],
-            o[4],
-            o[5],
-            o[6],
-            o[7],
-            o[8],
-            o[9],
-            o[10],
-            o[11],
-            o[12],
-            o[13],
-            o[14],
-            o[15],
-            o[16],
-            o[17],
-            o[18],
-            o[19],
-            Stop::Update,
-            o[20],
-            o[21],
-        ]
-    };
-
-    pub fn order(update: bool, on: Modules) -> Vec<Stop> {
-        let all: &[Stop] = if update { &Stop::WITH_UPDATE } else { &Stop::ORDER };
-        let shown = |s: &Stop| match s {
-            Stop::Screen(screen) => screen.is_on(on),
-            Stop::Report | Stop::Update => true,
-        };
-        all.iter().copied().filter(shown).collect()
+    /// From top to bottom, as Tab goes: the screens as arranged, a newer Prune
+    /// when there is one, the report, and Settings at the foot.
+    pub fn order(update: bool, bar: impl Into<Bar>) -> Vec<Stop> {
+        let mut screens = Screen::listed(bar);
+        let foot = screens.pop();
+        let mut all: Vec<Stop> = screens.into_iter().map(Stop::Screen).collect();
+        all.extend(update.then_some(Stop::Update));
+        all.push(Stop::Report);
+        all.extend(foot.map(Stop::Screen));
+        all
     }
 
     /// The catalog key of its name, for a row that has only one.
@@ -302,7 +247,8 @@ pub struct Rail<'a> {
     pub active: Screen,
     /// Which screens are listed, and what they are called.
     pub mode: Mode,
-    pub modules: Modules,
+    /// The order, what is hidden, the side and the names.
+    pub bar: Bar,
     /// The row with keyboard focus (3.x's `:focus-visible`).
     pub focus: Option<Stop>,
     /// The row under the pointer.
@@ -367,14 +313,15 @@ pub fn glass(p: &Palette, _dark: bool) -> container::Style {
 }
 
 pub fn view<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool) -> Element<'a, M> {
-    responsive(move |size| layer(rail, events, dark, size.height)).into()
+    responsive(move |size| layer(rail, events, dark, size)).into()
 }
 
-fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, height: f32) -> Element<'a, M> {
+fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, size: Size) -> Element<'a, M> {
+    let (window, height, right) = (size.width, size.height, rail.bar.right);
     let p = rail.palette;
     let content_height = (height - 2.0 * RAIL_PAD).max(0.0);
-    let order = Stop::order(rail.update.is_some(), rail.modules);
-    let listed = Screen::listed(rail.modules);
+    let order = Stop::order(rail.update.is_some(), rail.bar);
+    let listed = Screen::listed(rail.bar);
     let tight = crowded(content_height, order.len());
     let fit @ (row_height, gap) =
         if tight { (CROWDED_HEIGHT, CROWDED_GAP) } else { row_fit(content_height, order.len()) };
@@ -405,7 +352,7 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
     });
     let mark = pin(stack![
         container(tint).padding([0.0, GUTTER]).height(row_height),
-        pin(pill).x(4).y((row_height - 20.0) / 2.0)
+        pin(pill).x(if right { rail.width - 7.0 } else { 4.0 }).y((row_height - 20.0) / 2.0)
     ]
     .height(row_height))
     .y(mark_y)
@@ -421,6 +368,8 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
         .clip(true);
 
     let panel = mouse_area(panel).on_enter((events.rail_hover)(true)).on_exit((events.rail_hover)(false));
+    let side = if right { alignment::Horizontal::Right } else { alignment::Horizontal::Left };
+    let panel = container(panel).width(Length::Fill).height(Length::Fill).align_x(side);
 
     // The Ctrl+N chip beside the widened rail, for the hovered row and the
     // keyboard-focused one. Not hover-only: focus shows it too.
@@ -433,13 +382,20 @@ fn layer<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, dark: bool, heigh
         chips.push(f);
     }
     let mut layer = stack![panel].width(Length::Fill).height(Length::Fill);
-    let numbered = Screen::numbered(rail.modules);
+    let numbered = Screen::numbered(rail.bar);
     // Where a row of a crowded rail stands is not known here.
     chips.retain(|_| !tight);
     for (s, row) in chips.into_iter().filter_map(|s| Some((s, numbered.iter().position(|n| *n == s)?))) {
-        let y = placed(mark_anchor(s, rail.modules), content_height, fit);
-        let chip = pin(chip(row + 1, row_height, p)).x(rail.width - 4.0).y(y);
-        layer = layer.push(chip.width(Length::Fill).height(Length::Fill));
+        let y = placed(mark_anchor(s, rail.bar), content_height, fit);
+        let chip = chip(row + 1, row_height, p);
+        // Beside the widened bar, on the page's side of it.
+        let chip: Element<'a, M> = if right {
+            let room = (window - rail.width + 4.0).max(0.0);
+            pin(container(chip).width(room).align_x(alignment::Horizontal::Right)).y(y).into()
+        } else {
+            pin(chip).x(rail.width - 4.0).y(y).width(Length::Fill).height(Length::Fill).into()
+        };
+        layer = layer.push(chip);
     }
     layer.into()
 }
@@ -488,18 +444,24 @@ fn item<'a, M: Clone + 'a>(rail: Rail<'a>, events: Events<M>, stop: Stop, height
         .line_height(1.15)
         .font(geist(font::Weight::Medium))
         .color(with_alpha(color, rail.label_opacity))
-        .width(LABEL_WIDTH);
+        .width(LABEL_WIDTH)
+        .align_x(if rail.bar.right { alignment::Horizontal::Right } else { alignment::Horizontal::Left });
     // Two lines at most (3.x's line-clamp-2).
     let label = container(label).max_height(2.0 * 13.0 * 1.15 + 0.5).clip(true);
 
     // One layout in both states (3.x: the row is always its full width and
     // the rail clips it): laid out at ROW_CONTENT_WIDTH even while the rail
     // is 72 px, so the icon stays 20 px and the label never re-wraps, and
-    // centred in the 44 px row (3.x's h-11 items-center).
-    let body = row![icon, label].spacing(ICON_GAP - wider).height(Length::Fill).align_y(alignment::Vertical::Center);
-    let body = overflow(body, ROW_CONTENT_WIDTH).height(Length::Fill);
+    // centred in the 44 px row (3.x's h-11 items-center). On the right it is
+    // the mirror of that: the icon by the window's edge, the name before it.
+    let right = rail.bar.right;
+    let body = if right { row![label, icon] } else { row![icon, label] };
+    let body = body.spacing(ICON_GAP - wider).height(Length::Fill).align_y(alignment::Vertical::Center);
+    let body = overflow(body, ROW_CONTENT_WIDTH).height(Length::Fill).anchor_right(right);
+    let (near, far) = (ICON_INSET - wider, 12.0);
+    let (left, right) = if right { (far, near) } else { (near, far) };
     let row_button = button(body)
-        .padding(Padding { top: 0.0, right: 12.0, bottom: 0.0, left: ICON_INSET - wider })
+        .padding(Padding { top: 0.0, right, bottom: 0.0, left })
         .width(Length::Fill)
         .height(height)
         .on_press((events.press)(stop))
@@ -603,7 +565,7 @@ mod tests {
     fn row_icon_is_full_size_and_centred() {
         use iced::advanced::layout::{Limits, Node};
         use iced::advanced::widget::Tree;
-        use iced::{Font, Pixels, Rectangle, Size};
+        use iced::{Font, Pixels, Rectangle};
 
         #[derive(Clone)]
         struct M;
@@ -630,7 +592,7 @@ mod tests {
                 width,
                 label_opacity: 1.0,
                 mode: Mode::Full,
-                modules: Modules::ALL,
+                bar: Modules::ALL.into(),
                 mark: mark_anchor(Screen::Dashboard, Modules::ALL),
                 palette: crate::theme::palette(true),
                 catalog: &catalog,

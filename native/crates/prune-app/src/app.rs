@@ -49,6 +49,7 @@ use prune_core::settings::{self, Settings, ThemeChoice};
 
 use crate::applications::{self, Applications};
 use crate::aurora;
+use crate::bar::{self, Bar as SideBar};
 use crate::listener::listener;
 use crate::low_disk_watch::InFront;
 use crate::motion::{STANDARD, Tween};
@@ -215,6 +216,8 @@ pub enum Message {
     /// show it maximized.
     WindowPrepared(Option<isize>, bool),
     WindowChanged,
+    /// The window is this wide now.
+    WindowResized(f32),
     WindowFocused,
     /// The window lost focus (another window, minimized, hidden).
     WindowUnfocused,
@@ -307,6 +310,8 @@ pub struct App {
     focus: Option<Stop>,
     typing: bool,
     rail_width: Tween,
+    /// The window's width, for whether there is room for the tab names.
+    window_width: f32,
     label_opacity: Tween,
     mark_top: Tween,
     mark_share: Tween,
@@ -439,10 +444,13 @@ impl App {
         let minimize_to_tray = settings.minimize_to_tray;
         // One settings key and the date: nothing is read until the screen opens.
         let applications = Applications::new(&settings, settings::settings_path());
-        let screen = Screen::Dashboard;
-        let (top, share) = rail::mark_anchor(screen, interface::modules(&settings));
+        let bar = SideBar::of(&settings);
+        let screen = bar.first();
+        let (top, share) = rail::mark_anchor(screen, bar);
         let mut app = App {
             screen,
+            // Until the window says otherwise.
+            window_width: window_state::DEFAULT_WIDTH as f32,
             catalog: Catalog::load(&settings.language),
             theme,
             dark: theme::is_dark(theme, os_light),
@@ -705,6 +713,7 @@ impl App {
                 | Message::Wheel(_)
                 | Message::Caption(_)
                 | Message::WindowChanged
+                | Message::WindowResized(_)
                 | Message::Quarantine(crate::quarantine::Msg::Scrolled(_))
                 | Message::Applications(
                     applications::Msg::Hover(_)
@@ -921,7 +930,7 @@ impl App {
             palette: self.palette(),
             units: self.applications.units,
             // Ctrl+digit reaches eight of them.
-            screens: Screen::numbered(self.modules()).len().min(8),
+            screens: Screen::numbered(self.bar()).len().min(8),
             glass: crate::rail::glass(self.palette(), self.dark),
         }
     }
@@ -1105,6 +1114,10 @@ impl App {
                 return show;
             }
             Message::WindowChanged => return self.window_changed(Instant::now()),
+            Message::WindowResized(width) => {
+                self.window_width = width;
+                return self.window_changed(Instant::now());
+            }
             Message::SaveTimer => return self.save_timer(Instant::now()),
             Message::Applications(applications::Msg::OpenQuarantine) => {
                 return self.open_kept(crate::quarantine::Tab::Quarantine);
@@ -1214,7 +1227,7 @@ impl App {
                     eprintln!("tray-created={}", self.tray_present);
                     eprintln!("first-frame-ms={:.1}", start.elapsed().as_secs_f64() * 1000.0);
                 }
-                return Task::batch([chores, self.start_dashboard(), self.notices_soon()]);
+                return Task::batch([chores, self.start_screen(), self.notices_soon()]);
             }
             Message::IconReady(icon) => {
                 if let Some(id) = self.window {
@@ -1282,6 +1295,36 @@ impl App {
 
     /// Goes to a screen, and does what opening or leaving one does. The
     /// Applications screen reads nothing until it is first opened.
+    /// Reads what `screen` shows, as it is entered.
+    pub(super) fn opened(&mut self, screen: Screen) -> Task<Message> {
+        match screen {
+            Screen::Dashboard => self.dashboard_opened(),
+            Screen::Applications => self.applications.opened().map(Message::Applications),
+            Screen::DeepClean => {
+                let effects = self.deep_clean.opened();
+                Task::batch(effects.into_iter().map(|e| self.deep_clean_effect(e)).collect::<Vec<_>>())
+            }
+            Screen::DiskMap => self.disk_map_opened(),
+            Screen::Duplicates => self.load_disk_memory(),
+            Screen::Startup => self.startup_opened(),
+            Screen::Quarantine => self.quarantine_opened(),
+            Screen::BrokenShortcuts => self.broken_opened(),
+            Screen::Installer => self.installer_opened(crate::installer::Kind::Install),
+            Screen::Updates => self.installer_opened(crate::installer::Kind::Update),
+            Screen::Games => self.games_opened(),
+            Screen::RestorePoints => self.restore_opened(),
+            Screen::Organizer => self.organizer_opened(),
+            Screen::ScheduledClean => self.scheduled_opened(),
+            Screen::StorageWatch => self.watch_opened(),
+            Screen::StorageReport => self.report_opened(),
+            Screen::SimilarPhotos => self.similar_opened(),
+            Screen::GameAnalyzer => self.analyzer_opened(),
+            Screen::FreshSetup => self.fresh_opened(),
+            Screen::Features => Task::none(),
+            Screen::Settings => self.settings_opened(),
+        }
+    }
+
     fn go(&mut self, screen: Screen) -> Task<Message> {
         let was = self.screen;
         self.applications.menu = None;
@@ -1318,32 +1361,7 @@ impl App {
             self.updates.left();
         }
         let shown = self.rail_in_sight(screen);
-        let opened = match screen {
-            Screen::Dashboard => self.dashboard_opened(),
-            Screen::Applications => self.applications.opened().map(Message::Applications),
-            Screen::DeepClean => {
-                let effects = self.deep_clean.opened();
-                Task::batch(effects.into_iter().map(|e| self.deep_clean_effect(e)).collect::<Vec<_>>())
-            }
-            Screen::DiskMap => self.disk_map_opened(),
-            Screen::Duplicates => self.load_disk_memory(),
-            Screen::Startup => self.startup_opened(),
-            Screen::Quarantine => self.quarantine_opened(),
-            Screen::BrokenShortcuts => self.broken_opened(),
-            Screen::Installer => self.installer_opened(crate::installer::Kind::Install),
-            Screen::Updates => self.installer_opened(crate::installer::Kind::Update),
-            Screen::Games => self.games_opened(),
-            Screen::RestorePoints => self.restore_opened(),
-            Screen::Organizer => self.organizer_opened(),
-            Screen::ScheduledClean => self.scheduled_opened(),
-            Screen::StorageWatch => self.watch_opened(),
-            Screen::StorageReport => self.report_opened(),
-            Screen::SimilarPhotos => self.similar_opened(),
-            Screen::GameAnalyzer => self.analyzer_opened(),
-            Screen::FreshSetup => self.fresh_opened(),
-            Screen::Features => Task::none(),
-            Screen::Settings => self.settings_opened(),
-        };
+        let opened = self.opened(screen);
         Task::batch([shown, opened])
     }
 
@@ -1418,6 +1436,21 @@ impl App {
         interface::modules(&self.settings)
     }
 
+    /// The side bar as arranged.
+    pub fn bar(&self) -> SideBar {
+        SideBar::of(&self.settings)
+    }
+
+    /// The tabs' names stay up, where there is room for them and the page.
+    fn names_up(&self) -> bool {
+        self.bar().names && self.window_width >= bar::NAMES_FROM
+    }
+
+    /// The width the page keeps clear for the side bar.
+    pub fn rail_room(&self) -> f32 {
+        if self.names_up() { EXPANDED_WIDTH } else { COLLAPSED_WIDTH }
+    }
+
     /// Lists a module's screen in the side bar, from the screen's own preview.
     fn switch_module_on(&mut self, key: &str) -> Task<Message> {
         self.settings.set_rest(key, serde_json::Value::Bool(true));
@@ -1428,7 +1461,7 @@ impl App {
     /// A crowded side bar scrolls to `screen`'s row. Where the rows cannot be
     /// too many, nothing is asked for.
     fn rail_in_sight(&self, screen: Screen) -> Task<Message> {
-        let share = rail::list_share(screen, self.modules());
+        let share = rail::list_share(screen, self.bar());
         match share.filter(|_| rail::may_crowd(self.stops().len())) {
             Some(y) => operation::snap_to(rail::LIST_ID, operation::RelativeOffset { x: None, y: Some(y) }),
             None => Task::none(),
@@ -1437,10 +1470,10 @@ impl App {
 
     /// Moves the side bar's mark to the open screen's row, where it has one.
     fn anchor_mark(&mut self) {
-        if !Screen::listed(self.modules()).contains(&self.screen) {
+        if !Screen::listed(self.bar()).contains(&self.screen) {
             return;
         }
-        let (top, share) = rail::mark_anchor(self.screen, self.modules());
+        let (top, share) = rail::mark_anchor(self.screen, self.bar());
         let d = Duration::from_millis(MARK_MS);
         self.mark_top.set(top, d, Duration::ZERO, STANDARD, self.reduced_motion);
         self.mark_share.set(share, d, Duration::ZERO, STANDARD, self.reduced_motion);
@@ -1464,6 +1497,8 @@ impl App {
         if level == self.zoom_level {
             return Task::none();
         }
+        // The same window is fewer points wide the further it is zoomed.
+        self.window_width *= (zoom::factor(self.zoom_level) / zoom::factor(level)) as f32;
         self.zoom_level = level;
         // The bar's height and buttons follow the zoom, so hit-testing does.
         titlebar::set_zoom_level(level);
@@ -1630,7 +1665,7 @@ impl App {
         };
         match match_shortcut(&press) {
             Some(Shortcut::Settings) => self.go(Screen::Settings),
-            Some(Shortcut::Screen(n)) => match Screen::numbered(self.modules()).get(n - 1) {
+            Some(Shortcut::Screen(n)) => match Screen::numbered(self.bar()).get(n - 1) {
                 Some(screen) => self.go(*screen),
                 None => Task::none(),
             },
@@ -2770,16 +2805,20 @@ impl App {
         } else {
             content
         };
-        let page = row![space().width(COLLAPSED_WIDTH), content].width(Length::Fill).height(Length::Fill);
+        let side = self.bar();
+        let room = self.rail_room();
+        let page = if side.right { row![content, space().width(room)] } else { row![space().width(room), content] };
+        let page = page.width(Length::Fill).height(Length::Fill);
+        let names = self.names_up();
         let rail = rail::view(
             Rail {
                 active: self.screen,
                 mode: self.mode(),
-                modules: self.modules(),
+                bar: side,
                 focus: self.focus,
                 hover: self.item_hover,
-                width: self.rail_width.value(),
-                label_opacity: self.label_opacity.value(),
+                width: if names { EXPANDED_WIDTH } else { self.rail_width.value() },
+                label_opacity: if names { 1.0 } else { self.label_opacity.value() },
                 mark: (self.mark_top.value(), self.mark_share.value()),
                 palette: p,
                 catalog: &self.catalog,
@@ -2940,7 +2979,8 @@ fn map_event(event: &Event, first_frame_seen: bool, at: Option<Point>) -> Option
         Event::Window(window::Event::FileHovered(_)) => Some(Message::DropHover(true)),
         Event::Window(window::Event::FilesHoveredLeft) => Some(Message::DropHover(false)),
         Event::Window(window::Event::FileDropped(path)) => Some(Message::FileDropped(path.clone())),
-        Event::Window(window::Event::Moved(_) | window::Event::Resized(_)) => Some(Message::WindowChanged),
+        Event::Window(window::Event::Moved(_)) => Some(Message::WindowChanged),
+        Event::Window(window::Event::Resized(size)) => Some(Message::WindowResized(size.width)),
         Event::Window(window::Event::Focused) => Some(Message::WindowFocused),
         Event::Window(window::Event::Unfocused) => Some(Message::WindowUnfocused),
         Event::Window(window::Event::CloseRequested) => Some(Message::CloseRequested),

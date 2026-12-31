@@ -16,6 +16,7 @@ use iced::{Element, Event, Length, Rectangle, Size, Vector, mouse};
 pub struct Overflow<'a, Message, Theme, Renderer> {
     content: Element<'a, Message, Theme, Renderer>,
     inner_width: f32,
+    anchor_right: bool,
     width: Length,
     height: Length,
 }
@@ -25,12 +26,18 @@ pub fn overflow<'a, Message, Theme, Renderer>(
     content: impl Into<Element<'a, Message, Theme, Renderer>>,
     inner_width: f32,
 ) -> Overflow<'a, Message, Theme, Renderer> {
-    Overflow { content: content.into(), inner_width, width: Length::Fill, height: Length::Shrink }
+    Overflow { content: content.into(), inner_width, anchor_right: false, width: Length::Fill, height: Length::Shrink }
 }
 
 impl<'a, Message, Theme, Renderer> Overflow<'a, Message, Theme, Renderer> {
     pub fn width(mut self, width: impl Into<Length>) -> Self {
         self.width = width.into();
+        self
+    }
+
+    /// Keeps the content's right edge in place instead of its left.
+    pub fn anchor_right(mut self, right: bool) -> Self {
+        self.anchor_right = right;
         self
     }
 
@@ -65,6 +72,12 @@ where
         let inner = layout::Limits::new(Size::ZERO, Size::new(self.inner_width, limits.max().height));
         let node = self.content.as_widget_mut().layout(&mut tree.children[0], renderer, &inner);
         let size = limits.resolve(self.width, self.height, node.size());
+        let node = if self.anchor_right {
+            let x = size.width - node.size().width;
+            node.move_to(iced::Point::new(x, 0.0))
+        } else {
+            node
+        };
         layout::Node::with_children(size, vec![node])
     }
 
