@@ -24,6 +24,10 @@ use serde_json::Value;
 /// The rule data, as 3.x ships it.
 const EMBEDDED: &str = include_str!("../../../../../backend/src/data/cleaners.json");
 
+/// The rules added since 4.1. Kept apart so that 3.x, which reads the file
+/// above and wants each of its rules in its own words, is left as it is.
+const ADDED: &str = include_str!("rules_4x.json");
+
 /// What one step of a rule does. Serialises as `{"type": "...", ...}` with
 /// 3.x's type names and field names.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -264,6 +268,15 @@ fn override_path() -> Option<PathBuf> {
     std::env::var_os("UNREVO_CLEANERS_PATH").filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
+/// The two files built in, as one list. The searches through the profile stay
+/// last, since the categories are shown in the order they first appear.
+pub fn embedded_rules() -> Result<Vec<Rule>, RuleError> {
+    let mut rules = parse_rules(EMBEDDED)?;
+    let at = rules.iter().position(|r| r.category == "Deep scan").unwrap_or(rules.len());
+    rules.splice(at..at, parse_rules(ADDED)?);
+    Ok(rules)
+}
+
 /// Prune's rules (`loadCleanerRules` without the user's own): the embedded
 /// file, or the whole of the override file when one is set. Read fresh every
 /// call, as 3.x does; the set is small and this is never a hot path. A missing
@@ -276,7 +289,7 @@ pub fn load_builtin() -> Result<Vec<Rule>, RuleError> {
                 .map_err(|e| bad(None, format!("cannot read the rule file {}: {e}", path.display())))?;
             parse_rules(&text)
         }
-        None => parse_rules(EMBEDDED),
+        None => embedded_rules(),
     }
 }
 

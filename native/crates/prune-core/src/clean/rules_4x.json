@@ -1,0 +1,99 @@
+[
+  {
+    "id": "amd_installer_files",
+    "category": "AMD",
+    "name": "Driver installer leftovers",
+    "description": "Files AMD's installers unpacked onto the system drive and left there. The drivers stay installed.",
+    "paths": ["%SYSTEMDRIVE%\\AMD"],
+    "is_safe": true,
+    "recommended": true
+  },
+  {
+    "id": "amd_shader_cache",
+    "category": "AMD",
+    "name": "Shader cache",
+    "description": "Compiled GPU shaders. Rebuilt automatically; the first launch of each game is slightly slower afterwards.",
+    "paths": ["%LOCALAPPDATA%\\AMD\\DxCache", "%LOCALAPPDATA%\\AMD\\GLCache", "%LOCALAPPDATA%\\AMD\\VkCache"],
+    "is_safe": true,
+    "recommended": true
+  },
+  {
+    "id": "nvidia_compute_cache",
+    "category": "NVIDIA",
+    "name": "Compute cache",
+    "description": "Compiled programs for the graphics card. Rebuilt the next time they run.",
+    "paths": ["%APPDATA%\\NVIDIA\\ComputeCache"],
+    "is_safe": true,
+    "recommended": true
+  },
+  {
+    "id": "riot_client_cache",
+    "category": "Riot Client",
+    "name": "Client cache",
+    "description": "Cached pages and images of the Riot Client. You stay signed in.",
+    "paths": [
+      "%APPDATA%\\riot-client-ux\\Cache",
+      "%APPDATA%\\riot-client-ux\\Code Cache",
+      "%APPDATA%\\riot-client-ux\\GPUCache",
+      "%APPDATA%\\riot-client-ux\\DawnCache"
+    ],
+    "is_safe": true,
+    "recommended": true,
+    "requiresProgram": "Riot Client"
+  },
+  {
+    "id": "discord_update_files",
+    "category": "Discord",
+    "name": "Old update files",
+    "description": "Packages kept from earlier Discord updates.",
+    "paths": ["%LOCALAPPDATA%\\Discord\\packages\\*.nupkg"],
+    "is_safe": true,
+    "recommended": true
+  },
+  {
+    "id": "obsidian_updater",
+    "category": "Obsidian",
+    "name": "Old update files",
+    "description": "The installer Obsidian kept from its last update. A new one is downloaded when it is needed.",
+    "paths": ["%LOCALAPPDATA%\\obsidian-updater"],
+    "is_safe": true,
+    "recommended": true
+  },
+  {
+    "id": "roblox_leftovers",
+    "category": "Roblox",
+    "name": "Downloads and logs",
+    "description": "What Roblox downloaded to install and update itself, and its logs.",
+    "paths": ["%LOCALAPPDATA%\\Roblox\\Downloads", "%LOCALAPPDATA%\\Roblox\\logs"],
+    "is_safe": true,
+    "recommended": true
+  },
+  {
+    "id": "fortnite_leftovers",
+    "category": "Fortnite",
+    "name": "Crash reports, logs and web cache",
+    "description": "Left behind by Fortnite. Your sign-in, settings and replays stay.",
+    "paths": [
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\Crashes",
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\Logs",
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\webcache*\\Cache",
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\webcache*\\Code Cache",
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\webcache*\\GPUCache",
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\webcache*\\Default\\Cache",
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\webcache*\\Default\\Code Cache",
+      "%LOCALAPPDATA%\\FortniteGame\\Saved\\webcache*\\Default\\GPUCache"
+    ],
+    "is_safe": true,
+    "recommended": true
+  },
+  {
+    "id": "fortnite_replays",
+    "category": "Fortnite",
+    "name": "Replays",
+    "description": "Recordings of your matches. Once deleted, they cannot be watched again.",
+    "paths": ["%LOCALAPPDATA%\\FortniteGame\\Saved\\Demos"],
+    "is_safe": false,
+    "risky": true,
+    "recommended": false
+  }
+]

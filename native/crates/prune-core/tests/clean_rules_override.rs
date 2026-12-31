@@ -50,13 +50,13 @@ fn the_override_file_is_the_whole_set_and_the_users_rules_are_not_added_to_it() 
 
     // An empty value counts as unset, as 3.x's truthiness test does.
     unsafe { std::env::set_var("UNREVO_CLEANERS_PATH", "") };
-    assert_eq!(load_builtin().expect("loads").len(), 133);
+    assert_eq!(load_builtin().expect("loads").len(), 142);
 
     // Without it: the built-in rules, then the user's, in that order.
     set(None);
     let user = normalize(json!({ "id": "imp_mine", "paths": ["C:\\x"] })).unwrap();
     let all = load_all(vec![user]).expect("loads");
-    assert_eq!(all.len(), 134);
+    assert_eq!(all.len(), 143);
     assert_eq!(all.last().map(|r| r.id.as_str()), Some("imp_mine"));
 
     // A missing or broken override is an error, never a silent fall back to the

@@ -1,0 +1,15 @@
+{
+  "AMD": [
+    "%PROGRAMFILES%\\AMD\\CNext\\CNext\\RadeonSoftware.exe",
+    "%PROGRAMFILES%\\AMD\\RyzenMaster\\bin\\AMD Ryzen Master.exe"
+  ],
+  "Obsidian": [
+    "%LOCALAPPDATA%\\Programs\\Obsidian\\Obsidian.exe",
+    "%LOCALAPPDATA%\\Obsidian\\Obsidian.exe",
+    "%PROGRAMFILES%\\Obsidian\\Obsidian.exe"
+  ],
+  "Roblox": [],
+  "Fortnite": [
+    "%PROGRAMFILES%\\Epic Games\\Fortnite\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+  ]
+}

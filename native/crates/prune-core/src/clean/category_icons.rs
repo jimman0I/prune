@@ -13,9 +13,15 @@ use crate::programs::icons::{IconImage, extract_many};
 
 const EMBEDDED: &str = include_str!("../../../../../backend/src/data/cleanerIcons.json");
 
-/// Category → the paths to try, in order.
+/// The categories only the rules added since 4.1 have (see `rules.rs`).
+const ADDED: &str = include_str!("category_icons_4x.json");
+
+/// Category → the paths to try, in order. A category with no paths, as one
+/// whose program moves with every version, keeps its lettered tile.
 pub fn icon_map() -> BTreeMap<String, Vec<String>> {
-    parse_map(EMBEDDED)
+    let mut map = parse_map(EMBEDDED);
+    map.extend(parse_map(ADDED));
+    map
 }
 
 /// An entry that is not a list (the file's comment, a mistake) is left out.

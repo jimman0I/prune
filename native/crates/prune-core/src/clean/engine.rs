@@ -29,6 +29,7 @@ use super::expand::expand_path;
 use super::glob::resolve_action_paths;
 use super::guards::{CleanGuards, Held};
 use super::rules::{Action, Rule};
+use super::steam;
 use super::top_files::{FILE_LIST_LIMIT, TopFile, merge_top_files};
 use crate::riot_hours;
 
@@ -169,8 +170,9 @@ impl std::error::Error for ScanError {}
 /// case on both sides). Its placeholder folder must never read as an install.
 fn program_missing(rule: &Rule, guards: &CleanGuards) -> bool {
     rule.requires_program.as_deref().is_some_and(|required| {
-        let required = required.to_lowercase();
-        !guards.installed_program_names.iter().any(|name| name.to_lowercase() == required)
+        // Riot writes its name with a space after it.
+        let required = required.trim().to_lowercase();
+        !guards.installed_program_names.iter().any(|name| name.trim().to_lowercase() == required)
     })
 }
 
@@ -216,7 +218,9 @@ pub fn rule_paths_exist(rule: &Rule, guards: &CleanGuards) -> bool {
         Action::Shell { .. } | Action::Winreg { .. } | Action::Deepscan { .. } | Action::WipeFreespace => true,
         // Every account has a bin.
         Action::RecycleBinEmpty => true,
-        Action::Delete { paths, .. } => paths.iter().any(|p| path_is_there(p)),
+        Action::Delete { paths, .. } => {
+            steam::expand_all(paths).iter().any(|p| resolve_action_paths(p).iter().any(|found| exists_or_denied(found)))
+        }
         other => file_of(other).is_some_and(path_is_there),
     })
 }
@@ -324,9 +328,7 @@ pub fn scan_rule_sharing(
         .actions
         .iter()
         .map(|action| match action {
-            Action::Delete { paths, .. } => {
-                delete::matches_of(&paths.iter().map(|p| expand_path(p)).collect::<Vec<_>>())
-            }
+            Action::Delete { paths, .. } => delete::matches_of(&steam::expand_all(paths)),
             _ => Vec::new(),
         })
         .collect();
@@ -345,7 +347,7 @@ pub fn scan_rule_sharing(
                 scan.present = true;
             }
             Action::Delete { paths, exclude_names, files_only, user_defined } => {
-                let expanded: Vec<String> = paths.iter().map(|p| expand_path(p)).collect();
+                let expanded = steam::expand_all(paths);
                 let target = DeleteTarget {
                     expanded_paths: &expanded,
                     exclude_names,
@@ -459,7 +461,7 @@ pub fn execute_rule(
             Action::Shell { command } => out.take(shell::execute(&ShellTarget { command })),
             Action::RecycleBinEmpty => out.take(recycle_bin::execute(guards, hooks)),
             Action::Delete { paths, exclude_names, files_only, user_defined } => {
-                let expanded: Vec<String> = paths.iter().map(|p| expand_path(p)).collect();
+                let expanded = steam::expand_all(paths);
                 let target = DeleteTarget {
                     expanded_paths: &expanded,
                     exclude_names,

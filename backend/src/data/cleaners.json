@@ -681,6 +681,7 @@
     "description": "Compiled GPU shaders. Rebuilt automatically — the first launch of each game is slightly slower afterwards.",
     "paths": [
       "%LOCALAPPDATA%\\NVIDIA\\DXCache",
+      "%LOCALAPPDATALOW%\\NVIDIA\\DXCache",
       "%LOCALAPPDATA%\\NVIDIA\\GLCache",
       "%LOCALAPPDATA%\\NVIDIA Corporation\\NV_Cache"
     ],

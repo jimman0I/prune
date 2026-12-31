@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use prune_core::clean::guards::is_excluded;
-use prune_core::clean::rules::{Action, Rule, load_builtin, normalize, parse_rules};
+use prune_core::clean::rules::{Action, Rule, embedded_rules, load_builtin, normalize, parse_rules};
 use serde_json::json;
 
 fn rule(value: serde_json::Value) -> Rule {
@@ -162,15 +162,15 @@ fn the_flags_default_off_and_the_fields_keep_3x_names_when_written_back() {
 
 fn builtin() -> Vec<Rule> {
     // Not through the override variable: the embedded data itself.
-    parse_rules(include_str!("../../../../backend/src/data/cleaners.json")).expect("cleaners.json parses")
+    embedded_rules().expect("the built-in rules parse")
 }
 
 #[test]
 fn embedded_rules_match_3x_data() {
     let rules = builtin();
-    assert_eq!(rules.len(), 133);
+    assert_eq!(rules.len(), 142);
     let categories: HashSet<&str> = rules.iter().map(|r| r.category.as_str()).collect();
-    assert_eq!(categories.len(), 44);
+    assert_eq!(categories.len(), 48);
     let ids: HashSet<&str> = rules.iter().map(|r| r.id.as_str()).collect();
     assert_eq!(ids.len(), rules.len(), "ids are unique");
 
@@ -182,7 +182,7 @@ fn embedded_rules_match_3x_data() {
     }
     // 95 legacy `paths` rules and 12 explicit delete actions are all deletes once normalized.
     let expected: BTreeMap<&str, usize> = [
-        ("delete", 107),
+        ("delete", 116),
         ("winreg", 40),
         ("cookie", 15),
         ("deepscan", 5),
@@ -197,8 +197,8 @@ fn embedded_rules_match_3x_data() {
     .collect();
     assert_eq!(kinds, expected);
 
-    assert_eq!(rules.iter().filter(|r| r.risky).count(), 40);
-    assert_eq!(rules.iter().filter(|r| r.requires_program.is_some()).count(), 8);
+    assert_eq!(rules.iter().filter(|r| r.risky).count(), 41);
+    assert_eq!(rules.iter().filter(|r| r.requires_program.is_some()).count(), 9);
     let asked: Vec<&str> = rules.iter().filter(|r| r.confirm_every_time).map(|r| r.id.as_str()).collect();
     assert_eq!(asked, ["system_empty_space"]);
 }
@@ -243,7 +243,7 @@ fn the_loader_returns_the_same_set_as_the_embedded_data_when_nothing_overrides_i
     // The override variable is tested on its own (tests/clean_rules_override.rs);
     // this binary never sets it.
     assert!(std::env::var_os("UNREVO_CLEANERS_PATH").is_none());
-    assert_eq!(load_builtin().expect("loads").len(), 133);
+    assert_eq!(load_builtin().expect("loads").len(), 142);
 }
 
 #[test]
@@ -364,4 +364,56 @@ fn every_browser_with_a_cache_rule_has_a_cookies_rule_too() {
         let said = format!("{:?}", rule.actions);
         assert!(said.contains("Cookie") && said.contains(&profile.replace('\\', "\\\\")), "{id}: {said}");
     }
+}
+
+/// What the rules added for 4.1 name.
+fn paths_of<'a>(rules: &'a [Rule], id: &str) -> Vec<&'a str> {
+    let rule = rules.iter().find(|r| r.id == id).unwrap_or_else(|| panic!("no rule {id}"));
+    rule.actions
+        .iter()
+        .flat_map(|a| match a {
+            Action::Delete { paths, .. } => paths.iter().map(String::as_str).collect(),
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
+#[test]
+fn the_new_rules_name_their_folders_and_are_recommended() {
+    let rules = builtin();
+    for (id, path) in [
+        ("amd_installer_files", r"%SYSTEMDRIVE%\AMD"),
+        ("nvidia_shader_cache", r"%LOCALAPPDATALOW%\NVIDIA\DXCache"),
+        ("nvidia_compute_cache", r"%APPDATA%\NVIDIA\ComputeCache"),
+        ("obsidian_updater", r"%LOCALAPPDATA%\obsidian-updater"),
+        ("roblox_leftovers", r"%LOCALAPPDATA%\Roblox\Downloads"),
+        ("fortnite_leftovers", r"%LOCALAPPDATA%\FortniteGame\Saved\Crashes"),
+        ("discord_update_files", r"%LOCALAPPDATA%\Discord\packages\*.nupkg"),
+        ("amd_shader_cache", r"%LOCALAPPDATA%\AMD\VkCache"),
+        ("riot_client_cache", r"%APPDATA%\riot-client-ux\GPUCache"),
+    ] {
+        assert!(paths_of(&rules, id).contains(&path), "{id}");
+        assert!(recommended(&rules, id), "{id}");
+    }
+}
+
+/// These two folders are whole browser profiles, sign-ins and all.
+#[test]
+fn only_the_caches_are_taken_out_of_a_browser_profile() {
+    let rules = builtin();
+    let web = paths_of(&rules, "fortnite_leftovers").into_iter().filter(|p| p.contains("webcache"));
+    let inside: Vec<&str> = paths_of(&rules, "riot_client_cache").into_iter().chain(web).collect();
+    assert!(inside.len() >= 10);
+    for path in inside {
+        let last = path.rsplit('\\').next().unwrap();
+        assert!(["Cache", "Code Cache", "GPUCache", "DawnCache"].contains(&last), "{path}");
+    }
+}
+
+#[test]
+fn replays_are_offered_but_never_ticked_for_anyone() {
+    let rules = builtin();
+    let replays = rules.iter().find(|r| r.id == "fortnite_replays").unwrap();
+    assert!(replays.risky && !replays.recommended && !replays.is_safe);
+    assert_eq!(paths_of(&rules, "fortnite_replays"), [r"%LOCALAPPDATA%\FortniteGame\Saved\Demos"]);
 }

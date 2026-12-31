@@ -382,6 +382,15 @@ fn the_program_gate_ignores_case_on_both_sides() {
     assert!(rule_paths_exist(&delete_rule("r", &[sc.p("League")]), &CleanGuards::default()));
 }
 
+/// Riot writes its own name with a space after it.
+#[test]
+fn a_space_around_an_installed_name_does_not_hide_its_rule() {
+    let sc = Scratch::new("g3");
+    sc.file("Riot/x", 10);
+    let r = rule(json!({ "paths": [sc.p("Riot")], "requiresProgram": "Riot Client" }));
+    assert!(rule_paths_exist(&r, &installed(&["Riot Client "])));
+}
+
 // ---------------------------------------------------------- rulePathsExist
 
 #[test]
