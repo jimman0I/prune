@@ -31,6 +31,20 @@ settings-loadError = Nu s-au putut încărca setările: { $error }
 settings-saveError = Nu s-a putut salva: { $error }
 settings-appearance-title = Aspect
 settings-appearance-description = Alege Luminos sau Întunecat, ori lasă Sistem să urmeze Windows.
+settings-accent-title = Culoare de accent
+settings-accent-description = Culoarea butoanelor, a marcajelor și a strălucirii din spatele paginilor. Când textul o cere, Prune o deschide sau o închide.
+settings-accent-teal = Turcoaz închis
+settings-accent-blue = Albastru
+settings-accent-purple = Mov
+settings-accent-pink = Roz
+settings-accent-grey = Gri
+settings-accent-custom = Personalizată
+settings-accent-field = Hex sau RGB, de exemplu #ff8800 sau 255, 136, 0
+settings-accent-bad = Aceasta nu este o culoare. Încercați #ff8800 sau 255, 136, 0.
+settings-accent-warns = Este apropiată de culoarea pe care Prune o folosește pentru avertismente.
+settings-accent-red = Roșu
+settings-accent-green = Verde
+settings-accent-blue_channel = Albastru
 settings-interfaceMode-title = Mod
 settings-interfaceMode-description = Modul simplu arată ecranele de zi cu zi. Cel complet arată toate ecranele și instrumentele.
 settings-minimizeToTray-title = Minimizează în bara de sistem
@@ -1284,9 +1298,9 @@ batchUninstallModal-removeLeftoversFailed = Nu s-au putut elimina resturile: { $
 batchUninstallModal-noScanSettingsOff = Scanarea resturilor este dezactivată în Setări, deci nu s-a căutat nimic.
 batchUninstallModal-noScanStore = Nu există scanare de resturi după o aplicație din Store: Windows elimină datele proprii ale aplicației odată cu ea.
 batchUninstallModal-done = Terminat
-batchUninstallModal-summary-recycle = S-au dezinstalat { $programs } și s-au trimis { $items } în Coșul de reciclare, eliberând { $freed }.
+batchUninstallModal-summary-recycle = S-au dezinstalat { $programs } și s-au trimis { $items } în Coșul de reciclare ({ $freed }).
 batchUninstallModal-summary-permanent = S-au dezinstalat { $programs } și s-au șters definitiv { $items }, eliberând { $freed }.
-batchUninstallModal-summary-quarantine = S-au dezinstalat { $programs } și s-au mutat { $items } în Carantină, eliberând { $freed }.
+batchUninstallModal-summary-quarantine = S-au dezinstalat { $programs } și s-au mutat { $items } în Carantină ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [1] { $n } program
@@ -2132,8 +2146,8 @@ uninstallModal-result-values =
            *[other] și { $n } de valori
         }
     }
-uninstallModal-result-where-quarantine = Restaurează-le oricând din ecranul Carantină.
-uninstallModal-result-where-recycle = Fișierele sunt în Coșul de reciclare. Cheile de registry au fost copiate de rezervă în Carantină mai întâi.
+uninstallModal-result-where-quarantine = Restaurează-le oricând din ecranul Carantină. Spațiul revine când golești Carantina.
+uninstallModal-result-where-recycle = Fișierele sunt în Coșul de reciclare. Cheile de registry au fost copiate de rezervă în Carantină mai întâi. Spațiul se eliberează când goliți Coșul de reciclare.
 uninstallModal-result-where-permanent = Fișierele nu pot fi restaurate. Cheile de registry au fost copiate de rezervă în Carantină mai întâi.
 whatsNewV40-cards-native-title = O aplicație Windows nativă
 whatsNewV40-cards-native-description = Prune a fost rescris de la zero. Folosește mult mai puțină memorie, iar descărcarea e mult mai mică.

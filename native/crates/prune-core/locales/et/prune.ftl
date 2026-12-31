@@ -31,6 +31,20 @@ settings-loadError = Seadeid ei õnnestunud laadida: { $error }
 settings-saveError = Salvestamine ebaõnnestus: { $error }
 settings-appearance-title = Välimus
 settings-appearance-description = Vali Hele või Tume või Süsteem, et järgida Windowsi seadet.
+settings-accent-title = Rõhuvärv
+settings-accent-description = Nuppude, märkide ja lehtede taga oleva kuma värv. Kui tekst seda vajab, teeb Prune selle heledamaks või tumedamaks.
+settings-accent-teal = Sinakasroheline
+settings-accent-blue = Sinine
+settings-accent-purple = Lilla
+settings-accent-pink = Roosa
+settings-accent-grey = Hall
+settings-accent-custom = Oma
+settings-accent-field = Hex või RGB, näiteks #ff8800 või 255, 136, 0
+settings-accent-bad = See pole värv. Proovi #ff8800 või 255, 136, 0.
+settings-accent-warns = See on lähedane värvile, mida Prune kasutab hoiatusteks.
+settings-accent-red = Punane
+settings-accent-green = Roheline
+settings-accent-blue_channel = Sinine
 settings-interfaceMode-title = Režiim
 settings-interfaceMode-description = Lihtne näitab igapäevaseid vaateid. Täielik näitab kõiki vaateid ja tööriistu.
 settings-minimizeToTray-title = Minimeeri teavitusalasse
@@ -896,9 +910,9 @@ batchUninstallModal-removeLeftoversFailed = Jääkide eemaldamine ebaõnnestus: 
 batchUninstallModal-noScanSettingsOff = Jääkide skannimine on seadetes välja lülitatud, seega ei otsitud midagi.
 batchUninstallModal-noScanStore = Store'i rakenduse järel jääkide skannimist ei toimu: Windows eemaldab rakenduse enda andmed koos sellega.
 batchUninstallModal-done = Valmis
-batchUninstallModal-summary-recycle = Desinstalliti { $programs } ja saadeti { $items } prügikasti, vabastades { $freed }.
+batchUninstallModal-summary-recycle = Desinstalliti { $programs } ja saadeti { $items } prügikasti ({ $freed }).
 batchUninstallModal-summary-permanent = Desinstalliti { $programs } ja kustutati jäädavalt { $items }, vabastades { $freed }.
-batchUninstallModal-summary-quarantine = Desinstalliti { $programs } ja liigutati { $items } karantiini, vabastades { $freed }.
+batchUninstallModal-summary-quarantine = Desinstalliti { $programs } ja liigutati { $items } karantiini ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } programm
@@ -1710,8 +1724,8 @@ uninstallModal-result-values =
         [one] ja { $n } väärtus
        *[other] ja { $n } väärtust
     }
-uninstallModal-result-where-quarantine = Taasta need igal ajal karantiini ekraanilt.
-uninstallModal-result-where-recycle = Failid on prügikastis. Registrivõtmed varundati enne karantiini.
+uninstallModal-result-where-quarantine = Taasta need igal ajal karantiini ekraanilt. Ruum vabaneb, kui selle tühjendad.
+uninstallModal-result-where-recycle = Failid on prügikastis. Registrivõtmed varundati enne karantiini. Ruum vabaneb, kui tühjendate prügikasti.
 uninstallModal-result-where-permanent = Faile ei saa taastada. Registrivõtmed varundati enne karantiini.
 whatsNewV40-cards-native-title = Windowsi oma rakendus
 whatsNewV40-cards-native-description = Prune on nullist ümber kirjutatud. See kasutab palju vähem mälu ja allalaaditav fail on palju väiksem.

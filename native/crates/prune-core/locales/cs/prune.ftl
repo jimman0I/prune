@@ -31,6 +31,20 @@ settings-loadError = Nastavení se nepodařilo načíst: { $error }
 settings-saveError = Nepodařilo se uložit: { $error }
 settings-appearance-title = Vzhled
 settings-appearance-description = Zvolte Světlý nebo Tmavý, případně Systém, aby se motiv řídil nastavením Windows.
+settings-accent-title = Barva zvýraznění
+settings-accent-description = Barva tlačítek, značek a záře za stránkami. Kde to text vyžaduje, Prune ji zesvětlí nebo ztmaví.
+settings-accent-teal = Modrozelená
+settings-accent-blue = Modrá
+settings-accent-purple = Fialová
+settings-accent-pink = Růžová
+settings-accent-grey = Šedá
+settings-accent-custom = Vlastní
+settings-accent-field = Hex nebo RGB, například #ff8800 nebo 255, 136, 0
+settings-accent-bad = Tohle není barva. Zkuste #ff8800 nebo 255, 136, 0.
+settings-accent-warns = Je blízká barvě, kterou Prune používá pro varování.
+settings-accent-red = Červená
+settings-accent-green = Zelená
+settings-accent-blue_channel = Modrá
 settings-interfaceMode-title = Režim
 settings-interfaceMode-description = Jednoduchý ukazuje obrazovky pro běžné použití. Úplný ukazuje všechny obrazovky a nástroje.
 settings-minimizeToTray-title = Minimalizovat do systémové lišty
@@ -884,9 +898,9 @@ batchUninstallModal-removeLeftoversFailed = Nepodařilo se odstranit zbytky: { $
 batchUninstallModal-noScanSettingsOff = Skenování zbytků je v Nastavení vypnuté, takže se nic nehledalo.
 batchUninstallModal-noScanStore = Po aplikaci ze Store neprobíhá žádné skenování zbytků: Windows odstraní vlastní data aplikace spolu s ní.
 batchUninstallModal-done = Hotovo
-batchUninstallModal-summary-recycle = Odinstalováno { $programs } a odesláno { $items } do koše, uvolněno { $freed }.
+batchUninstallModal-summary-recycle = Odinstalováno { $programs } a odesláno { $items } do koše ({ $freed }).
 batchUninstallModal-summary-permanent = Odinstalováno { $programs } a trvale smazáno { $items }, uvolněno { $freed }.
-batchUninstallModal-summary-quarantine = Odinstalováno { $programs } a přesunuto { $items } do karantény, uvolněno { $freed }.
+batchUninstallModal-summary-quarantine = Odinstalováno { $programs } a přesunuto { $items } do karantény ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [0] { $n } programy
@@ -1706,8 +1720,8 @@ uninstallModal-result-values =
         [few] a { $n } hodnoty
        *[other] a { $n } hodnot
     }
-uninstallModal-result-where-quarantine = Kdykoliv je obnovte z obrazovky karantény.
-uninstallModal-result-where-recycle = Soubory jsou v koši. Klíče registru byly nejprve zálohovány v karanténě.
+uninstallModal-result-where-quarantine = Kdykoliv je obnovte z obrazovky karantény. Místo se uvolní, až karanténu vyprázdníte.
+uninstallModal-result-where-recycle = Soubory jsou v koši. Klíče registru byly nejprve zálohovány v karanténě. Místo se uvolní, až vysypete koš.
 uninstallModal-result-where-permanent = Soubory nelze obnovit. Klíče registru byly nejprve zálohovány v karanténě.
 whatsNewV40-cards-native-title = Nativní aplikace pro Windows
 whatsNewV40-cards-native-description = Prune je celý napsaný znovu. Potřebuje mnohem méně paměti a stahuje se mnohem menší soubor.

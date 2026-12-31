@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use prune_core::accent::{self, Accent, Rgb, read_colour};
 use prune_core::clean::actions::cookie_domains::CookieDomains;
 use prune_core::clean::cleaner_import::Report;
 use prune_core::clean::custom_locations;
@@ -61,6 +62,8 @@ pub enum Slot {
     SkipRecent,
     Retention,
     MaxSize,
+    /// A colour of your own, as hex or RGB.
+    Accent,
 }
 
 /// The lists that drop down. A screen reader unfolds them one at a time.
@@ -167,6 +170,10 @@ pub enum Msg {
     /// Look at a module before switching it on.
     Set(&'static str, Value),
     Theme(ThemeChoice),
+    /// One channel of the colour of your own, while its slider moves.
+    Channel(usize, u8),
+    /// The slider was let go.
+    ChannelsDone,
     Language(&'static str),
     Units(SizeUnits),
     Tray(bool),
@@ -267,6 +274,8 @@ pub enum Effect {
 pub struct SettingsPage {
     pub tab: Tab,
     pub save_error: Option<String>,
+    /// The colour the sliders show before it is taken.
+    pub sliding: Option<Rgb>,
     /// What is in a field, once somebody wrote in it.
     pub typed: HashMap<Slot, String>,
     pub troubles: HashMap<Slot, Trouble>,
@@ -299,6 +308,11 @@ pub struct SettingsPage {
     pub test: Option<Outcome>,
     open: bool,
     turn: u64,
+}
+
+/// What keeps a choice of accent.
+pub fn accent_to(accent: Accent) -> Effect {
+    Effect::Set(accent::KEY, json!(accent.stored()))
 }
 
 /// `settings?.[key] !== false`.
@@ -423,6 +437,11 @@ impl SettingsPage {
                 out
             }
             Msg::Set(key, value) => {
+                if key == accent::KEY {
+                    self.typed.remove(&Slot::Accent);
+                    self.troubles.remove(&Slot::Accent);
+                    self.sliding = None;
+                }
                 let checks = key == "updateCheck" && value == true;
                 let mut out = vec![Effect::Set(key, value)];
                 if checks && !self.checking {
@@ -434,6 +453,18 @@ impl SettingsPage {
                 out
             }
             Msg::Theme(theme) => vec![Effect::Theme(theme)],
+            Msg::Channel(channel, value) => {
+                let Accent::Custom(now) = Accent::of(settings) else { return Vec::new() };
+                let mut next = self.sliding.unwrap_or(now);
+                if let Some(c) = next.get_mut(channel) {
+                    *c = value;
+                }
+                self.sliding = Some(next);
+                self.typed.remove(&Slot::Accent);
+                self.troubles.remove(&Slot::Accent);
+                Vec::new()
+            }
+            Msg::ChannelsDone => self.sliding.take().map(|c| accent_to(Accent::Custom(c))).into_iter().collect(),
             Msg::Language(code) => vec![Effect::Language(code)],
             Msg::Units(units) => vec![Effect::Units(units)],
             Msg::Tray(on) => vec![Effect::Tray(on)],
@@ -599,7 +630,7 @@ impl SettingsPage {
             Slot::SkipRecent => Some(("skipRecentHours", json!(text.parse::<u32>().unwrap_or(0)))),
             Slot::Retention => Some(("quarantineRetentionDays", limit())),
             Slot::MaxSize => Some(("quarantineMaxSizeGb", limit())),
-            Slot::Exclusion | Slot::Location | Slot::Pattern | Slot::Cookie => None,
+            Slot::Exclusion | Slot::Location | Slot::Pattern | Slot::Cookie | Slot::Accent => None,
         };
         self.troubles.remove(&slot);
         self.typed.insert(slot, text);
@@ -612,6 +643,15 @@ impl SettingsPage {
             return Vec::new();
         }
         match slot {
+            Slot::Accent => {
+                let Some(colour) = read_colour(&text) else {
+                    self.troubles.insert(slot, Trouble::of("settings.accent.bad"));
+                    return Vec::new();
+                };
+                self.typed.remove(&slot);
+                self.troubles.remove(&slot);
+                vec![accent_to(Accent::Custom(colour))]
+            }
             Slot::Exclusion => {
                 let Some(found) = classify(&text) else {
                     self.troubles.insert(slot, Trouble::of("settings.exclusions.invalidFormat"));

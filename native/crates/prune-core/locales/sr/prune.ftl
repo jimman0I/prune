@@ -31,6 +31,20 @@ settings-loadError = Подешавања нису могла да се учит
 settings-saveError = Чување није успело: { $error }
 settings-appearance-title = Изглед
 settings-appearance-description = Изаберите светлу или тамну тему, или пустите да Систем прати Windows.
+settings-accent-title = Боја истицања
+settings-accent-description = Боја дугмади, ознака и сјаја иза страница. Кад текст то захтева, Prune је чини светлијом или тамнијом.
+settings-accent-teal = Тиркизна
+settings-accent-blue = Плава
+settings-accent-purple = Љубичаста
+settings-accent-pink = Розе
+settings-accent-grey = Сива
+settings-accent-custom = Прилагођена
+settings-accent-field = Hex или RGB, на пример #ff8800 или 255, 136, 0
+settings-accent-bad = То није боја. Пробајте #ff8800 или 255, 136, 0.
+settings-accent-warns = Блиска је боји коју Prune користи за упозорења.
+settings-accent-red = Црвена
+settings-accent-green = Зелена
+settings-accent-blue_channel = Плава
 settings-interfaceMode-title = Режим
 settings-interfaceMode-description = Једноставан приказује свакодневне екране. Пун приказује све екране и алатке.
 settings-minimizeToTray-title = Умањи у системску касету
@@ -940,9 +954,9 @@ batchUninstallModal-removeLeftoversFailed = Није могуће уклонит
 batchUninstallModal-noScanSettingsOff = Скенирање остатака је искључено у Подешавањима, па се ништа није тражило.
 batchUninstallModal-noScanStore = Не постоји скенирање остатака после апликације из продавнице: Windows уклања сопствене податке апликације заједно са њом.
 batchUninstallModal-done = Готово
-batchUninstallModal-summary-recycle = Деинсталирано { $programs } и послато { $items } у корпу за отпатке, ослобађајући { $freed }.
+batchUninstallModal-summary-recycle = Деинсталирано { $programs } и послато { $items } у корпу за отпатке ({ $freed }).
 batchUninstallModal-summary-permanent = Деинсталирано { $programs } и трајно обрисано { $items }, ослобађајући { $freed }.
-batchUninstallModal-summary-quarantine = Деинсталирано { $programs } и премештено { $items } у карантин, ослобађајући { $freed }.
+batchUninstallModal-summary-quarantine = Деинсталирано { $programs } и премештено { $items } у карантин ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } програм
@@ -1752,8 +1766,8 @@ uninstallModal-result-values =
         [one] и { $n } вредност
        *[other] и { $n } вредности
     }
-uninstallModal-result-where-quarantine = Вратите их било када са екрана Карантин.
-uninstallModal-result-where-recycle = Фајлови су у корпи за отпатке. Кључеви регистра су претходно архивирани у карантину.
+uninstallModal-result-where-quarantine = Вратите их било када са екрана Карантин. Простор се враћа када испразните карантин.
+uninstallModal-result-where-recycle = Фајлови су у корпи за отпатке. Кључеви регистра су претходно архивирани у карантину. Простор се ослобађа када испразните корпу за отпатке.
 uninstallModal-result-where-permanent = Фајлови се не могу вратити. Кључеви регистра су претходно архивирани у карантину.
 whatsNewV40-cards-native-title = Права Windows апликација
 whatsNewV40-cards-native-description = Prune је написан испочетка. Користи много мање меморије, а преузимање је много мање.

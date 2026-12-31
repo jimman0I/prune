@@ -1,6 +1,6 @@
 //! What Settings says to a screen reader: the same blocks the page draws.
 
-use super::blocks::{Block, Check, Choice, Control, Entry, Pick, Press, Row};
+use super::blocks::{Block, Check, Choice, Control, Entry, Pick, Press, Row, Swatch};
 use super::state::{Msg, SettingsPage, Tab};
 use super::tabs::{Ctx, panels};
 use crate::access::Item;
@@ -92,6 +92,12 @@ fn check(k: &Check) -> Vec<Item<Msg>> {
 fn said(block: &Block, s: &SettingsPage, c: &Ctx, out: &mut Vec<Item<Msg>>) {
     match block {
         Block::Heading(words) | Block::Name(words) | Block::Warn(words) => out.push(Item::text(words.clone())),
+        Block::Swatches { name, all } => {
+            let one = |s: &Swatch| Item::radio(s.word.clone(), s.on, Some(s.msg.clone()));
+            out.push(Item::group(name.clone(), all.iter().map(one).collect()));
+        }
+        // The box above takes any colour; the sliders are for a pointer.
+        Block::Channels { .. } => {}
         Block::Rule => {}
         Block::Text { words, live, .. } => {
             out.push(if *live { Item::live(words.clone()) } else { Item::text(words.clone()) });

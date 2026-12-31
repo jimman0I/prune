@@ -1,10 +1,10 @@
 //! Settings, drawn from its blocks.
 use iced::widget::pick_list::{self, Handle};
 use iced::widget::{Column, Row, column, container, mouse_area, pick_list as list_box, row, space, text};
-use iced::widget::{overlay, text_input};
+use iced::widget::{overlay, slider, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Vector, font};
 
-use super::blocks::{self, Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Tone};
+use super::blocks::{self, Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Swatch, Tone};
 use super::state::{Msg, SettingsPage, Slot, Tab};
 use super::switch::switch;
 use super::tabs::{Ctx, panels};
@@ -20,6 +20,7 @@ use crate::screen::{geist, mono};
 use crate::soft::{Face, Look as SoftLook, SoftButton};
 use crate::theme::Palette;
 use crate::uninstall::view::{danger, label, warning};
+use prune_core::accent::contrast;
 
 pub const PAGE_ID: &str = "settings-page";
 type El<'a> = Element<'a, Msg>;
@@ -166,6 +167,8 @@ fn draw<'a>(block: Block, s: &'a SettingsPage, c: &Ctx<'a>) -> El<'a> {
             Row::with_children(fields.into_iter().map(one)).spacing(12).wrap().vertical_spacing(12).into()
         }
         Block::Buttons(all) => buttons(all, p),
+        Block::Swatches { all, .. } => swatches(all, p),
+        Block::Channels { names, rgb } => channels(names, rgb, p),
         Block::Warn(w) => warning(w, p),
         Block::Boxes(all) => Column::with_children(all.into_iter().map(|e| boxed(e, p))).spacing(6).into(),
         Block::Frame(all) => frame(all.into_iter().map(|e| entry(e, p)).collect(), p),
@@ -237,6 +240,68 @@ fn draw_control<'a>(control: Control, p: &'static Palette) -> El<'a> {
             Column::with_children(all.into_iter().map(one)).spacing(2).into()
         }
     }
+}
+
+/// The accents side by side: a square of each colour with its name under it,
+/// a tick in the one that is on, and a plus where no colour of your own is yet.
+fn swatches<'a>(all: Vec<Swatch>, p: &'static Palette) -> El<'a> {
+    let face = |fill: Color| Face { fill, border: Color::TRANSPARENT, ink: p.text_primary };
+    let look = SoftLook {
+        rest: face(Color::TRANSPARENT),
+        hover: face(p.surface_hover),
+        press: face(p.surface_strong),
+        selected: Some(face(p.surface_hover)),
+        border_width: 0.0,
+        radius: 10.0,
+    };
+    let one = |s: Swatch| -> El<'a> {
+        let fill = s.colour.map_or(Color::TRANSPARENT, |[r, g, b]| Color::from_rgb8(r, g, b));
+        let mark: El<'a> = match s.colour {
+            Some(c) if s.on => {
+                // Black or white, whichever shows on this colour.
+                let ink = if contrast(c, [0; 3]) > contrast(c, [255; 3]) { Color::BLACK } else { Color::WHITE };
+                icon(TICK, 13.0, ink)
+            }
+            Some(_) => space().into(),
+            None => plain("+", 18.0).color(p.text_secondary).into(),
+        };
+        let edge = if s.on { p.text_primary } else { p.control_border };
+        let square = container(mark).center_x(34).center_y(34).style(move |_| container::Style {
+            background: Some(Background::Color(fill)),
+            border: Border { color: edge, width: if s.on { 2.0 } else { 1.0 }, radius: 10.0.into() },
+            ..container::Style::default()
+        });
+        let word = plain(s.word, 11.5).color(if s.on { p.text_primary } else { p.text_secondary });
+        let both = column![square, word].spacing(6).align_x(Alignment::Center).width(Length::Fixed(56.0));
+        SoftButton::new(both, look).padding([8.0, 6.0]).selected(s.on).on_press(s.msg).into()
+    };
+    Row::with_children(all.into_iter().map(one)).spacing(4).wrap().vertical_spacing(4).into()
+}
+
+/// Red, green and blue on sliders; the colour is taken when one is let go.
+fn channels<'a>(names: [String; 3], rgb: [u8; 3], p: &'static Palette) -> El<'a> {
+    let rows = names.into_iter().zip(rgb).enumerate().map(|(channel, (name, value))| {
+        let track = slider(0..=255u8, value, move |v| Msg::Channel(channel, v))
+            .on_release(Msg::ChannelsDone)
+            .width(Length::Fixed(260.0))
+            .style(move |_, _| slider::Style {
+                rail: slider::Rail {
+                    backgrounds: (Background::Color(p.accent_primary), Background::Color(p.surface_strong)),
+                    width: 4.0,
+                    border: Border { radius: 2.0.into(), ..Border::default() },
+                },
+                handle: slider::Handle {
+                    shape: slider::HandleShape::Circle { radius: 7.0 },
+                    background: Background::Color(p.text_primary),
+                    border_width: 1.0,
+                    border_color: p.control_border,
+                },
+            });
+        let name = plain(name, 12.0).color(p.text_secondary).width(Length::Fixed(64.0));
+        let figure = plain(value.to_string(), 12.0).font(mono(font::Weight::Normal)).color(p.text_muted);
+        Element::from(row![name, track, figure].spacing(12).align_y(Alignment::Center))
+    });
+    Column::with_children(rows).spacing(6).into()
 }
 
 fn draw_button<'a>(b: Press, p: &'static Palette) -> El<'a> {

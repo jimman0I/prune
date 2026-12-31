@@ -31,6 +31,20 @@ settings-loadError = Kon nie instellings laai nie: { $error }
 settings-saveError = Kon nie stoor nie: { $error }
 settings-appearance-title = Voorkoms
 settings-appearance-description = Kies Lig of Donker, of laat Stelsel Windows volg.
+settings-accent-title = Aksentkleur
+settings-accent-description = Die kleur van knoppies, merke en die gloed agter die bladsye. Waar woorde dit vereis, maak Prune dit ligter of donkerder.
+settings-accent-teal = Blougroen
+settings-accent-blue = Blou
+settings-accent-purple = Pers
+settings-accent-pink = Pienk
+settings-accent-grey = Grys
+settings-accent-custom = Eie
+settings-accent-field = Hex of RGB, soos #ff8800 of 255, 136, 0
+settings-accent-bad = Dit is nie ’n kleur nie. Probeer #ff8800 of 255, 136, 0.
+settings-accent-warns = Dit is naby die kleur wat Prune vir waarskuwings gebruik.
+settings-accent-red = Rooi
+settings-accent-green = Groen
+settings-accent-blue_channel = Blou
 settings-interfaceMode-title = Modus
 settings-interfaceMode-description = Eenvoudig wys die alledaagse skerms. Volledig wys elke skerm en hulpmiddel.
 settings-minimizeToTray-title = Minimeer na kennisgewingarea
@@ -908,9 +922,9 @@ batchUninstallModal-removeLeftoversFailed = Kon nie oorblyfsels verwyder nie: { 
 batchUninstallModal-noScanSettingsOff = Die oorblyfsel-skandering is af in Instellings, so niks is gesoek nie.
 batchUninstallModal-noScanStore = Daar is geen oorblyfsel-skandering na 'n Store-program nie: Windows verwyder 'n app se eie data saam daarmee.
 batchUninstallModal-done = Klaar
-batchUninstallModal-summary-recycle = { $programs } gedeïnstalleer en { $items } na die Asblik gestuur, { $freed } vrygemaak.
+batchUninstallModal-summary-recycle = { $programs } gedeïnstalleer en { $items } na die Asblik gestuur ({ $freed }).
 batchUninstallModal-summary-permanent = { $programs } gedeïnstalleer en { $items } permanent verwyder, { $freed } vrygemaak.
-batchUninstallModal-summary-quarantine = { $programs } gedeïnstalleer en { $items } na Karantyn geskuif, { $freed } vrygemaak.
+batchUninstallModal-summary-quarantine = { $programs } gedeïnstalleer en { $items } na Karantyn geskuif ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } program
@@ -1726,8 +1740,8 @@ uninstallModal-result-values =
         [one] en { $n } waarde
        *[other] en { $n } waardes
     }
-uninstallModal-result-where-quarantine = Herstel hulle enige tyd vanaf die Karantyn-skerm.
-uninstallModal-result-where-recycle = Die lêers is in die Asblik. Registersleutels is eers in Karantyn gerugsteun.
+uninstallModal-result-where-quarantine = Herstel hulle enige tyd vanaf die Karantyn-skerm. Die spasie kom terug wanneer jy dit leegmaak.
+uninstallModal-result-where-recycle = Die lêers is in die Asblik. Registersleutels is eers in Karantyn gerugsteun. Die spasie kom terug wanneer jy die Asblik leegmaak.
 uninstallModal-result-where-permanent = Die lêers kan nie herstel word nie. Registersleutels is eers in Karantyn gerugsteun.
 whatsNewV40-cards-native-title = 'n Eie Windows-toep
 whatsNewV40-cards-native-description = Prune is van nuuts af herskryf. Dit gebruik baie minder geheue, en die aflaai is veel kleiner.

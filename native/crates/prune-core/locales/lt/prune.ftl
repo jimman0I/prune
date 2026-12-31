@@ -31,6 +31,20 @@ settings-loadError = Nepavyko įkelti nustatymų: { $error }
 settings-saveError = Nepavyko išsaugoti: { $error }
 settings-appearance-title = Išvaizda
 settings-appearance-description = Pasirinkite Šviesi ar Tamsi arba leiskite parinkčiai Sistema sekti „Windows“.
+settings-accent-title = Akcento spalva
+settings-accent-description = Mygtukų, žymų ir švytėjimo už puslapių spalva. Kai to reikia tekstui, Prune ją pašviesina arba patamsina.
+settings-accent-teal = Žalsvai mėlyna
+settings-accent-blue = Mėlyna
+settings-accent-purple = Violetinė
+settings-accent-pink = Rožinė
+settings-accent-grey = Pilka
+settings-accent-custom = Pasirinktinė
+settings-accent-field = Hex arba RGB, pvz., #ff8800 arba 255, 136, 0
+settings-accent-bad = Tai nėra spalva. Bandykite #ff8800 arba 255, 136, 0.
+settings-accent-warns = Ji panaši į spalvą, kurią Prune naudoja įspėjimams.
+settings-accent-red = Raudona
+settings-accent-green = Žalia
+settings-accent-blue_channel = Mėlyna
 settings-interfaceMode-title = Režimas
 settings-interfaceMode-description = Paprastame rodomi kasdieniai ekranai. Pilname rodomi visi ekranai ir įrankiai.
 settings-minimizeToTray-title = Sumažinti į sistemos dėklą
@@ -1889,9 +1903,9 @@ batchUninstallModal-removeLeftoversFailed = Nepavyko pašalinti liekanų: { $err
 batchUninstallModal-noScanSettingsOff = Liekanų nuskaitymas nustatymuose išjungtas, todėl nieko nebuvo ieškoma.
 batchUninstallModal-noScanStore = Po parduotuvės programos liekanų nuskaitymo nėra: „Windows“ pašalina nuosavus programos duomenis kartu su ja.
 batchUninstallModal-done = Atlikta
-batchUninstallModal-summary-recycle = Pašalinta { $programs } ir išsiųsta { $items } į šiukšlinę, atlaisvinant { $freed }.
+batchUninstallModal-summary-recycle = Pašalinta { $programs } ir išsiųsta { $items } į šiukšlinę ({ $freed }).
 batchUninstallModal-summary-permanent = Pašalinta { $programs } ir visiškai ištrinta { $items }, atlaisvinant { $freed }.
-batchUninstallModal-summary-quarantine = Pašalinta { $programs } ir perkelta { $items } į karantiną, atlaisvinant { $freed }.
+batchUninstallModal-summary-quarantine = Pašalinta { $programs } ir perkelta { $items } į karantiną ({ $freed }).
 batchUninstallModal-summary-programs =
     { MOD($n, 100) ->
         [0] { $n } programų
@@ -2733,8 +2747,8 @@ uninstallModal-result-values =
         [one] ir { $n } reikšmė
        *[other] ir { $n } reikšmės
     }
-uninstallModal-result-where-quarantine = Atkurkite juos bet kada iš karantino ekrano.
-uninstallModal-result-where-recycle = Failai yra šiukšlinėje. Registro raktai pirmiausia buvo nukopijuoti į karantiną.
+uninstallModal-result-where-quarantine = Atkurkite juos bet kada iš karantino ekrano. Vieta grįš, kai ištuštinsite karantiną.
+uninstallModal-result-where-recycle = Failai yra šiukšlinėje. Registro raktai pirmiausia buvo nukopijuoti į karantiną. Vieta atsilaisvins, kai ištuštinsite šiukšlinę.
 uninstallModal-result-where-permanent = Failų atkurti negalima. Registro raktai pirmiausia buvo nukopijuoti į karantiną.
 whatsNewV40-cards-native-title = Tikra „Windows“ programa
 whatsNewV40-cards-native-description = „Prune“ parašytas iš naujo. Jis naudoja daug mažiau atminties, o atsisiuntimas gerokai mažesnis.

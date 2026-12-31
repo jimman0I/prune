@@ -1,5 +1,6 @@
 //! Prune core: the engine shared by the app and the command-line tool.
 
+pub mod accent;
 pub mod advice;
 pub mod bug_report;
 pub mod clean;

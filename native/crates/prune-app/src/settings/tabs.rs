@@ -1,4 +1,5 @@
 //! What is on each tab, in 3.x's order and words.
+use prune_core::accent::{self, Accent};
 use prune_core::clean::junk_patterns::is_preselected;
 use prune_core::clean::schedule::{LocalZone, next_run, schedule_of};
 use prune_core::clean::scheduled_task::{TaskStatus, Unsupported};
@@ -10,7 +11,7 @@ use prune_core::relative_time::ago;
 use prune_core::settings::{Settings, SizeUnits, ThemeChoice};
 use serde_json::{Value, json};
 
-use super::blocks::{Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Row, Tone};
+use super::blocks::{Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Row, Swatch, Tone};
 use super::state::{Import, Msg, PickId, SettingsPage, Slot, Tab, Trouble, automation, is_on, is_true, list, patterns};
 use crate::deep_clean::state::{Mode, VERSION, saved_mode};
 use crate::disk_map;
@@ -156,6 +157,51 @@ fn date(ms: i64) -> String {
 
 /* ------------------------------------------------------------- general */
 
+/// The accent: the five, one of your own, and for that one its box and
+/// sliders.
+fn accent_picker(s: &SettingsPage, c: &Ctx, look: &mut Panel) {
+    let now = Accent::of(c.settings);
+    // The page's own colour says which theme is on.
+    let dark = c.app.palette.bg_base.r < 0.5;
+    let own = match now {
+        Accent::Custom(rgb) => Some(rgb),
+        _ => None,
+    };
+    let mut all: Vec<Swatch> = Accent::PRESETS
+        .into_iter()
+        .map(|a| Swatch {
+            word: c.t(&format!("settings.accent.{}", a.stored())),
+            colour: Some(a.tones(dark).accent),
+            on: a == now,
+            msg: Msg::Set(accent::KEY, json!(a.stored())),
+        })
+        .collect();
+    let start = own.unwrap_or_else(|| now.tones(dark).accent);
+    all.push(Swatch {
+        word: c.t("settings.accent.custom"),
+        colour: own,
+        on: own.is_some(),
+        msg: Msg::Set(accent::KEY, json!(Accent::Custom(start).stored())),
+    });
+    let words = Row { size: 14.0, control: None, ..setting(c, "settings.accent", Control::Buttons(Vec::new())) };
+    look.row(words);
+    look.put(10.0, Block::Swatches { name: c.t("settings.accent.title"), all });
+    let Some(saved) = own else { return };
+    let shown = s.sliding.unwrap_or(saved);
+    let hex = Accent::Custom(shown).stored();
+    let typed = s.typed.get(&Slot::Accent).cloned().unwrap_or(hex);
+    let hint = c.t("settings.accent.field");
+    look.put(12.0, field(Slot::Accent, hint.clone(), &hint, &typed, None));
+    let names = ["red", "green", "blue_channel"].map(|k| c.t(&format!("settings.accent.{k}")));
+    look.put(10.0, Block::Channels { names, rgb: shown });
+    if let Some(t) = s.troubles.get(&Slot::Accent) {
+        look.say(8.0, c.trouble(t), Tone::Danger, 12.5);
+    }
+    if Accent::Custom(shown).looks_like_a_warning() {
+        look.say(8.0, c.t("settings.accent.warns"), Tone::Warning, 12.5);
+    }
+}
+
 fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
     let set = c.settings;
     let mut look = Panel::default();
@@ -174,6 +220,7 @@ fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
     });
     let modes = Control::Chips(modes.into());
     look.row(Row { size: 14.0, ..setting(c, "settings.interfaceMode", modes) });
+    accent_picker(s, c, &mut look);
 
     let mut p = Panel::default();
     let languages = LANGUAGE_NAMES.map(|(code, name)| Choice::new(name, code == set.language, Msg::Language(code)));

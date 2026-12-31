@@ -31,6 +31,20 @@ settings-loadError = Impossibile caricare le impostazioni: { $error }
 settings-saveError = Impossibile salvare: { $error }
 settings-appearance-title = Aspetto
 settings-appearance-description = Scegli Chiaro o Scuro, oppure lascia che Sistema segua Windows.
+settings-accent-title = Colore principale
+settings-accent-description = Il colore di pulsanti, segni e del bagliore dietro le pagine. Dove il testo lo richiede, Prune lo schiarisce o lo scurisce.
+settings-accent-teal = Verde acqua
+settings-accent-blue = Blu
+settings-accent-purple = Viola
+settings-accent-pink = Rosa
+settings-accent-grey = Grigio
+settings-accent-custom = Personalizzato
+settings-accent-field = Hex o RGB, per esempio #ff8800 o 255, 136, 0
+settings-accent-bad = Questo non è un colore. Prova #ff8800 o 255, 136, 0.
+settings-accent-warns = È vicino al colore che Prune usa per gli avvisi.
+settings-accent-red = Rosso
+settings-accent-green = Verde
+settings-accent-blue_channel = Blu
 settings-interfaceMode-title = Modalità
 settings-interfaceMode-description = La modalità semplice mostra le schermate di tutti i giorni. Quella completa mostra tutte le schermate e gli strumenti.
 settings-minimizeToTray-title = Riduci a icona nell'area di notifica
@@ -944,9 +958,9 @@ batchUninstallModal-removeLeftoversFailed = Impossibile rimuovere i residui: { $
 batchUninstallModal-noScanSettingsOff = La scansione dei residui è disattivata nelle Impostazioni, quindi non è stato cercato nulla.
 batchUninstallModal-noScanStore = Non c'è alcuna scansione dei residui dopo un'app dello Store: Windows rimuove insieme ad essa i dati dell'app stessa.
 batchUninstallModal-done = Fatto
-batchUninstallModal-summary-recycle = Disinstallati { $programs } e inviati { $items } al Cestino, liberando { $freed }.
+batchUninstallModal-summary-recycle = Disinstallati { $programs } e inviati { $items } al Cestino ({ $freed }).
 batchUninstallModal-summary-permanent = Disinstallati { $programs } ed eliminati { $items } definitivamente, liberando { $freed }.
-batchUninstallModal-summary-quarantine = Disinstallati { $programs } e spostati { $items } in Quarantena, liberando { $freed }.
+batchUninstallModal-summary-quarantine = Disinstallati { $programs } e spostati { $items } in Quarantena ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } programma
@@ -1762,8 +1776,8 @@ uninstallModal-result-values =
         [one] e { $n } valore
        *[other] e { $n } valori
     }
-uninstallModal-result-where-quarantine = Ripristinali in qualsiasi momento dalla schermata Quarantena.
-uninstallModal-result-where-recycle = I file sono nel Cestino. Le chiavi di registro sono state salvate prima in Quarantena.
+uninstallModal-result-where-quarantine = Ripristinali in qualsiasi momento dalla schermata Quarantena. Lo spazio torna disponibile quando la svuoti.
+uninstallModal-result-where-recycle = I file sono nel Cestino. Le chiavi di registro sono state salvate prima in Quarantena. Lo spazio si libera quando svuoti il Cestino.
 uninstallModal-result-where-permanent = I file non possono essere ripristinati. Le chiavi di registro sono state salvate prima in Quarantena.
 whatsNewV40-cards-native-title = Un'app nativa per Windows
 whatsNewV40-cards-native-description = Prune è stato riscritto da zero. Usa molta meno memoria e il download è molto più piccolo.

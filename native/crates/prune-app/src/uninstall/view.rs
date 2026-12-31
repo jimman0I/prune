@@ -265,7 +265,23 @@ fn name_arg(d: &Uninstall) -> [(&'static str, FluentValue<'static>); 1] {
 fn search_block<'a>(d: &'a Uninstall, ctx: Ctx<'a>, hint: bool) -> Element<'a, Msg> {
     let p = ctx.palette;
     let t = |k: &str| ctx.catalog.t(k, &[]);
-    let input = text_input("", &d.search_term).on_input(Msg::SearchTerm).padding([10.0, 14.0]).size(13.0);
+    let input = text_input("", &d.search_term).on_input(Msg::SearchTerm).padding([10.0, 14.0]).size(13.0).style(
+        move |_, status| {
+            let focused = matches!(status, text_input::Status::Focused { .. });
+            text_input::Style {
+                background: Background::Color(p.bg_panel),
+                border: Border {
+                    color: if focused { p.accent_primary } else { p.border_subtle },
+                    width: 1.0,
+                    radius: 12.0.into(),
+                },
+                icon: p.text_muted,
+                placeholder: p.text_muted,
+                value: p.text_primary,
+                selection: p.accent_primary_soft,
+            }
+        },
+    );
     let mut c = column![label(t("uninstallModal.searchForLabel"), 11.0, p.text_muted), input].spacing(6);
     if hint {
         c = c.push(label(ctx.catalog.t("uninstallModal.searchHint", &name_arg(d)), 12.0, p.text_muted));

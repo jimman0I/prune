@@ -45,6 +45,7 @@ pub fn entry(line: &Value) -> Entry {
         name: line["programName"].as_str().unwrap_or_default().to_owned(),
         at: line["timestamp"].as_u64(),
         bytes: line["sizeBytes"].as_u64(),
+        freed: line["destination"] == "permanent",
     }
 }
 

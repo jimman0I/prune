@@ -31,6 +31,20 @@ settings-loadError = Не вдалося завантажити налаштув
 settings-saveError = Не вдалося зберегти: { $error }
 settings-appearance-title = Зовнішній вигляд
 settings-appearance-description = Виберіть світлу або темну тему чи «Система», щоб слідувати налаштуванням Windows.
+settings-accent-title = Колір акценту
+settings-accent-description = Колір кнопок, позначок і сяйва позаду сторінок. Коли цього потребує текст, Prune робить його світлішим або темнішим.
+settings-accent-teal = Бірюзовий
+settings-accent-blue = Синій
+settings-accent-purple = Фіолетовий
+settings-accent-pink = Рожевий
+settings-accent-grey = Сірий
+settings-accent-custom = Власний
+settings-accent-field = Hex або RGB, наприклад #ff8800 чи 255, 136, 0
+settings-accent-bad = Це не колір. Спробуйте #ff8800 або 255, 136, 0.
+settings-accent-warns = Він близький до кольору, яким Prune позначає попередження.
+settings-accent-red = Червоний
+settings-accent-green = Зелений
+settings-accent-blue_channel = Синій
 settings-interfaceMode-title = Режим
 settings-interfaceMode-description = Простий показує повсякденні екрани. Повний — усі екрани та інструменти.
 settings-minimizeToTray-title = Згорнути в системний трей
@@ -799,9 +813,9 @@ batchUninstallModal-removeLeftoversFailed = Не вдалося видалити
 batchUninstallModal-noScanSettingsOff = Сканування залишків вимкнено в налаштуваннях, тому нічого не шукали.
 batchUninstallModal-noScanStore = Після застосунку Store сканування залишків не виконується: Windows видаляє власні дані застосунку разом з ним.
 batchUninstallModal-done = Готово
-batchUninstallModal-summary-recycle = Видалено { $programs } і надіслано { $items } у кошик, звільнивши { $freed }.
+batchUninstallModal-summary-recycle = Видалено { $programs } і надіслано { $items } у кошик ({ $freed }).
 batchUninstallModal-summary-permanent = Видалено { $programs } і остаточно видалено { $items }, звільнивши { $freed }.
-batchUninstallModal-summary-quarantine = Видалено { $programs } і переміщено { $items } у карантин, звільнивши { $freed }.
+batchUninstallModal-summary-quarantine = Видалено { $programs } і переміщено { $items } у карантин ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } програму
@@ -1613,8 +1627,8 @@ uninstallModal-result-values =
         [few] і { $n } значення
        *[other] і { $n } значень
     }
-uninstallModal-result-where-quarantine = Відновіть їх будь-коли з екрана карантину.
-uninstallModal-result-where-recycle = Файли в кошику. Ключі реєстру попередньо збережено в карантині.
+uninstallModal-result-where-quarantine = Відновіть їх будь-коли з екрана карантину. Місце звільниться, коли ви очистите карантин.
+uninstallModal-result-where-recycle = Файли в кошику. Ключі реєстру попередньо збережено в карантині. Місце звільниться, коли ви очистите кошик.
 uninstallModal-result-where-permanent = Файли не можна відновити. Ключі реєстру попередньо збережено в карантині.
 whatsNewV40-cards-native-title = Нативний застосунок Windows
 whatsNewV40-cards-native-description = Prune переписано з нуля. Він використовує набагато менше пам’яті, а файл для завантаження значно менший.

@@ -4,7 +4,7 @@
 use super::batch::{Batch, Phase};
 use iced::widget::{column, container, row, text};
 use iced::{Alignment, Background, Border, Element, Length};
-use prune_core::i18n::{FluentValue, count, grouped, grouped_count};
+use prune_core::i18n::{Catalog, FluentValue, count, grouped, grouped_count};
 use prune_core::programs::view::format_bytes;
 use prune_core::removal::leftovers::RemovalOutcome;
 use prune_core::removal::model::Destination;
@@ -52,6 +52,12 @@ fn tile<'a>(value: u64, word: String, note: Option<String>, ctx: &Ctx) -> Elemen
         .into()
 }
 
+/// The word after the size. Only a permanent delete freed anything: what went
+/// to Quarantine or the Recycle Bin still takes the space until it is emptied.
+pub fn freed_word(destination: Destination, catalog: &Catalog) -> Option<String> {
+    (destination == Destination::Permanent).then(|| catalog.t("uninstallModal.result.freed", &[]))
+}
+
 /// The figures: the headline, the size freed as a 44 px figure with its
 /// unit, three tiles, and the line on how to get it back.
 pub fn view<'a>(removal: &RemovalOutcome, ctx: &Ctx) -> Element<'a, Msg> {
@@ -63,13 +69,11 @@ pub fn view<'a>(removal: &RemovalOutcome, ctx: &Ctx) -> Element<'a, Msg> {
     let headline = ctx
         .catalog
         .t(&format!("uninstallModal.result.headline.{dest}"), &[("items", FluentValue::from(item_phrase(ctx, items)))]);
-    let freed = row![
-        plain(figure, 44.0).color(p.text_primary),
-        plain(unit, 18.0).color(p.text_secondary),
-        label(ctx.catalog.t("uninstallModal.result.freed", &[]), 14.0, p.text_muted),
-    ]
-    .spacing(8)
-    .align_y(Alignment::End);
+    let word = freed_word(removal.destination, ctx.catalog).map(|w| label(w, 14.0, p.text_muted));
+    let freed = row![plain(figure, 44.0).color(p.text_primary), plain(unit, 18.0).color(p.text_secondary)]
+        .push(word)
+        .spacing(8)
+        .align_y(Alignment::End);
     let values = (counts.registry_value_count > 0)
         .then(|| ctx.catalog.t("uninstallModal.result.values", &[("n", count(counts.registry_value_count as usize))]));
     let tiles = row![

@@ -31,6 +31,20 @@ settings-loadError = Asetuksia ei voitu ladata: { $error }
 settings-saveError = Tallennus epäonnistui: { $error }
 settings-appearance-title = Ulkoasu
 settings-appearance-description = Valitse Vaalea tai Tumma, tai valitse Järjestelmä, jolloin teema seuraa Windowsia.
+settings-accent-title = Korostusväri
+settings-accent-description = Painikkeiden, merkintöjen ja sivujen takana olevan hehkun väri. Kun teksti sitä vaatii, Prune vaalentaa tai tummentaa sitä.
+settings-accent-teal = Sinivihreä
+settings-accent-blue = Sininen
+settings-accent-purple = Violetti
+settings-accent-pink = Pinkki
+settings-accent-grey = Harmaa
+settings-accent-custom = Oma
+settings-accent-field = Hex tai RGB, esimerkiksi #ff8800 tai 255, 136, 0
+settings-accent-bad = Tuo ei ole väri. Kokeile #ff8800 tai 255, 136, 0.
+settings-accent-warns = Väri on lähellä sitä, jota Prune käyttää varoituksiin.
+settings-accent-red = Punainen
+settings-accent-green = Vihreä
+settings-accent-blue_channel = Sininen
 settings-interfaceMode-title = Tila
 settings-interfaceMode-description = Yksinkertainen näyttää arjen näkymät. Täysi näyttää kaikki näkymät ja työkalut.
 settings-minimizeToTray-title = Pienennä ilmaisinalueelle
@@ -878,9 +892,9 @@ batchUninstallModal-removeLeftoversFailed = Jäänteiden poistaminen epäonnistu
 batchUninstallModal-noScanSettingsOff = Jäänteiden skannaus on pois päältä asetuksissa, joten mitään ei etsitty.
 batchUninstallModal-noScanStore = Store-sovelluksen jälkeen ei tehdä jäänteiden skannausta: Windows poistaa sovelluksen omat tiedot sen mukana.
 batchUninstallModal-done = Valmis
-batchUninstallModal-summary-recycle = Poistettiin { $programs } ja lähetettiin { $items } roskakoriin, vapauttaen { $freed }.
+batchUninstallModal-summary-recycle = Poistettiin { $programs } ja lähetettiin { $items } roskakoriin ({ $freed }).
 batchUninstallModal-summary-permanent = Poistettiin { $programs } ja poistettiin pysyvästi { $items }, vapauttaen { $freed }.
-batchUninstallModal-summary-quarantine = Poistettiin { $programs } ja siirrettiin { $items } karanteeniin, vapauttaen { $freed }.
+batchUninstallModal-summary-quarantine = Poistettiin { $programs } ja siirrettiin { $items } karanteeniin ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } ohjelma
@@ -1688,8 +1702,8 @@ uninstallModal-result-values =
         [one] ja { $n } arvo
        *[other] ja { $n } arvoa
     }
-uninstallModal-result-where-quarantine = Palauta ne milloin tahansa karanteeninäytöltä.
-uninstallModal-result-where-recycle = Tiedostot ovat roskakorissa. Rekisteriavaimet varmuuskopioitiin ensin karanteeniin.
+uninstallModal-result-where-quarantine = Palauta ne milloin tahansa karanteeninäytöltä. Tila palautuu, kun tyhjennät sen.
+uninstallModal-result-where-recycle = Tiedostot ovat roskakorissa. Rekisteriavaimet varmuuskopioitiin ensin karanteeniin. Tila vapautuu, kun tyhjennät roskakorin.
 uninstallModal-result-where-permanent = Tiedostoja ei voi palauttaa. Rekisteriavaimet varmuuskopioitiin ensin karanteeniin.
 whatsNewV40-cards-native-title = Aito Windows-sovellus
 whatsNewV40-cards-native-description = Prune on kirjoitettu kokonaan uudelleen. Se käyttää paljon vähemmän muistia, ja ladattava tiedosto on paljon pienempi.

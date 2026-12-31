@@ -31,6 +31,20 @@ settings-loadError = Couldn't load settings: { $error }
 settings-saveError = Couldn't save: { $error }
 settings-appearance-title = Appearance
 settings-appearance-description = Pick Light or Dark, or let System follow Windows.
+settings-accent-title = Accent color
+settings-accent-description = The color of buttons, marks and the glow behind the pages. Where words need it, Prune makes it lighter or darker.
+settings-accent-teal = Teal
+settings-accent-blue = Blue
+settings-accent-purple = Purple
+settings-accent-pink = Pink
+settings-accent-grey = Grey
+settings-accent-custom = Custom
+settings-accent-field = Hex or RGB, such as #ff8800 or 255, 136, 0
+settings-accent-bad = That isn't a color. Try #ff8800 or 255, 136, 0.
+settings-accent-warns = This is close to the color Prune uses for warnings.
+settings-accent-red = Red
+settings-accent-green = Green
+settings-accent-blue_channel = Blue
 settings-interfaceMode-title = Mode
 settings-interfaceMode-description = Simple shows the everyday screens. Full shows every screen and tool.
 settings-minimizeToTray-title = Minimize to tray
@@ -916,9 +930,9 @@ batchUninstallModal-removeLeftoversFailed = Couldn't remove leftovers: { $error 
 batchUninstallModal-noScanSettingsOff = The leftover scan is turned off in Settings, so nothing was looked for.
 batchUninstallModal-noScanStore = There is no leftover scan after a Store app: Windows removes an app's own data along with it.
 batchUninstallModal-done = Done
-batchUninstallModal-summary-recycle = Uninstalled { $programs } and sent { $items } to the Recycle Bin, freeing { $freed }.
+batchUninstallModal-summary-recycle = Uninstalled { $programs } and sent { $items } to the Recycle Bin ({ $freed }).
 batchUninstallModal-summary-permanent = Uninstalled { $programs } and deleted { $items } permanently, freeing { $freed }.
-batchUninstallModal-summary-quarantine = Uninstalled { $programs } and moved { $items } to Quarantine, freeing { $freed }.
+batchUninstallModal-summary-quarantine = Uninstalled { $programs } and moved { $items } to Quarantine ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } program
@@ -1774,8 +1788,8 @@ uninstallModal-result-values =
         [one] and { $n } value
        *[other] and { $n } values
     }
-uninstallModal-result-where-quarantine = Restore them any time from the Quarantine screen.
-uninstallModal-result-where-recycle = The files are in the Recycle Bin. Registry keys were backed up in Quarantine first.
+uninstallModal-result-where-quarantine = Restore them any time from the Quarantine screen. The space comes back when you empty it.
+uninstallModal-result-where-recycle = The files are in the Recycle Bin. Registry keys were backed up in Quarantine first. The space comes back when you empty the Recycle Bin.
 uninstallModal-result-where-permanent = The files cannot be restored. Registry keys were backed up in Quarantine first.
 whatsNewV40-cards-native-title = A native Windows app
 whatsNewV40-cards-native-description = Prune was rewritten from the ground up. It uses far less memory, and the download is much smaller.

@@ -31,6 +31,20 @@ settings-loadError = Impossible de charger les paramètres : { $error }
 settings-saveError = Impossible d'enregistrer : { $error }
 settings-appearance-title = Apparence
 settings-appearance-description = Choisissez Clair ou Sombre, ou laissez Système suivre Windows.
+settings-accent-title = Couleur d’accentuation
+settings-accent-description = La couleur des boutons, des repères et du halo derrière les pages. Quand le texte l’exige, Prune l’éclaircit ou l’assombrit.
+settings-accent-teal = Bleu canard
+settings-accent-blue = Bleu
+settings-accent-purple = Violet
+settings-accent-pink = Rose
+settings-accent-grey = Gris
+settings-accent-custom = Personnalisée
+settings-accent-field = Hex ou RVB, par exemple #ff8800 ou 255, 136, 0
+settings-accent-bad = Ce n’est pas une couleur. Essayez #ff8800 ou 255, 136, 0.
+settings-accent-warns = Elle est proche de la couleur que Prune réserve aux avertissements.
+settings-accent-red = Rouge
+settings-accent-green = Vert
+settings-accent-blue_channel = Bleu
 settings-interfaceMode-title = Mode
 settings-interfaceMode-description = Le mode simple montre les écrans du quotidien. Le mode complet montre tous les écrans et outils.
 settings-minimizeToTray-title = Réduire dans la zone de notification
@@ -996,9 +1010,9 @@ batchUninstallModal-removeLeftoversFailed = Impossible de supprimer les résidus
 batchUninstallModal-noScanSettingsOff = L'analyse des résidus est désactivée dans les Paramètres, donc rien n'a été recherché.
 batchUninstallModal-noScanStore = Il n'y a pas d'analyse des résidus après une application du Store : Windows supprime les données propres de l'application en même temps qu'elle.
 batchUninstallModal-done = Terminé
-batchUninstallModal-summary-recycle = { $programs } désinstallés et { $items } envoyés vers la Corbeille, libérant { $freed }.
+batchUninstallModal-summary-recycle = { $programs } désinstallés et { $items } envoyés vers la Corbeille ({ $freed }).
 batchUninstallModal-summary-permanent = { $programs } désinstallés et { $items } supprimés définitivement, libérant { $freed }.
-batchUninstallModal-summary-quarantine = { $programs } désinstallés et { $items } déplacés vers la Quarantaine, libérant { $freed }.
+batchUninstallModal-summary-quarantine = { $programs } désinstallés et { $items } déplacés vers la Quarantaine ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [0] { $n } programmes
@@ -1819,8 +1833,8 @@ uninstallModal-result-values =
         [one] et { $n } valeur
        *[other] et { $n } valeurs
     }
-uninstallModal-result-where-quarantine = Restaurez-les à tout moment depuis l'écran Quarantaine.
-uninstallModal-result-where-recycle = Les fichiers sont dans la Corbeille. Les clés de registre ont d'abord été sauvegardées en Quarantaine.
+uninstallModal-result-where-quarantine = Restaurez-les à tout moment depuis l'écran Quarantaine. L'espace revient quand vous la videz.
+uninstallModal-result-where-recycle = Les fichiers sont dans la Corbeille. Les clés de registre ont d'abord été sauvegardées en Quarantaine. L’espace est récupéré quand vous videz la Corbeille.
 uninstallModal-result-where-permanent = Les fichiers ne peuvent pas être restaurés. Les clés de registre ont d'abord été sauvegardées en Quarantaine.
 whatsNewV40-cards-native-title = Une application Windows native
 whatsNewV40-cards-native-description = Prune a été entièrement réécrit. Il utilise bien moins de mémoire et le téléchargement est beaucoup plus petit.

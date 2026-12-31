@@ -490,10 +490,10 @@ pub fn uncorrected(disk: &Disk, c: &Ctx) -> Option<String> {
     (read > 0 || write > 0).then(|| c.ta("dashboard.driveHealth.uncorrectedErrors", &args))
 }
 
-/// How much an uninstall gave back.
+/// How much an uninstall took off, and "freed" if it is gone for good.
 pub fn entry_size(entry: &super::state::Entry, c: &Ctx) -> String {
     let size = prune_core::programs::view::format_bytes(entry.bytes, c.units);
-    format!("{size} {}", c.t("dashboard.recentActivity.freed"))
+    if entry.freed { format!("{size} {}", c.t("dashboard.recentActivity.freed")) } else { size }
 }
 
 /// The title and the button of the card for startup programs that can wait.

@@ -659,7 +659,7 @@ impl App {
     }
 
     pub fn palette(&self) -> &'static Palette {
-        theme::palette(self.dark)
+        theme::tinted(self.dark, prune_core::accent::Accent::of(&self.settings))
     }
 
     pub fn is_dark(&self) -> bool {

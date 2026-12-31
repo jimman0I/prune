@@ -31,6 +31,20 @@ settings-loadError = No s'ha pogut carregar la configuració: { $error }
 settings-saveError = No s'ha pogut desar: { $error }
 settings-appearance-title = Aparença
 settings-appearance-description = Tria Clar o Fosc, o deixa que Sistema segueixi Windows.
+settings-accent-title = Color d’èmfasi
+settings-accent-description = El color dels botons, les marques i la resplendor de darrere les pàgines. Quan el text ho necessita, Prune el fa més clar o més fosc.
+settings-accent-teal = Xarxet
+settings-accent-blue = Blau
+settings-accent-purple = Lila
+settings-accent-pink = Rosa
+settings-accent-grey = Gris
+settings-accent-custom = Personalitzat
+settings-accent-field = Hex o RGB, com ara #ff8800 o 255, 136, 0
+settings-accent-bad = Això no és un color. Proveu #ff8800 o 255, 136, 0.
+settings-accent-warns = S’assembla al color que Prune fa servir per als avisos.
+settings-accent-red = Vermell
+settings-accent-green = Verd
+settings-accent-blue_channel = Blau
 settings-interfaceMode-title = Mode
 settings-interfaceMode-description = El mode senzill mostra les pantalles de cada dia. El complet mostra totes les pantalles i eines.
 settings-minimizeToTray-title = Minimitza a la safata del sistema
@@ -920,9 +934,9 @@ batchUninstallModal-removeLeftoversFailed = No s'han pogut eliminar les restes: 
 batchUninstallModal-noScanSettingsOff = L'escaneig de restes està desactivat a Configuració, així que no s'ha buscat res.
 batchUninstallModal-noScanStore = No hi ha cap escaneig de restes després d'una aplicació de la Botiga: el Windows elimina les dades pròpies de l'aplicació juntament amb ella.
 batchUninstallModal-done = Fet
-batchUninstallModal-summary-recycle = Desinstal·lats: { $programs }. Enviats a la Paperera de reciclatge: { $items }. S'ha alliberat { $freed }.
+batchUninstallModal-summary-recycle = Desinstal·lats: { $programs }. Enviats a la Paperera de reciclatge: { $items } ({ $freed }).
 batchUninstallModal-summary-permanent = Desinstal·lats: { $programs }. Suprimits definitivament: { $items }. S'ha alliberat { $freed }.
-batchUninstallModal-summary-quarantine = Desinstal·lats: { $programs }. Moguts a la Quarantena: { $items }. S'ha alliberat { $freed }.
+batchUninstallModal-summary-quarantine = Desinstal·lats: { $programs }. Moguts a la Quarantena: { $items } ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } programa
@@ -1738,8 +1752,8 @@ uninstallModal-result-values =
         [one] i { $n } valor
        *[other] i { $n } valors
     }
-uninstallModal-result-where-quarantine = Restaura'ls en qualsevol moment des de la pantalla Quarantena.
-uninstallModal-result-where-recycle = Els fitxers són a la Paperera de reciclatge. Abans es va fer una còpia de seguretat de les claus del registre a la Quarantena.
+uninstallModal-result-where-quarantine = Restaura'ls en qualsevol moment des de la pantalla Quarantena. L'espai es recupera quan la buides.
+uninstallModal-result-where-recycle = Els fitxers són a la Paperera de reciclatge. Abans es va fer una còpia de seguretat de les claus del registre a la Quarantena. L’espai es recupera quan buideu la Paperera de reciclatge.
 uninstallModal-result-where-permanent = Els fitxers no es poden restaurar. Abans es va fer una còpia de seguretat de les claus del registre a la Quarantena.
 whatsNewV40-cards-native-title = Una aplicació nativa de Windows
 whatsNewV40-cards-native-description = Prune s’ha reescrit des de zero. Fa servir molta menys memòria i la baixada és molt més petita.

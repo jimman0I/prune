@@ -24,6 +24,8 @@ pub struct Entry {
     pub name: String,
     pub at: Option<u64>,
     pub bytes: Option<u64>,
+    /// The bytes left the disk: nothing is holding them for an undo.
+    pub freed: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

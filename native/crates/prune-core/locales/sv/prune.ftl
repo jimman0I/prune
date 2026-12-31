@@ -31,6 +31,20 @@ settings-loadError = Kunde inte läsa in inställningar: { $error }
 settings-saveError = Det gick inte att spara: { $error }
 settings-appearance-title = Utseende
 settings-appearance-description = Välj Ljust eller Mörkt, eller låt System följa Windows.
+settings-accent-title = Accentfärg
+settings-accent-description = Färgen på knappar, markeringar och skenet bakom sidorna. Där texten kräver det gör Prune den ljusare eller mörkare.
+settings-accent-teal = Blågrön
+settings-accent-blue = Blå
+settings-accent-purple = Lila
+settings-accent-pink = Rosa
+settings-accent-grey = Grå
+settings-accent-custom = Egen
+settings-accent-field = Hex eller RGB, till exempel #ff8800 eller 255, 136, 0
+settings-accent-bad = Det är ingen färg. Prova #ff8800 eller 255, 136, 0.
+settings-accent-warns = Den ligger nära färgen som Prune använder för varningar.
+settings-accent-red = Röd
+settings-accent-green = Grön
+settings-accent-blue_channel = Blå
 settings-interfaceMode-title = Läge
 settings-interfaceMode-description = Enkelt visar vardagsskärmarna. Fullständigt visar alla skärmar och verktyg.
 settings-minimizeToTray-title = Minimera till systemfältet
@@ -878,9 +892,9 @@ batchUninstallModal-removeLeftoversFailed = Det gick inte att ta bort rester: { 
 batchUninstallModal-noScanSettingsOff = Restskanningen är avstängd i Inställningar, så inget söktes.
 batchUninstallModal-noScanStore = Det finns ingen restskanning efter ett Store-program: Windows tar bort programmets egna data tillsammans med det.
 batchUninstallModal-done = Klar
-batchUninstallModal-summary-recycle = Avinstallerade { $programs } och skickade { $items } till papperskorgen, vilket frigjorde { $freed }.
+batchUninstallModal-summary-recycle = Avinstallerade { $programs } och skickade { $items } till papperskorgen ({ $freed }).
 batchUninstallModal-summary-permanent = Avinstallerade { $programs } och raderade { $items } permanent, vilket frigjorde { $freed }.
-batchUninstallModal-summary-quarantine = Avinstallerade { $programs } och flyttade { $items } till karantän, vilket frigjorde { $freed }.
+batchUninstallModal-summary-quarantine = Avinstallerade { $programs } och flyttade { $items } till karantän ({ $freed }).
 batchUninstallModal-summary-programs = { $n } program
 batchUninstallModal-summary-items =
     { $n ->
@@ -1684,8 +1698,8 @@ uninstallModal-result-values =
         [one] och { $n } värde
        *[other] och { $n } värden
     }
-uninstallModal-result-where-quarantine = Återställ dem när som helst från karantänskärmen.
-uninstallModal-result-where-recycle = Filerna ligger i papperskorgen. Registernycklarna säkerhetskopierades i karantän först.
+uninstallModal-result-where-quarantine = Återställ dem när som helst från karantänskärmen. Utrymmet kommer tillbaka när du tömmer den.
+uninstallModal-result-where-recycle = Filerna ligger i papperskorgen. Registernycklarna säkerhetskopierades i karantän först. Utrymmet frigörs när du tömmer papperskorgen.
 uninstallModal-result-where-permanent = Filerna kan inte återställas. Registernycklarna säkerhetskopierades i karantän först.
 whatsNewV40-cards-native-title = En äkta Windows-app
 whatsNewV40-cards-native-description = Prune har skrivits om från grunden. Det använder mycket mindre minne, och nedladdningen är betydligt mindre.

@@ -2,7 +2,10 @@
 //! `:root[data-theme='light']` is light). The `palette_matches_index_css`
 //! test parses that file, so a drift in either place fails the build.
 
+use std::sync::Mutex;
+
 use iced::Color;
+use prune_core::accent::{Accent, Rgb};
 use prune_core::settings::ThemeChoice;
 
 /// The 3.x colour tokens the native UI paints with. Field `a_b` is `--a-b`.
@@ -131,6 +134,36 @@ static LIGHT: Palette = Palette {
 
 pub fn palette(dark: bool) -> &'static Palette {
     if dark { &DARK } else { &LIGHT }
+}
+
+/// The palette with `accent` where teal is: what is teal in it, and the glow
+/// behind the pages. Each colour is made once and kept, so that the views can
+/// go on holding a `&'static`; a person picks only so many colours.
+pub fn tinted(dark: bool, accent: Accent) -> &'static Palette {
+    type Made = Vec<((bool, Accent), &'static Palette)>;
+    static MADE: Mutex<Made> = Mutex::new(Vec::new());
+    if accent == Accent::Teal {
+        return palette(dark);
+    }
+    let mut made = MADE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some((_, one)) = made.iter().find(|(key, _)| *key == (dark, accent)) {
+        return one;
+    }
+    let tones = accent.tones(dark);
+    let as_strong_as = |was: Color, [r, g, b]: Rgb| rgba(r, g, b, was.a);
+    let teal = palette(dark);
+    let one = &*Box::leak(Box::new(Palette {
+        accent_primary: as_strong_as(teal.accent_primary, tones.accent),
+        accent_primary_soft: as_strong_as(teal.accent_primary_soft, tones.accent),
+        accent_primary_deep: as_strong_as(teal.accent_primary_deep, tones.deep),
+        accent_ink: as_strong_as(teal.accent_ink, tones.ink),
+        aurora_1: as_strong_as(teal.aurora_1, tones.accent),
+        aurora_2: as_strong_as(teal.aurora_2, tones.accent),
+        aurora_3: as_strong_as(teal.aurora_3, tones.accent),
+        ..*teal
+    }));
+    made.push(((dark, accent), one));
+    one
 }
 
 /// Whether Windows apps are set to the light theme, or `None` when the

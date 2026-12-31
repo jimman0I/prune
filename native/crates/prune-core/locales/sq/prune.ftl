@@ -31,6 +31,20 @@ settings-loadError = Cilësimet nuk u ngarkuan dot: { $error }
 settings-saveError = Nuk u ruajt dot: { $error }
 settings-appearance-title = Pamja
 settings-appearance-description = Zgjidh të çelët ose të errët, ose lë Sistemin të ndjekë Windows.
+settings-accent-title = Ngjyra e theksit
+settings-accent-description = Ngjyra e butonave, shenjave dhe shkëlqimit pas faqeve. Kur e kërkon teksti, Prune e bën më të çelët ose më të errët.
+settings-accent-teal = Bruz i errët
+settings-accent-blue = Blu
+settings-accent-purple = Vjollcë
+settings-accent-pink = Rozë
+settings-accent-grey = Gri
+settings-accent-custom = E personalizuar
+settings-accent-field = Hex ose RGB, si #ff8800 ose 255, 136, 0
+settings-accent-bad = Kjo nuk është ngjyrë. Provoni #ff8800 ose 255, 136, 0.
+settings-accent-warns = Është afër ngjyrës që Prune përdor për paralajmërime.
+settings-accent-red = E kuqe
+settings-accent-green = E gjelbër
+settings-accent-blue_channel = Blu
 settings-interfaceMode-title = Mënyra
 settings-interfaceMode-description = I thjeshti tregon ekranet e përditshme. I ploti tregon çdo ekran dhe mjet.
 settings-minimizeToTray-title = Minimizo në zonën e njoftimeve
@@ -896,9 +910,9 @@ batchUninstallModal-removeLeftoversFailed = Nuk u hoqën dot mbetjet: { $error }
 batchUninstallModal-noScanSettingsOff = Skanimi i mbetjeve është çaktivizuar në Cilësimet, kështu që nuk u kërkua asgjë.
 batchUninstallModal-noScanStore = Nuk ka skanim mbetjesh pas një aplikacioni Store: Windows heq të dhënat e veta të aplikacionit bashkë me të.
 batchUninstallModal-done = Përfundoi
-batchUninstallModal-summary-recycle = Çinstaluar: { $programs }. Dërguar në Koshin e Riciklimit: { $items }. Hapësira e liruar: { $freed }.
+batchUninstallModal-summary-recycle = Çinstaluar: { $programs }. Dërguar në Koshin e Riciklimit: { $items } ({ $freed }).
 batchUninstallModal-summary-permanent = Çinstaluar: { $programs }. Fshirë përgjithmonë: { $items }. Hapësira e liruar: { $freed }.
-batchUninstallModal-summary-quarantine = Çinstaluar: { $programs }. Zhvendosur në Karantinë: { $items }. Hapësira e liruar: { $freed }.
+batchUninstallModal-summary-quarantine = Çinstaluar: { $programs }. Zhvendosur në Karantinë: { $items } ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } program
@@ -1706,8 +1720,8 @@ uninstallModal-result-values =
         [one] dhe { $n } vlerë
        *[other] dhe { $n } vlera
     }
-uninstallModal-result-where-quarantine = Riktheji kurdo nga ekrani i Karantinës.
-uninstallModal-result-where-recycle = Skedarët janë në Koshin e Riciklimit. Çelësat e regjistrit u ruajtën më parë në Karantinë.
+uninstallModal-result-where-quarantine = Riktheji kurdo nga ekrani i Karantinës. Hapësira kthehet kur e zbraz.
+uninstallModal-result-where-recycle = Skedarët janë në Koshin e Riciklimit. Çelësat e regjistrit u ruajtën më parë në Karantinë. Hapësira lirohet kur të zbrazni Koshin e Riciklimit.
 uninstallModal-result-where-permanent = Skedarët nuk mund të rikthehen. Çelësat e regjistrit u ruajtën më parë në Karantinë.
 whatsNewV40-cards-native-title = Një aplikacion i vërtetë Windows
 whatsNewV40-cards-native-description = Prune është rishkruar nga e para. Përdor shumë më pak memorie dhe shkarkimi është shumë më i vogël.

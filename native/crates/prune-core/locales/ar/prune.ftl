@@ -31,6 +31,20 @@ settings-loadError = تعذر تحميل الإعدادات: { $error }
 settings-saveError = تعذر الحفظ: { $error }
 settings-appearance-title = المظهر
 settings-appearance-description = اختر «فاتح» أو «داكن»، أو اختر «النظام» ليتبع Windows.
+settings-accent-title = لون التمييز
+settings-accent-description = لون الأزرار والعلامات والوهج خلف الصفحات. عندما تحتاج الكلمات إلى ذلك، يجعله Prune أفتح أو أغمق.
+settings-accent-teal = أزرق مخضر
+settings-accent-blue = أزرق
+settings-accent-purple = بنفسجي
+settings-accent-pink = وردي
+settings-accent-grey = رمادي
+settings-accent-custom = مخصص
+settings-accent-field = قيمة Hex أو RGB، مثل #ff8800 أو 255, 136, 0
+settings-accent-bad = هذا ليس لونًا. جرّب #ff8800 أو 255, 136, 0.
+settings-accent-warns = هذا قريب من اللون الذي يستخدمه Prune للتحذيرات.
+settings-accent-red = أحمر
+settings-accent-green = أخضر
+settings-accent-blue_channel = أزرق
 settings-interfaceMode-title = الوضع
 settings-interfaceMode-description = يعرض الوضع البسيط الشاشات اليومية، ويعرض الكامل كل الشاشات والأدوات.
 settings-minimizeToTray-title = تصغير إلى علبة النظام
@@ -943,9 +957,9 @@ batchUninstallModal-removeLeftoversFailed = تعذّرت إزالة المخلف
 batchUninstallModal-noScanSettingsOff = فحص المخلفات معطّل في الإعدادات، لذا لم يتم البحث عن أي شيء.
 batchUninstallModal-noScanStore = لا يوجد فحص للمخلفات بعد تطبيق من المتجر: يزيل Windows بيانات التطبيق الخاصة به معه.
 batchUninstallModal-done = تم
-batchUninstallModal-summary-recycle = تم إلغاء تثبيت { $programs } وإرسال { $items } إلى سلة المحذوفات، مما حرر { $freed }.
+batchUninstallModal-summary-recycle = تم إلغاء تثبيت { $programs } وإرسال { $items } إلى سلة المحذوفات ({ $freed }).
 batchUninstallModal-summary-permanent = تم إلغاء تثبيت { $programs } وحذف { $items } نهائيًا، مما حرر { $freed }.
-batchUninstallModal-summary-quarantine = تم إلغاء تثبيت { $programs } ونقل { $items } إلى الحجر الصحي، مما حرر { $freed }.
+batchUninstallModal-summary-quarantine = تم إلغاء تثبيت { $programs } ونقل { $items } إلى الحجر الصحي ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [1] برنامج واحد
@@ -1765,8 +1779,8 @@ uninstallModal-result-values =
            *[other] و{ $n } قيمة
         }
     }
-uninstallModal-result-where-quarantine = استعدها في أي وقت من شاشة الحجر الصحي.
-uninstallModal-result-where-recycle = الملفات في سلة المحذوفات. نُسخت مفاتيح التسجيل احتياطيًا في الحجر الصحي أولًا.
+uninstallModal-result-where-quarantine = استعدها في أي وقت من شاشة الحجر الصحي. تعود المساحة عند إفراغه.
+uninstallModal-result-where-recycle = الملفات في سلة المحذوفات. نُسخت مفاتيح التسجيل احتياطيًا في الحجر الصحي أولًا. تعود المساحة عند إفراغ سلة المحذوفات.
 uninstallModal-result-where-permanent = لا يمكن استعادة الملفات. نُسخت مفاتيح التسجيل احتياطيًا في الحجر الصحي أولًا.
 whatsNewV40-cards-native-title = تطبيق Windows أصلي
 whatsNewV40-cards-native-description = أُعيدت كتابة Prune من الصفر. يستهلك ذاكرة أقل بكثير، وحجم تنزيله أصغر كثيرًا.

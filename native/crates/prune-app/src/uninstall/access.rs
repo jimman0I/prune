@@ -15,7 +15,9 @@ use super::forced::{self, Forced};
 use super::hunter::{self, Hunter};
 use super::monitor::{self, MonitorDialog};
 use super::other_accounts::{self, OtherAccounts};
-use super::result::{Note, batch_missing_note, destination_word, item_phrase, missing_note, restore_words, task_words};
+use super::result::{
+    Note, batch_missing_note, destination_word, freed_word, item_phrase, missing_note, restore_words, task_words,
+};
 use super::review::{
     REMOVABLE, Review, TIERS, failed_groups, group_label_key, is_group_open, offer_bulk_select, row_text, rows,
     selected_size, tier_keys, tier_word, total_items,
@@ -143,7 +145,11 @@ fn done<M>(removal: &RemovalOutcome, c: &Ctx) -> Vec<Item<M>> {
     let figure = |n: u64, key: &str| format!("{}: {}", t(key), grouped(n));
     let dest = destination_word(removal.destination);
     let mut words = vec![
-        format!("{} {}", format_bytes(Some(counts.bytes), c.units), t("uninstallModal.result.freed")),
+        [Some(format_bytes(Some(counts.bytes), c.units)), freed_word(removal.destination, c.catalog)]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" "),
         figure(counts.file_count, "uninstallModal.result.files"),
         figure(counts.registry_key_count, "uninstallModal.result.registryKeys"),
         figure(counts.task_count, "uninstallModal.result.tasks"),

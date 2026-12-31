@@ -90,7 +90,12 @@ fn run(ok: bool, moved_bytes: u64, freed_bytes: u64) -> Run {
 }
 
 pub fn look() -> Look {
-    let entry = |name: &str, hours: u64, bytes| Entry { name: name.into(), at: Some(now() - hours * HOUR), bytes };
+    let entry = |name: &str, hours: u64, bytes| Entry {
+        name: name.into(),
+        at: Some(now() - hours * HOUR),
+        bytes,
+        freed: false,
+    };
     Look {
         space: Some(Ok(Space { letter: 'C', free: 212 * GB, total: 931 * GB })),
         drives: vec![Volume {

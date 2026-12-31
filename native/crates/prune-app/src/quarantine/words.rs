@@ -233,6 +233,9 @@ pub fn details(entry: &Value, c: &Ctx) -> Vec<Detail> {
         c.ta("uninstallerV3.history.restoreNotCreated", &[("r", FluentValue::from(why))])
     });
     let freed = number(entry, "bytesFreed").or_else(|| number(entry, "sizeBytes")).map(|n| c.size(n));
+    // "Freed" only for what did not stay behind for an undo.
+    let gone = field(entry, "destination") == Some("permanent");
+    let size_name = if gone { "uninstallerV3.history.field.freed" } else { "applications.columns.size" };
     let place = field(entry, "destination").map(|d| known(d, &PLACES, "uninstallerV3.history.destination", c));
     let mode = field(entry, "scanMode").map(|m| known(m, &MODES, "uninstallerV3.scanMode", c));
     let rows = [
@@ -245,7 +248,7 @@ pub fn details(entry: &Value, c: &Ctx) -> Vec<Detail> {
         ("uninstallerV3.scanMode.label", mode, false),
         ("uninstallerV3.history.field.found", amount("leftoversFound"), false),
         ("uninstallerV3.history.field.removed", amount("leftoversRemoved"), false),
-        ("uninstallerV3.history.field.freed", freed, false),
+        (size_name, freed, false),
         ("uninstallerV3.history.field.destination", place, false),
         ("uninstallerV3.history.field.tasks", amount("tasksRemoved"), false),
         ("uninstallerV3.history.field.restorePoint", point, false),

@@ -31,6 +31,20 @@ settings-loadError = לא ניתן היה לטעון הגדרות: { $error }
 settings-saveError = לא ניתן היה לשמור: { $error }
 settings-appearance-title = מראה
 settings-appearance-description = בחר ״בהיר״ או ״כהה״, או ״מערכת״ כדי לעקוב אחרי Windows.
+settings-accent-title = צבע הדגשה
+settings-accent-description = צבע הכפתורים, הסימנים והזוהר שמאחורי העמודים. כשהטקסט מצריך זאת, Prune מבהיר או מכהה אותו.
+settings-accent-teal = טורקיז כהה
+settings-accent-blue = כחול
+settings-accent-purple = סגול
+settings-accent-pink = ורוד
+settings-accent-grey = אפור
+settings-accent-custom = מותאם אישית
+settings-accent-field = Hex או RGB, למשל ‎#ff8800 או 255, 136, 0
+settings-accent-bad = זה לא צבע. נסו ‎#ff8800 או 255, 136, 0.
+settings-accent-warns = הוא קרוב לצבע ש־Prune משתמש בו לאזהרות.
+settings-accent-red = אדום
+settings-accent-green = ירוק
+settings-accent-blue_channel = כחול
 settings-interfaceMode-title = מצב
 settings-interfaceMode-description = המצב הפשוט מציג את המסכים היומיומיים. המלא מציג את כל המסכים והכלים.
 settings-minimizeToTray-title = מזעור למגש המערכת
@@ -1001,9 +1015,9 @@ batchUninstallModal-removeLeftoversFailed = לא ניתן היה להסיר שא
 batchUninstallModal-noScanSettingsOff = סריקת השאריות כבויה בהגדרות, כך שלא בוצע חיפוש.
 batchUninstallModal-noScanStore = אין סריקת שאריות אחרי אפליקציית חנות: Windows מסיר את הנתונים של האפליקציה עצמה יחד איתה.
 batchUninstallModal-done = סיום
-batchUninstallModal-summary-recycle = הוסרו { $programs } ונשלחו { $items } לסל המיחזור, ששחרר { $freed }.
+batchUninstallModal-summary-recycle = הוסרו { $programs } ונשלחו { $items } לסל המיחזור ({ $freed }).
 batchUninstallModal-summary-permanent = הוסרו { $programs } ונמחקו { $items } לצמיתות, ששחרר { $freed }.
-batchUninstallModal-summary-quarantine = הוסרו { $programs } והועברו { $items } להסגר, ששחרר { $freed }.
+batchUninstallModal-summary-quarantine = הוסרו { $programs } והועברו { $items } להסגר ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] תוכנית אחת
@@ -1818,8 +1832,8 @@ uninstallModal-result-values =
         [two] ושני ערכים
        *[other] ו-{ $n } ערכים
     }
-uninstallModal-result-where-quarantine = שחזר אותם בכל עת ממסך ההסגר.
-uninstallModal-result-where-recycle = הקבצים נמצאים בסל המיחזור. מפתחות הרישום גובו תחילה בהסגר.
+uninstallModal-result-where-quarantine = שחזר אותם בכל עת ממסך ההסגר. המקום מתפנה כשתרוקן אותו.
+uninstallModal-result-where-recycle = הקבצים נמצאים בסל המיחזור. מפתחות הרישום גובו תחילה בהסגר. המקום יתפנה כשתרוקנו את סל המיחזור.
 uninstallModal-result-where-permanent = לא ניתן לשחזר את הקבצים. מפתחות הרישום גובו תחילה בהסגר.
 whatsNewV40-cards-native-title = אפליקציית Windows מקורית
 whatsNewV40-cards-native-description = Prune נכתב מחדש מהיסוד. הוא צורך הרבה פחות זיכרון, וההורדה קטנה בהרבה.

@@ -31,6 +31,20 @@ settings-loadError = Αδυναμία φόρτωσης ρυθμίσεων: { $er
 settings-saveError = Αδυναμία αποθήκευσης: { $error }
 settings-appearance-title = Εμφάνιση
 settings-appearance-description = Επιλέξτε Ανοιχτό ή Σκούρο, ή αφήστε το Σύστημα να ακολουθεί τα Windows.
+settings-accent-title = Χρώμα έμφασης
+settings-accent-description = Το χρώμα των κουμπιών, των σημαδιών και της λάμψης πίσω από τις σελίδες. Όπου το χρειάζονται τα κείμενα, το Prune το ανοίγει ή το σκουραίνει.
+settings-accent-teal = Πετρόλ
+settings-accent-blue = Μπλε
+settings-accent-purple = Μοβ
+settings-accent-pink = Ροζ
+settings-accent-grey = Γκρι
+settings-accent-custom = Δικό μου
+settings-accent-field = Hex ή RGB, π.χ. #ff8800 ή 255, 136, 0
+settings-accent-bad = Αυτό δεν είναι χρώμα. Δοκιμάστε #ff8800 ή 255, 136, 0.
+settings-accent-warns = Μοιάζει με το χρώμα που χρησιμοποιεί το Prune για τις προειδοποιήσεις.
+settings-accent-red = Κόκκινο
+settings-accent-green = Πράσινο
+settings-accent-blue_channel = Μπλε
 settings-interfaceMode-title = Λειτουργία
 settings-interfaceMode-description = Η απλή δείχνει τις καθημερινές οθόνες. Η πλήρης δείχνει όλες τις οθόνες και τα εργαλεία.
 settings-minimizeToTray-title = Ελαχιστοποίηση στη γραμμή συστήματος
@@ -944,9 +958,9 @@ batchUninstallModal-removeLeftoversFailed = Αδυναμία αφαίρεσης 
 batchUninstallModal-noScanSettingsOff = Η σάρωση καταλοίπων είναι απενεργοποιημένη στις Ρυθμίσεις, οπότε δεν αναζητήθηκε τίποτα.
 batchUninstallModal-noScanStore = Δεν υπάρχει σάρωση καταλοίπων μετά από μια εφαρμογή Store: τα Windows αφαιρούν τα δικά της δεδομένα της εφαρμογής μαζί της.
 batchUninstallModal-done = Τέλος
-batchUninstallModal-summary-recycle = Απεγκαταστάθηκαν { $programs } και στάλθηκαν { $items } στον Κάδο Ανακύκλωσης, ελευθερώνοντας { $freed }.
+batchUninstallModal-summary-recycle = Απεγκαταστάθηκαν { $programs } και στάλθηκαν { $items } στον Κάδο Ανακύκλωσης ({ $freed }).
 batchUninstallModal-summary-permanent = Απεγκαταστάθηκαν { $programs } και διαγράφηκαν οριστικά { $items }, ελευθερώνοντας { $freed }.
-batchUninstallModal-summary-quarantine = Απεγκαταστάθηκαν { $programs } και μεταφέρθηκαν { $items } στην Καραντίνα, ελευθερώνοντας { $freed }.
+batchUninstallModal-summary-quarantine = Απεγκαταστάθηκαν { $programs } και μεταφέρθηκαν { $items } στην Καραντίνα ({ $freed }).
 batchUninstallModal-summary-programs =
     { $n ->
         [one] { $n } πρόγραμμα
@@ -1762,8 +1776,8 @@ uninstallModal-result-values =
         [one] και { $n } τιμή
        *[other] και { $n } τιμές
     }
-uninstallModal-result-where-quarantine = Επαναφέρετέ τα οποτεδήποτε από την οθόνη Καραντίνα.
-uninstallModal-result-where-recycle = Τα αρχεία βρίσκονται στον Κάδο Ανακύκλωσης. Τα κλειδιά μητρώου αντιγράφηκαν πρώτα στην Καραντίνα.
+uninstallModal-result-where-quarantine = Επαναφέρετέ τα οποτεδήποτε από την οθόνη Καραντίνα. Ο χώρος ανακτάται όταν την αδειάσετε.
+uninstallModal-result-where-recycle = Τα αρχεία βρίσκονται στον Κάδο Ανακύκλωσης. Τα κλειδιά μητρώου αντιγράφηκαν πρώτα στην Καραντίνα. Ο χώρος ελευθερώνεται όταν αδειάσετε τον Κάδο Ανακύκλωσης.
 uninstallModal-result-where-permanent = Τα αρχεία δεν μπορούν να επαναφερθούν. Τα κλειδιά μητρώου αντιγράφηκαν πρώτα στην Καραντίνα.
 whatsNewV40-cards-native-title = Μια εγγενής εφαρμογή Windows
 whatsNewV40-cards-native-description = Το Prune γράφτηκε ξανά από την αρχή. Χρησιμοποιεί πολύ λιγότερη μνήμη και η λήψη είναι πολύ μικρότερη.

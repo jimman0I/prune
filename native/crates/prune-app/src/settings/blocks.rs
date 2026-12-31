@@ -110,8 +110,28 @@ pub struct Check {
     pub remove: Option<(String, Msg)>,
 }
 
+/// One accent to pick.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Swatch {
+    pub word: String,
+    /// `None`: a colour of your own that has not been chosen.
+    pub colour: Option<[u8; 3]>,
+    pub on: bool,
+    pub msg: Msg,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Block {
+    /// The colours side by side, each under its name.
+    Swatches {
+        name: String,
+        all: Vec<Swatch>,
+    },
+    /// Red, green and blue, each on a slider.
+    Channels {
+        names: [String; 3],
+        rgb: [u8; 3],
+    },
     /// The small word over a panel.
     Heading(String),
     Name(String),
