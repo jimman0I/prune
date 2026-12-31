@@ -89,7 +89,7 @@ impl Drop for Temp {
 
 /// No folder is refused; the home folder only ends the search for a project.
 fn nowhere() -> Places {
-    Places { inside: Vec::new(), exactly: home() }
+    Places { exactly: home(), ..Places::default() }
 }
 
 fn home() -> Vec<PathBuf> {
@@ -104,7 +104,7 @@ fn folders_that_must_not_be_touched_are_refused() {
     }
     let mut exactly = home();
     exactly.push(t.0.join("home"));
-    let places = Places { inside: vec![t.0.join("Windows")], exactly };
+    let places = Places { inside: vec![t.0.join("Windows")], exactly, ..Places::default() };
     let why = |p: PathBuf| organizer::refusal(&p, &places);
     assert_eq!(why(t.0.join("Windows")), Some(Refusal::System));
     assert_eq!(why(t.0.join("Windows/inner")), Some(Refusal::System));

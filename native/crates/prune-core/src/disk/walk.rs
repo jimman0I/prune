@@ -230,12 +230,12 @@ pub(crate) mod list {
 
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_OFFLINE,
-        FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_SPARSE_FILE,
-        FILE_FLAG_BACKUP_SEMANTICS, FILE_ID_BOTH_DIR_INFO, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ,
-        FILE_SHARE_WRITE, FileIdBothDirectoryInfo, GetCompressedFileSizeW, GetFileAttributesExW, GetFileExInfoStandard,
-        GetFileInformationByHandleEx, GetVolumeInformationW, GetVolumePathNameW, OPEN_EXISTING,
-        WIN32_FILE_ATTRIBUTE_DATA,
+        CreateFileW, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN,
+        FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_REPARSE_POINT,
+        FILE_ATTRIBUTE_SPARSE_FILE, FILE_ATTRIBUTE_SYSTEM, FILE_FLAG_BACKUP_SEMANTICS, FILE_ID_BOTH_DIR_INFO,
+        FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FileIdBothDirectoryInfo,
+        GetCompressedFileSizeW, GetFileAttributesExW, GetFileExInfoStandard, GetFileInformationByHandleEx,
+        GetVolumeInformationW, GetVolumePathNameW, OPEN_EXISTING, WIN32_FILE_ATTRIBUTE_DATA,
     };
     use windows::core::{HSTRING, PCWSTR};
 
@@ -245,6 +245,8 @@ pub(crate) mod list {
         pub name: String,
         pub is_dir: bool,
         pub is_link: bool,
+        /// Hidden, or Windows' own.
+        pub hidden: bool,
         /// Reading it would download it.
         pub in_cloud: bool,
         pub size: u64,
@@ -353,6 +355,7 @@ pub(crate) mod list {
                 name,
                 is_dir,
                 is_link,
+                hidden: has(FILE_ATTRIBUTE_HIDDEN.0 | FILE_ATTRIBUTE_SYSTEM.0),
                 in_cloud,
                 size,
                 // Whole 512-byte blocks, as 3.x has it: a file inside its own

@@ -8,8 +8,11 @@ use iced::Task;
 use prune_core::clean::cancel::Cancel;
 use prune_core::clean::local_drives::drive_space;
 use prune_core::data_dirs;
+use prune_core::disk::duplicates::{self, Copy as Candidate, Phase};
+use prune_core::disk::exclude::Exclusions;
 use prune_core::local_model::{self, Model, Unfit};
 use prune_core::organizer::{self, Folder, Found, Places};
+use prune_core::organizer_check;
 use prune_core::update_install::over_https;
 use prune_model::Chooser;
 use serde_json::{Map, Value};
@@ -18,8 +21,10 @@ use super::{App, Message};
 use crate::access::{Laid, lay};
 use crate::disk_map::effects::answered;
 use crate::modal::{PANICKED, worker_or};
+use crate::organizer::check::{self, Job as Ask, Seen as Six};
 use crate::organizer::model::{self, Pc};
 use crate::organizer::{Effect, Msg, Problem, Seen, access};
+use crate::screen::Screen;
 
 /// Where the corrections are kept in the settings.
 const LEARNED: &str = "organizerLearned";
@@ -55,6 +60,7 @@ impl App {
             self.catalog.t(key, &[])
         };
         self.organizer.names_from(&names, learned);
+        self.organizer.duplicates_screen = Screen::Duplicates.is_on(self.modules());
         if self.downloads.is_empty() && self.organizer.root.is_none() {
             return Task::none();
         }
@@ -115,6 +121,30 @@ impl App {
                 let nothing = || Pc { installed: None, fits: Err(Unfit::Memory), folders: Vec::new() };
                 answered(work, nothing).map(|pc| Msg::Model(model::Msg::Looked(pc)))
             }
+            Effect::CheckFolders(run) => {
+                let cancel = self.organizer.check.cancel.clone();
+                let exclusions = Exclusions::from_settings(&self.settings);
+                let work = move || check::Msg::Looked(run, Ok(Arc::new(look_at_six(&exclusions, &cancel))));
+                let failed = move || check::Msg::Looked(run, Err(PANICKED.into()));
+                answered(work, failed).map(Msg::Check)
+            }
+            Effect::Compare(files, run) => return compare(files, run, self.organizer.check.cancel.clone()),
+            Effect::MoveAll(folders) => {
+                let work = move || organizer::apply_many(&folders, &data_dirs::organizer_journal_file());
+                answered(work, || Err(PANICKED.into())).map(|r| Msg::Check(check::Msg::Done(r)))
+            }
+            Effect::UndoAll => {
+                let work = || organizer::undo_last(&data_dirs::organizer_journal_file());
+                answered(work, || Err(PANICKED.into())).map(|r| Msg::Check(check::Msg::Undone(r)))
+            }
+            Effect::ShowDuplicates => return self.go(Screen::Duplicates),
+            Effect::OpenFolder(path) => {
+                crate::applications::open_folder(&path.to_string_lossy());
+                return Task::none();
+            }
+            Effect::ThinkAll { model, jobs, run } => {
+                return think_all(model, jobs, run, self.organizer.assist.cancel.clone());
+            }
             Effect::Think { model, files, folders, run } => {
                 let within = self.organizer.root.as_ref().and_then(|r| r.file_name());
                 let within = within.map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -141,6 +171,59 @@ fn check(root: Option<&Path>) -> Pc {
     let free = there.and_then(|a| drive_space(a).ok()).map_or(0, |(free, _)| free);
     let folders = root.and_then(|r| organizer::folders(r, &Places::system()).ok()).unwrap_or_default();
     Pc { installed: local_model::installed(&models), fits: local_model::fitting(memory, free), folders }
+}
+
+fn look_at_six(exclusions: &Exclusions, cancel: &Cancel) -> Six {
+    let places = Places::system();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let folders = organizer_check::user_folders();
+    let report = organizer_check::look(&folders, &places, exclusions, now, organizer_check::MAX_FILES, cancel);
+    let inside = |one: &organizer_check::Looked| organizer::folders(&one.root, &places).unwrap_or_default();
+    let subfolders = report.folders.iter().map(inside).collect();
+    let can_undo = organizer::can_undo(&data_dirs::organizer_journal_file());
+    Six { report, subfolders, can_undo }
+}
+
+fn checked(msg: check::Msg) -> Message {
+    Message::Organizer(Msg::Check(msg))
+}
+
+fn compare(files: Vec<Candidate>, run: u64, cancel: Cancel) -> Task<Message> {
+    let failed = checked(check::Msg::Compared(run, Arc::default()));
+    let work = move |send: &(dyn Fn(Message) + Sync)| {
+        let mut progress = |phase| {
+            if let Phase::Reading { done, of } = phase {
+                send(checked(check::Msg::Comparing(run, done, of)));
+            }
+        };
+        let groups = duplicates::among(files, &cancel, &mut progress);
+        send(checked(check::Msg::Compared(run, Arc::new(groups))));
+    };
+    worker_or(work, Some(failed))
+}
+
+/// The same as `think`, a folder at a time.
+fn think_all(model: &'static Model, jobs: Vec<Ask>, run: u64, cancel: Cancel) -> Task<Message> {
+    let failed = said(model::Msg::Thought(run, Err(PANICKED.into())));
+    let work = move |send: &(dyn Fn(Message) + Sync)| {
+        let ask = || -> Result<(), String> {
+            let mut chooser = Chooser::load(&local_model::folder().join(model.file))?;
+            for job in &jobs {
+                for file in &job.files {
+                    if cancel.is_cancelled() {
+                        return Ok(());
+                    }
+                    let (text, options) = local_model::question(&job.within, &file.name, file.modified, &job.folders);
+                    let picked = chooser.choose(&text, options)?;
+                    let folder = job.folders.get(picked).cloned();
+                    send(checked(check::Msg::Suggested(run, job.folder, file.name.clone(), folder)));
+                }
+            }
+            Ok(())
+        };
+        send(said(model::Msg::Thought(run, ask())));
+    };
+    worker_or(work, Some(failed))
 }
 
 fn said(msg: model::Msg) -> Message {

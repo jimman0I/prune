@@ -88,7 +88,13 @@ pub fn find_duplicates(
     }
     let files = list_files(root, exclusions, max_files, cancel, progress);
     let scanned = files.len();
+    let groups = among(files, cancel, progress);
+    Ok(Found { groups, scanned, truncated: cancel.is_cancelled() || scanned >= max_files })
+}
 
+/// The files of `files` that are the same as another one, the most wasteful
+/// first.
+pub fn among(files: Vec<Copy>, cancel: &Cancel, progress: &mut dyn FnMut(Phase)) -> Vec<Group> {
     let mut by_size: HashMap<u64, Vec<Copy>> = HashMap::new();
     for file in files.into_iter().filter(|f| f.size > 0) {
         by_size.entry(file.size).or_default().push(file);
@@ -105,7 +111,7 @@ pub fn find_duplicates(
         group.files.sort_by(|a, b| a.path.cmp(&b.path));
     }
     groups.sort_by(|a, b| Reverse(a.wasted()).cmp(&Reverse(b.wasted())).then_with(|| a.digest.cmp(&b.digest)));
-    Ok(Found { groups, scanned, truncated: cancel.is_cancelled() || scanned >= max_files })
+    groups
 }
 
 fn list_files(

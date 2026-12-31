@@ -6,6 +6,7 @@ use std::sync::Arc;
 use prune_core::local_model::Model;
 use prune_core::organizer::{self, By, Done, Folder, Found, Move, Refusal};
 
+use super::check::{self, Check, Job};
 use super::model::{self, Assist};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,6 +44,8 @@ pub enum Msg {
     /// Drop one remembered correction.
     Forget(String),
     Model(model::Msg),
+    /// Check my folders.
+    Check(check::Msg),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +65,20 @@ pub enum Effect {
         model: &'static Model,
         files: Vec<Found>,
         folders: Vec<String>,
+        run: u64,
+    },
+    /// Look at the six folders.
+    CheckFolders(u64),
+    /// Find the duplicates among these files.
+    Compare(Vec<prune_core::disk::duplicates::Copy>, u64),
+    /// Move in several folders, as one run.
+    MoveAll(Vec<(PathBuf, Vec<Move>)>),
+    UndoAll,
+    ShowDuplicates,
+    OpenFolder(PathBuf),
+    ThinkAll {
+        model: &'static Model,
+        jobs: Vec<Job>,
         run: u64,
     },
 }
@@ -105,6 +122,9 @@ pub struct Organizer {
     pub assist: Assist,
     /// What the model picked, by file name.
     pub(super) suggested: BTreeMap<String, String>,
+    pub check: Check,
+    /// The Duplicates screen is switched on, so there is somewhere to go.
+    pub duplicates_screen: bool,
 }
 
 impl Organizer {
@@ -127,7 +147,7 @@ impl Organizer {
         self.learned = learned;
     }
 
-    fn name_of(&self, folder: Folder) -> String {
+    pub(super) fn name_of(&self, folder: Folder) -> String {
         let named = self.names.iter().find(|(f, _)| *f == folder);
         named.map_or_else(|| format!("{folder:?}"), |(_, n)| n.clone())
     }
@@ -233,6 +253,9 @@ impl Organizer {
         self.busy = false;
         match result {
             Ok((done, seen)) => {
+                // Its report names files that are elsewhere now.
+                self.check.clear();
+                self.check.last = None;
                 self.last = Some((undo, done));
                 self.seen(&seen);
             }
@@ -261,6 +284,7 @@ impl Organizer {
             Msg::Undone(result) => self.came_back(true, result),
             Msg::Picked(None) => self.busy = false,
             Msg::Model(msg) => return self.model_update(msg),
+            Msg::Check(msg) => return self.check_update(msg),
             Msg::Picked(Some(path)) => {
                 self.start();
                 self.files.clear();
@@ -327,6 +351,7 @@ impl Organizer {
             Msg::Forget(key) => {
                 if self.learned.remove(&key).is_some() {
                     self.replan();
+                    self.check_rows();
                     return vec![Effect::Forget(key)];
                 }
             }

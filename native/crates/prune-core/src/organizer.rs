@@ -81,16 +81,20 @@ pub enum Refusal {
 pub struct Places {
     pub inside: Vec<PathBuf>,
     pub exactly: Vec<PathBuf>,
+    /// What a cloud service keeps in step, beside the folders known by name.
+    pub cloud: Vec<PathBuf>,
 }
 
 impl Places {
     /// This PC's.
     pub fn system() -> Places {
         let var = |name: &str| std::env::var_os(name).map(PathBuf::from);
-        let inside = ["ProgramFiles", "ProgramFiles(x86)", "ProgramData", "APPDATA", "LOCALAPPDATA", "OneDrive"];
+        let inside = ["ProgramFiles", "ProgramFiles(x86)", "ProgramData", "APPDATA", "LOCALAPPDATA"];
         let mut inside: Vec<PathBuf> = inside.iter().filter_map(|n| var(n)).collect();
         inside.extend(crate::system::windows_directory());
-        Places { inside, exactly: var("USERPROFILE").into_iter().collect() }
+        // Windows says where OneDrive is, whatever its folder was called.
+        let cloud = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"].iter().filter_map(|n| var(n)).collect();
+        Places { inside, exactly: var("USERPROFILE").into_iter().collect(), cloud }
     }
 }
 
@@ -134,7 +138,9 @@ pub fn refusal(root: &Path, places: &Places) -> Option<Refusal> {
     if system || text.len() <= 2 {
         return Some(Refusal::System);
     }
-    if real.components().any(|c| matches!(c, Component::Normal(n) if synced(&n.to_string_lossy()))) {
+    if places.cloud.iter().any(|p| within(&text, &resolved(p)))
+        || real.components().any(|c| matches!(c, Component::Normal(n) if synced(&n.to_string_lossy())))
+    {
         return Some(Refusal::Cloud);
     }
     let marked = |name: &str| root.join(name).exists();
@@ -149,7 +155,7 @@ pub fn refusal(root: &Path, places: &Places) -> Option<Refusal> {
 }
 
 /// Half-downloaded files, shortcuts and Windows' own are not looked at.
-fn left_out(name: &str) -> bool {
+pub(crate) fn left_out(name: &str) -> bool {
     let lower = name.to_lowercase();
     let ext = extension(&lower);
     ["crdownload", "part", "partial", "tmp", "download", "lnk", "url"].contains(&ext.as_str())
@@ -293,6 +299,10 @@ struct Batch {
     made: Vec<String>,
     /// The name it had, and where it went inside `root`.
     moves: Vec<(String, String, String)>,
+    /// The folders sorted in one run share it, and go back together; 0 is one
+    /// folder by itself.
+    #[serde(default)]
+    group: u64,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -373,8 +383,36 @@ pub fn can_undo(journal: &Path) -> bool {
 /// Moves each file into its folder. The journal is written before the first
 /// move, so an interrupted batch can still be put back.
 pub fn apply(root: &Path, moves: &[Move], journal: &Path) -> Result<Done, String> {
+    apply_in(root, moves, journal, 0)
+}
+
+/// The same for several folders at once: one Undo puts all of them back.
+pub fn apply_many(folders: &[(PathBuf, Vec<Move>)], journal: &Path) -> Result<Done, String> {
+    let group = 1 + read_journal(journal).batches.iter().map(|b| b.group).max().unwrap_or(0);
+    let mut all = Done::default();
+    for (root, moves) in folders {
+        let done = apply_in(root, moves, journal, group)?;
+        all.moved += done.moved;
+        all.failed.extend(done.failed);
+    }
+    Ok(all)
+}
+
+/// The oldest runs go first, each one whole.
+fn trim(batches: &mut Vec<Batch>) {
+    while batches.len() > BATCHES {
+        let group = batches[0].group;
+        if group == 0 || batches.iter().all(|b| b.group == group) {
+            batches.remove(0);
+        } else {
+            batches.retain(|b| b.group != group);
+        }
+    }
+}
+
+fn apply_in(root: &Path, moves: &[Move], journal: &Path, group: u64) -> Result<Done, String> {
     let mut done = Done::default();
-    let mut batch = Batch { root: root.to_owned(), ..Batch::default() };
+    let mut batch = Batch { root: root.to_owned(), group, ..Batch::default() };
     let mut taken = BTreeSet::new();
     for m in moves {
         let dir = root.join(&m.folder);
@@ -399,7 +437,7 @@ pub fn apply(root: &Path, moves: &[Move], journal: &Path) -> Result<Done, String
     }
     let mut all = read_journal(journal);
     all.batches.push(batch.clone());
-    all.batches.drain(..all.batches.len().saturating_sub(BATCHES));
+    trim(&mut all.batches);
     write_journal(journal, &all)?;
 
     let mut moved = Vec::new();
@@ -429,11 +467,29 @@ fn remove_empty(root: &Path, folders: &[String]) {
     }
 }
 
-/// Puts the last batch back. What cannot go back stays in the journal.
+/// Puts the last run back: one folder, or all that were sorted with it. What
+/// cannot go back stays in the journal.
 pub fn undo_last(journal: &Path) -> Result<Done, String> {
     let mut all = read_journal(journal);
-    let Some(mut batch) = all.batches.pop() else { return Ok(Done::default()) };
+    let Some(group) = all.batches.last().map(|b| b.group) else { return Ok(Done::default()) };
     let mut done = Done::default();
+    let mut kept = Vec::new();
+    while let Some(mut batch) = all.batches.pop_if(|b| b.group == group) {
+        put_back(&mut batch, &mut done);
+        if !batch.moves.is_empty() {
+            kept.push(batch);
+        }
+        if group == 0 {
+            break;
+        }
+    }
+    all.batches.extend(kept.into_iter().rev());
+    write_journal(journal, &all)?;
+    Ok(done)
+}
+
+/// Leaves in `batch` what could not go back.
+fn put_back(batch: &mut Batch, done: &mut Done) {
     let mut left = Vec::new();
     for (name, folder, to) in batch.moves.iter().rev() {
         let safe = one_name(name) && one_name(folder) && one_name(to);
@@ -450,10 +506,5 @@ pub fn undo_last(journal: &Path) -> Result<Done, String> {
         }
     }
     remove_empty(&batch.root, &batch.made);
-    if !left.is_empty() {
-        batch.moves = left;
-        all.batches.push(batch);
-    }
-    write_journal(journal, &all)?;
-    Ok(done)
+    batch.moves = left;
 }

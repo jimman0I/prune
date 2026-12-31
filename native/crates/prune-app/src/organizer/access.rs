@@ -4,14 +4,20 @@ use accesskit::Toggled;
 use prune_core::organizer::By;
 
 use super::state::{Msg, Organizer};
-use super::{assist_view, words};
+use super::{assist_view, check_view, words};
 use crate::access::{Item, MAX_ROWS};
 use crate::disk_map::Ctx;
 
 pub fn page(s: &Organizer, c: &Ctx) -> Vec<Item<Msg>> {
     let free = !s.busy;
     let way = |key: &str, by: By| Item::radio(c.t(key), s.by == by, free.then_some(Msg::Group(by)));
-    let mut out = vec![
+    let mut out = vec![Item::text(c.t("organizer.checkAbout"))];
+    out.extend(check_view::access(s, c));
+    if c.folded {
+        return out;
+    }
+    let mut one_folder = vec![
+        Item::text(c.t("organizer.oneFolder")),
         Item::text(c.t("organizer.subtitle")),
         Item::text(words::root(s)),
         Item::button(c.t("organizer.choose"), free.then_some(Msg::Browse)),
@@ -21,6 +27,7 @@ pub fn page(s: &Organizer, c: &Ctx) -> Vec<Item<Msg>> {
         // Always there, so that a change in it is read as one.
         Item::live(words::news(s, c)),
     ];
+    out.append(&mut one_folder);
     if !s.rows.is_empty() {
         if !s.can_undo {
             out.push(Item::text(c.t("organizer.tryCopy")));

@@ -6,7 +6,7 @@ use iced::{Alignment, Background, Border, Element, Length, font};
 use prune_core::organizer::By;
 
 use super::state::{Msg, Organizer};
-use super::{assist_view, words};
+use super::{assist_view, check_view, words};
 use crate::applications::view::{chip, page_padding};
 use crate::applications::widgets::{checkbox, ghost};
 use crate::deep_clean::ends::ends;
@@ -32,8 +32,16 @@ fn body<'a>(s: &'a Organizer, c: Ctx<'a>) -> Element<'a, Msg> {
         .color(p.text_primary)
         .font(geist(font::Weight::Semibold))
         .shaping(text::Shaping::Advanced);
+    let about = reading(label(c.t("organizer.checkAbout"), 13.0, p.text_secondary), 780.0);
+    let mut out = column![title, space().height(8), about, space().height(16), check_view::view(s, &c)];
+    // Sorting one chosen folder waits behind More options in Simple.
+    if c.folded {
+        return out.into();
+    }
+    let heading = label(c.t("organizer.oneFolder"), 16.0, p.text_primary).font(geist(font::Weight::Medium));
     let about = reading(label(c.t("organizer.subtitle"), 13.0, p.text_secondary), 780.0);
-    let mut out = column![title, space().height(8), about, space().height(20)];
+    out = out.push(space().height(28)).push(hairline(p.border_subtle)).push(space().height(20));
+    out = out.push(heading).push(space().height(6)).push(about).push(space().height(16));
 
     let free = !s.busy;
     let choose = ghost(c.t("organizer.choose"), 12.5, false, free.then_some(Msg::Browse), p);

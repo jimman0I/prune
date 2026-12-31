@@ -59,13 +59,18 @@ pub struct Assist {
 }
 
 impl Assist {
+    /// The piece of work that answers are being waited for.
+    pub(super) fn run(&self) -> u64 {
+        self.run
+    }
+
     pub(super) fn preview() -> Assist {
         let pc = Pc { installed: None, fits: Ok(vec![&SMALL]), folders: Vec::new() };
         Assist { pc: Some(pc), ..Assist::default() }
     }
 
     /// A fresh piece of work: answers to the earlier one no longer count.
-    fn begin(&mut self, step: Step) -> u64 {
+    pub(super) fn begin(&mut self, step: Step) -> u64 {
         self.step = step;
         self.failed = None;
         self.cancel = Cancel::new();

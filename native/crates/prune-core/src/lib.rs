@@ -28,6 +28,7 @@ pub mod monitor;
 pub mod notify;
 pub mod open_request;
 pub mod organizer;
+pub mod organizer_check;
 pub mod popular;
 pub mod programs;
 #[cfg(windows)]

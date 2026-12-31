@@ -2,6 +2,8 @@
 //! ticked ones are made on a second press and can be put back.
 pub mod access;
 mod assist_view;
+pub mod check;
+mod check_view;
 pub mod model;
 pub mod page;
 pub mod state;
