@@ -8,7 +8,7 @@ use prune_core::organizer::By;
 use super::state::{Msg, Organizer};
 use super::{assist_view, check_view, words};
 use crate::applications::view::{chip, page_padding};
-use crate::applications::widgets::{checkbox, ghost};
+use crate::applications::widgets::{checkbox, ghost, recommended_button};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts::{self, hairline};
 use crate::disk_map::Ctx;
@@ -126,7 +126,9 @@ fn bar<'a>(s: &'a Organizer, c: &Ctx<'a>) -> Element<'a, Msg> {
     let unticked = s.chosen() < s.rows.len();
     let all = ghost(c.t("installer.tickAll"), 12.5, false, (!s.busy && unticked).then_some(Msg::TickAll), p);
     let go = (!s.busy && s.chosen() > 0).then_some(Msg::Ask);
-    ends(all, primary(words::apply(s, c), go, p), 16.0, 8.0)
+    let take = (!s.busy && s.advice_differs()).then_some(Msg::Recommended);
+    let picks = row![recommended_button(c.t("guide.recommended"), take, p), all].spacing(8).align_y(Alignment::Center);
+    ends(picks, primary(words::apply(s, c), go, p), 16.0, 8.0)
 }
 
 fn panel<'a>(content: impl Into<Element<'a, Msg>>, p: &'static Palette) -> container::Container<'a, Msg> {

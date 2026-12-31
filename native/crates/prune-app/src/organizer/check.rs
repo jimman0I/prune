@@ -62,6 +62,8 @@ pub enum Msg {
     Compared(u64, Arc<Vec<Group>>),
     StopComparing,
     Tick(usize),
+    /// Tick the moves the rules made, not the model's ideas.
+    Recommended,
     /// Show the folders a file can go to.
     Change(usize),
     To(usize, String),
@@ -356,6 +358,10 @@ impl Organizer {
                 self.check.last = None;
                 effects.push(Effect::CheckPc);
                 return effects;
+            }
+            Msg::Recommended => {
+                self.check.moves.iter_mut().for_each(|m| m.ticked = !m.suggested);
+                self.check.asking = false;
             }
             Msg::Tick(at) => {
                 if let Some(line) = self.check.moves.get_mut(at) {

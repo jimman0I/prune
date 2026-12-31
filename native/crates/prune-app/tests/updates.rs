@@ -139,3 +139,22 @@ fn the_small_update_is_marked_and_the_big_one_is_not() {
     assert_eq!(marked.len(), 1, "{:?}", names(&a));
     assert!(marked[0].contains("2.0 \u{2192} 2.1"), "{marked:?}");
 }
+
+#[test]
+fn recommended_ticks_the_marked_rows_and_no_others() {
+    let mut s = checked();
+    s.update(Msg::TickAll);
+    s.update(Msg::Ask);
+    s.update(Msg::Recommended);
+    assert!(!s.asking, "a changed choice is asked about again");
+    let ticked: Vec<&str> = s.rows.iter().filter(|r| r.ticked).map(|r| r.package.id.as_str()).collect();
+    assert_eq!(ticked, ["Sample.Editor"]);
+}
+
+#[test]
+fn recommended_is_a_button_on_the_screen() {
+    let mut a = app("full");
+    let _ = a.update(Message::Navigate(Screen::Updates));
+    answer(&mut a);
+    assert!(says(&a, "Recommended"), "{:?}", names(&a));
+}

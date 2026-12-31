@@ -174,6 +174,7 @@ fn broken_shortcuts_folds_full_paths() {
             name: "Gone".into(),
             target: r"C:\made-up\deep\folder\gone.exe".into(),
             place: prune_core::shortcuts::Place::Desktop,
+            sure: true,
         };
         let _ = a.update(Message::BrokenLinks(broken_links::state::Msg::Loaded(1, Ok(Arc::new(vec![link])))));
     };

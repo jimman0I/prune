@@ -31,6 +31,8 @@ pub enum Msg {
     Group(By),
     Tick(String),
     TickAll,
+    /// Tick the moves the rules made, not the model's ideas.
+    Recommended,
     /// Show the folders a file can go to.
     Change(String),
     /// This file goes there.
@@ -179,6 +181,11 @@ impl Organizer {
         self.rows.iter().filter(|r| r.ticked).count()
     }
 
+    /// Whether Recommended would change the ticks.
+    pub fn advice_differs(&self) -> bool {
+        self.rows.iter().any(|r| r.ticked == r.suggested)
+    }
+
     pub fn tick_all(&mut self) {
         for row in &mut self.rows {
             row.ticked = true;
@@ -317,6 +324,10 @@ impl Organizer {
                     row.ticked = !row.ticked;
                     self.asking = false;
                 }
+            }
+            Msg::Recommended => {
+                self.rows.iter_mut().for_each(|r| r.ticked = !r.suggested);
+                self.asking = false;
             }
             Msg::TickAll => {
                 self.tick_all();

@@ -68,6 +68,9 @@ pub fn page(s: &Installer, c: &Ctx) -> Vec<Item<Msg>> {
         out.push(Item::button(words::install(s, c), Some(Msg::Install)));
     } else {
         let free = s.rows.iter().any(|r| r.tickable() && !r.ticked);
+        if let Some(on) = s.advice() {
+            out.push(Item::button(c.t("guide.recommended"), on.then_some(Msg::Recommended)));
+        }
         out.push(Item::button(c.t("installer.tickAll"), free.then_some(Msg::TickAll)));
         out.push(Item::button(words::install(s, c), (ready && s.chosen() > 0).then_some(Msg::Ask)));
     }

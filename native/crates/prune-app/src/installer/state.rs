@@ -95,6 +95,8 @@ pub enum Msg {
     Saved(Result<Option<(String, usize)>, String>),
     Tick(Package),
     TickAll,
+    /// Tick the rows marked Recommended, and no others.
+    Recommended,
     /// Show what is about to happen.
     Ask,
     Cancel,
@@ -204,6 +206,12 @@ impl Installer {
             Row { from: Some(from.into()), ticked: from.starts_with('4'), ..Row::new(package) }
         });
         Installer { winget: Some(true), rows: rows.into(), answered: true, ..Self::updates() }
+    }
+
+    /// Whether Recommended is offered, and would change the ticks.
+    pub fn advice(&self) -> Option<bool> {
+        let offered = self.kind == Kind::Update && self.rows.iter().any(Row::recommended);
+        offered.then(|| self.rows.iter().any(|r| r.recommended() != r.ticked))
     }
 
     /// Ticks the updates that stay within their main version.
@@ -418,6 +426,13 @@ impl Installer {
             Msg::TickAll => {
                 if !self.installing() {
                     self.rows.iter_mut().filter(|r| r.tickable()).for_each(|r| r.ticked = true);
+                }
+                Vec::new()
+            }
+            Msg::Recommended => {
+                if !self.installing() {
+                    self.rows.iter_mut().for_each(|r| r.ticked = r.recommended());
+                    self.asking = false;
                 }
                 Vec::new()
             }

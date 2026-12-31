@@ -23,7 +23,9 @@ use super::sections::Sections;
 use super::state::{DeepClean, Env, Msg, Row, Shown, Tick};
 use super::words::{category_name, rule_description, rule_name};
 use crate::applications::view::scrollbar_style;
-use crate::applications::widgets::{IconHandle, LINE, TICK, icon, label, mono_label, mono_plain, plain, with_alpha};
+use crate::applications::widgets::{
+    IconHandle, LINE, TICK, icon, label, mono_label, mono_plain, plain, recommended_button, with_alpha,
+};
 use crate::measure;
 use crate::screen::geist;
 use crate::soft::{Face, Look, SoftButton};
@@ -377,10 +379,6 @@ fn picks<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
         border_width: 1.0,
         radius: 8.0,
     };
-    // The colours of the mark its rows carry.
-    let ours = |fill: Color| Face { fill, border: p.accent_primary, ink: p.accent_primary };
-    let strong = with_alpha(p.accent_primary, (p.accent_primary_soft.a * 1.8).min(1.0));
-    let first = Look { rest: ours(p.accent_primary_soft), hover: ours(strong), press: ours(strong), ..other };
     let off = |look: Look| {
         let dim = |f: Face| Face {
             fill: Color::TRANSPARENT,
@@ -394,7 +392,8 @@ fn picks<'a>(s: &'a DeepClean, c: &Ctx<'a>) -> Element<'a, Msg> {
         let word = container(plain(word, 12.5).font(geist(font::Weight::Medium))).center_y(28);
         SoftButton::new(word, look).padding([1.0, 13.0]).on_press_maybe(says)
     };
-    let buttons = row![one(recommended, first, take), one(everything, other, all), one(clear, other, none)].spacing(8);
+    let first = recommended_button(recommended, take, p);
+    let buttons = row![first, one(everything, other, all), one(clear, other, none)].spacing(8);
     container(buttons.wrap().vertical_spacing(8)).padding(Padding { bottom: 10.0, ..[0.0, 12.0].into() }).into()
 }
 

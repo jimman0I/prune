@@ -38,6 +38,8 @@ pub fn page(s: &Organizer, c: &Ctx) -> Vec<Item<Msg>> {
             out.push(Item::button(words::apply(s, c), Some(Msg::Apply)));
         } else {
             let unticked = s.chosen() < s.rows.len();
+            let take = (free && s.advice_differs()).then_some(Msg::Recommended);
+            out.push(Item::button(c.t("guide.recommended"), take));
             out.push(Item::button(c.t("installer.tickAll"), (free && unticked).then_some(Msg::TickAll)));
             out.push(Item::button(words::apply(s, c), (free && s.chosen() > 0).then_some(Msg::Ask)));
         }

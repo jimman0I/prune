@@ -44,6 +44,8 @@ pub struct Broken {
     pub name: String,
     pub place: Place,
     pub target: String,
+    /// The program's folder is gone with it, so Recommended may take it.
+    pub sure: bool,
 }
 
 /// A question about a path, which may have no answer.
@@ -81,6 +83,23 @@ fn gone(target: &str, look: &Look) -> bool {
     (look.fixed)(letter.to_ascii_uppercase()) && (look.exists)(target) == Some(false)
 }
 
+/// The folder the target was in is gone too. Where the folder remains, the
+/// program may only have renamed its file, and the same goes for an old version
+/// folder beside a newer one.
+fn surely(target: &str, look: &Look) -> bool {
+    let missing = |path: &str| (look.exists)(path) == Some(false);
+    let Some((folder, _)) = target.rsplit_once('\\') else { return false };
+    match folder.rsplit_once('\\') {
+        Some((above, name)) if versioned(name) => missing(folder) && missing(above),
+        _ => missing(folder),
+    }
+}
+
+/// A folder named for a version, like `app-1.0.9001`.
+fn versioned(name: &str) -> bool {
+    name.as_bytes().windows(3).any(|w| w[0].is_ascii_digit() && w[1] == b'.' && w[2].is_ascii_digit())
+}
+
 /// Every broken shortcut under `roots`, in name order.
 pub fn find(roots: &[(Place, PathBuf)], look: &Look) -> Vec<Broken> {
     let mut seen = BTreeSet::new();
@@ -114,7 +133,8 @@ fn walk(place: Place, folder: &Path, depth: usize, look: &Look, seen: &mut BTree
         let Some(target) = (look.target)(&full) else { continue };
         if gone(&target, look) {
             let name = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            found.push(Broken { path: full, name, place, target });
+            let sure = surely(&target, look);
+            found.push(Broken { path: full, name, place, target, sure });
         }
     }
 }

@@ -9,7 +9,7 @@ use super::icons;
 use super::state::{Installer, Kind, Msg, Row, Status};
 use super::words;
 use crate::applications::view::{PAGE_PAD_X, chip, page_padding};
-use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost, recommended_mark};
+use crate::applications::widgets::{BadgeKind, badge, checkbox, ghost, recommended_button, recommended_mark};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts::{self, hairline};
 use crate::disk_map::Ctx;
@@ -268,7 +268,9 @@ fn actions<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {
         false => ghost(c.t("installer.tickAll"), 12.5, false, free.then_some(Msg::TickAll), p),
     };
     let go = (s.ready() && s.chosen() > 0).then_some(Msg::Ask);
-    ends(all, primary(words::install(s, c), go, p), 16.0, 8.0)
+    let advised = s.advice().map(|on| recommended_button(c.t("guide.recommended"), on.then_some(Msg::Recommended), p));
+    let picks = row![].push(advised).push(all).spacing(8).align_y(Alignment::Center);
+    ends(picks, primary(words::install(s, c), go, p), 16.0, 8.0)
 }
 
 fn list<'a>(s: &'a Installer, c: &Ctx<'a>) -> Element<'a, Msg> {

@@ -127,6 +127,30 @@ pub fn chip_box<'a, M: 'a>(word: String, background: Color, ink: Color, edge: Co
         .into()
 }
 
+/// Ticks what Prune would take: a button in the colours of the mark its rows
+/// carry, so that it is found.
+pub fn recommended_button<'a, M: Clone + 'a>(word: String, says: Option<M>, p: &'static Palette) -> Element<'a, M> {
+    let ours = |fill: Color| Face { fill, border: p.accent_primary, ink: p.accent_primary };
+    let strong = with_alpha(p.accent_primary, (p.accent_primary_soft.a * 1.8).min(1.0));
+    let mut look = Look {
+        rest: ours(p.accent_primary_soft),
+        hover: ours(strong),
+        press: ours(strong),
+        selected: None,
+        border_width: 1.0,
+        radius: 8.0,
+    };
+    if says.is_none() {
+        look.rest = Face {
+            fill: Color::TRANSPARENT,
+            border: p.accent_primary.scale_alpha(0.45),
+            ink: p.accent_primary.scale_alpha(0.45),
+        };
+    }
+    let word = container(plain(word, 12.5).font(geist(font::Weight::Medium))).center_y(28);
+    SoftButton::new(word, look).padding([1.0, 13.0]).on_press_maybe(says).into()
+}
+
 /// The small mark on the choice Prune would take.
 pub fn recommended_mark<'a, M: 'a>(word: String, p: &'static Palette) -> Element<'a, M> {
     chip_box(word, p.accent_primary_soft, p.accent_primary, p.accent_primary)

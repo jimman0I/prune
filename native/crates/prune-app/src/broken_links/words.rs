@@ -31,3 +31,8 @@ pub fn ignored(s: &BrokenLinks, c: &Ctx) -> Option<String> {
     let n = s.ignored_found().len();
     (n > 0).then(|| c.ta("brokenShortcuts.showIgnored", &[("count", FluentValue::from(n))]))
 }
+
+/// The word that removes, with how many are ticked.
+pub fn remove_ticked(s: &BrokenLinks, c: &Ctx) -> String {
+    format!("{} ({})", c.t("startup.remove.button"), s.chosen())
+}

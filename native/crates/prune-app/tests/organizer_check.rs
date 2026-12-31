@@ -319,3 +319,14 @@ fn what_stayed_is_named() {
     say(&mut s, check::Msg::Done(Ok(Done { moved: 2, failed: vec!["b.png".into()] })));
     assert_eq!(s.check.last.as_ref().map(|(_, d)| d.failed.len()), Some(1));
 }
+
+#[test]
+fn recommended_puts_the_ticks_back() {
+    let mut s = checked();
+    let all = lines(&s);
+    say(&mut s, check::Msg::Tick(0));
+    say(&mut s, check::Msg::Ask);
+    say(&mut s, check::Msg::Recommended);
+    assert!(!s.check.asking);
+    assert_eq!(lines(&s), all);
+}

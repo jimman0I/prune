@@ -13,7 +13,7 @@ use super::model::{Msg as Ask, Step};
 use super::state::{Msg, Organizer};
 use crate::access::{Item, MAX_ROWS};
 use crate::applications::view::chip;
-use crate::applications::widgets::{checkbox, ghost};
+use crate::applications::widgets::{checkbox, ghost, recommended_button};
 use crate::deep_clean::ends::ends;
 use crate::deep_clean::parts::hairline;
 use crate::density;
@@ -53,6 +53,8 @@ enum Part {
     Live(String),
     /// Buttons side by side; the flag marks the main one.
     Buttons(Vec<(String, Option<Msg>, bool)>),
+    /// Above the moves: puts the recommended ticks back.
+    Advice(String, Option<Msg>),
     /// Findings, one under another in a panel, each with where it leads.
     Card(Vec<Entry>),
     /// The moves in one folder, under its name.
@@ -299,6 +301,11 @@ fn parts(s: &Organizer, c: &Ctx) -> Vec<Part> {
         model_parts(s, c, &mut out);
     }
     if listed {
+        if !check.moves.is_empty() {
+            let differs = check.moves.iter().any(|m| m.ticked == m.suggested);
+            let take = (free && differs).then_some(Msg::Check(Check::Recommended));
+            out.push(Part::Advice(c.t("guide.recommended"), take));
+        }
         for (at, one) in report.folders.iter().enumerate() {
             let here: Vec<usize> = (0..check.moves.len()).filter(|i| check.moves[*i].folder == at).collect();
             if !here.is_empty() {
@@ -330,6 +337,7 @@ pub fn view<'a>(s: &'a Organizer, c: &Ctx<'a>) -> Element<'a, Msg> {
                 let name = label(folder, 13.0, p.text_secondary);
                 out = out.push(space().height(6)).push(name).push(moves(s, c, &here));
             }
+            Part::Advice(word, msg) => out = out.push(space().height(6)).push(recommended_button(word, msg, p)),
             Part::Card(entries) => out = out.push(card(entries, p)),
         }
     }
@@ -406,6 +414,7 @@ pub fn access(s: &Organizer, c: &Ctx) -> Vec<Item<Msg>> {
             Part::Buttons(list) => {
                 out.extend(list.into_iter().map(|(word, msg, _)| Item::button(word, msg)));
             }
+            Part::Advice(word, msg) => out.push(Item::button(word, msg)),
             Part::Card(entries) => {
                 for entry in entries {
                     let words = if entry.live { Item::live(entry.words) } else { Item::text(entry.words) };

@@ -132,3 +132,25 @@ fn undo_brings_back_the_shortcut_as_it_was_before_a_new_target() {
     store.restore(Path::new(&manifest.batch_dir)).unwrap();
     assert_eq!(fs::read(&link).unwrap(), before);
 }
+
+/// Recommended takes only what is surely gone: the program's folder went too.
+#[test]
+fn surely_gone_means_the_folder_went_too() {
+    let t = std::env::temp_dir().join(format!("prune-sure-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&t);
+    std::fs::create_dir_all(&t).unwrap();
+    for name in ["a.lnk", "b.lnk", "c.lnk", "d.lnk"] {
+        std::fs::write(t.join(name), "").unwrap();
+    }
+    let targets = [
+        ("a.lnk", r"C:\Apps\gone-app\tool.exe"),
+        ("b.lnk", r"C:\Apps\gone.exe"),
+        // An updated program leaves its old version folder's shortcut behind.
+        ("c.lnk", r"C:\Apps\Chat\app-1.0.9001-gone\chat.exe"),
+        ("d.lnk", r"C:\gone\app-2.0\chat.exe"),
+    ];
+    let found = find(&[(Place::Desktop, t.clone())], &look(&targets));
+    let _ = std::fs::remove_dir_all(&t);
+    let sure: Vec<(&str, bool)> = found.iter().map(|b| (b.name.as_str(), b.sure)).collect();
+    assert_eq!(sure, [("a", true), ("b", false), ("c", false), ("d", true)]);
+}

@@ -20,6 +20,10 @@ pub enum Msg {
     Loaded(u64, Result<Arc<Vec<Broken>>, String>),
     Refresh,
     Remove(String),
+    Tick(String),
+    /// Tick the ones that are surely gone, and no others.
+    Recommended,
+    RemoveTicked,
     /// Every one that is not ignored.
     RemoveAll,
     Removed(Vec<String>, Result<Gone, String>),
@@ -58,6 +62,7 @@ pub struct BrokenLinks {
     pub error: Option<String>,
     /// Shortcuts the person wants left alone, as they are kept in the settings.
     pub ignored: Vec<String>,
+    pub ticked: HashSet<String>,
     /// Being removed or changed.
     pub busy: HashSet<String>,
     /// Why the last change did not happen.
@@ -83,6 +88,21 @@ impl BrokenLinks {
     /// The ones to act on.
     pub fn shown(&self) -> Vec<&Broken> {
         self.all().iter().filter(|b| !self.is_ignored(&b.path)).collect()
+    }
+
+    fn ticked_shown(&self) -> Vec<String> {
+        let ticked = self.shown().into_iter().filter(|b| self.ticked.contains(&b.path));
+        ticked.map(|b| b.path.clone()).collect()
+    }
+
+    /// How many would be removed.
+    pub fn chosen(&self) -> usize {
+        self.ticked_shown().len()
+    }
+
+    /// Whether Recommended would change the ticks.
+    pub fn advice_differs(&self) -> bool {
+        self.shown().iter().any(|b| b.sure != self.ticked.contains(&b.path))
     }
 
     pub fn ignored_found(&self) -> Vec<&Broken> {
@@ -113,6 +133,7 @@ impl BrokenLinks {
     fn drop_rows(&mut self, paths: &[String]) {
         if let Some(found) = &mut self.found {
             found.retain(|b| !paths.iter().any(|p| same(p, &b.path)));
+            self.ticked.retain(|t| !paths.iter().any(|p| same(p, t)));
         }
     }
 
@@ -121,7 +142,10 @@ impl BrokenLinks {
             Msg::Loaded(number, result) => {
                 if number == self.reading {
                     match result {
-                        Ok(found) => (self.found, self.error) = (Some(found.to_vec()), None),
+                        Ok(found) => {
+                            self.ticked.retain(|t| found.iter().any(|b| b.path == *t));
+                            (self.found, self.error) = (Some(found.to_vec()), None);
+                        }
                         Err(why) => self.error = Some(why),
                     }
                 }
@@ -134,6 +158,21 @@ impl BrokenLinks {
             Msg::Remove(path) => {
                 self.problem = None;
                 let paths = self.take(vec![path]);
+                if paths.is_empty() { Vec::new() } else { vec![Effect::Remove(paths)] }
+            }
+            Msg::Tick(path) => {
+                if !self.ticked.remove(&path) {
+                    self.ticked.insert(path);
+                }
+                Vec::new()
+            }
+            Msg::Recommended => {
+                self.ticked = self.shown().iter().filter(|b| b.sure).map(|b| b.path.clone()).collect();
+                Vec::new()
+            }
+            Msg::RemoveTicked => {
+                self.problem = None;
+                let paths = self.take(self.ticked_shown());
                 if paths.is_empty() { Vec::new() } else { vec![Effect::Remove(paths)] }
             }
             Msg::RemoveAll => {
@@ -208,6 +247,7 @@ fn sample() -> Vec<Broken> {
         name: name.into(),
         place,
         target: target.into(),
+        sure: true,
     })
     .to_vec()
 }

@@ -195,3 +195,12 @@ fn sorting_by_month_stops_the_asking() {
     s.update(Msg::Group(By::Type));
     assert!(!s.rows.iter().any(|r| r.folder == "Taxes"));
 }
+
+#[test]
+fn recommended_ticks_every_move_the_rules_made() {
+    let mut s = open();
+    s.update(Msg::Ask);
+    s.update(Msg::Recommended);
+    assert!(!s.asking);
+    assert_eq!(s.chosen(), 2);
+}

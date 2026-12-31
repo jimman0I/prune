@@ -11,6 +11,7 @@ fn link(name: &str) -> Broken {
         name: name.into(),
         place: Place::Desktop,
         target: format!(r"C:\Apps\{name}.exe"),
+        sure: false,
     }
 }
 
@@ -97,4 +98,24 @@ fn a_shortcut_given_a_new_target_leaves_the_list() {
 fn the_preview_is_made_up() {
     let s = BrokenLinks::preview();
     assert!(!s.shown().is_empty());
+}
+
+#[test]
+fn recommended_ticks_only_what_is_surely_gone_and_the_ticked_are_removed() {
+    let mut s = BrokenLinks::default();
+    let effects = s.opened();
+    let [Effect::Read(n)] = effects[..] else { panic!("{effects:?}") };
+    let links = ["A", "B", "C"].map(|n| Broken { sure: n != "B", ..link(n) });
+    s.update(Msg::Loaded(n, Ok(Arc::new(links.to_vec()))));
+    assert_eq!(s.chosen(), 0, "nothing is ticked for you");
+    assert_eq!(s.update(Msg::RemoveTicked), []);
+    s.update(Msg::Tick(path("B")));
+    s.update(Msg::Ignore(path("C")));
+    s.update(Msg::Recommended);
+    assert_eq!(s.chosen(), 1, "B is not sure, C is ignored");
+    s.update(Msg::Tick(path("B")));
+    assert_eq!(s.update(Msg::RemoveTicked), [Effect::Remove(vec![path("A"), path("B")])]);
+    let gone = Gone { batch: "batch-1".into(), went: vec![path("A"), path("B")], kept: None };
+    s.update(Msg::Removed(vec![path("A"), path("B")], Ok(gone)));
+    assert_eq!(s.chosen(), 0);
 }
