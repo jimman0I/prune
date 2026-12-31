@@ -1,5 +1,6 @@
 //! The screen: the space each drive gives them, then each restore point with a
 //! box to tick, and Delete, which asks first.
+use crate::density;
 use iced::widget::{column, container, row, space, text};
 use iced::{Alignment, Background, Border, Element, Length, font};
 
@@ -65,7 +66,7 @@ fn body<'a>(s: &'a Restore, c: Ctx<'a>) -> Element<'a, Msg> {
         let name = label(point.description.as_str(), 13.5, p.text_primary).font(geist(font::Weight::Medium));
         let facts = column![name, label(words::made(point), 12.0, p.text_muted)].spacing(4);
         let line = row![tick, facts].spacing(12).align_y(Alignment::Center);
-        rows = rows.push(container(line).padding([12, 16]).width(Length::Fill));
+        rows = rows.push(container(line).padding([density::pad(12.0), 16.0]).width(Length::Fill));
     }
     out.push(panel(rows, p)).into()
 }

@@ -1,6 +1,7 @@
 //! The lists of the Disk Map: what a folder holds (3.x `FolderTable.jsx`), its
 //! largest files (`LargestFilesView.jsx`) and what kinds of files take the space
 //! (`ExtensionPanel`).
+use crate::density;
 use iced::widget::{Space, button, column, container, image, mouse_area, row, scrollable, space, stack, svg};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding};
 use prune_core::disk::Mark;
@@ -179,17 +180,17 @@ pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32) -> Element<'a, M
     });
 
     // Only the rows in sight are built: a folder can hold tens of thousands.
-    let total = rows.len() as f32 * ROW;
+    let total = rows.len() as f32 * density::row(ROW);
     let height = total.min(ROWS_HEIGHT);
     let scroll = s.scrolled.min(total - height).max(0.0);
-    let first = (scroll / ROW) as usize;
-    let last = (((scroll + height) / ROW).ceil() as usize + 1).min(rows.len());
-    let mut list = column![space().height(first as f32 * ROW)];
+    let first = (scroll / density::row(ROW)) as usize;
+    let last = (((scroll + height) / density::row(ROW)).ceil() as usize + 1).min(rows.len());
+    let mut list = column![space().height(first as f32 * density::row(ROW))];
     for (i, r) in rows.iter().enumerate().take(last).skip(first) {
         let line = if i > 0 { p.border_subtle } else { Color::TRANSPARENT };
         list = list.push(crate::deep_clean::parts::hairline(line)).push(folder_row(s, &c, r, &columns, name));
     }
-    let list = list.push(space().height((rows.len() - last) as f32 * ROW));
+    let list = list.push(space().height((rows.len() - last) as f32 * density::row(ROW)));
     let bar = if total > height {
         scrollable::Scrollbar::new().width(SCROLLBAR).scroller_width(6.0)
     } else {
@@ -245,7 +246,7 @@ fn folder_row<'a>(
         Some(path) => dots(path.clone(), p),
         None => space().width(DOTS_SIZE).into(),
     });
-    let line = container(line).padding([0.0, PAD_X]).height(ROW - 1.0).align_y(Alignment::Center);
+    let line = container(line).padding([0.0, PAD_X]).height(density::row(ROW) - 1.0).align_y(Alignment::Center);
     let opens = s.opens(r).then(|| path.clone()).flatten();
     pointed(line.into(), selected, opens, path, p)
 }
@@ -270,7 +271,7 @@ fn pointed<'a>(
         .style(move |_| container::Style { background: Some(Background::Color(fill)), ..container::Style::default() });
     let mark = container(Space::new())
         .width(2)
-        .height(ROW - 1.0)
+        .height(density::row(ROW) - 1.0)
         .style(move |_| container::Style { background: Some(Background::Color(edge)), ..container::Style::default() });
     let mut area = mouse_area(stack![body, mark]);
     if let Some(path) = path {
@@ -350,10 +351,12 @@ fn file_row<'a>(s: &'a DiskMap, c: &Ctx<'a>, f: &FileRow, width: f32) -> Element
     .align_y(Alignment::Center);
     let on = s.selected.as_deref() == Some(&f.path);
     let line =
-        container(line).padding([0.0, 6.0]).center_y(FILE_ROW).width(Length::Fill).style(move |_| container::Style {
-            background: on.then_some(Background::Color(p.surface_hover)),
-            border: Border { radius: 6.0.into(), ..Border::default() },
-            ..container::Style::default()
+        container(line).padding([0.0, 6.0]).center_y(density::row(FILE_ROW)).width(Length::Fill).style(move |_| {
+            container::Style {
+                background: on.then_some(Background::Color(p.surface_hover)),
+                border: Border { radius: 6.0.into(), ..Border::default() },
+                ..container::Style::default()
+            }
         });
     mouse_area(line).on_enter(Msg::Select(Some(f.path.clone()))).on_exit(Msg::Leave(f.path.clone())).into()
 }

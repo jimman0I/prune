@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use super::blocks::{Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Row, Swatch, Tone};
 use super::state::{Import, Msg, PickId, SettingsPage, Slot, Tab, Trouble, automation, is_on, is_true, list, patterns};
 use crate::deep_clean::state::{Mode, VERSION, saved_mode};
+use crate::density;
 use crate::disk_map;
 use prune_core::whats_new::entry_for;
 
@@ -97,6 +98,7 @@ impl Ctx<'_> {
 pub fn panels(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
     match s.tab {
         Tab::General => general(s, c),
+        Tab::Appearance => appearance(s, c),
         Tab::Uninstall => uninstall(c),
         Tab::Cleanup => cleanup(s, c),
         Tab::About => vec![about(c)],
@@ -202,7 +204,7 @@ fn accent_picker(s: &SettingsPage, c: &Ctx, look: &mut Panel) {
     }
 }
 
-fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
+fn appearance(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
     let set = c.settings;
     let mut look = Panel::default();
     let themes = [(ThemeChoice::System, "System"), (ThemeChoice::Light, "Light"), (ThemeChoice::Dark, "Dark")];
@@ -213,6 +215,17 @@ fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
         })
         .into();
     look.row(Row { size: 14.0, ..setting(c, "settings.appearance", Control::Chips(themes)) });
+    accent_picker(s, c, &mut look);
+    let tight = set.rest.get(density::KEY).and_then(Value::as_str) == Some(density::COMPACT);
+    let heights = [("comfortable", !tight), (density::COMPACT, tight)]
+        .map(|(word, on)| Choice::new(c.t(&format!("settings.rows.{word}")), on, Msg::Set(density::KEY, json!(word))));
+    look.row(Row { size: 14.0, ..setting(c, "settings.rows", Control::Chips(heights.into())) });
+    vec![look]
+}
+
+fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
+    let set = c.settings;
+    let mut look = Panel::default();
     let modes = [(interface::Mode::Simple, "simple"), (interface::Mode::Full, "full")];
     let modes = modes.map(|(mode, word)| {
         let picked = interface::mode(set) == mode;
@@ -220,7 +233,6 @@ fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
     });
     let modes = Control::Chips(modes.into());
     look.row(Row { size: 14.0, ..setting(c, "settings.interfaceMode", modes) });
-    accent_picker(s, c, &mut look);
 
     let mut p = Panel::default();
     let languages = LANGUAGE_NAMES.map(|(code, name)| Choice::new(name, code == set.language, Msg::Language(code)));

@@ -5,6 +5,7 @@
 //! iced has no negative margins, so where 3.x makes a small box's target bigger
 //! without making its row taller, here the target is part of the row's own
 //! padding: the drawn boxes and the row heights are 3.x's.
+use crate::density;
 use std::collections::HashMap;
 
 use iced::widget::text::Wrapping;
@@ -495,7 +496,7 @@ fn rule<'a>(s: &'a DeepClean, c: &Ctx<'a>, item: &'a Row, width: f32) -> Element
     let name = container(label(name, 12.0, ink).wrapping(Wrapping::WordOrGlyph)).max_width(share.name);
     let name: Element<'a, Msg> =
         if share.stacked { column![name, figure_view(&figure, p)].into() } else { name.into() };
-    let mut line = row![container(name).padding([3.0, 0.0])].align_y(Alignment::Center);
+    let mut line = row![container(name).padding([density::pad(3.0), 0.0])].align_y(Alignment::Center);
     for word in tags {
         // As tall as the name's line, so a badge never makes its row taller.
         let tag = ink_box(mono_label(word, 11.0, p.text_secondary), p.surface_hover, p.border_subtle, 4.0);
@@ -512,7 +513,7 @@ fn rule<'a>(s: &'a DeepClean, c: &Ctx<'a>, item: &'a Row, width: f32) -> Element
     if let (Some(words), Some(room)) = (words, share.description) {
         let two = measure::clamp(&words, room, 11.0, SNUG, 2);
         let words = plain(two, 11.0).line_height(SNUG).wrapping(Wrapping::Word).width(room);
-        middle = container(arrive(words, p.text_muted)).padding([3.0, 0.0]).width(Length::Fill).into();
+        middle = container(arrive(words, p.text_muted)).padding([density::pad(3.0), 0.0]).width(Length::Fill).into();
     }
     line = line.push(middle);
     if files != Files::None {

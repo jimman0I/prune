@@ -1,5 +1,6 @@
 //! The Duplicates screen put together (3.x `Duplicates.jsx`): the folder to look
 //! through, then the sets of identical files, and under them what is ticked.
+use crate::density;
 use iced::widget::{Row, button, column, container, responsive, row, space, text, text_input};
 use iced::{Alignment, Background, Border, Element, Length, Padding, font};
 use prune_core::disk::duplicates::{Copy, Group, Keep};
@@ -37,13 +38,13 @@ const GAP: f32 = 12.0;
 const LEAD: f32 = 700.0;
 
 fn group_height(g: &Group, emptied: bool) -> f32 {
-    2.0 * PAD + HEAD + if emptied { WARNING } else { 0.0 } + g.files.len() as f32 * ROW
+    2.0 * PAD + HEAD + if emptied { WARNING } else { 0.0 } + g.files.len() as f32 * density::row(ROW)
 }
 
 /// Of `n` rows that start `top` px down the list, the ones between `from` and `to`.
 pub fn in_sight(n: usize, top: f32, from: f32, to: f32) -> (usize, usize) {
-    let last = (((to - top) / ROW).ceil().max(0.0) as usize).min(n);
-    let first = ((from - top) / ROW).floor().max(0.0) as usize;
+    let last = (((to - top) / density::row(ROW)).ceil().max(0.0) as usize).min(n);
+    let first = ((from - top) / density::row(ROW)).floor().max(0.0) as usize;
     (first.min(last), last)
 }
 
@@ -337,11 +338,11 @@ fn group<'a>(
         top += WARNING;
     }
     let (first, last) = in_sight(g.files.len(), top, from, to);
-    lines = lines.push(space().height(first as f32 * ROW));
+    lines = lines.push(space().height(first as f32 * density::row(ROW)));
     for file in &g.files[first..last] {
         lines = lines.push(file_row(s, file, c, room));
     }
-    lines = lines.push(space().height((g.files.len() - last) as f32 * ROW));
+    lines = lines.push(space().height((g.files.len() - last) as f32 * density::row(ROW)));
     let edge = if emptied { with_alpha(p.danger, 0.4) } else { p.glass_border };
     edged(lines, edge, p).padding(PAD).into()
 }
@@ -386,7 +387,7 @@ fn file_row<'a>(s: &'a Duplicates, file: &'a Copy, c: &Ctx<'a>, width: f32) -> E
     button(container(line).center_y(Length::Fill))
         .padding([0.0, 8.0])
         .width(Length::Fill)
-        .height(ROW)
+        .height(density::row(ROW))
         .on_press_maybe((!s.moving).then_some(toggle))
         .style(move |_, status| button::Style {
             background: matches!(status, button::Status::Hovered | button::Status::Pressed)

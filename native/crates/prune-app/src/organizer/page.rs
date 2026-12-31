@@ -1,5 +1,6 @@
 //! The screen: the folder, how to sort it, then each move with a box to tick,
 //! and Move, which asks first.
+use crate::density;
 use iced::widget::{Row as Across, column, container, row, space, text};
 use iced::{Alignment, Background, Border, Element, Length, font};
 use prune_core::organizer::By;
@@ -97,7 +98,7 @@ fn list<'a>(s: &'a Organizer, c: &Ctx<'a>) -> Element<'a, Msg> {
             }
             block = block.push(choices.wrap().vertical_spacing(8));
         }
-        rows = rows.push(container(block).padding([10, 16]).width(Length::Fill));
+        rows = rows.push(container(block).padding([density::pad(10.0), 16.0]).width(Length::Fill));
     }
     rows.into()
 }

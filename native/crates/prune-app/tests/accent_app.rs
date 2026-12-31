@@ -6,9 +6,9 @@ use prune_app::access::tree;
 use prune_app::app::{App, Message};
 use prune_app::render::{Options, settings_app};
 use prune_app::settings::Msg;
-use prune_app::settings::blocks::Block;
+use prune_app::settings::blocks::{Block, Control};
 use prune_app::settings::fixture::Shot;
-use prune_app::settings::state::Slot;
+use prune_app::settings::state::{Slot, Tab};
 use prune_app::theme::{palette, tinted};
 use prune_core::accent::Accent;
 use serde_json::json;
@@ -18,7 +18,7 @@ fn rgb(c: Color) -> [u8; 3] {
 }
 
 fn app() -> App {
-    settings_app(Shot::General, &Options::default())
+    settings_app(Shot::Appearance, &Options::default())
 }
 
 #[test]
@@ -177,4 +177,20 @@ fn a_screen_reader_hears_the_colours_as_choices() {
     for name in ["Teal", "Blue", "Purple", "Pink", "Grey", "Custom"] {
         assert!(heard(name), "{name}");
     }
+}
+
+#[test]
+fn appearance_is_its_own_tab_and_holds_the_theme_and_the_accent() {
+    assert_eq!(Tab::ALL[..2], [Tab::General, Tab::Appearance]);
+    let themes = |app: &App| {
+        blocks(app).iter().any(|b| {
+            matches!(b, Block::Row(r) if matches!(&r.control, Some(Control::Chips(all))
+                if all.iter().any(|c| matches!(c.msg, Msg::Theme(_)))))
+        })
+    };
+    let mut app = app();
+    assert!(themes(&app));
+    send(&mut app, Msg::Show(Tab::General));
+    assert!(!themes(&app));
+    assert!(!blocks(&app).iter().any(|b| matches!(b, Block::Swatches { .. })));
 }

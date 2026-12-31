@@ -12,6 +12,7 @@ pub mod broken_links;
 pub mod bug_report;
 pub mod dashboard;
 pub mod deep_clean;
+pub mod density;
 pub mod dialog;
 pub mod disk_map;
 pub mod drop_zone;

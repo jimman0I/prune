@@ -1,5 +1,6 @@
 //! The Startup screen put together: how many entries there are, what can be done
 //! with all of them, then the entries by the place Windows reads them from.
+use crate::density;
 use iced::widget::{Row, button, column, container, mouse_area, responsive, row, space, stack, text, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
 use prune_core::i18n::{FluentValue, count};
@@ -272,7 +273,12 @@ fn header<'a>(c: &Ctx<'a>, w: Widths) -> Element<'a, Msg> {
         let word = mono_label(measure::fit(&word, width, 11.0, true), 11.0, p.text_muted);
         line = line.push(container(word).width(width));
     }
-    let line = container(line).padding(Padding { top: 8.0, right: PAD_RIGHT, bottom: 8.0, left: PAD_LEFT });
+    let line = container(line).padding(Padding {
+        top: density::pad(8.0),
+        right: PAD_RIGHT,
+        bottom: density::pad(8.0),
+        left: PAD_LEFT,
+    });
     line.width(Length::Fill)
         .style(move |_| container::Style {
             background: Some(Background::Color(p.surface_subtle)),

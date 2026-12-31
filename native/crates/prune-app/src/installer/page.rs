@@ -1,5 +1,6 @@
 //! The screen: popular apps in a grid to pick from, or what a search or a
 //! saved list found; each with its publisher before it is installed.
+use crate::density;
 use iced::widget::{button, column, container, responsive, row, space, svg, text, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, font};
 use prune_core::popular::{APPS, App, Category};
@@ -147,7 +148,7 @@ fn tile<'a>(s: &'a Installer, c: &Ctx<'a>, app: &'static App, wide: f32) -> Elem
     button(container(inside).center_y(Length::Fill).clip(true))
         .padding([0, 12])
         .width(wide)
-        .height(56)
+        .height(density::row(56.0))
         .on_press_maybe(press)
         .style(move |_, status| {
             let over = matches!(status, button::Status::Hovered | button::Status::Pressed);

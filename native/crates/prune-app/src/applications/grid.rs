@@ -41,7 +41,7 @@ pub const ROW_WITH_FOLDER: f32 = 50.5;
 pub const ROW_PLAIN: f32 = 43.25;
 
 pub fn row_height(program: &Program) -> f32 {
-    if program.install_location.is_some() { ROW_WITH_FOLDER } else { ROW_PLAIN }
+    crate::density::row(if program.install_location.is_some() { ROW_WITH_FOLDER } else { ROW_PLAIN })
 }
 
 /// Track widths in pixels, for a pane (the panel's outer width). `version` and `website` are `None` in the narrow grid.

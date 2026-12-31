@@ -1,4 +1,5 @@
 //! The screen: what to look at, the report, and the ways to share it.
+use crate::density;
 use iced::widget::{Column, Row as Across, column, container, row, space, text};
 use iced::{Alignment, Background, Border, Element, Length, font};
 
@@ -102,7 +103,7 @@ fn body<'a>(s: &'a Sheet, c: Ctx<'a>) -> Column<'a, Msg> {
 }
 
 fn panel<'a>(content: impl Into<Element<'a, Msg>>, p: &'static Palette) -> container::Container<'a, Msg> {
-    container(content).padding([12, 16]).width(Length::Fill).style(move |_| container::Style {
+    container(content).padding([density::pad(12.0), 16.0]).width(Length::Fill).style(move |_| container::Style {
         background: Some(Background::Color(p.glass_bg)),
         border: Border { color: p.glass_border, width: 1.0, radius: 12.0.into() },
         ..container::Style::default()

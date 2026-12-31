@@ -87,6 +87,7 @@ fn main() -> iced::Result {
     if prune_core::update_install::this_copy_is_installed() {
         std::thread::spawn(prune_core::update_install::tidy);
     }
+    prune_app::density::follow(&saved);
     motion::set_low_power(prune_app::settings::state::is_true(&saved, "lowPowerMode"));
     let startup = Startup {
         start: open_request::start_mode(&args, saved.minimize_to_tray),

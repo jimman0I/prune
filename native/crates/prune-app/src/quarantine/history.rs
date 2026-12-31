@@ -1,5 +1,6 @@
 //! The uninstalls Prune did (3.x `HistoryView.jsx`): the list, and beside it the
 //! details of the one that is chosen.
+use crate::density;
 use iced::widget::{Row, button, column, container, row, space, text};
 use iced::{Alignment, Background, Border, Length, font};
 use serde_json::Value;
@@ -63,13 +64,13 @@ pub(super) fn view<'a>(q: &'a Quarantine, c: &Ctx<'a>, top: El<'a>, width: f32, 
 
 fn list<'a>(q: &'a Quarantine, c: &Ctx<'a>, width: f32, height: f32) -> El<'a> {
     let rows = q.history.rows();
-    let first = (((q.scrolled - height) / ROW).floor().max(0.0) as usize).min(rows.len());
-    let last = (((q.scrolled + 2.0 * height) / ROW).ceil().max(0.0) as usize).clamp(first, rows.len());
-    let mut out = column![space().height(first as f32 * ROW)];
+    let first = (((q.scrolled - height) / density::row(ROW)).floor().max(0.0) as usize).min(rows.len());
+    let last = (((q.scrolled + 2.0 * height) / density::row(ROW)).ceil().max(0.0) as usize).clamp(first, rows.len());
+    let mut out = column![space().height(first as f32 * density::row(ROW))];
     for (i, entry) in rows.iter().enumerate().take(last).skip(first) {
         out = out.push(line(q, entry, i > 0, c, width - 2.0 * EDGE));
     }
-    out = out.push(space().height((rows.len() - last) as f32 * ROW));
+    out = out.push(space().height((rows.len() - last) as f32 * density::row(ROW)));
     let scroll = parts::scroll(out, c.palette).id(LIST_ID).on_scroll(|v| Msg::Scrolled(v.absolute_offset().y));
     panel(scroll, c.palette).padding(EDGE).into()
 }
@@ -94,7 +95,7 @@ fn line<'a>(q: &'a Quarantine, entry: &'a Value, ruled: bool, c: &Ctx<'a>, width
     let press = button(container(words).center_y(Length::Fill))
         .padding([0.0, 12.0])
         .width(Length::Fill)
-        .height(ROW - 1.0)
+        .height(density::row(ROW) - 1.0)
         .on_press(Msg::Select(id.to_owned()))
         .style(move |_, status| {
             let fill = match status {

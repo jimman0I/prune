@@ -4,6 +4,7 @@
 //! Only what a pattern that is safe by definition found starts ticked (scratch
 //! files, caches that rebuild themselves); the rest waits for the person. What
 //! is ticked is asked about once more, on the spot, before it goes.
+use crate::density;
 use std::collections::{BTreeSet, HashSet};
 
 use iced::widget::{Row, button, column, container, responsive, row, space, text_input};
@@ -127,7 +128,7 @@ impl Group {
     }
     fn height(&self, all: bool) -> f32 {
         let foot = if self.files.len() > ROWS_PER_GROUP { GROUP_FOOT } else { 0.0 };
-        2.0 + GROUP_HEAD + 2.0 * LIST_PAD + self.shown(all) as f32 * ROW + foot
+        2.0 + GROUP_HEAD + 2.0 * LIST_PAD + self.shown(all) as f32 * density::row(ROW) + foot
     }
 }
 
@@ -786,8 +787,8 @@ fn drive_chip<'a>(d: &'a LocalDrive, on: bool, free: bool, c: &Ctx<'a>) -> Eleme
 /// skipped above, and up to which one is drawn. `top` is the group's own place
 /// below whatever text stands above the groups, which is at most `lead` high.
 pub fn window(shown: usize, top: f32, scroll: f32, lead: f32, view: f32) -> (usize, usize) {
-    let first = ((scroll - lead - view - top) / ROW).floor().max(0.0) as usize;
-    let last = ((scroll + 2.0 * view - top) / ROW).ceil().max(0.0) as usize;
+    let first = ((scroll - lead - view - top) / density::row(ROW)).floor().max(0.0) as usize;
+    let last = ((scroll + 2.0 * view - top) / density::row(ROW)).ceil().max(0.0) as usize;
     let last = last.min(shown);
     (first.min(last), last)
 }
@@ -866,11 +867,11 @@ fn group<'a>(
     let head = container(head).padding([0.0, 12.0]).center_y(GROUP_HEAD - 1.0);
 
     let shown = g.shown(all);
-    let mut rows = column![space().height(first as f32 * ROW)];
+    let mut rows = column![space().height(first as f32 * density::row(ROW))];
     for file in &g.files[first..last] {
         rows = rows.push(file_row(s, file, c, width - 2.0));
     }
-    rows = rows.push(space().height((shown - last) as f32 * ROW));
+    rows = rows.push(space().height((shown - last) as f32 * density::row(ROW)));
     let mut lines = column![head, parts::hairline(p.border_subtle), container(rows).padding([LIST_PAD, 0.0])];
     if g.files.len() > ROWS_PER_GROUP {
         let word = if all {
@@ -914,10 +915,10 @@ fn file_row<'a>(s: &'a Junk, file: &'a JunkFile, c: &Ctx<'a>, width: f32) -> Ele
     .spacing(8)
     .align_y(Alignment::Center);
     // The whole row is the box's target.
-    button(container(line).center_y(ROW))
+    button(container(line).center_y(density::row(ROW)))
         .padding(Padding { left: 12.0, right: 8.0, ..Padding::ZERO })
         .width(Length::Fill)
-        .height(ROW)
+        .height(density::row(ROW))
         .on_press_maybe((!s.removing).then(|| Msg::ToggleFile(file.path.clone())))
         .style(move |_, status| button::Style {
             background: matches!(status, button::Status::Hovered | button::Status::Pressed)

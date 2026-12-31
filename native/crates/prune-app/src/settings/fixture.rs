@@ -21,6 +21,7 @@ const HOUR: u64 = 3_600_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shot {
+    Appearance,
     General,
     /// Everything that can be said about a setting is.
     GeneralSaid,
@@ -35,7 +36,8 @@ pub enum Shot {
     About,
 }
 
-pub const SHOTS: [Shot; 9] = [
+pub const SHOTS: [Shot; 10] = [
+    Shot::Appearance,
     Shot::General,
     Shot::GeneralSaid,
     Shot::GeneralPortable,
@@ -50,6 +52,7 @@ pub const SHOTS: [Shot; 9] = [
 impl Shot {
     pub fn name(self) -> &'static str {
         match self {
+            Shot::Appearance => "appearance",
             Shot::General => "general",
             Shot::GeneralSaid => "general-said",
             Shot::GeneralPortable => "general-portable",
@@ -65,6 +68,7 @@ impl Shot {
     /// A window this high shows the whole tab.
     pub fn tall(self) -> f32 {
         match self {
+            Shot::Appearance => 900.0,
             Shot::General | Shot::GeneralPortable => 1_900.0,
             Shot::GeneralSaid => 2_300.0,
             Shot::Uninstall | Shot::UninstallPermanent => 1_500.0,
@@ -203,6 +207,7 @@ fn full(app: &mut App) {
 /// Puts the app's Settings screen in the state `shot`.
 pub fn show(app: &mut App, shot: Shot) {
     match shot {
+        Shot::Appearance => send(app, Msg::Show(Tab::Appearance)),
         Shot::General => {
             windows(app, false);
             send(app, Msg::Scans(6, 48_234_496));

@@ -63,6 +63,9 @@ impl App {
         let work = match effect {
             Effect::Set(key, value) => {
                 self.settings.set_rest(key, value);
+                if key == crate::density::KEY {
+                    crate::density::follow(&self.settings);
+                }
                 if key == "lowPowerMode" {
                     self.follow_low_power();
                 }

@@ -30,17 +30,20 @@ const HOUR: Duration = Duration::from_secs(60 * 60);
 pub enum Tab {
     #[default]
     General,
+    /// How Prune looks.
+    Appearance,
     Uninstall,
     Cleanup,
     About,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 4] = [Tab::General, Tab::Uninstall, Tab::Cleanup, Tab::About];
+    pub const ALL: [Tab; 5] = [Tab::General, Tab::Appearance, Tab::Uninstall, Tab::Cleanup, Tab::About];
 
     pub fn key(self) -> &'static str {
         match self {
             Tab::General => "general",
+            Tab::Appearance => "appearance",
             Tab::Uninstall => "uninstall",
             Tab::Cleanup => "cleanup",
             Tab::About => "about",
@@ -391,7 +394,7 @@ impl SettingsPage {
             Tab::Cleanup => {
                 vec![Effect::ReadRan, Effect::ReadTask, Effect::ReadCleaners, Effect::TickLater(self.turn)]
             }
-            Tab::Uninstall | Tab::About => Vec::new(),
+            Tab::Appearance | Tab::Uninstall | Tab::About => Vec::new(),
         }
     }
 

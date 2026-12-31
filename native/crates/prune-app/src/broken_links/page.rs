@@ -1,5 +1,6 @@
 //! The screen: how many there are, then each broken shortcut with where it
 //! stands, what it pointed at and what can be done with it.
+use crate::density;
 use iced::widget::{column, container, row, space, text};
 use iced::{Alignment, Background, Border, Element, Length, font};
 use prune_core::shortcuts::Broken;
@@ -94,7 +95,7 @@ fn entry<'a>(s: &'a BrokenLinks, c: &Ctx<'a>, link: &'a Broken, ignored: bool) -
             ghost(c.t("startup.remove.button"), 12.0, true, press(Msg::Remove), p),
         ]
     };
-    container(ends(facts, buttons.spacing(8), 16.0, 8.0)).padding([12, 16]).width(Length::Fill).into()
+    container(ends(facts, buttons.spacing(8), 16.0, 8.0)).padding([density::pad(12.0), 16.0]).width(Length::Fill).into()
 }
 
 /// Where it pointed: folded, only the name of what is gone.

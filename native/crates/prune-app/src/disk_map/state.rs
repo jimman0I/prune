@@ -5,6 +5,7 @@
 //! A drive's root never scans by itself. It opens on the drive's last scan when
 //! one is remembered, else it asks how to scan. A folder no scan covers is walked
 //! at once.
+use crate::density;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
@@ -817,19 +818,23 @@ impl DiskMap {
     fn show_row(&mut self, row: usize) -> Vec<Effect> {
         use super::table::{FILE_ROW, FILES_TOP, ROW, ROWS_HEIGHT};
         if self.view == View::Files {
-            return vec![Effect::IntoView { top: FILES_TOP + row as f32 * FILE_ROW, height: FILE_ROW }];
+            return vec![Effect::IntoView {
+                top: FILES_TOP + row as f32 * density::row(FILE_ROW),
+                height: density::row(FILE_ROW),
+            }];
         }
         let path = self.selected.as_deref();
         // Rows without a path (what was not scanned) are passed over by the keys.
-        let at = self.table().iter().position(|r| self.path_of(r).as_deref() == path).unwrap_or(row) as f32 * ROW;
-        let room = (self.table().len() as f32 * ROW).min(ROWS_HEIGHT);
+        let at = self.table().iter().position(|r| self.path_of(r).as_deref() == path).unwrap_or(row) as f32
+            * density::row(ROW);
+        let room = (self.table().len() as f32 * density::row(ROW)).min(ROWS_HEIGHT);
         let mut effects = Vec::new();
-        let to = if at < self.scrolled { at } else { self.scrolled.max(at + ROW - room) };
+        let to = if at < self.scrolled { at } else { self.scrolled.max(at + density::row(ROW) - room) };
         if (to - self.scrolled).abs() > 0.5 {
             self.scrolled = to;
             effects.push(Effect::ScrollTable(to));
         }
-        effects.push(Effect::IntoView { top: at - self.scrolled, height: ROW });
+        effects.push(Effect::IntoView { top: at - self.scrolled, height: density::row(ROW) });
         effects
     }
 
