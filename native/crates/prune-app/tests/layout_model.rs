@@ -17,7 +17,7 @@ fn ids(s: &Settings) -> Vec<&'static str> {
     layout::arranged(s, DASH, Part::Cards).iter().map(|p| p.piece.id).collect()
 }
 
-const OWN: [&str; 6] = ["space", "largest", "clean", "waiting", "checks", "activity"];
+const OWN: [&str; 7] = ["actions", "space", "largest", "clean", "waiting", "checks", "activity"];
 
 #[test]
 fn untouched_it_is_prunes_own_with_nothing_hidden_or_halved() {
@@ -31,11 +31,11 @@ fn untouched_it_is_prunes_own_with_nothing_hidden_or_halved() {
 #[test]
 fn a_move_is_kept_and_the_ends_do_not_go_further() {
     let s = with(layout::moved(&Settings::default(), DASH, Part::Cards, "clean", -1));
-    assert_eq!(ids(&s), ["space", "clean", "largest", "waiting", "checks", "activity"]);
-    let s = with(layout::moved(&s, DASH, Part::Cards, "space", -1));
-    assert_eq!(ids(&s)[0], "space");
+    assert_eq!(ids(&s), ["actions", "space", "clean", "largest", "waiting", "checks", "activity"]);
+    let s = with(layout::moved(&s, DASH, Part::Cards, "actions", -1));
+    assert_eq!(ids(&s)[0], "actions");
     let s = with(layout::moved(&s, DASH, Part::Cards, "activity", 1));
-    assert_eq!(ids(&s)[5], "activity");
+    assert_eq!(ids(&s)[6], "activity");
 }
 
 #[test]
@@ -59,9 +59,9 @@ fn reset_takes_one_screens_away_and_leaves_the_others() {
 
 #[test]
 fn a_saved_order_from_another_version_still_shows_everything() {
-    // "waiting" and "checks" are new to it, and one it names is gone.
+    // "actions", "waiting" and "checks" are new to it, and one it names is gone.
     let s = with(json!({"dashboard": {"cards": {"order": ["activity", "gone", "clean", "space", "largest"]}}}));
-    assert_eq!(ids(&s), ["activity", "clean", "waiting", "checks", "space", "largest"]);
+    assert_eq!(ids(&s), ["actions", "activity", "clean", "waiting", "checks", "space", "largest"]);
     // Nonsense is Prune's own.
     assert_eq!(ids(&with(json!("nonsense"))), OWN);
 }

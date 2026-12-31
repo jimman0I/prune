@@ -373,6 +373,8 @@ pub struct App {
     disk_memory_asked: bool,
     duplicates: crate::duplicates::Duplicates,
     startup: crate::startup::Startup,
+    /// A Dashboard button was pressed, and its screen is still being read.
+    first_step: Option<crate::dashboard::state::Want>,
     broken: crate::broken_links::BrokenLinks,
     installer: crate::installer::Installer,
     updates: crate::installer::Installer,
@@ -524,6 +526,7 @@ impl App {
             disk_memory_asked: false,
             duplicates: Default::default(),
             startup: Default::default(),
+            first_step: None,
             broken: Default::default(),
             installer: Default::default(),
             updates: crate::installer::Installer::updates(),
@@ -739,6 +742,8 @@ impl App {
                 | Message::Modal(crate::modal::ModalMsg::Junk(crate::deep_clean::junk_dialog::Msg::Scrolled(_)))
         );
         let task = self.update_inner(message);
+        let next = self.take_first_step();
+        let task = Task::batch([task, next]);
         // Free up space opens on its short list, unless it is busy in the long one.
         let arriving = self.guide.arriving(self.screen, &self.settings);
         if arriving && !self.deep_clean.cleaning && !self.deep_clean.confirming {

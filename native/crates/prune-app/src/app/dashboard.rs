@@ -7,9 +7,11 @@ use prune_core::windows_tools;
 
 use super::{App, Message, after, unix_ms};
 use crate::access::{Laid, lay};
+use crate::dashboard::state::Want;
 use crate::dashboard::tools::{self, Tools};
 use crate::dashboard::words::Data;
 use crate::dashboard::{Dashboard, Effect, Msg, access, effects};
+use crate::deep_clean;
 use crate::deep_clean::state::saved_mode;
 use crate::disk_map::effects::answered;
 use crate::modal::{Modal, ModalMsg, PANICKED};
@@ -17,6 +19,7 @@ use crate::screen::Screen;
 use crate::startup::picks;
 use crate::toast::{NewToast, Tone};
 use prune_core::interface;
+use prune_core::programs::model::Source;
 use prune_core::uninstall::elevate::Elevation;
 
 /// How often what is on the page is looked at again.
@@ -114,6 +117,11 @@ impl App {
                 self.open_picks();
                 Task::none()
             }
+            Effect::Do(want) => {
+                self.first_step = Some(want);
+                self.go(want.screen())
+            }
+            Effect::Uninstall(id) => self.uninstall_from_dashboard(&id),
             Effect::OpenHistory => self.open_kept(crate::quarantine::Tab::History),
             Effect::OpenTools => {
                 let number = self.generation();
@@ -124,6 +132,57 @@ impl App {
                 )
                 .map(|m| Message::Modal(ModalMsg::Tools(m)))
             }
+        }
+    }
+
+    /// The same question the program's own row in Applications asks.
+    fn uninstall_from_dashboard(&mut self, id: &str) -> Task<Message> {
+        let program = self.applications.programs().iter().find(|p| p.id == id);
+        match program.map(|p| (p.source, p.non_removable)) {
+            Some((Source::Registry, _)) => self.open_uninstall(id),
+            Some((Source::Store, Some(false) | None) | (Source::Update | Source::Chocolatey, _)) => {
+                self.open_source(id)
+            }
+            // Windows' own, or nothing to run: Applications says what can be done.
+            _ => self.go(crate::screen::Screen::Applications),
+        }
+    }
+
+    /// Does what a Dashboard button came for, once its screen can.
+    pub(super) fn take_first_step(&mut self) -> Task<Message> {
+        let Some(want) = self.first_step else { return Task::none() };
+        if self.screen != want.screen() {
+            self.first_step = None;
+            return Task::none();
+        }
+        match want {
+            Want::Uninstall => {
+                self.first_step = None;
+                Task::none()
+            }
+            Want::FreeSpace if self.deep_clean.groups.is_some() => {
+                self.first_step = None;
+                let ticked = self.deep_clean_update(deep_clean::Msg::SelectRecommended);
+                Task::batch([ticked, self.deep_clean_update(deep_clean::Msg::Preview)])
+            }
+            Want::StartFaster if self.startup.items.is_some() => {
+                self.first_step = None;
+                self.open_picks();
+                Task::none()
+            }
+            Want::SeeSpace if self.disk_map.drives.is_some() => {
+                self.first_step = None;
+                let map = &self.disk_map;
+                let read = map.letter().is_some_and(|l| map.has_fast(l));
+                if read || map.scanning.is_some() || map.walking().is_some() {
+                    return Task::none();
+                }
+                // The fast scan asks Windows for administrator, as its own button does.
+                let quick = map.drive().is_some_and(|d| d.ntfs);
+                let msg = if quick { crate::disk_map::Msg::Fast } else { crate::disk_map::Msg::Crawl };
+                self.disk_map_update(msg)
+            }
+            _ => Task::none(),
         }
     }
 

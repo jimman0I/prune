@@ -2,7 +2,7 @@
 //! the same functions, and the same messages.
 use prune_core::relative_time::ago;
 
-use super::state::{Dashboard, Msg, breakdown, largest};
+use super::state::{Dashboard, Msg, Want, breakdown, largest};
 use super::words::{self, Button, Data, Line};
 use crate::access::Item;
 use crate::disk_map::Ctx;
@@ -47,6 +47,8 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
 
     // Where each card starts, to put them in the person's order afterwards.
     let mut starts = Vec::new();
+    starts.push(("actions", out.len()));
+    out.extend(Want::ALL.map(|want| Item::button(c.t(want.words()), Some(Msg::Do(want)))));
     starts.push(("space", out.len()));
     let programs = words::programs(d, data);
     let mut space = vec![Item::text(words::summary(d, c))];
@@ -65,9 +67,10 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
         if rows.is_empty() {
             top.push(Item::text(words::nothing_listed(&programs, c)));
         }
-        top.extend(
-            rows.into_iter().map(|(p, bytes, _)| Item::button(format!("{}, {}", p.name, c.size(bytes)), open())),
-        );
+        top.extend(rows.into_iter().map(|(p, bytes, _)| {
+            let press = Some(Msg::Uninstall(p.id.clone()));
+            Item::button(format!("{}, {}", p.name, c.size(bytes)), press).about(c.t("applications.uninstall"))
+        }));
         let other = words::space_known(d).map_or(0, |s| breakdown(s, programs.iter().copied()).other);
         if other > 0 {
             let size = [("size", c.size(other).into())];

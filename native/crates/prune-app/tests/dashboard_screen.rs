@@ -59,6 +59,8 @@ fn short(effects: &[Effect]) -> Vec<&'static str> {
             Effect::OpenTools => "tools",
             Effect::ReviewStartup => "startup",
             Effect::Map(_) => "map",
+            Effect::Do(_) => "do",
+            Effect::Uninstall(_) => "uninstall",
         })
         .collect()
 }

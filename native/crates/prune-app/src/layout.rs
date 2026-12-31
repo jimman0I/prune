@@ -38,7 +38,8 @@ const fn piece(id: &'static str, name: &'static str) -> Piece {
     Piece { id, name }
 }
 
-static DASHBOARD_CARDS: [Piece; 6] = [
+static DASHBOARD_CARDS: [Piece; 7] = [
+    piece("actions", "layout.actions"),
     piece("space", "dashboard.space.heading"),
     piece("largest", "dashboard.largest.heading"),
     piece("clean", "dashboardQolV3.clean.title"),

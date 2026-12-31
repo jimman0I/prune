@@ -1,11 +1,11 @@
 //! The Dashboard, drawn. Its words are [`super::words`]'s.
-use iced::widget::{Row, button, column, container, responsive, row, space, stack, text};
+use iced::widget::{Column, Row, button, column, container, responsive, row, space, stack, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, border, font};
 use prune_core::health::{Band, Disk, Verdict, band};
 use prune_core::relative_time::ago;
 
 use super::gauge::{self, ring};
-use super::state::{Dashboard, Msg, TOP, breakdown, largest};
+use super::state::{Dashboard, Msg, TOP, Want, breakdown, largest};
 use super::words::{self, Button, Data, Kind, Line, Look, Part, Quiet};
 use crate::applications::view::{PAGE_PAD_X, page_padding};
 use crate::applications::widgets::{icon, mono_label, mono_plain, plain, with_alpha};
@@ -79,6 +79,7 @@ fn cards<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -> El<'
     let one = |id: &str, half: bool| -> Option<El<'a>> {
         let width = if half && pairs { halved } else { width };
         Some(match id {
+            "actions" => actions(c, width),
             "space" => space_question(d, data, c, width),
             "largest" => largest_programs(d, data, c, width),
             "clean" => clean_card(d, data, c, width),
@@ -371,6 +372,40 @@ fn space_question<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32
     head.push(outline).push(space().height(12)).push(legend).into()
 }
 
+/* ------------------------------------------------------- the four buttons */
+
+/// From this wide the four stand in one row; narrower, two and two.
+const FOUR: f32 = 700.0;
+
+fn actions<'a>(c: &Ctx<'a>, width: f32) -> El<'a> {
+    let p = c.palette;
+    let face = |fill: Color, border: Color| Face { fill, border, ink: p.text_primary };
+    let look = SoftLook {
+        rest: face(p.bg_panel, p.border_subtle),
+        hover: face(p.surface_hover, p.accent_primary),
+        press: face(p.surface_strong, p.accent_primary),
+        selected: None,
+        border_width: 1.0,
+        radius: 12.0,
+    };
+    let per: usize = if width >= FOUR { 4 } else { 2 };
+    // A button takes its content's width, so the content says how wide: the
+    // tile's share less its padding.
+    let inner = (width - 12.0 * (per - 1) as f32) / per as f32 - 28.0;
+    // A long word goes onto a second line, and the four stay the same height.
+    let tile = |want: Want| -> El<'a> {
+        let word = plain(c.t(want.words()), 14.0)
+            .font(geist(font::Weight::Medium))
+            .wrapping(text::Wrapping::Word)
+            .align_x(Alignment::Center)
+            .width(Length::Fill);
+        let inside = container(word).center_x(inner).center_y(44);
+        SoftButton::new(inside, look).padding([10.0, 14.0]).on_press(Msg::Do(want)).into()
+    };
+    let lines = Want::ALL.chunks(per).map(|four| Row::with_children(four.iter().map(|&w| tile(w))).spacing(12).into());
+    Column::with_children(lines).spacing(12).into()
+}
+
 /* ---------------------------------------------------- the largest programs */
 
 /// The widths of the name and of the bar.
@@ -428,8 +463,9 @@ fn largest_programs<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f
         ]
         .spacing(16)
         .align_y(Alignment::Center);
+        let uninstall = Msg::Uninstall(program.id.clone());
         let press =
-            button(container(line).center_y(ROW)).padding([0.0, 8.0]).width(Length::Fill).on_press(open.clone()).style(
+            button(container(line).center_y(ROW)).padding([0.0, 8.0]).width(Length::Fill).on_press(uninstall).style(
                 move |_, status| button::Style {
                     background: matches!(status, button::Status::Hovered | button::Status::Pressed)
                         .then_some(Background::Color(p.surface_hover)),

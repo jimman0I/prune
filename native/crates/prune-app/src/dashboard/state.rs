@@ -79,6 +79,38 @@ pub enum Note {
     Failed(String),
 }
 
+/// What a person came to do: one of the four buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Want {
+    FreeSpace,
+    Uninstall,
+    StartFaster,
+    SeeSpace,
+}
+
+impl Want {
+    pub const ALL: [Want; 4] = [Want::FreeSpace, Want::Uninstall, Want::StartFaster, Want::SeeSpace];
+
+    pub fn words(self) -> &'static str {
+        match self {
+            Want::FreeSpace => "dashboard.do.space",
+            Want::Uninstall => "dashboard.do.uninstall",
+            Want::StartFaster => "dashboard.do.startup",
+            Want::SeeSpace => "dashboard.do.see",
+        }
+    }
+
+    /// Where the button goes.
+    pub fn screen(self) -> Screen {
+        match self {
+            Want::FreeSpace => Screen::DeepClean,
+            Want::Uninstall => Screen::Applications,
+            Want::StartFaster => Screen::Startup,
+            Want::SeeSpace => Screen::DiskMap,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
     Looked(Arc<Look>),
@@ -91,6 +123,10 @@ pub enum Msg {
     /// "See it in Disk Map", for that drive.
     SeeMap,
     Go(Screen),
+    /// One of the four big buttons.
+    Do(Want),
+    /// A press on one of the largest programs: its uninstall, by id.
+    Uninstall(String),
     OpenHistory,
     OpenTools,
     /// Simple mode: the startup programs that can wait.
@@ -119,6 +155,8 @@ pub enum Effect {
     ReadWear,
     Clean(deep_clean::Msg),
     Go(Screen),
+    Do(Want),
+    Uninstall(String),
     OpenHistory,
     OpenTools,
     ReviewStartup,
@@ -245,6 +283,8 @@ impl Dashboard {
                 }];
             }
             Msg::Go(screen) => return vec![Effect::Go(screen)],
+            Msg::Do(want) => return vec![Effect::Do(want)],
+            Msg::Uninstall(id) => return vec![Effect::Uninstall(id)],
             Msg::OpenHistory => return vec![Effect::OpenHistory],
             Msg::OpenTools => return vec![Effect::OpenTools],
             Msg::ReviewStartup => return vec![Effect::ReviewStartup],
