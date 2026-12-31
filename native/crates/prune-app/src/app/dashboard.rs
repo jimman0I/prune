@@ -31,6 +31,7 @@ impl App {
 
     pub(super) fn dashboard_data(&self) -> Data<'_> {
         Data {
+            cards: crate::layout::arranged(&self.settings, Screen::Dashboard, crate::layout::Part::Cards),
             programs: self.applications.programs(),
             measured: self.applications.sizes_settled(),
             clean: &self.deep_clean,

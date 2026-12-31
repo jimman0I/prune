@@ -64,20 +64,66 @@ fn body<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -> El<'a
     if !d.look.low.is_empty() {
         out = out.push(low_disk(d, c)).push(space().height(24));
     }
-    out = out
-        .push(space_question(d, data, c, width))
-        .push(space().height(40))
-        .push(largest_programs(d, data, c, width))
-        .push(space().height(40))
-        .push(clean_card(d, data, c, width));
-    if data.waiting > 0 {
-        out = out.push(space().height(24)).push(waiting_card(data.waiting, c, width));
+    out.push(cards(d, data, c, width)).into()
+}
+
+/// From this width two half cards stand side by side.
+const PAIRED: f32 = 760.0;
+const BETWEEN: f32 = 24.0;
+
+/// The cards, in the person's order, two half ones to a line where there is
+/// room for them.
+fn cards<'a>(d: &'a Dashboard, data: &Data<'a>, c: &Ctx<'a>, width: f32) -> El<'a> {
+    let pairs = width >= PAIRED;
+    let halved = (width - BETWEEN) / 2.0;
+    let one = |id: &str, half: bool| -> Option<El<'a>> {
+        let width = if half && pairs { halved } else { width };
+        Some(match id {
+            "space" => space_question(d, data, c, width),
+            "largest" => largest_programs(d, data, c, width),
+            "clean" => clean_card(d, data, c, width),
+            "waiting" if data.waiting > 0 => waiting_card(data.waiting, c, width),
+            "checks" => quiet_items(d, data, c, width),
+            "activity" => activity(d, data, c),
+            _ => return None,
+        })
+    };
+    let mut lines: Vec<(El<'a>, bool)> = Vec::new();
+    // A half card waiting for a second one to stand beside it.
+    let mut left: Option<(El<'a>, bool)> = None;
+    let line = |first: El<'a>, second: Option<El<'a>>| -> El<'a> {
+        let second = second.unwrap_or_else(|| space().width(Length::Fill).into());
+        row![container(first).width(Length::Fill), container(second).width(Length::Fill)].spacing(BETWEEN).into()
+    };
+    for placed in data.cards.iter().filter(|p| !p.hidden) {
+        let Some(card) = one(placed.piece.id, placed.half) else { continue };
+        // The open sections have more air under them than the boxed ones.
+        let airy = matches!(placed.piece.id, "space" | "largest");
+        if placed.half && pairs {
+            match left.take() {
+                Some((first, before)) => lines.push((line(first, Some(card)), airy || before)),
+                None => left = Some((card, airy)),
+            }
+        } else {
+            if let Some((first, airy)) = left.take() {
+                lines.push((line(first, None), airy));
+            }
+            lines.push((card, airy));
+        }
     }
-    out.push(space().height(24))
-        .push(quiet_items(d, data, c, width))
-        .push(space().height(24))
-        .push(activity(d, data, c))
-        .into()
+    if let Some((first, airy)) = left {
+        lines.push((line(first, None), airy));
+    }
+    let mut out = column![];
+    let mut under = None;
+    for (card, airy) in lines {
+        if let Some(gap) = under {
+            out = out.push(space().height(gap));
+        }
+        out = out.push(card);
+        under = Some(if airy { 40 } else { 24 });
+    }
+    out.into()
 }
 
 fn panel<'a>(content: impl Into<El<'a>>, p: &'static Palette) -> container::Container<'a, Msg> {

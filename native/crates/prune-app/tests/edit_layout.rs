@@ -1,0 +1,104 @@
+//! Edit layout: the button in the strip, its editor, and the Dashboard
+//! following it.
+
+use accesskit::Role;
+use iced::advanced::layout::{Layout, Limits};
+use iced::advanced::widget::{Operation, Tree};
+use iced::{Font, Pixels, Rectangle, Size};
+use prune_app::app::{App, Message};
+use prune_app::dashboard::fixture::Shot;
+use prune_app::guide::Msg;
+use prune_app::layout::Part;
+use prune_app::render::{Options, dashboard_app};
+
+fn app() -> App {
+    dashboard_app(Shot::Found, &Options::default())
+}
+
+fn send(app: &mut App, msg: Msg) {
+    let _ = app.update(Message::Guide(msg));
+}
+
+fn labels(app: &App, role: Role) -> Vec<String> {
+    let nodes = prune_app::access::tree(&app.access_snapshot()).nodes;
+    nodes.iter().filter(|(_, n)| n.role() == role).filter_map(|(_, n)| n.label()).map(str::to_owned).collect()
+}
+
+struct Words(Vec<(String, Rectangle)>);
+
+impl Operation for Words {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn text(&mut self, _id: Option<&iced::widget::Id>, bounds: Rectangle, text: &str) {
+        self.0.push((text.to_owned(), bounds));
+    }
+}
+
+/// Where `said` is in the window as drawn, if it is.
+fn place(app: &App, said: &str) -> Option<Rectangle> {
+    let window = Size::new(1400.0, 2400.0);
+    let renderer = iced_tiny_skia::Renderer::new(Font::DEFAULT, Pixels(16.0));
+    let mut tree = Tree::empty();
+    let mut element = app.view();
+    tree.diff(element.as_widget());
+    let node = element.as_widget_mut().layout(&mut tree, &renderer, &Limits::new(Size::ZERO, window));
+    let mut words = Words(Vec::new());
+    element.as_widget_mut().operate(&mut tree, Layout::new(&node), &renderer, &mut words);
+    words.0.into_iter().find(|(text, at)| text == said && at.x > 90.0).map(|w| w.1)
+}
+
+const SPACE: &str = "Where is my space going?";
+const LARGEST: &str = "Largest programs";
+const CLEAN: &str = "Clean recommended";
+
+#[test]
+fn the_button_is_on_a_screen_with_something_to_arrange_and_opens_the_editor() {
+    let mut a = app();
+    assert!(labels(&a, Role::Button).contains(&"Edit layout".to_owned()));
+    assert!(!labels(&a, Role::Button).contains(&"Done".to_owned()));
+    send(&mut a, Msg::Arrange);
+    let buttons = labels(&a, Role::Button);
+    assert!(buttons.contains(&"Done".to_owned()));
+    assert!(buttons.contains(&format!("Move up: {LARGEST}")), "{buttons:?}");
+    send(&mut a, Msg::Arrange);
+    assert!(!labels(&a, Role::Button).contains(&"Done".to_owned()));
+}
+
+#[test]
+fn a_moved_card_moves_on_the_page() {
+    let mut a = app();
+    assert!(place(&a, SPACE).unwrap().y < place(&a, LARGEST).unwrap().y);
+    send(&mut a, Msg::Shift(Part::Cards, "largest", -1));
+    assert!(place(&a, LARGEST).unwrap().y < place(&a, SPACE).unwrap().y);
+    send(&mut a, Msg::Reset);
+    assert!(place(&a, SPACE).unwrap().y < place(&a, LARGEST).unwrap().y);
+}
+
+#[test]
+fn a_hidden_card_is_gone_from_the_page_and_from_the_screen_reader() {
+    let mut a = app();
+    send(&mut a, Msg::Show(Part::Cards, "largest"));
+    assert!(place(&a, LARGEST).is_none());
+    assert!(!labels(&a, Role::Group).contains(&LARGEST.to_owned()));
+    send(&mut a, Msg::Show(Part::Cards, "largest"));
+    assert!(place(&a, LARGEST).is_some());
+}
+
+#[test]
+fn two_half_cards_in_a_row_stand_side_by_side() {
+    let mut a = app();
+    send(&mut a, Msg::Half("space"));
+    send(&mut a, Msg::Half("largest"));
+    let (space, largest) = (place(&a, SPACE).unwrap(), place(&a, LARGEST).unwrap());
+    assert!(largest.x > space.x + 300.0, "{space:?} {largest:?}");
+    assert!(place(&a, CLEAN).is_none_or(|c| c.y > largest.y + 100.0));
+}
+
+#[test]
+fn a_screen_with_nothing_to_arrange_has_no_button() {
+    let mut a = app();
+    let _ = a.update(Message::Navigate(prune_app::screen::Screen::Settings));
+    assert!(!labels(&a, Role::Button).contains(&"Edit layout".to_owned()));
+}

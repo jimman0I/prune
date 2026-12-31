@@ -45,6 +45,9 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
         out.push(Item::group(c.t("diskMapV3.drives.label"), drives));
     }
 
+    // Where each card starts, to put them in the person's order afterwards.
+    let mut starts = Vec::new();
+    starts.push(("space", out.len()));
     let programs = words::programs(d, data);
     let mut space = vec![Item::text(words::summary(d, c))];
     if let Some(known) = words::space_known(d) {
@@ -54,6 +57,7 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
     }
     out.push(Item::group(c.t("dashboard.space.heading"), space));
 
+    starts.push(("largest", out.len()));
     let open = || Some(Msg::Go(Screen::Applications));
     let mut top = vec![Item::button(c.t("dashboard.largest.openApplications"), open())];
     if data.measured {
@@ -75,17 +79,20 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
     }
     out.push(Item::group(c.t("dashboard.largest.heading"), top));
 
+    starts.push(("clean", out.len()));
     let card = words::card(d, data, c);
     let mut clean = vec![Item::live(joined(card.body))];
     clean.extend(card.buttons.into_iter().map(button));
     let notes = [words::freed(d, c), words::last_clean(d, data.now_ms, c)];
     clean.extend(notes.into_iter().flatten().map(Item::text));
     out.push(Item::group(c.t("dashboardQolV3.clean.title"), clean));
+    starts.push(("waiting", out.len()));
     if data.waiting > 0 {
         let (title, review) = words::waiting(data.waiting, c);
         out.push(Item::group(title, vec![Item::button(review, Some(Msg::ReviewStartup))]));
     }
 
+    starts.push(("checks", out.len()));
     for quiet in words::quiet(d, data, c) {
         let folds = quiet.button.as_ref().is_some_and(|b| b.press == Some(Msg::DriveDetails));
         let mut items = vec![Item::text(joined(quiet.lines))];
@@ -104,6 +111,7 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
         }
     }
 
+    starts.push(("activity", out.len()));
     let title = c.t("dashboard.recentActivity.title");
     out.push(Item::button(title.clone(), Some(Msg::Activity)).open(!d.activity_folded));
     if !d.activity_folded {
@@ -118,6 +126,13 @@ pub fn page(d: &Dashboard, data: &Data, c: &Ctx) -> Vec<Item<Msg>> {
             items.push(Item::button(c.t("uninstallerV3.history.viewAll"), Some(Msg::OpenHistory)));
         }
         out.push(Item::group(title, items));
+    }
+    let mut cards: Vec<(&str, Vec<Item<Msg>>)> =
+        starts.into_iter().rev().map(|(id, at)| (id, out.split_off(at))).collect();
+    for placed in data.cards.iter().filter(|p| !p.hidden) {
+        if let Some((_, items)) = cards.iter_mut().find(|(id, _)| *id == placed.piece.id) {
+            out.append(items);
+        }
     }
     out
 }

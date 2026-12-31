@@ -861,7 +861,7 @@ impl App {
         if dialog.is_some() || self.update_is_open() {
             return (dialog, page);
         }
-        let items = crate::guide::access(&self.guide, self.screen, self.folds(), &self.catalog);
+        let items = crate::guide::access(&self.guide, self.screen, self.folds(), &self.settings, &self.catalog);
         let mut strip = crate::access::lay(items.into_iter().map(|i| i.map(&Message::Guide)).collect(), "guide");
         strip.nodes.extend(page.nodes);
         strip.top.extend(page.top);
@@ -969,6 +969,10 @@ impl App {
             Message::Inert => {}
             Message::Guide(msg) => {
                 self.guide.update(msg);
+                if let Some(layout) = self.arranged(msg) {
+                    self.settings.set_rest(crate::layout::KEY, layout);
+                    return self.save_settings();
+                }
                 // Free up space: what it folds is the long list itself.
                 if msg == crate::guide::Msg::More && self.screen == Screen::DeepClean {
                     self.deep_clean.everything = self.guide.unfolded;
@@ -1339,6 +1343,20 @@ impl App {
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         }
+    }
+
+    /// The saved layout after `msg`, where it changes it.
+    fn arranged(&self, msg: crate::guide::Msg) -> Option<Value> {
+        use crate::guide::Msg;
+        use crate::layout;
+        let (settings, screen) = (&self.settings, self.screen);
+        Some(match msg {
+            Msg::Shift(part, id, by) => layout::moved(settings, screen, part, id, by),
+            Msg::Show(part, id) => layout::hiding(settings, screen, part, id),
+            Msg::Half(id) => layout::halved(settings, screen, id),
+            Msg::Reset => layout::reset(settings, screen),
+            Msg::Explain | Msg::More | Msg::Arrange => return None,
+        })
     }
 
     fn go(&mut self, screen: Screen) -> Task<Message> {
@@ -2798,7 +2816,7 @@ impl App {
         let content: Element<'_, Message> = if self.update_is_open() {
             content
         } else {
-            let strip = crate::guide::view(&self.guide, self.screen, self.folds(), &self.catalog, p);
+            let strip = crate::guide::view(&self.guide, self.screen, self.folds(), &self.settings, &self.catalog, p);
             column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill).into()
         };
         let menu: Element<'_, Message> = match &self.applications.menu {

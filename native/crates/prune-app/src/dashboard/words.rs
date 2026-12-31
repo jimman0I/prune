@@ -13,7 +13,7 @@ use crate::disk_map::Ctx;
 use crate::screen::Screen;
 
 /// What the page reads besides its own state.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Data<'a> {
     pub programs: &'a [Program],
     /// Every program has the size it will have.
@@ -24,6 +24,8 @@ pub struct Data<'a> {
     pub now_ms: u64,
     /// Startup programs that can wait, in Simple mode; 0 in Full.
     pub waiting: usize,
+    /// The cards, as Edit layout has them.
+    pub cards: Vec<crate::layout::Placed>,
 }
 
 /// How a line is written.

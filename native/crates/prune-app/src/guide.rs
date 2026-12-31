@@ -10,6 +10,8 @@ use prune_core::settings::Settings;
 use crate::access::Item;
 use crate::applications::view::PAGE_PAD_X;
 use crate::applications::widgets::{ghost_box, plain};
+use crate::arrange;
+use crate::layout::{self, Part};
 use crate::reading::reading;
 use crate::screen::{Screen, geist};
 use crate::theme::Palette;
@@ -22,6 +24,16 @@ const WIDTH: f32 = 720.0;
 pub enum Msg {
     Explain,
     More,
+    /// Opens the layout editor, and Done.
+    Arrange,
+    /// One place up (`-1`) or down (`1`).
+    Shift(Part, &'static str, i8),
+    /// Hides a card or a column, or shows it again.
+    Show(Part, &'static str),
+    /// Half width, or full again.
+    Half(&'static str),
+    /// Prune's own layout.
+    Reset,
 }
 
 #[derive(Debug, Default)]
@@ -30,6 +42,8 @@ pub struct Guide {
     pub open: bool,
     /// Simple: the advanced controls of this screen are showing.
     pub unfolded: bool,
+    /// The layout editor is open.
+    pub arranging: bool,
     at: Option<(Screen, Mode)>,
 }
 
@@ -44,7 +58,7 @@ impl Guide {
     pub fn follow(&mut self, screen: Screen, settings: &Settings) {
         if self.arriving(screen, settings) {
             self.at = Some((screen, interface::mode(settings)));
-            (self.open, self.unfolded) = (false, false);
+            (self.open, self.unfolded, self.arranging) = (false, false, false);
         }
     }
 
@@ -52,13 +66,19 @@ impl Guide {
         match msg {
             Msg::Explain => self.open = !self.open,
             Msg::More => self.unfolded = !self.unfolded,
+            Msg::Arrange => self.arranging = !self.arranging,
+            // What is kept is the app's to change.
+            Msg::Shift(..) | Msg::Show(..) | Msg::Half(..) | Msg::Reset => {}
         }
     }
 
     /// The strip's buttons: each one's word, whether it is on, and its message.
-    fn choices(&self, folds: bool, catalog: &Catalog) -> Vec<(String, bool, Msg)> {
+    fn choices(&self, screen: Screen, folds: bool, catalog: &Catalog) -> Vec<(String, bool, Msg)> {
         let word = |key: &str| catalog.t(key, &[]);
         let mut out = vec![(word("guide.explain"), self.open, Msg::Explain)];
+        if layout::arrangeable(screen) {
+            out.push((word("layout.button"), self.arranging, Msg::Arrange));
+        }
         if folds {
             let key = if self.unfolded { "guide.less" } else { "guide.more" };
             out.push((word(key), self.unfolded, Msg::More));
@@ -72,11 +92,14 @@ fn about(screen: Screen, catalog: &Catalog) -> String {
 }
 
 /// The strip for a screen reader, in the order it is drawn.
-pub fn access(guide: &Guide, screen: Screen, folds: bool, catalog: &Catalog) -> Vec<Item<Msg>> {
-    let choices = guide.choices(folds, catalog);
+pub fn access(guide: &Guide, screen: Screen, folds: bool, settings: &Settings, catalog: &Catalog) -> Vec<Item<Msg>> {
+    let choices = guide.choices(screen, folds, catalog);
     let mut out: Vec<Item<Msg>> = choices.into_iter().map(|(word, _, msg)| Item::button(word, Some(msg))).collect();
     if guide.open {
         out.push(Item::live(about(screen, catalog)));
+    }
+    if guide.arranging {
+        out.extend(arrange::access(settings, screen, catalog));
     }
     out
 }
@@ -85,11 +108,12 @@ pub fn view<'a>(
     guide: &Guide,
     screen: Screen,
     folds: bool,
+    settings: &Settings,
     catalog: &'a Catalog,
     p: &'static Palette,
 ) -> Element<'a, Msg> {
     let mut buttons = row![space().width(Length::Fill)].spacing(8).align_y(Alignment::Center);
-    for (word, on, msg) in guide.choices(folds, catalog) {
+    for (word, on, msg) in guide.choices(screen, folds, catalog) {
         let ink = if on { p.accent_primary } else { p.text_primary };
         let face = plain(word, 12.5).color(ink).font(geist(font::Weight::Medium));
         buttons = buttons.push(ghost_box(face, Some(msg), p));
@@ -103,6 +127,9 @@ pub fn view<'a>(
             ..container::Style::default()
         });
         out = out.push(panel);
+    }
+    if guide.arranging {
+        out = out.push(arrange::view(settings, screen, catalog, p));
     }
     let pad = Padding { top: 10.0, right: PAGE_PAD_X, bottom: 0.0, left: PAGE_PAD_X };
     container(out).padding(pad).width(Length::Fill).into()

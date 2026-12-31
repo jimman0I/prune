@@ -1,0 +1,177 @@
+//! What Edit layout keeps: the order of a screen's cards, columns and groups,
+//! which are hidden, and which cards are half width. In `settings.json`:
+//! `"layout": {"dashboard": {"cards": {"order": [], "hidden": [], "half": []}}}`.
+//! What is not saved there is Prune's own.
+
+use prune_core::settings::Settings;
+use serde_json::{Map, Value};
+
+use crate::screen::Screen;
+
+pub const KEY: &str = "layout";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Cards,
+    Columns,
+    Groups,
+}
+
+impl Part {
+    fn word(self) -> &'static str {
+        match self {
+            Part::Cards => "cards",
+            Part::Columns => "columns",
+            Part::Groups => "groups",
+        }
+    }
+}
+
+/// One thing that can be arranged: how it is kept, and the key of its name.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Piece {
+    pub id: &'static str,
+    pub name: &'static str,
+}
+
+const fn piece(id: &'static str, name: &'static str) -> Piece {
+    Piece { id, name }
+}
+
+static DASHBOARD_CARDS: [Piece; 6] = [
+    piece("space", "dashboard.space.heading"),
+    piece("largest", "dashboard.largest.heading"),
+    piece("clean", "dashboardQolV3.clean.title"),
+    piece("waiting", "nav.startup"),
+    piece("checks", "layout.checks"),
+    piece("activity", "dashboard.recentActivity.title"),
+];
+
+/// What `screen` has of `part`, in Prune's own order.
+pub fn pieces(screen: Screen, part: Part) -> &'static [Piece] {
+    match (screen, part) {
+        (Screen::Dashboard, Part::Cards) => &DASHBOARD_CARDS,
+        _ => &[],
+    }
+}
+
+/// Whether `screen` has anything Edit layout can change.
+pub fn arrangeable(screen: Screen) -> bool {
+    [Part::Cards, Part::Columns, Part::Groups].into_iter().any(|part| !pieces(screen, part).is_empty())
+}
+
+/// A piece where it is now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Placed {
+    pub piece: &'static Piece,
+    pub hidden: bool,
+    pub half: bool,
+}
+
+fn saved<'a>(settings: &'a Settings, screen: Screen, part: Part, list: &str) -> Vec<&'a str> {
+    let at = settings.rest.get(KEY).and_then(|all| all.get(screen.key())?.get(part.word())?.get(list));
+    at.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect()
+}
+
+/// Everything of a kind, in the person's order. One the saved order does not
+/// know, being newer than it, goes after its neighbour in Prune's own.
+pub fn arranged(settings: &Settings, screen: Screen, part: Part) -> Vec<Placed> {
+    let own = pieces(screen, part);
+    let mut order: Vec<&'static Piece> = Vec::new();
+    for id in saved(settings, screen, part, "order") {
+        if let Some(piece) = own.iter().find(|p| p.id == id).filter(|p| !order.contains(p)) {
+            order.push(piece);
+        }
+    }
+    for (i, piece) in own.iter().enumerate() {
+        if order.contains(&piece) {
+            continue;
+        }
+        let before = own[..i].iter().rev().find_map(|p| order.iter().position(|o| *o == p));
+        order.insert(before.map_or(0, |at| at + 1), piece);
+    }
+    let hidden = saved(settings, screen, part, "hidden");
+    let half = saved(settings, screen, part, "half");
+    order
+        .into_iter()
+        .map(|piece| Placed { piece, hidden: hidden.contains(&piece.id), half: half.contains(&piece.id) })
+        .collect()
+}
+
+/// The ones that show, in order.
+pub fn shown(settings: &Settings, screen: Screen, part: Part) -> Vec<&'static str> {
+    arranged(settings, screen, part).into_iter().filter(|p| !p.hidden).map(|p| p.piece.id).collect()
+}
+
+/// Whether anything of `screen` is not as Prune has it.
+pub fn changed(settings: &Settings, screen: Screen) -> bool {
+    [Part::Cards, Part::Columns, Part::Groups].into_iter().any(|part| {
+        let now = arranged(settings, screen, part);
+        now.iter().any(|p| p.hidden || p.half) || !now.iter().map(|p| p.piece).eq(pieces(screen, part))
+    })
+}
+
+/// The whole saved value with one list of one screen set; an empty one is
+/// taken out, with whatever that leaves empty.
+fn with(settings: &Settings, screen: Screen, part: Part, list: &str, ids: Vec<&str>) -> Value {
+    let object = |v: Option<&Value>| v.and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut all = object(settings.rest.get(KEY));
+    let mut on_screen = object(all.get(screen.key()));
+    let mut of_part = object(on_screen.get(part.word()));
+    if ids.is_empty() {
+        of_part.remove(list);
+    } else {
+        of_part.insert(list.to_owned(), ids.into_iter().collect());
+    }
+    let put = |map: &mut Map<String, Value>, key: &str, value: Map<String, Value>| {
+        if value.is_empty() {
+            map.remove(key);
+        } else {
+            map.insert(key.to_owned(), Value::Object(value));
+        }
+    };
+    put(&mut on_screen, part.word(), of_part);
+    put(&mut all, screen.key(), on_screen);
+    Value::Object(all)
+}
+
+/// `id` one place up (`-1`) or down (`1`).
+pub fn moved(settings: &Settings, screen: Screen, part: Part, id: &str, by: i8) -> Value {
+    let mut order: Vec<&str> = arranged(settings, screen, part).iter().map(|p| p.piece.id).collect();
+    if let Some(at) = order.iter().position(|o| *o == id) {
+        let to = at.saturating_add_signed(by.into()).min(order.len() - 1);
+        let taken = order.remove(at);
+        order.insert(to, taken);
+    }
+    // Back in Prune's own order, nothing needs keeping.
+    if order.iter().copied().eq(pieces(screen, part).iter().map(|p| p.id)) {
+        order.clear();
+    }
+    with(settings, screen, part, "order", order)
+}
+
+fn flipped(settings: &Settings, screen: Screen, part: Part, list: &str, id: &str) -> Value {
+    let mut ids = saved(settings, screen, part, list);
+    match ids.iter().position(|o| *o == id) {
+        Some(at) => drop(ids.remove(at)),
+        None => ids.push(id),
+    }
+    with(settings, screen, part, list, ids)
+}
+
+/// Hides `id`, or shows it again.
+pub fn hiding(settings: &Settings, screen: Screen, part: Part, id: &str) -> Value {
+    flipped(settings, screen, part, "hidden", id)
+}
+
+/// Makes a card half width, or full again.
+pub fn halved(settings: &Settings, screen: Screen, id: &str) -> Value {
+    flipped(settings, screen, Part::Cards, "half", id)
+}
+
+/// Prune's own for `screen`.
+pub fn reset(settings: &Settings, screen: Screen) -> Value {
+    let mut all = settings.rest.get(KEY).and_then(Value::as_object).cloned().unwrap_or_default();
+    all.remove(screen.key());
+    Value::Object(all)
+}
