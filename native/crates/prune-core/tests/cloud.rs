@@ -123,9 +123,11 @@ fn moves_in_a_cloud_folder_go_back_and_what_moved_since_is_named() {
     assert!(root.join("a.pdf").is_file());
 }
 
-/// Nothing is open to sorting until it has passed the check with a real account.
+/// A service is open to sorting only once it has passed the check with a real
+/// account: a move downloads nothing, Undo puts all of it back and nothing
+/// appears twice. Dropbox did on 2026-12-31, with online-only files.
 #[test]
-fn no_service_has_passed_yet() {
-    assert_eq!(cloud::PASSED, []);
+fn only_dropbox_has_passed() {
+    assert_eq!(cloud::PASSED, [Service::Dropbox]);
     assert_eq!(cloud::trial("onedrive, Dropbox,nonsense"), [Service::OneDrive, Service::Dropbox]);
 }

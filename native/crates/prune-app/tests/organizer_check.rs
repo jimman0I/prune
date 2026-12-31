@@ -307,11 +307,6 @@ fn a_service_that_has_not_passed_is_named_as_such() {
 }
 
 #[test]
-fn the_choice_is_not_offered_until_a_service_has_passed() {
-    assert!(!has(&said(&app(true)), "Cloud folders"));
-}
-
-#[test]
 fn what_stayed_is_named() {
     let mut s = checked();
     say(&mut s, check::Msg::Ask);
@@ -329,4 +324,12 @@ fn recommended_puts_the_ticks_back() {
     say(&mut s, check::Msg::Recommended);
     assert!(!s.check.asking);
     assert_eq!(lines(&s), all);
+}
+
+#[test]
+fn cloud_folders_is_offered_now_that_a_service_has_passed() {
+    for simple in [false, true] {
+        let words = said(&app(simple));
+        assert!(has(&words, "Cloud folders"), "simple {simple}: {words:?}");
+    }
 }

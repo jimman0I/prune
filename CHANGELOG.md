@@ -9,6 +9,7 @@ Make it yours: your colour, your icon and your layout, one button to check your 
 
 ### Added
 
+- **Cloud folders, for Dropbox.** Pick a folder in Dropbox and Prune sorts its loose files. Files kept online-only stay that way and nothing is downloaded. It warns you first, because the moves reach all your devices, and one Undo puts them back.
 - New icons for the twelve optional features.
 - **Appearance has a tab of its own.** Pick teal, blue, purple, pink, grey or any colour, comfortable or compact lists, and one of four app icons. The side bar's tabs can be moved, switched off, named and put on the right.
 - **What's new** after updating shows what this version brought, with a way to each.

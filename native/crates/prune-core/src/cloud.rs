@@ -24,8 +24,8 @@ pub struct Place {
 }
 
 /// The services sorting has been tried on with a real account: a move downloads
-/// nothing, Undo puts all of it back and nothing appears twice. None yet.
-pub const PASSED: &[Service] = &[];
+/// nothing, Undo puts all of it back and nothing appears twice.
+pub const PASSED: &[Service] = &[Service::Dropbox];
 
 /// The services named in `PRUNE_CLOUD_TRIAL`, to run that check on.
 pub fn trial(list: &str) -> Vec<Service> {
