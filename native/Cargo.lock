@@ -2921,6 +2921,7 @@ dependencies = [
  "png 0.18.1",
  "prune-core",
  "prune-model",
+ "resvg",
  "serde_json",
  "tiny-skia",
  "tray-icon",

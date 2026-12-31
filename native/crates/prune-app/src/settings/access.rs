@@ -1,5 +1,6 @@
 //! What Settings says to a screen reader: the same blocks the page draws.
 
+use super::blocks::IconChoice;
 use super::blocks::{Block, Check, Choice, Control, Entry, Pick, Press, Row, Swatch};
 use super::state::{Msg, SettingsPage, Tab};
 use super::tabs::{Ctx, panels};
@@ -94,6 +95,10 @@ fn said(block: &Block, s: &SettingsPage, c: &Ctx, out: &mut Vec<Item<Msg>>) {
         Block::Heading(words) | Block::Name(words) | Block::Warn(words) => out.push(Item::text(words.clone())),
         Block::Swatches { name, all } => {
             let one = |s: &Swatch| Item::radio(s.word.clone(), s.on, Some(s.msg.clone()));
+            out.push(Item::group(name.clone(), all.iter().map(one).collect()));
+        }
+        Block::Icons { name, all } => {
+            let one = |i: &IconChoice| Item::radio(i.word.clone(), i.on, Some(i.msg.clone()));
             out.push(Item::group(name.clone(), all.iter().map(one).collect()));
         }
         // Dragging is for a pointer; the two buttons do the same.

@@ -1,4 +1,5 @@
 //! Settings, drawn from its blocks.
+use super::blocks::IconChoice;
 use iced::mouse::Interaction;
 use iced::widget::pick_list::{self, Handle};
 use iced::widget::{Column, Row, column, container, mouse_area, pick_list as list_box, row, space, text};
@@ -171,6 +172,7 @@ fn draw<'a>(block: Block, s: &'a SettingsPage, c: &Ctx<'a>) -> El<'a> {
             Row::with_children(fields.into_iter().map(one)).spacing(12).wrap().vertical_spacing(12).into()
         }
         Block::Buttons(all) => buttons(all, p),
+        Block::Icons { all, .. } => icons(all, p),
         Block::Tabs(lines) => tab_lines(lines, p),
         Block::Swatches { all, .. } => swatches(all, p),
         Block::Channels { names, rgb } => channels(names, rgb, p),
@@ -279,6 +281,34 @@ fn swatches<'a>(all: Vec<Swatch>, p: &'static Palette) -> El<'a> {
         let word = plain(s.word, 11.5).color(if s.on { p.text_primary } else { p.text_secondary });
         let both = column![square, word].spacing(6).align_x(Alignment::Center).width(Length::Fixed(56.0));
         SoftButton::new(both, look).padding([8.0, 6.0]).selected(s.on).on_press(s.msg).into()
+    };
+    Row::with_children(all.into_iter().map(one)).spacing(4).wrap().vertical_spacing(4).into()
+}
+
+/// The app icons to pick from, the one in use framed.
+fn icons<'a>(all: Vec<IconChoice>, p: &'static Palette) -> El<'a> {
+    let face = |fill: Color| Face { fill, border: Color::TRANSPARENT, ink: p.text_primary };
+    let look = SoftLook {
+        rest: face(Color::TRANSPARENT),
+        hover: face(p.surface_hover),
+        press: face(p.surface_strong),
+        selected: Some(face(p.surface_hover)),
+        border_width: 0.0,
+        radius: 12.0,
+    };
+    let one = |i: IconChoice| -> El<'a> {
+        let edge = if i.on { p.accent_primary } else { p.control_border };
+        let drawing = iced::widget::image(crate::appicon::picture(i.look)).width(32).height(32);
+        // The taskbar's own colour behind it, so it looks here as it will there.
+        let ground = if i.look.light { Color::from_rgb8(238, 238, 238) } else { Color::from_rgb8(32, 32, 32) };
+        let square = container(drawing).center_x(48).center_y(48).style(move |_| container::Style {
+            background: Some(ground.into()),
+            border: Border { color: edge, width: if i.on { 2.0 } else { 1.0 }, radius: 12.0.into() },
+            ..container::Style::default()
+        });
+        let word = plain(i.word, 11.5).color(if i.on { p.text_primary } else { p.text_secondary });
+        let both = column![square, word].spacing(6).align_x(Alignment::Center).width(Length::Fixed(76.0));
+        SoftButton::new(both, look).padding([8.0, 4.0]).selected(i.on).on_press(i.msg).into()
     };
     Row::with_children(all.into_iter().map(one)).spacing(4).wrap().vertical_spacing(4).into()
 }

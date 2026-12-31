@@ -170,6 +170,22 @@ pub fn tinted(dark: bool, accent: Accent) -> &'static Palette {
 /// setting cannot be read.
 #[cfg(windows)]
 pub fn os_prefers_light() -> Option<bool> {
+    personalize(windows::core::w!("AppsUseLightTheme"))
+}
+
+/// Whether the taskbar is light, which Windows sets apart from the apps.
+#[cfg(windows)]
+pub fn taskbar_is_light() -> bool {
+    personalize(windows::core::w!("SystemUsesLightTheme")) == Some(true)
+}
+
+#[cfg(not(windows))]
+pub fn taskbar_is_light() -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn personalize(name: windows::core::PCWSTR) -> Option<bool> {
     use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
     use windows::core::w;
 
@@ -180,7 +196,7 @@ pub fn os_prefers_light() -> Option<bool> {
         RegGetValueW(
             HKEY_CURRENT_USER,
             w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
-            w!("AppsUseLightTheme"),
+            name,
             RRF_RT_REG_DWORD,
             None,
             Some((&mut data as *mut u32).cast()),

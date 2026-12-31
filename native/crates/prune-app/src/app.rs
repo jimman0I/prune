@@ -19,6 +19,7 @@ mod notices;
 pub use notices::Notice;
 mod analyzer;
 mod fresh;
+mod icon;
 mod organizer;
 mod preferences;
 mod preselect;
@@ -84,6 +85,10 @@ pub struct Startup {
     pub settings: Settings,
     /// `window-state.json` as read, if it was.
     pub window_state: Option<Value>,
+    /// Whether the taskbar is light.
+    pub taskbar_light: bool,
+    /// The shortcuts that take the chosen icon. None in tests and renders.
+    pub shortcuts: Vec<PathBuf>,
     /// Where to save window state; `None` never writes.
     pub window_state_path: Option<PathBuf>,
     /// Windows' "apps use light theme", if readable.
@@ -310,6 +315,10 @@ pub struct App {
     focus: Option<Stop>,
     typing: bool,
     rail_width: Tween,
+    taskbar_light: bool,
+    shortcuts: Vec<PathBuf>,
+    /// The icon last put on the window, the tray and the shortcuts.
+    icon_out: Option<crate::appicon::Look>,
     /// The window's width, for whether there is room for the tab names.
     window_width: f32,
     label_opacity: Tween,
@@ -431,6 +440,8 @@ impl App {
             downloads,
             settings,
             window_state,
+            taskbar_light,
+            shortcuts,
             window_state_path,
             os_light,
             reduced_motion,
@@ -449,6 +460,9 @@ impl App {
         let (top, share) = rail::mark_anchor(screen, bar);
         let mut app = App {
             screen,
+            taskbar_light,
+            shortcuts,
+            icon_out: None,
             // Until the window says otherwise.
             window_width: window_state::DEFAULT_WIDTH as f32,
             catalog: Catalog::load(&settings.language),
@@ -1217,7 +1231,9 @@ impl App {
                     // The frame being drawn now is presented before the
                     // event loop next looks at the task queue.
                     let presented = Task::future(async {}).map(|()| Message::FirstFramePresented);
-                    return Task::batch([presented, load_icon()]);
+                    // A chosen icon is put on the window with the tray's.
+                    let shipped = if self.icon_as_shipped() { load_icon() } else { Task::none() };
+                    return Task::batch([presented, shipped]);
                 }
             }
             Message::FirstFramePresented => {
@@ -2707,6 +2723,9 @@ impl App {
                 titlebar::win32::set_dark_frame(hwnd(h), dark);
             }
         }
+        // The taskbar's own setting may have changed with it, or alone.
+        self.taskbar_light = theme::taskbar_is_light();
+        self.follow_icon();
     }
 
     pub fn view(&self) -> Element<'_, Message> {
@@ -2718,6 +2737,7 @@ impl App {
             hover: self.caption_hover,
             pressed: self.caption_pressed,
             maximized: self.maximized,
+            logo: (!self.icon_as_shipped()).then(|| crate::appicon::picture(self.logo_look())),
         });
         let content: Element<'_, Message> = if self.update_is_open() {
             crate::update_page::view(&self.update_button, &self.catalog, p).map(Message::Update)

@@ -24,6 +24,8 @@ impl App {
         }
         self.tray = Tray::create(&tray::tooltip_now(self.settings.size_units));
         self.tray_present = self.tray.is_some();
+        // Here, so a start straight to the tray gets the chosen icon too.
+        self.follow_icon();
         if let Some(path) = &self.settings_path {
             crate::low_disk_watch::start(path.clone(), self.in_front.clone(), tray::ask_to_open);
             crate::watch_run::start(path.clone(), tray::ask_to_open);

@@ -22,7 +22,13 @@ impl App {
     }
 
     pub fn settings_ctx(&self) -> Ctx<'_> {
-        Ctx { app: self.disk_map_ctx(), settings: &self.settings, language: &self.settings.language, now_ms: unix_ms() }
+        Ctx {
+            app: self.disk_map_ctx(),
+            settings: &self.settings,
+            language: &self.settings.language,
+            now_ms: unix_ms(),
+            taskbar_light: self.taskbar_light,
+        }
     }
 
     pub(super) fn settings_view(&self) -> iced::Element<'_, Message> {
@@ -65,6 +71,9 @@ impl App {
                 self.settings.set_rest(key, value);
                 if matches!(key, crate::bar::ORDER_KEY | crate::bar::HIDDEN_KEY) || key.starts_with("module") {
                     self.anchor_mark();
+                }
+                if matches!(key, crate::appicon::KEY | prune_core::accent::KEY) {
+                    self.follow_icon();
                 }
                 if key == crate::density::KEY {
                     crate::density::follow(&self.settings);

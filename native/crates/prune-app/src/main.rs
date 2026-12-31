@@ -96,6 +96,8 @@ fn main() -> iced::Result {
         window_state: window_state::load(&state_path),
         window_state_path: Some(state_path),
         os_light: prune_app::theme::os_prefers_light(),
+        taskbar_light: prune_app::theme::taskbar_is_light(),
+        shortcuts: prune_app::appicon::own_shortcuts(),
         elevated: prune_core::uninstall::elevate::is_elevated(),
         reduced_motion: motion::reduced_motion(),
         trace_startup: traced,

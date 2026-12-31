@@ -77,6 +77,18 @@ mod imp {
         })
     }
 
+    /// Another picture; everything else in the file stays.
+    pub fn set_icon(path: &str, file: &str, index: i32) -> Result<()> {
+        // SAFETY: every string outlives its call.
+        with_com(|| unsafe {
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            let stored: IPersistFile = link.cast()?;
+            stored.Load(&HSTRING::from(path), STGM_READWRITE)?;
+            link.SetIconLocation(&HSTRING::from(file), index)?;
+            stored.Save(&HSTRING::from(path), true)
+        })
+    }
+
     pub fn write(path: &str, s: &Shortcut) -> Result<()> {
         // SAFETY: every string outlives its call.
         with_com(|| unsafe {
@@ -107,6 +119,17 @@ pub fn retarget(path: &str, target: &str) -> Result<(), String> {
     #[cfg(not(windows))]
     {
         let _ = (path, target);
+        Err("Windows only".into())
+    }
+}
+
+/// Gives an existing shortcut the `index`th picture of `file`.
+pub fn set_icon(path: &str, file: &str, index: i32) -> Result<(), String> {
+    #[cfg(windows)]
+    return imp::set_icon(path, file, index).map_err(|e| e.message());
+    #[cfg(not(windows))]
+    {
+        let _ = (path, file, index);
         Err("Windows only".into())
     }
 }

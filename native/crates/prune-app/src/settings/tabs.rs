@@ -1,5 +1,7 @@
 //! What is on each tab, in 3.x's order and words.
+use super::blocks::IconChoice;
 use super::blocks::TabLine;
+use crate::appicon::{self, Design};
 use crate::bar::{self, Bar};
 use crate::screen::Screen;
 use prune_core::accent::{self, Accent};
@@ -76,6 +78,8 @@ pub struct Ctx<'a> {
     pub settings: &'a Settings,
     pub language: &'a str,
     pub now_ms: u64,
+    /// What the taskbar icons sit on, for the pictures of them.
+    pub taskbar_light: bool,
 }
 
 impl Ctx<'_> {
@@ -219,11 +223,33 @@ fn appearance(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
         .into();
     look.row(Row { size: 14.0, ..setting(c, "settings.appearance", Control::Chips(themes)) });
     accent_picker(s, c, &mut look);
+    icon_picker(c, &mut look);
     let tight = set.rest.get(density::KEY).and_then(Value::as_str) == Some(density::COMPACT);
     let heights = [("comfortable", !tight), (density::COMPACT, tight)]
         .map(|(word, on)| Choice::new(c.t(&format!("settings.rows.{word}")), on, Msg::Set(density::KEY, json!(word))));
     look.row(Row { size: 14.0, ..setting(c, "settings.rows", Control::Chips(heights.into())) });
     vec![look, side_bar(s, c)]
+}
+
+/// The four app icons, drawn as Prune would draw them now.
+fn icon_picker(c: &Ctx, look: &mut Panel) {
+    let picked = Design::of(c.settings);
+    let accent = appicon::accent_of(c.settings);
+    let light = c.taskbar_light;
+    let all = Design::ALL.map(|design| IconChoice {
+        word: c.t(&format!("settings.appIcon.{}", design.word())),
+        look: appicon::Look { design, accent, light },
+        on: design == picked,
+        msg: Msg::Set(appicon::KEY, json!(design.word())),
+    });
+    look.row(Row {
+        title: c.t("settings.appIcon.title"),
+        size: 14.0,
+        tone: Tone::Plain,
+        about: vec![(c.t("settings.appIcon.description"), Tone::Quiet)],
+        control: None,
+    });
+    look.put(10.0, Block::Icons { name: c.t("settings.appIcon.title"), all: all.into() });
 }
 
 /// The side bar: how it looks, its side, and its tabs.

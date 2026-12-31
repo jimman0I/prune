@@ -17,6 +17,8 @@ prune-model = { path = "../prune-model" }
 iced = { workspace = true, features = ["advanced", "svg", "image-without-codecs"] }
 serde_json.workspace = true
 png.workspace = true
+# Draws the icon's vectors; the version iced's renderer already builds.
+resvg = { version = "=0.45.1", default-features = false }
 # The renderer behind iced's tiny-skia feature, for `render`: it draws a
 # view into a pixel buffer with no window.
 iced_tiny_skia = { version = "=0.14.1", default-features = false }

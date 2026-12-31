@@ -257,7 +257,7 @@ pub fn zoom_level() -> f64 {
 // ---- Drawing --------------------------------------------------------------
 
 /// Everything the bar draws from.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Bar {
     pub palette: &'static Palette,
     pub dark: bool,
@@ -265,6 +265,8 @@ pub struct Bar {
     pub hover: Option<Button>,
     pub pressed: Option<Button>,
     pub maximized: bool,
+    /// The chosen icon, where it is not the one Prune ships with.
+    pub logo: Option<iced::widget::image::Handle>,
 }
 
 /// Windows 11's caption button fills (`SubtleFillColorSecondary` on hover,
@@ -372,7 +374,10 @@ pub fn view<'a, M: 'a>(bar: Bar) -> Element<'a, M> {
     // border at a fractional zoom is snapped to whole pixels too).
     let line = 1.0 / f;
 
-    let logo = svg(LOGO.clone()).width(LOGO_SIZE).height(LOGO_SIZE);
+    let logo: Element<'_, _> = match bar.logo.clone() {
+        Some(chosen) => iced::widget::image(chosen).width(LOGO_SIZE).height(LOGO_SIZE).into(),
+        None => svg(LOGO.clone()).width(LOGO_SIZE).height(LOGO_SIZE).into(),
+    };
     // iced text has no letter-spacing: each letter is its own text, set
     // 0.14em apart.
     let name = row("PRUNE".chars().map(|c| {
@@ -909,7 +914,8 @@ mod tests {
     fn buttons_rest_on_the_bar_and_light_up_like_windows() {
         for dark in [true, false] {
             let p = crate::theme::palette(dark);
-            let mut bar = Bar { palette: p, dark, zoom_level: 0.0, hover: None, pressed: None, maximized: false };
+            let mut bar =
+                Bar { palette: p, dark, zoom_level: 0.0, hover: None, pressed: None, maximized: false, logo: None };
             for b in Button::ALL {
                 // 3.x: overlay colour is --bg-base, symbolColor --text-secondary.
                 assert_eq!(button_colors(&bar, b), (p.bg_base, p.text_secondary));

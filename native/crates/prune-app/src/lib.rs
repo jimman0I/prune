@@ -5,6 +5,7 @@ pub mod access;
 pub mod admin_restart;
 pub mod analyzer;
 pub mod app;
+pub mod appicon;
 pub mod applications;
 pub mod aurora;
 pub mod bar;

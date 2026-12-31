@@ -1,5 +1,6 @@
 //! The pieces a tab of Settings is made of, without any drawing in them.
 use super::state::{Msg, PickId, Slot};
+use crate::appicon;
 use crate::screen::Screen;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,6 +134,11 @@ pub enum Block {
         names: [String; 3],
         rgb: [u8; 3],
     },
+    /// The app icons side by side, each under its name.
+    Icons {
+        name: String,
+        all: Vec<IconChoice>,
+    },
     /// Tabs of the side bar, one to a line.
     Tabs(Vec<TabLine>),
     /// The small word over a panel.
@@ -182,6 +188,15 @@ pub enum Block {
     },
     /// The button that starts Prune again as administrator.
     Restart,
+}
+
+/// One icon to pick.
+#[derive(Debug, Clone, PartialEq)]
+pub struct IconChoice {
+    pub word: String,
+    pub look: appicon::Look,
+    pub on: bool,
+    pub msg: Msg,
 }
 
 /// One tab of the side bar.

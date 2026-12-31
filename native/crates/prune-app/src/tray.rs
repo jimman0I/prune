@@ -182,6 +182,16 @@ impl Tray {
         imp::create(tooltip).map(|icon| Tray { icon })
     }
 
+    /// Shows another picture: `size` by `size` straight RGBA.
+    pub fn show(&self, rgba: Vec<u8>, size: u32) {
+        #[cfg(windows)]
+        if let Ok(picture) = tray_icon::Icon::from_rgba(rgba, size, size) {
+            let _ = self.icon.set_icon(Some(picture));
+        }
+        #[cfg(not(windows))]
+        let _ = (rgba, size);
+    }
+
     /// Says something else in the tooltip.
     pub fn say(&self, tooltip: &str) {
         #[cfg(windows)]
