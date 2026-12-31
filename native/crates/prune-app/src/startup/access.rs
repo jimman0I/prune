@@ -55,7 +55,7 @@ fn entry(s: &Startup, item: &Entry, c: &Ctx, shown: Shown) -> [Item<Msg>; 2] {
     ]
 }
 
-pub fn page(s: &Startup, c: &Ctx, shown: Shown) -> Vec<Item<Msg>> {
+pub fn page(s: &Startup, c: &Ctx, shown: Shown, order: &[String]) -> Vec<Item<Msg>> {
     // Always there, so that a change in them is read as one.
     let mut out = vec![
         Item::text(c.t("startup.subtitle")),
@@ -71,7 +71,7 @@ pub fn page(s: &Startup, c: &Ctx, shown: Shown) -> Vec<Item<Msg>> {
         out.push(Item::button(c.t("startup.add.button"), Some(Msg::Add)));
         out.push(Item::button(c.t("startup.export.button"), Some(Msg::ExportMenu)));
     }
-    let (groups, away) = shown_groups(s, c);
+    let (groups, away) = shown_groups(s, c, order);
     out.extend(folded_note(away, c).map(Item::text));
     let mut room = MAX_ROWS / 2;
     for group in groups {

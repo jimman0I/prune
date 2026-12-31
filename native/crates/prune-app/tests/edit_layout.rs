@@ -156,3 +156,45 @@ fn a_column_is_hidden_or_moved_on_startup() {
     assert!(!labels(&a, Role::Button).contains(&"Move up: Startup name".to_owned()));
     assert!(labels(&a, Role::Button).contains(&"Move up: Publisher".to_owned()));
 }
+
+fn deep_clean() -> App {
+    prune_app::render::deep_clean_app(prune_app::deep_clean::fixture::Shot::Scanned, &Options::default())
+}
+
+/// The names of the group lines in the editor, top to bottom.
+fn groups_listed(a: &App) -> Vec<String> {
+    let moves = labels(a, Role::Button);
+    moves.iter().filter_map(|l| l.strip_prefix("Move up: ").map(str::to_owned)).collect()
+}
+
+#[test]
+fn a_group_moves_on_deep_clean_and_cannot_be_hidden() {
+    let mut a = deep_clean();
+    send(&mut a, Msg::Arrange);
+    let before = groups_listed(&a);
+    let (first, second) = (before[0].clone(), before[1].clone());
+    send(&mut a, Msg::ShiftGroup(1, -1));
+    assert_eq!(&groups_listed(&a)[..2], &[second.clone(), first.clone()]);
+    send(&mut a, Msg::Arrange);
+    let y = |a: &App, said: &str| place(a, said).map(|at| at.y);
+    assert!(y(&a, &second).unwrap() < y(&a, &first).unwrap());
+    // No switch: what is ticked in a group would still be cleaned. The only
+    // checkbox with its name is the tree's own.
+    let ticks = |a: &App| labels(a, Role::CheckBox).iter().filter(|l| **l == second).count();
+    let closed = ticks(&a);
+    send(&mut a, Msg::Arrange);
+    assert_eq!(ticks(&a), closed);
+    send(&mut a, Msg::Reset);
+    assert_eq!(groups_listed(&a), before);
+}
+
+#[test]
+fn a_group_moves_on_startup() {
+    let mut a = startup();
+    send(&mut a, Msg::Arrange);
+    let columns = 4;
+    let groups = |a: &App| groups_listed(a)[columns..].to_vec();
+    let before = groups(&a);
+    send(&mut a, Msg::ShiftGroup(1, -1));
+    assert_eq!(&groups(&a)[..2], &[before[1].clone(), before[0].clone()]);
+}

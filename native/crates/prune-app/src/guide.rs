@@ -28,6 +28,8 @@ pub enum Msg {
     Arrange,
     /// One place up (`-1`) or down (`1`).
     Shift(Part, &'static str, i8),
+    /// The group at this place in the editor, one up or down.
+    ShiftGroup(usize, i8),
     /// Hides a card or a column, or shows it again.
     Show(Part, &'static str),
     /// Half width, or full again.
@@ -68,7 +70,7 @@ impl Guide {
             Msg::More => self.unfolded = !self.unfolded,
             Msg::Arrange => self.arranging = !self.arranging,
             // What is kept is the app's to change.
-            Msg::Shift(..) | Msg::Show(..) | Msg::Half(..) | Msg::Reset => {}
+            Msg::Shift(..) | Msg::ShiftGroup(..) | Msg::Show(..) | Msg::Half(..) | Msg::Reset => {}
         }
     }
 
@@ -92,14 +94,21 @@ fn about(screen: Screen, catalog: &Catalog) -> String {
 }
 
 /// The strip for a screen reader, in the order it is drawn.
-pub fn access(guide: &Guide, screen: Screen, folds: bool, settings: &Settings, catalog: &Catalog) -> Vec<Item<Msg>> {
+pub fn access(
+    guide: &Guide,
+    screen: Screen,
+    folds: bool,
+    settings: &Settings,
+    groups: &arrange::Groups,
+    catalog: &Catalog,
+) -> Vec<Item<Msg>> {
     let choices = guide.choices(screen, folds, catalog);
     let mut out: Vec<Item<Msg>> = choices.into_iter().map(|(word, _, msg)| Item::button(word, Some(msg))).collect();
     if guide.open {
         out.push(Item::live(about(screen, catalog)));
     }
     if guide.arranging {
-        out.extend(arrange::access(settings, screen, catalog));
+        out.extend(arrange::access(settings, screen, groups, catalog));
     }
     out
 }
@@ -109,6 +118,7 @@ pub fn view<'a>(
     screen: Screen,
     folds: bool,
     settings: &Settings,
+    groups: &arrange::Groups,
     catalog: &'a Catalog,
     p: &'static Palette,
 ) -> Element<'a, Msg> {
@@ -129,7 +139,7 @@ pub fn view<'a>(
         out = out.push(panel);
     }
     if guide.arranging {
-        out = out.push(arrange::view(settings, screen, catalog, p));
+        out = out.push(arrange::view(settings, screen, groups, catalog, p));
     }
     let pad = Padding { top: 10.0, right: PAGE_PAD_X, bottom: 0.0, left: PAGE_PAD_X };
     container(out).padding(pad).width(Length::Fill).into()

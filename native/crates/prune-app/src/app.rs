@@ -861,7 +861,8 @@ impl App {
         if dialog.is_some() || self.update_is_open() {
             return (dialog, page);
         }
-        let items = crate::guide::access(&self.guide, self.screen, self.folds(), &self.settings, &self.catalog);
+        let (folds, groups) = (self.folds(), self.layout_groups());
+        let items = crate::guide::access(&self.guide, self.screen, folds, &self.settings, &groups, &self.catalog);
         let mut strip = crate::access::lay(items.into_iter().map(|i| i.map(&Message::Guide)).collect(), "guide");
         strip.nodes.extend(page.nodes);
         strip.top.extend(page.top);
@@ -1357,6 +1358,42 @@ impl App {
         std::array::from_fn(|_| shown.next())
     }
 
+    /// The groups of this screen's list, as Prune orders them.
+    fn own_groups(&self) -> Vec<String> {
+        match self.screen {
+            Screen::DeepClean => self.deep_clean.groups.iter().flatten().map(|g| g.category.clone()).collect(),
+            Screen::Startup => self.startup.groups().into_iter().map(|g| g.key).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The Startup groups' keys where Edit layout has them.
+    pub(super) fn startup_order(&self) -> Vec<String> {
+        let own: Vec<String> = self.startup.groups().into_iter().map(|g| g.key).collect();
+        let own: Vec<&str> = own.iter().map(String::as_str).collect();
+        let order = crate::layout::group_order(&self.settings, Screen::Startup, &own);
+        order.into_iter().map(str::to_owned).collect()
+    }
+
+    /// The groups Edit layout lists: the ones on this screen, in order.
+    fn layout_groups(&self) -> Vec<(String, String)> {
+        match self.screen {
+            Screen::DeepClean => {
+                let env = crate::deep_clean::Env { settings: &self.settings, catalog: self.catalog, now_ms: 0 };
+                let name = |id: &str| crate::deep_clean::words::category_name(&self.catalog, id);
+                let all = self.deep_clean.categories(&env);
+                all.into_iter().map(|id| (id.to_owned(), name(id))).collect()
+            }
+            Screen::Startup => {
+                let c = self.disk_map_ctx();
+                let (groups, _) = crate::startup::page::shown_groups(&self.startup, &c, &self.startup_order());
+                let name = |g: &_| crate::startup::page::group_label(g, &c);
+                groups.into_iter().map(|g| (g.key.clone(), name(&g))).collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
     /// The saved layout after `msg`, where it changes it.
     fn arranged(&self, msg: crate::guide::Msg) -> Option<Value> {
         use crate::guide::Msg;
@@ -1367,6 +1404,13 @@ impl App {
             Msg::Show(part, id) => layout::hiding(settings, screen, part, id),
             Msg::Half(id) => layout::halved(settings, screen, id),
             Msg::Reset => layout::reset(settings, screen),
+            Msg::ShiftGroup(at, by) => {
+                let visible = self.layout_groups();
+                let visible: Vec<&str> = visible.iter().map(|(id, _)| id.as_str()).collect();
+                let own = self.own_groups();
+                let own: Vec<&str> = own.iter().map(String::as_str).collect();
+                layout::moved_group(settings, screen, &own, &visible, visible.get(at)?, by)
+            }
             Msg::Explain | Msg::More | Msg::Arrange => return None,
         })
     }
@@ -2790,7 +2834,8 @@ impl App {
             let ctx = self.disk_map_ctx();
             crate::duplicates::page::view(&self.duplicates, self.recent_folders(), ctx).map(Message::Duplicates)
         } else if self.screen == Screen::Startup {
-            crate::startup::page::view(&self.startup, self.disk_map_ctx(), self.startup_columns()).map(Message::Startup)
+            let (columns, order) = (self.startup_columns(), self.startup_order());
+            crate::startup::page::view(&self.startup, self.disk_map_ctx(), columns, order).map(Message::Startup)
         } else if self.screen == Screen::BrokenShortcuts {
             crate::broken_links::page::view(&self.broken, self.disk_map_ctx()).map(Message::BrokenLinks)
         } else if self.screen == Screen::Installer {
@@ -2829,7 +2874,8 @@ impl App {
         let content: Element<'_, Message> = if self.update_is_open() {
             content
         } else {
-            let strip = crate::guide::view(&self.guide, self.screen, self.folds(), &self.settings, &self.catalog, p);
+            let (folds, groups) = (self.folds(), self.layout_groups());
+            let strip = crate::guide::view(&self.guide, self.screen, folds, &self.settings, &groups, &self.catalog, p);
             column![strip.map(Message::Guide), content].width(Length::Fill).height(Length::Fill).into()
         };
         let menu: Element<'_, Message> = match &self.applications.menu {

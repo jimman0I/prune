@@ -581,7 +581,15 @@ impl DeepClean {
                 out.push(Shown { category: &group.category, rows, of });
             }
         }
+        let order = self.categories(env);
+        out.sort_by_key(|g| order.iter().position(|c| *c == g.category));
         out
+    }
+
+    /// Every category, in the order Edit layout has them.
+    pub fn categories(&self, env: &Env) -> Vec<&str> {
+        let own: Vec<&str> = self.groups.iter().flatten().map(|g| g.category.as_str()).collect();
+        crate::layout::group_order(env.settings, crate::screen::Screen::DeepClean, &own)
     }
 
     pub fn tick(&self, rows: &[&Row]) -> Tick {

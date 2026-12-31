@@ -77,9 +77,10 @@ pub fn pieces(screen: Screen, part: Part) -> &'static [Piece] {
     }
 }
 
-/// Whether `screen` has anything Edit layout can change.
+/// Whether `screen` has anything Edit layout can change. The groups of Deep
+/// Clean and Startup are read from the PC, so they are not pieces.
 pub fn arrangeable(screen: Screen) -> bool {
-    [Part::Cards, Part::Columns, Part::Groups].into_iter().any(|part| !pieces(screen, part).is_empty())
+    screen == Screen::DeepClean || [Part::Cards, Part::Columns].into_iter().any(|part| !pieces(screen, part).is_empty())
 }
 
 /// A piece where it is now.
@@ -95,29 +96,60 @@ fn saved<'a>(settings: &'a Settings, screen: Screen, part: Part, list: &str) -> 
     at.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect()
 }
 
-/// Everything of a kind, in the person's order. One the saved order does not
-/// know, being newer than it, goes after its neighbour in Prune's own.
-pub fn arranged(settings: &Settings, screen: Screen, part: Part) -> Vec<Placed> {
-    let own = pieces(screen, part);
-    let mut order: Vec<&'static Piece> = Vec::new();
-    for id in saved(settings, screen, part, "order") {
-        if let Some(piece) = own.iter().find(|p| p.id == id).filter(|p| !order.contains(p)) {
-            order.push(piece);
+/// `own`, Prune's order, as the saved order has it. One the saved order does
+/// not know, being newer than it, goes after its neighbour in Prune's own.
+pub fn ordered<'a>(own: &[&'a str], saved: &[&str]) -> Vec<&'a str> {
+    let mut order: Vec<&str> = Vec::new();
+    for id in saved {
+        if let Some(mine) = own.iter().find(|o| *o == id).filter(|o| !order.contains(o)) {
+            order.push(mine);
         }
     }
-    for (i, piece) in own.iter().enumerate() {
-        if order.contains(&piece) {
+    for (i, id) in own.iter().enumerate() {
+        if order.contains(id) {
             continue;
         }
-        let before = own[..i].iter().rev().find_map(|p| order.iter().position(|o| *o == p));
-        order.insert(before.map_or(0, |at| at + 1), piece);
+        let before = own[..i].iter().rev().find_map(|p| order.iter().position(|o| o == p));
+        order.insert(before.map_or(0, |at| at + 1), id);
     }
+    order
+}
+
+/// Everything of a kind, in the person's order.
+pub fn arranged(settings: &Settings, screen: Screen, part: Part) -> Vec<Placed> {
+    let own = pieces(screen, part);
+    let ids: Vec<&'static str> = own.iter().map(|p| p.id).collect();
     let hidden = saved(settings, screen, part, "hidden");
     let half = saved(settings, screen, part, "half");
-    order
+    ordered(&ids, &saved(settings, screen, part, "order"))
         .into_iter()
+        .filter_map(|id| own.iter().find(|p| p.id == id))
         .map(|piece| Placed { piece, hidden: hidden.contains(&piece.id), half: half.contains(&piece.id) })
         .collect()
+}
+
+/// The groups of a list in the person's order. `own` is what there is today,
+/// as Prune orders it.
+pub fn group_order<'a>(settings: &Settings, screen: Screen, own: &[&'a str]) -> Vec<&'a str> {
+    ordered(own, &saved(settings, screen, Part::Groups, "order"))
+}
+
+/// The group `id` past the one above (`-1`) or below (`1`) it. `visible` are
+/// the ones on screen: a group put away is stepped over.
+pub fn moved_group(settings: &Settings, screen: Screen, own: &[&str], visible: &[&str], id: &str, by: i8) -> Value {
+    let mut order = group_order(settings, screen, own);
+    let at = visible.iter().position(|v| *v == id);
+    let past = at.and_then(|at| visible.get(at.checked_add_signed(by.into())?));
+    if let (Some(from), Some(to)) =
+        (order.iter().position(|o| *o == id), past.and_then(|past| order.iter().position(|o| o == past)))
+    {
+        let taken = order.remove(from);
+        order.insert(to, taken);
+    }
+    if order == own {
+        order.clear();
+    }
+    with(settings, screen, Part::Groups, "order", order)
 }
 
 /// The ones that show, in order.
@@ -127,10 +159,12 @@ pub fn shown(settings: &Settings, screen: Screen, part: Part) -> Vec<&'static st
 
 /// Whether anything of `screen` is not as Prune has it.
 pub fn changed(settings: &Settings, screen: Screen) -> bool {
-    [Part::Cards, Part::Columns, Part::Groups].into_iter().any(|part| {
-        let now = arranged(settings, screen, part);
-        now.iter().any(|p| p.hidden || p.half) || !now.iter().map(|p| p.piece).eq(pieces(screen, part))
-    })
+    let regrouped = !saved(settings, screen, Part::Groups, "order").is_empty();
+    regrouped
+        || [Part::Cards, Part::Columns].into_iter().any(|part| {
+            let now = arranged(settings, screen, part);
+            now.iter().any(|p| p.hidden || p.half) || !now.iter().map(|p| p.piece).eq(pieces(screen, part))
+        })
 }
 
 /// The whole saved value with one list of one screen set; an empty one is

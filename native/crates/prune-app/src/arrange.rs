@@ -33,11 +33,14 @@ struct Line {
     down: Option<Msg>,
 }
 
+/// The groups on screen, as they are ordered: each one's id and its name.
+pub type Groups = [(String, String)];
+
 /// Each kind of thing `screen` has, under its name.
-fn parts(settings: &Settings, screen: Screen, catalog: &Catalog) -> Vec<(String, Vec<Line>)> {
+fn parts(settings: &Settings, screen: Screen, groups: &Groups, catalog: &Catalog) -> Vec<(String, Vec<Line>)> {
     let word = |key: &str| catalog.t(key, &[]);
-    let kinds = [(Part::Cards, "layout.cards"), (Part::Columns, "layout.columns"), (Part::Groups, "layout.groups")];
-    kinds
+    let kinds = [(Part::Cards, "layout.cards"), (Part::Columns, "layout.columns")];
+    let mut out: Vec<(String, Vec<Line>)> = kinds
         .into_iter()
         .filter_map(|(part, heading)| {
             let all = layout::arranged(settings, screen, part);
@@ -48,7 +51,7 @@ fn parts(settings: &Settings, screen: Screen, catalog: &Catalog) -> Vec<(String,
                 Line {
                     name: word(placed.piece.name),
                     shown: !placed.hidden,
-                    show: (part != Part::Groups).then_some(Msg::Show(part, id)),
+                    show: Some(Msg::Show(part, id)),
                     half: halves.then_some((placed.half, Msg::Half(id))),
                     up: (at > 0).then_some(Msg::Shift(part, id, -1)),
                     down: (at < last).then_some(Msg::Shift(part, id, 1)),
@@ -56,7 +59,21 @@ fn parts(settings: &Settings, screen: Screen, catalog: &Catalog) -> Vec<(String,
             });
             Some((word(heading), lines.collect()))
         })
-        .collect()
+        .collect();
+    if let Some(last) = groups.len().checked_sub(1) {
+        // No switch: what is ticked in a group that was hidden would still be
+        // cleaned.
+        let lines = groups.iter().enumerate().map(|(at, (_, name))| Line {
+            name: name.clone(),
+            shown: true,
+            show: None,
+            half: None,
+            up: (at > 0).then_some(Msg::ShiftGroup(at, -1)),
+            down: (at < last).then_some(Msg::ShiftGroup(at, 1)),
+        });
+        out.push((word("layout.groups"), lines.collect()));
+    }
+    out
 }
 
 fn move_word(catalog: &Catalog, up: bool, name: &str) -> String {
@@ -65,9 +82,9 @@ fn move_word(catalog: &Catalog, up: bool, name: &str) -> String {
 }
 
 /// The editor for a screen reader.
-pub fn access(settings: &Settings, screen: Screen, catalog: &Catalog) -> Vec<Item<Msg>> {
+pub fn access(settings: &Settings, screen: Screen, groups: &Groups, catalog: &Catalog) -> Vec<Item<Msg>> {
     let mut out = Vec::new();
-    for (heading, lines) in parts(settings, screen, catalog) {
+    for (heading, lines) in parts(settings, screen, groups, catalog) {
         let mut items = Vec::new();
         for line in lines {
             if let Some(show) = line.show {
@@ -117,10 +134,16 @@ fn line<'a>(line: Line, half: &str, p: &'static Palette) -> Element<'a, Msg> {
     all.into()
 }
 
-pub fn view<'a>(settings: &Settings, screen: Screen, catalog: &Catalog, p: &'static Palette) -> Element<'a, Msg> {
+pub fn view<'a>(
+    settings: &Settings,
+    screen: Screen,
+    groups: &Groups,
+    catalog: &Catalog,
+    p: &'static Palette,
+) -> Element<'a, Msg> {
     let half = catalog.t("layout.half", &[]);
     let mut list = Column::new().spacing(2);
-    for (heading, lines) in parts(settings, screen, catalog) {
+    for (heading, lines) in parts(settings, screen, groups, catalog) {
         let heading = plain(heading, 12.0).color(p.text_muted).font(geist(font::Weight::Medium));
         list = list.push(container(heading).padding([4.0, 0.0]));
         list = list.extend(lines.into_iter().map(|l| line(l, &half, p)));

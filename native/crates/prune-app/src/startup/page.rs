@@ -90,17 +90,17 @@ pub fn arranged_widths(width: f32, wide: bool, shown: Shown) -> Widths {
     Widths { name, command, description: of("description"), publisher, order }
 }
 
-pub fn view<'a>(s: &'a Startup, c: Ctx<'a>, shown: Shown) -> Element<'a, Msg> {
+pub fn view<'a>(s: &'a Startup, c: Ctx<'a>, shown: Shown, order: Vec<String>) -> Element<'a, Msg> {
     responsive(move |size| {
         let width = size.width - 2.0 * PAGE_PAD_X;
         let columns = arranged_widths(width, size.width + COLLAPSED_WIDTH >= WIDE, shown);
-        let page = container(body(s, c, columns)).padding(page_padding());
+        let page = container(body(s, c, columns, &order)).padding(page_padding());
         parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
     })
     .into()
 }
 
-fn body<'a>(s: &'a Startup, c: Ctx<'a>, w: Widths) -> Element<'a, Msg> {
+fn body<'a>(s: &'a Startup, c: Ctx<'a>, w: Widths, order: &[String]) -> Element<'a, Msg> {
     let p = c.palette;
     let title = text(c.t("startup.title"))
         .size(30)
@@ -123,7 +123,7 @@ fn body<'a>(s: &'a Startup, c: Ctx<'a>, w: Widths) -> Element<'a, Msg> {
         .align_x(Alignment::Center);
         return out.push(panel(container(lines).center_x(Length::Fill), p).padding(32)).into();
     }
-    let (groups, away) = shown_groups(s, &c);
+    let (groups, away) = shown_groups(s, &c, order);
     let list = if groups.is_empty() {
         let words = label(no_matches(s, &c), 13.0, p.text_secondary);
         panel(container(words).center_x(Length::Fill), p).padding(24).into()
@@ -165,8 +165,10 @@ pub fn no_matches(s: &Startup, c: &Ctx) -> String {
 
 /// The groups on show, and how many entries are put away with the folded ones:
 /// services and scheduled tasks. A search looks through everything.
-pub fn shown_groups(s: &Startup, c: &Ctx) -> (Vec<Group>, usize) {
+pub fn shown_groups(s: &Startup, c: &Ctx, order: &[String]) -> (Vec<Group>, usize) {
     let mut groups = s.groups();
+    // Where Edit layout has put them.
+    groups.sort_by_key(|g| order.iter().position(|key| *key == g.key));
     if !c.folded || !s.query.trim().is_empty() {
         return (groups, 0);
     }
