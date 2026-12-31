@@ -8,7 +8,7 @@ use iced::{Font, Pixels, Rectangle, Size};
 use prune_app::app::{App, Message};
 use prune_app::dashboard::fixture::Shot;
 use prune_app::guide::Msg;
-use prune_app::layout::Part;
+use prune_app::layout::{Part, Sizing};
 use prune_app::render::{Options, dashboard_app};
 
 fn app() -> App {
@@ -197,4 +197,40 @@ fn a_group_moves_on_startup() {
     let before = groups(&a);
     send(&mut a, Msg::ShiftGroup(1, -1));
     assert_eq!(&groups(&a)[..2], &[before[1].clone(), before[0].clone()]);
+}
+
+fn disk_map() -> App {
+    prune_app::render::disk_map_app(prune_app::disk_map::fixture::Shot::Scanned, &Options::default())
+}
+
+#[test]
+fn a_disk_map_panel_is_hidden_moved_and_sized() {
+    let mut a = disk_map();
+    let y = |a: &App, said: &str| place(a, said).map(|at| at.y);
+    let types = "By file type";
+    assert!(y(&a, types).is_some());
+    send(&mut a, Msg::Show(Part::Cards, "types"));
+    assert_eq!(y(&a, types), None);
+    send(&mut a, Msg::Arrange);
+    let radios = labels(&a, Role::RadioButton);
+    for wanted in ["Folder list: Small", "Folder list: Large", "Map: Small", "Map: Large"] {
+        assert!(radios.contains(&wanted.to_owned()), "{wanted} in {radios:?}");
+    }
+    assert!(!radios.contains(&"By file type: Small".to_owned()));
+    send(&mut a, Msg::Size("map", Sizing::Large));
+    send(&mut a, Msg::Reset);
+    assert!(y(&a, types).is_some());
+}
+
+#[test]
+fn a_column_is_hidden_or_moved_on_the_disk_map() {
+    let mut a = disk_map();
+    let x = |a: &App, said: &str| place(a, said).map(|at| at.x);
+    assert!(x(&a, "Size").unwrap() < x(&a, "Modified").unwrap());
+    send(&mut a, Msg::Show(Part::Columns, "items"));
+    assert_eq!(x(&a, "Items"), None);
+    for _ in 0..6 {
+        send(&mut a, Msg::Shift(Part::Columns, "modified", -1));
+    }
+    assert!(x(&a, "Modified").unwrap() < x(&a, "Size").unwrap());
 }

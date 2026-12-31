@@ -9,7 +9,9 @@ use prune_core::i18n::FluentValue;
 
 use super::dialogs::{self, Comparing, Dialog, Saved};
 use super::state::{DiskMap, Msg, View};
-use super::table::{Ctx, FILE_SORTS, columns, empty_words, file_sort_word, heading, types_footer, value};
+use super::table::{
+    Ctx, FILE_SORTS, Shape, arranged_columns, empty_words, file_sort_word, heading, types_footer, value,
+};
 use super::words::{day, moment, row_name, signed};
 use super::{page, scan};
 use crate::access::{Item, MAX_ROWS};
@@ -20,7 +22,7 @@ fn sorted(c: &Ctx, column: Column, s: &DiskMap) -> Item<Msg> {
 }
 
 /// Everything under the screen's heading.
-pub fn page(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
+pub fn page(s: &DiskMap, c: &Ctx, shape: Shape) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
     let mut out: Vec<Item<Msg>> = page::about(s, c).into_iter().map(Item::text).collect();
     if s.stats().is_some_and(|stats| !stats.complete) {
@@ -88,8 +90,13 @@ pub fn page(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
     out.push(Item::button(t("diskMapV3.export.csv"), Some(Msg::ExportCsv)));
     if s.view == View::Tree {
         out.push(Item::button(t("diskMapV3.export.png"), Some(Msg::ExportPng)));
-        out.extend(folders(s, c));
-        out.extend(types(s, c).filter(|_| !c.folded));
+        for panel in shape.panels.into_iter().flatten() {
+            match panel {
+                "table" => out.extend(folders(s, c, shape)),
+                "types" => out.extend(types(s, c).filter(|_| !c.folded)),
+                _ => {}
+            }
+        }
     } else {
         out.extend(files(s, c));
     }
@@ -168,12 +175,13 @@ fn growth(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
     out
 }
 
-fn folders(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
+fn folders(s: &DiskMap, c: &Ctx, shape: Shape) -> Vec<Item<Msg>> {
     let rows = s.table();
     if rows.is_empty() {
         return vec![Item::text(empty_words(s, c, "diskMap.folderTable.empty"))];
     }
-    let shown = columns(f32::INFINITY, rows.iter().any(|r| r.allocated.is_some()), c.folded);
+    let allocated = rows.iter().any(|r| r.allocated.is_some());
+    let shown = arranged_columns(f32::INFINITY, allocated, c.folded, &shape.columns);
     let mut out = vec![sorted(c, Column::Name, s)];
     out.extend(shown.iter().map(|(column, _)| sorted(c, *column, s)));
     for r in rows.into_iter().take(MAX_ROWS) {

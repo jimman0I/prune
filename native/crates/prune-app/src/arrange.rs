@@ -10,7 +10,7 @@ use crate::access::Item;
 use crate::applications::widgets::{icon, plain};
 use crate::dashboard::page::{small, small_primary};
 use crate::guide::Msg;
-use crate::layout::{self, Part};
+use crate::layout::{self, Part, Sizing};
 use crate::screen::{Screen, geist};
 use crate::settings::switch::switch;
 use crate::soft::{Face, Look, SoftButton, mix};
@@ -29,6 +29,8 @@ struct Line {
     /// The switch: groups have none, as what is ticked in one still counts.
     show: Option<Msg>,
     half: Option<(bool, Msg)>,
+    /// A panel that can be made small or large: its id and how it is.
+    size: Option<(&'static str, Sizing)>,
     up: Option<Msg>,
     down: Option<Msg>,
 }
@@ -36,23 +38,43 @@ struct Line {
 /// The groups on screen, as they are ordered: each one's id and its name.
 pub type Groups = [(String, String)];
 
-/// Each kind of thing `screen` has, under its name.
-fn parts(settings: &Settings, screen: Screen, groups: &Groups, catalog: &Catalog) -> Vec<(String, Vec<Line>)> {
+const SIZES: [(Sizing, &str); 3] =
+    [(Sizing::Small, "layout.small"), (Sizing::Medium, "layout.medium"), (Sizing::Large, "layout.large")];
+
+/// Each kind of thing `screen` has, under its name. Simple leaves out what it
+/// does not draw on the Disk Map.
+fn parts(
+    settings: &Settings,
+    screen: Screen,
+    groups: &Groups,
+    simple: bool,
+    catalog: &Catalog,
+) -> Vec<(String, Vec<Line>)> {
     let word = |key: &str| catalog.t(key, &[]);
+    let drawn = |id: &str| {
+        !(simple && screen == Screen::DiskMap)
+            || !matches!(id, "types" | "allocated" | "items" | "files" | "folders" | "modified")
+    };
     let kinds = [(Part::Cards, "layout.cards"), (Part::Columns, "layout.columns")];
     let mut out: Vec<(String, Vec<Line>)> = kinds
         .into_iter()
         .filter_map(|(part, heading)| {
-            let all = layout::arranged(settings, screen, part);
+            let mut all = layout::arranged(settings, screen, part);
+            all.retain(|placed| drawn(placed.piece.id));
             let last = all.len().checked_sub(1)?;
             let lines = all.iter().enumerate().map(|(at, placed)| {
                 let id = placed.piece.id;
                 let halves = screen == Screen::Dashboard && part == Part::Cards;
                 Line {
-                    name: word(placed.piece.name),
+                    name: if placed.piece.name.contains('.') {
+                        word(placed.piece.name)
+                    } else {
+                        placed.piece.name.to_owned()
+                    },
                     shown: !placed.hidden,
                     show: Some(Msg::Show(part, id)),
                     half: halves.then_some((placed.half, Msg::Half(id))),
+                    size: (part == Part::Cards && layout::sizable(screen, id)).then_some((id, placed.size)),
                     up: (at > 0).then_some(Msg::Shift(part, id, -1)),
                     down: (at < last).then_some(Msg::Shift(part, id, 1)),
                 }
@@ -68,6 +90,7 @@ fn parts(settings: &Settings, screen: Screen, groups: &Groups, catalog: &Catalog
             shown: true,
             show: None,
             half: None,
+            size: None,
             up: (at > 0).then_some(Msg::ShiftGroup(at, -1)),
             down: (at < last).then_some(Msg::ShiftGroup(at, 1)),
         });
@@ -82,9 +105,9 @@ fn move_word(catalog: &Catalog, up: bool, name: &str) -> String {
 }
 
 /// The editor for a screen reader.
-pub fn access(settings: &Settings, screen: Screen, groups: &Groups, catalog: &Catalog) -> Vec<Item<Msg>> {
+pub fn access(settings: &Settings, screen: Screen, groups: &Groups, simple: bool, catalog: &Catalog) -> Vec<Item<Msg>> {
     let mut out = Vec::new();
-    for (heading, lines) in parts(settings, screen, groups, catalog) {
+    for (heading, lines) in parts(settings, screen, groups, simple, catalog) {
         let mut items = Vec::new();
         for line in lines {
             if let Some(show) = line.show {
@@ -93,6 +116,12 @@ pub fn access(settings: &Settings, screen: Screen, groups: &Groups, catalog: &Ca
             if let Some((on, msg)) = line.half {
                 let name = format!("{}: {}", catalog.t("layout.half", &[]), line.name);
                 items.push(Item::check(name, on.into(), Some(msg)));
+            }
+            if let Some((id, now)) = line.size {
+                items.extend(SIZES.map(|(size, key)| {
+                    let name = format!("{}: {}", line.name, catalog.t(key, &[]));
+                    Item::radio(name, size == now, Some(Msg::Size(id, size)))
+                }));
             }
             items.push(Item::button(move_word(catalog, true, &line.name), line.up));
             items.push(Item::button(move_word(catalog, false, &line.name), line.down));
@@ -105,7 +134,7 @@ pub fn access(settings: &Settings, screen: Screen, groups: &Groups, catalog: &Ca
     out
 }
 
-fn line<'a>(line: Line, half: &str, p: &'static Palette) -> Element<'a, Msg> {
+fn line<'a>(line: Line, half: &str, sizes: &[(Sizing, String)], p: &'static Palette) -> Element<'a, Msg> {
     let face = |fill: Color, ink: Color| Face { fill, border: Color::TRANSPARENT, ink };
     let quiet = Look {
         rest: face(Color::TRANSPARENT, p.text_secondary),
@@ -121,6 +150,15 @@ fn line<'a>(line: Line, half: &str, p: &'static Palette) -> Element<'a, Msg> {
     if let Some((on, msg)) = line.half {
         let word = plain(half.to_owned(), 12.0).font(geist(font::Weight::Medium));
         all = all.push(SoftButton::new(word, quiet).padding([6.0, 10.0]).selected(on).on_press(msg));
+    }
+    if let Some((id, now)) = line.size {
+        let mut three = row![].spacing(2);
+        for (size, word) in sizes {
+            let word = plain(word.clone(), 12.0).font(geist(font::Weight::Medium));
+            let chip = SoftButton::new(word, quiet).padding([6.0, 8.0]).selected(*size == now);
+            three = three.push(chip.on_press(Msg::Size(id, *size)));
+        }
+        all = all.push(three);
     }
     for (arrow, msg) in [(ARROW_UP, line.up), (ARROW_DOWN, line.down)] {
         let ink = if msg.is_some() { p.text_secondary } else { mix(p.bg_base, p.text_muted, 0.4) };
@@ -138,15 +176,17 @@ pub fn view<'a>(
     settings: &Settings,
     screen: Screen,
     groups: &Groups,
+    simple: bool,
     catalog: &Catalog,
     p: &'static Palette,
 ) -> Element<'a, Msg> {
     let half = catalog.t("layout.half", &[]);
+    let sizes = SIZES.map(|(size, key)| (size, catalog.t(key, &[])));
     let mut list = Column::new().spacing(2);
-    for (heading, lines) in parts(settings, screen, groups, catalog) {
+    for (heading, lines) in parts(settings, screen, groups, simple, catalog) {
         let heading = plain(heading, 12.0).color(p.text_muted).font(geist(font::Weight::Medium));
         list = list.push(container(heading).padding([4.0, 0.0]));
-        list = list.extend(lines.into_iter().map(|l| line(l, &half, p)));
+        list = list.extend(lines.into_iter().map(|l| line(l, &half, &sizes, p)));
     }
     // Room for the scrollbar beside the switches.
     let list = scrollable(container(list).padding(iced::Padding { right: 16.0, ..iced::Padding::ZERO }));

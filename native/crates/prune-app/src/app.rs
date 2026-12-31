@@ -1403,6 +1403,7 @@ impl App {
             Msg::Shift(part, id, by) => layout::moved(settings, screen, part, id, by),
             Msg::Show(part, id) => layout::hiding(settings, screen, part, id),
             Msg::Half(id) => layout::halved(settings, screen, id),
+            Msg::Size(id, size) => layout::sized(settings, screen, id, size),
             Msg::Reset => layout::reset(settings, screen),
             Msg::ShiftGroup(at, by) => {
                 let visible = self.layout_groups();
@@ -2829,7 +2830,7 @@ impl App {
             crate::deep_clean::page::view(&self.deep_clean, self.deep_clean_ctx(), unix_ms(), narrow)
                 .map(Message::DeepClean)
         } else if self.screen == Screen::DiskMap {
-            crate::disk_map::page::view(&self.disk_map, self.disk_map_ctx()).map(Message::DiskMap)
+            crate::disk_map::page::view(&self.disk_map, self.disk_map_ctx(), self.disk_shape()).map(Message::DiskMap)
         } else if self.screen == Screen::Duplicates {
             let ctx = self.disk_map_ctx();
             crate::duplicates::page::view(&self.duplicates, self.recent_folders(), ctx).map(Message::Duplicates)

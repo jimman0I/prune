@@ -67,12 +67,44 @@ static STARTUP_COLUMNS: [Piece; 4] = [
     piece("status", "startup.columns.status"),
 ];
 
+/// The Disk Map's panels. The list and the map can be small or large.
+static DISK_PANELS: [Piece; 3] =
+    [piece("table", "layout.table"), piece("types", "diskMap.extensionPanel.header"), piece("map", "layout.map")];
+
+/// The Disk Map list's columns beside the folder's name. A name with no dot
+/// is said as it is.
+static DISK_COLUMNS: [Piece; 7] = [
+    piece("percent", "%"),
+    piece("size", "diskMap.folderTable.columns.size"),
+    piece("allocated", "diskMapV3.columns.allocated"),
+    piece("items", "diskMap.folderTable.columns.items"),
+    piece("files", "diskMap.folderTable.columns.files"),
+    piece("folders", "diskMap.folderTable.columns.folders"),
+    piece("modified", "diskMap.folderTable.columns.modified"),
+];
+
+/// How tall a panel is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Sizing {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+/// Whether the panel `id` of `screen` can be made small or large.
+pub fn sizable(screen: Screen, id: &str) -> bool {
+    screen == Screen::DiskMap && matches!(id, "table" | "map")
+}
+
 /// What `screen` has of `part`, in Prune's own order.
 pub fn pieces(screen: Screen, part: Part) -> &'static [Piece] {
     match (screen, part) {
         (Screen::Dashboard, Part::Cards) => &DASHBOARD_CARDS,
         (Screen::Applications, Part::Columns) => &APPLICATION_COLUMNS,
         (Screen::Startup, Part::Columns) => &STARTUP_COLUMNS,
+        (Screen::DiskMap, Part::Cards) => &DISK_PANELS,
+        (Screen::DiskMap, Part::Columns) => &DISK_COLUMNS,
         _ => &[],
     }
 }
@@ -89,6 +121,7 @@ pub struct Placed {
     pub piece: &'static Piece,
     pub hidden: bool,
     pub half: bool,
+    pub size: Sizing,
 }
 
 fn saved<'a>(settings: &'a Settings, screen: Screen, part: Part, list: &str) -> Vec<&'a str> {
@@ -121,10 +154,19 @@ pub fn arranged(settings: &Settings, screen: Screen, part: Part) -> Vec<Placed> 
     let ids: Vec<&'static str> = own.iter().map(|p| p.id).collect();
     let hidden = saved(settings, screen, part, "hidden");
     let half = saved(settings, screen, part, "half");
+    let (small, large) = (saved(settings, screen, part, "small"), saved(settings, screen, part, "large"));
+    let size = move |id: &str| match () {
+        () if small.contains(&id) => Sizing::Small,
+        () if large.contains(&id) => Sizing::Large,
+        () => Sizing::Medium,
+    };
     ordered(&ids, &saved(settings, screen, part, "order"))
         .into_iter()
         .filter_map(|id| own.iter().find(|p| p.id == id))
-        .map(|piece| Placed { piece, hidden: hidden.contains(&piece.id), half: half.contains(&piece.id) })
+        .map(|piece| {
+            let (hidden, half) = (hidden.contains(&piece.id), half.contains(&piece.id));
+            Placed { piece, hidden, half, size: size(piece.id) }
+        })
         .collect()
 }
 
@@ -163,7 +205,8 @@ pub fn changed(settings: &Settings, screen: Screen) -> bool {
     regrouped
         || [Part::Cards, Part::Columns].into_iter().any(|part| {
             let now = arranged(settings, screen, part);
-            now.iter().any(|p| p.hidden || p.half) || !now.iter().map(|p| p.piece).eq(pieces(screen, part))
+            now.iter().any(|p| p.hidden || p.half || p.size != Sizing::Medium)
+                || !now.iter().map(|p| p.piece).eq(pieces(screen, part))
         })
 }
 
@@ -223,6 +266,21 @@ pub fn hiding(settings: &Settings, screen: Screen, part: Part, id: &str) -> Valu
 /// Makes a card half width, or full again.
 pub fn halved(settings: &Settings, screen: Screen, id: &str) -> Value {
     flipped(settings, screen, Part::Cards, "half", id)
+}
+
+/// Makes the panel `id` small, medium or large.
+pub fn sized(settings: &Settings, screen: Screen, id: &str, size: Sizing) -> Value {
+    let mut next = settings.clone();
+    for (list, wanted) in [("small", Sizing::Small), ("large", Sizing::Large)] {
+        let mut ids = saved(&next, screen, Part::Cards, list);
+        ids.retain(|o| *o != id);
+        if wanted == size {
+            ids.push(id);
+        }
+        let all = with(&next, screen, Part::Cards, list, ids);
+        next.set_rest(KEY, all);
+    }
+    next.rest.get(KEY).cloned().unwrap_or(Value::Null)
 }
 
 /// Prune's own for `screen`.

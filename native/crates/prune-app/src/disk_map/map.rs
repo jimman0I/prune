@@ -85,13 +85,14 @@ pub fn cells(s: &DiskMap, catalog: &Catalog) -> Vec<Cell> {
 }
 
 /// `about` is what the map is of: a new one sweeps in.
-pub fn map<'a>(cells: Vec<Cell>, about: String, p: &'static Palette) -> Element<'a, Msg> {
-    Element::new(Map { cells, about, palette: p, still: false })
+pub fn map<'a>(cells: Vec<Cell>, about: String, height: f32, p: &'static Palette) -> Element<'a, Msg> {
+    Element::new(Map { cells, about, palette: p, still: false, height })
 }
 
 /// The map as an image, twice the size it is drawn at.
 pub fn picture(cells: Vec<Cell>, width: f32, p: &'static Palette, dark: bool) -> Picture {
-    let map: Element<'_, Msg> = Element::new(Map { cells, about: String::new(), palette: p, still: true });
+    let map: Element<'_, Msg> =
+        Element::new(Map { cells, about: String::new(), palette: p, still: true, height: HEIGHT });
     let size = Size::new((width.max(1.0) * 2.0) as u32, (HEIGHT * 2.0) as u32);
     draw_view(map, p, dark, size, 2.0, &[], None)
 }
@@ -101,6 +102,7 @@ struct Map {
     about: String,
     palette: &'static Palette,
     still: bool,
+    height: f32,
 }
 
 #[derive(Default)]
@@ -151,11 +153,11 @@ impl Widget<Msg, iced::Theme, iced::Renderer> for Map {
     }
 
     fn size(&self) -> Size<Length> {
-        Size::new(Length::Fill, Length::Fixed(HEIGHT))
+        Size::new(Length::Fill, Length::Fixed(self.height))
     }
 
     fn layout(&mut self, tree: &mut Tree, _: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
-        let node = layout::atomic(limits, Length::Fill, HEIGHT);
+        let node = layout::atomic(limits, Length::Fill, self.height);
         let sizes: Vec<u64> = self.cells.iter().map(|c| c.size).collect();
         tree.state.downcast_mut::<State>().rects = places(&sizes, node.size().width, node.size().height);
         node

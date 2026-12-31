@@ -11,7 +11,7 @@ use crate::access::Item;
 use crate::applications::view::PAGE_PAD_X;
 use crate::applications::widgets::{ghost_box, plain};
 use crate::arrange;
-use crate::layout::{self, Part};
+use crate::layout::{self, Part, Sizing};
 use crate::reading::reading;
 use crate::screen::{Screen, geist};
 use crate::theme::Palette;
@@ -34,6 +34,8 @@ pub enum Msg {
     Show(Part, &'static str),
     /// Half width, or full again.
     Half(&'static str),
+    /// A panel made small, medium or large.
+    Size(&'static str, Sizing),
     /// Prune's own layout.
     Reset,
 }
@@ -70,7 +72,7 @@ impl Guide {
             Msg::More => self.unfolded = !self.unfolded,
             Msg::Arrange => self.arranging = !self.arranging,
             // What is kept is the app's to change.
-            Msg::Shift(..) | Msg::ShiftGroup(..) | Msg::Show(..) | Msg::Half(..) | Msg::Reset => {}
+            Msg::Shift(..) | Msg::ShiftGroup(..) | Msg::Show(..) | Msg::Half(..) | Msg::Size(..) | Msg::Reset => {}
         }
     }
 
@@ -108,7 +110,7 @@ pub fn access(
         out.push(Item::live(about(screen, catalog)));
     }
     if guide.arranging {
-        out.extend(arrange::access(settings, screen, groups, catalog));
+        out.extend(arrange::access(settings, screen, groups, folds && !guide.unfolded, catalog));
     }
     out
 }
@@ -139,7 +141,7 @@ pub fn view<'a>(
         out = out.push(panel);
     }
     if guide.arranging {
-        out = out.push(arrange::view(settings, screen, groups, catalog, p));
+        out = out.push(arrange::view(settings, screen, groups, folds && !guide.unfolded, catalog, p));
     }
     let pad = Padding { top: 10.0, right: PAGE_PAD_X, bottom: 0.0, left: PAGE_PAD_X };
     container(out).padding(pad).width(Length::Fill).into()

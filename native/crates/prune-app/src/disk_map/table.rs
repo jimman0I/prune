@@ -9,14 +9,16 @@ use prune_core::disk::fold::extension_of;
 use prune_core::disk::view::{Column, FileRow, Row, Sort, What, measures_allocation};
 use prune_core::i18n::{Catalog, FluentValue, grouped_count};
 use prune_core::programs::view::format_bytes;
-use prune_core::settings::SizeUnits;
+use prune_core::settings::{Settings, SizeUnits};
 
-use super::map::color;
+use super::map::{self, color};
 use super::state::{DiskMap, Msg, TYPE_ROWS, View};
 use super::words::{day, figure, row_name};
 use crate::applications::view::scrollbar_style;
 use crate::applications::widgets::{ARROW_DOWN, ARROW_UP, IconHandle, icon, mono_label, mono_plain, plain, with_alpha};
+use crate::layout::{self, Part, Sizing};
 use crate::measure;
+use crate::screen::Screen;
 use crate::theme::Palette;
 use crate::uninstall::view::label;
 
@@ -75,18 +77,84 @@ pub fn panel<'a>(content: impl Into<Element<'a, Msg>>, p: &'static Palette) -> c
     })
 }
 
+/// How Edit layout has the Disk Map.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shape {
+    /// The panels that show, in order: "table", "types", "map".
+    pub panels: [Option<&'static str>; 3],
+    /// The columns that show, in order.
+    pub columns: [Option<Column>; 7],
+    pub table_height: f32,
+    pub map_height: f32,
+}
+
+impl Shape {
+    pub fn of(settings: &Settings) -> Shape {
+        let placed = layout::arranged(settings, Screen::DiskMap, Part::Cards);
+        let size = |id: &str| placed.iter().find(|p| p.piece.id == id).map_or_else(Sizing::default, |p| p.size);
+        let mut panels = placed.iter().filter(|p| !p.hidden).map(|p| p.piece.id);
+        let mut columns = layout::shown(settings, Screen::DiskMap, Part::Columns).into_iter().filter_map(column_named);
+        Shape {
+            panels: std::array::from_fn(|_| panels.next()),
+            columns: std::array::from_fn(|_| columns.next()),
+            table_height: table_height(size("table")),
+            map_height: match size("map") {
+                Sizing::Small => 280.0,
+                Sizing::Medium => map::HEIGHT,
+                Sizing::Large => 640.0,
+            },
+        }
+    }
+}
+
+/// The most the list's rows take.
+pub fn table_height(size: Sizing) -> f32 {
+    match size {
+        Sizing::Small => 312.0,
+        Sizing::Medium => ROWS_HEIGHT,
+        Sizing::Large => 832.0,
+    }
+}
+
+fn column_named(id: &str) -> Option<Column> {
+    Some(match id {
+        "percent" => Column::Percent,
+        "size" => Column::Size,
+        "allocated" => Column::Allocated,
+        "items" => Column::Items,
+        "files" => Column::Files,
+        "folders" => Column::Folders,
+        "modified" => Column::Modified,
+        _ => return None,
+    })
+}
+
 /// The figure columns that fit beside the name, each with its width: the first to
 /// go are the ones another column nearly says.
 pub fn columns(width: f32, allocated: bool, folded: bool) -> Vec<(Column, f32)> {
-    let mut all = vec![
-        (Column::Percent, 46.0),
-        (Column::Size, 76.0),
-        (Column::Allocated, 78.0),
-        (Column::Items, 58.0),
-        (Column::Files, 60.0),
-        (Column::Folders, 60.0),
-        (Column::Modified, 78.0),
+    let every = [
+        Column::Percent,
+        Column::Size,
+        Column::Allocated,
+        Column::Items,
+        Column::Files,
+        Column::Folders,
+        Column::Modified,
     ];
+    arranged_columns(width, allocated, folded, &every.map(Some))
+}
+
+/// The same with the columns Edit layout has showing, in its order.
+pub fn arranged_columns(width: f32, allocated: bool, folded: bool, shown: &[Option<Column>]) -> Vec<(Column, f32)> {
+    let wide = |column: Column| match column {
+        Column::Percent => 46.0,
+        Column::Size => 76.0,
+        Column::Allocated => 78.0,
+        Column::Items => 58.0,
+        Column::Files | Column::Folders => 60.0,
+        Column::Name | Column::Modified => 78.0,
+    };
+    let mut all: Vec<(Column, f32)> = shown.iter().flatten().map(|c| (*c, wide(*c))).collect();
     all.retain(|(c, _)| allocated || *c != Column::Allocated);
     all.retain(|(c, _)| !folded || matches!(c, Column::Percent | Column::Size));
     for spare in [Column::Items, Column::Folders, Column::Files, Column::Allocated, Column::Modified] {
@@ -145,14 +213,14 @@ pub fn empty_words(s: &DiskMap, c: &Ctx, key: &str) -> String {
     if s.filter.is_active() { c.a("diskMapV3.search.noMatches", s.search.trim()) } else { c.t(key) }
 }
 
-pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32) -> Element<'a, Msg> {
+pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, shape: Shape) -> Element<'a, Msg> {
     let p = c.palette;
     let rows = s.table();
     if rows.is_empty() {
         return note(empty_words(s, &c, "diskMap.folderTable.empty"), p);
     }
     let allocated = s.shown().is_some_and(|shown| measures_allocation(shown.node));
-    let columns = columns(width, allocated, c.folded);
+    let columns = arranged_columns(width, allocated, c.folded, &shape.columns);
     let name = name_width(width, &columns);
 
     let head = |column: Column, width: f32| -> Element<'a, Msg> {
@@ -181,7 +249,7 @@ pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32) -> Element<'a, M
 
     // Only the rows in sight are built: a folder can hold tens of thousands.
     let total = rows.len() as f32 * density::row(ROW);
-    let height = total.min(ROWS_HEIGHT);
+    let height = total.min(shape.table_height);
     let scroll = s.scrolled.min(total - height).max(0.0);
     let first = (scroll / density::row(ROW)) as usize;
     let last = (((scroll + height) / density::row(ROW)).ceil() as usize + 1).min(rows.len());

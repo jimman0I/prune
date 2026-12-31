@@ -6,7 +6,7 @@ use prune_core::disk::paths::breadcrumbs;
 use prune_core::i18n::grouped_count;
 
 use super::state::{DiskMap, Msg, View};
-use super::table::{Ctx, files, folder_table, legend, panel, types};
+use super::table::{Ctx, Shape, files, folder_table, legend, panel, types};
 use super::{map, scan};
 use crate::applications::view::{PAGE_PAD_X, page_padding};
 use crate::applications::widgets::{SEARCH, ghost, icon, mono_label, mono_plain, plain, with_alpha};
@@ -24,10 +24,10 @@ const WIDE: f32 = 1400.0;
 const TYPES: f32 = 360.0;
 const GAP: f32 = 16.0;
 
-pub fn view<'a>(s: &'a DiskMap, c: Ctx<'a>) -> Element<'a, Msg> {
+pub fn view<'a>(s: &'a DiskMap, c: Ctx<'a>, shape: Shape) -> Element<'a, Msg> {
     responsive(move |size| {
         let width = size.width - 2.0 * PAGE_PAD_X;
-        let page = container(body(s, c, width, size.width + COLLAPSED_WIDTH >= WIDE))
+        let page = container(body(s, c, width, size.width + COLLAPSED_WIDTH >= WIDE, shape))
             .padding(page_padding())
             .width(Length::Fill);
         parts::scroll(page, c.palette).id(PAGE_ID).height(Length::Fill).into()
@@ -35,7 +35,7 @@ pub fn view<'a>(s: &'a DiskMap, c: Ctx<'a>) -> Element<'a, Msg> {
     .into()
 }
 
-fn body<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, wide: bool) -> Element<'a, Msg> {
+fn body<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, wide: bool, shape: Shape) -> Element<'a, Msg> {
     let p = c.palette;
     let mut out = column![scan::under(header(s, c), 24.0)];
     if let Some(old) = s.old() {
@@ -86,21 +86,39 @@ fn body<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, wide: bool) -> Element<'a, M
         return out.push(files(s, c, width)).into();
     }
     let has_types = !c.folded && (!s.figures.breakdown.rows.is_empty() || s.counting);
-    let tables: Element<'a, Msg> = match (has_types, wide) {
-        (false, _) => folder_table(s, c, width),
-        (true, true) => row![
-            container(folder_table(s, c, width - TYPES - GAP)).width(width - TYPES - GAP),
-            container(types(s, c, TYPES)).width(TYPES)
-        ]
-        .spacing(GAP)
-        .into(),
-        (true, false) => column![folder_table(s, c, width), types(s, c, width)].spacing(GAP).into(),
-    };
-    out = out.push(scan::under(tables, GAP));
     let cells = map::cells(s, c.catalog);
-    if !cells.is_empty() {
-        let picture = map::map(cells, s.path.clone(), p);
-        out = out.push(panel(column![picture, legend(s, &c, width - 34.0)], p).padding(16));
+    let drawn = |id: &str| match id {
+        "types" => has_types,
+        "map" => !cells.is_empty(),
+        _ => true,
+    };
+    let panels: Vec<&str> = shape.panels.into_iter().flatten().filter(|id| drawn(id)).collect();
+    let mut cells = Some(cells);
+    let mut at = 0;
+    while let Some(&id) = panels.get(at) {
+        // The list and the types stand side by side where one follows the other.
+        let beside = wide && matches!((id, panels.get(at + 1)), ("table", Some(&"types")) | ("types", Some(&"table")));
+        let one = if beside {
+            let list = || -> Element<'a, Msg> {
+                container(folder_table(s, c, width - TYPES - GAP, shape)).width(width - TYPES - GAP).into()
+            };
+            let kinds = || -> Element<'a, Msg> { container(types(s, c, TYPES)).width(TYPES).into() };
+            let pair = if id == "table" { [list(), kinds()] } else { [kinds(), list()] };
+            at += 1;
+            iced::widget::Row::with_children(pair).spacing(GAP).into()
+        } else {
+            match id {
+                "table" => folder_table(s, c, width, shape),
+                "types" => types(s, c, width),
+                _ => {
+                    let cells = cells.take().unwrap_or_default();
+                    let picture = map::map(cells, s.path.clone(), shape.map_height, p);
+                    panel(column![picture, legend(s, &c, width - 34.0)], p).padding(16).into()
+                }
+            }
+        };
+        at += 1;
+        out = out.push(scan::under(one, GAP));
     }
     out.into()
 }

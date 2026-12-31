@@ -363,6 +363,8 @@ pub struct Shown<'a> {
 
 pub struct DiskMap {
     pub path: String,
+    /// The most the list's rows take, as Edit layout has it.
+    rows_height: f32,
     /// `None` until the drives have been read.
     pub drives: Option<Vec<DriveInfo>>,
     /// A fast scan per drive.
@@ -424,6 +426,7 @@ impl Default for DiskMap {
     fn default() -> DiskMap {
         DiskMap {
             path: String::new(),
+            rows_height: super::table::ROWS_HEIGHT,
             drives: None,
             fast: HashMap::new(),
             walks: HashMap::new(),
@@ -816,7 +819,7 @@ impl DiskMap {
 
     /// What has to scroll for the row the arrow keys are on to be seen.
     fn show_row(&mut self, row: usize) -> Vec<Effect> {
-        use super::table::{FILE_ROW, FILES_TOP, ROW, ROWS_HEIGHT};
+        use super::table::{FILE_ROW, FILES_TOP, ROW};
         if self.view == View::Files {
             return vec![Effect::IntoView {
                 top: FILES_TOP + row as f32 * density::row(FILE_ROW),
@@ -827,7 +830,7 @@ impl DiskMap {
         // Rows without a path (what was not scanned) are passed over by the keys.
         let at = self.table().iter().position(|r| self.path_of(r).as_deref() == path).unwrap_or(row) as f32
             * density::row(ROW);
-        let room = (self.table().len() as f32 * density::row(ROW)).min(ROWS_HEIGHT);
+        let room = (self.table().len() as f32 * density::row(ROW)).min(self.rows_height);
         let mut effects = Vec::new();
         let to = if at < self.scrolled { at } else { self.scrolled.max(at + density::row(ROW) - room) };
         if (to - self.scrolled).abs() > 0.5 {
@@ -846,6 +849,7 @@ impl DiskMap {
 
     pub fn update(&mut self, msg: Msg, env: &Env) -> Vec<Effect> {
         (self.now_ms, self.remember) = (env.now_ms, env.remember());
+        self.rows_height = super::table::Shape::of(env.settings).table_height;
         match msg {
             Msg::Drives(drives) => {
                 let first = self.drives.is_none();

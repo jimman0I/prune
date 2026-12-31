@@ -8,6 +8,7 @@ use crate::access::{Item, Laid, lay};
 use crate::applications::RowMove;
 use crate::disk_map::dialogs::{self, Dialog, Saved};
 use crate::disk_map::state::{SETTLE_MS, Said, View};
+use crate::disk_map::table::Shape;
 use crate::disk_map::{Ctx, DiskMap, Effect, Env, Msg, access, effects, map, page, table};
 use crate::modal::{Modal, ModalMsg};
 use crate::toast::{NewToast, ToastAction};
@@ -35,6 +36,11 @@ impl App {
         &self.disk_map
     }
 
+    /// How Edit layout has the page.
+    pub(super) fn disk_shape(&self) -> Shape {
+        Shape::of(&self.settings)
+    }
+
     pub(super) fn disk_map_ctx(&self) -> Ctx<'_> {
         Ctx {
             catalog: &self.catalog,
@@ -53,7 +59,7 @@ impl App {
             let laid = lay(map(items), &name);
             return (Some(name), laid);
         }
-        (None, lay(map(access::page(&self.disk_map, &ctx)), self.screen.key()))
+        (None, lay(map(access::page(&self.disk_map, &ctx, self.disk_shape())), self.screen.key()))
     }
 
     pub(super) fn disk_map_opened(&mut self) -> Task<Message> {
