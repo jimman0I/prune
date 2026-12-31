@@ -51,7 +51,7 @@ impl Words<'_> {
 /// What the row shows beside the name.
 fn facts(s: &Applications, program: &Program, w: &mut Words) -> String {
     let mut out: Vec<String> = badges(s, &w.c, program).into_iter().map(|(word, _)| word).collect();
-    if is_recently_installed(program, s.today) {
+    if is_recently_installed(program, s.today) && w.c.shows("new") {
         out.push(w.t("applications.columns.new"));
     }
     let known = |text: &str| (!text.is_empty()).then(|| text.to_owned());
@@ -63,7 +63,9 @@ fn facts(s: &Applications, program: &Program, w: &mut Words) -> String {
         ("applications.columns.company", known(&program.publisher)),
         ("applications.columns.website", program.website.clone()),
     ] {
-        out.extend(value.map(|v| format!("{}: {v}", w.t(key))));
+        if w.c.shows(key.trim_start_matches("applications.columns.")) {
+            out.extend(value.map(|v| format!("{}: {v}", w.t(key))));
+        }
     }
     if program.source == Source::Extension {
         out.push(w.t("applications.viaBrowser"));

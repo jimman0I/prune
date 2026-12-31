@@ -62,6 +62,19 @@ pub struct Ctx<'a> {
     pub handles: &'a HashMap<String, IconHandle>,
     /// Simple, before "More options": the advanced controls are put away.
     pub folded: bool,
+    /// The table's columns beside the name, as Edit layout has them.
+    pub columns: [Option<&'static str>; 7],
+}
+
+impl Ctx<'_> {
+    fn shown(&self) -> Vec<&'static str> {
+        self.columns.into_iter().flatten().collect()
+    }
+
+    /// Whether the column `id` is one of them.
+    pub(super) fn shows(&self, id: &str) -> bool {
+        self.columns.iter().flatten().any(|shown| *shown == id)
+    }
 }
 
 fn t(c: &Ctx, key: &str) -> String {
@@ -340,7 +353,7 @@ fn panel<'a>(s: &'a Applications, c: &Ctx<'a>, size: Size) -> Element<'a, Msg> {
     let selected = !s.selected_rows().is_empty();
     let room = (size.height - 2.0 - HEADER_ROW - 1.0 - if selected { BATCH_BAR } else { FOOTER }).max(120.0);
     let scrolls = !rows.is_empty() && content > room;
-    let cols = grid::columns(if scrolls { pane } else { pane + SCROLLBAR });
+    let cols = grid::arranged(if scrolls { pane } else { pane + SCROLLBAR }, &c.shown());
     let body_height = content.min(room);
 
     let body: Element<'a, Msg> = if rows.is_empty() {
@@ -461,18 +474,20 @@ fn header<'a>(s: &'a Applications, c: &Ctx<'a>, cols: &Columns) -> Element<'a, M
     let mut r = row![
         cell(cols.select, checkbox(s.all_selected(), selectable, Msg::ToggleAll, p)),
         head(cols.name, "applications.columns.application", SortColumn::Name, false),
-        head(cols.size, "applications.columns.size", SortColumn::SizeBytes, true),
     ];
-    if let Some(w) = cols.version {
-        r = r.push(head(w, "applications.columns.version", SortColumn::Version, false));
-    }
-    r = r
-        .push(head(cols.kind, "applications.columns.type", SortColumn::Architecture, false))
-        .push(head(cols.installed, "applications.columns.installed", SortColumn::InstallDate, false))
-        .push(head(cols.new, "applications.columns.new", SortColumn::Recent, false))
-        .push(head(cols.publisher, "applications.columns.company", SortColumn::Publisher, false));
-    if let Some(w) = cols.website {
-        r = r.push(plain_head(w, "applications.columns.website"));
+    for id in &cols.order {
+        r = r.push(match *id {
+            "size" => head(cols.size, "applications.columns.size", SortColumn::SizeBytes, true),
+            "version" => {
+                let w = cols.version.unwrap_or_default();
+                head(w, "applications.columns.version", SortColumn::Version, false)
+            }
+            "type" => head(cols.kind, "applications.columns.type", SortColumn::Architecture, false),
+            "installed" => head(cols.installed, "applications.columns.installed", SortColumn::InstallDate, false),
+            "new" => head(cols.new, "applications.columns.new", SortColumn::Recent, false),
+            "company" => head(cols.publisher, "applications.columns.company", SortColumn::Publisher, false),
+            _ => plain_head(cols.website.unwrap_or_default(), "applications.columns.website"),
+        });
     }
     r = r.push(space().width(cols.action));
     let bar = container(r.spacing(GAP).padding([0.0, ROW_PAD_X]).height(HEADER_ROW).align_y(Alignment::Center))
@@ -589,27 +604,44 @@ fn row_view<'a>(
     let mut r = row![
         cell(cols.select, checkbox(s.selected.contains(&program.id), can_batch(program), Msg::Toggle(id.clone()), p)),
         cell(cols.name, name_cell),
-        cell(cols.size, container(size).width(Length::Fill).align_x(Alignment::End)),
     ];
-    if let Some(w) = cols.version {
-        let v = if program.version.is_empty() { dash.clone() } else { fit(&program.version, w, 11.5, true) };
-        r = r.push(cell(w, mono_label(v, 11.5, p.text_secondary)));
-    }
     let arch = program.architecture.map_or_else(|| dash.clone(), |a| a.label().to_owned());
-    r = r
-        .push(cell(cols.kind, mono_label(arch, 11.5, p.text_muted)))
-        .push(cell(cols.installed, mono_label(installed, 11.5, installed_ink)))
-        .push(cell(cols.new, new_cell))
-        .push(cell(
-            cols.publisher,
-            label(fit(&program.publisher, cols.publisher, 11.5, false), 11.5, p.text_secondary),
-        ));
-    if let Some(w) = cols.website {
-        let site = program.website.as_deref().map_or(dash, |u| {
-            let bare = u.strip_prefix("https://").or_else(|| u.strip_prefix("http://")).unwrap_or(u);
-            fit(bare, w, 11.5, true)
+    // Each is made once: an order names a column only once.
+    let mut size = Some(size);
+    let mut new_cell = Some(new_cell);
+    for column in &cols.order {
+        r = r.push(match *column {
+            "size" => cell(
+                cols.size,
+                size.take().map_or_else(
+                    || space().into(),
+                    |size| Element::from(container(size).width(Length::Fill).align_x(Alignment::End)),
+                ),
+            ),
+            "version" => {
+                let w = cols.version.unwrap_or_default();
+                let v = if program.version.is_empty() { dash.clone() } else { fit(&program.version, w, 11.5, true) };
+                cell(w, mono_label(v, 11.5, p.text_secondary))
+            }
+            "type" => cell(cols.kind, mono_label(arch.clone(), 11.5, p.text_muted)),
+            "installed" => cell(cols.installed, mono_label(installed.clone(), 11.5, installed_ink)),
+            "new" => cell(cols.new, new_cell.take().unwrap_or_else(|| space().into())),
+            "company" => cell(
+                cols.publisher,
+                label(fit(&program.publisher, cols.publisher, 11.5, false), 11.5, p.text_secondary),
+            ),
+            _ => {
+                let w = cols.website.unwrap_or_default();
+                let site = program.website.as_deref().map_or_else(
+                    || dash.clone(),
+                    |u| {
+                        let bare = u.strip_prefix("https://").or_else(|| u.strip_prefix("http://")).unwrap_or(u);
+                        fit(bare, w, 11.5, true)
+                    },
+                );
+                cell(w, mono_label(site, 11.5, p.text_muted))
+            }
         });
-        r = r.push(cell(w, mono_label(site, 11.5, p.text_muted)));
     }
     r = r.push(cell(cols.action, container(actions(s, c, program, hot)).width(Length::Fill).align_x(Alignment::End)));
 

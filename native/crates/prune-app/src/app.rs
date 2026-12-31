@@ -911,6 +911,7 @@ impl App {
                     palette: self.palette(),
                     handles: &self.applications.handles,
                     folded: self.folded(),
+                    columns: self.application_columns(),
                 };
                 let items = applications::access::page(&self.applications, &c);
                 let items = items.into_iter().map(|i| i.map(&Message::Applications)).collect();
@@ -1343,6 +1344,12 @@ impl App {
             Screen::Features => Task::none(),
             Screen::Settings => self.settings_opened(),
         }
+    }
+
+    fn application_columns(&self) -> [Option<&'static str>; 7] {
+        let mut shown =
+            crate::layout::shown(&self.settings, Screen::Applications, crate::layout::Part::Columns).into_iter();
+        std::array::from_fn(|_| shown.next())
     }
 
     /// The saved layout after `msg`, where it changes it.
@@ -2765,6 +2772,7 @@ impl App {
                 palette: p,
                 handles: &self.applications.handles,
                 folded: self.folded(),
+                columns: self.application_columns(),
             };
             applications::view::view(&self.applications, ctx).map(Message::Applications)
         } else if self.screen == Screen::DeepClean {

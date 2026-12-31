@@ -102,3 +102,36 @@ fn a_screen_with_nothing_to_arrange_has_no_button() {
     let _ = a.update(Message::Navigate(prune_app::screen::Screen::Settings));
     assert!(!labels(&a, Role::Button).contains(&"Edit layout".to_owned()));
 }
+
+fn applications() -> App {
+    prune_app::render::applications_app(&Options::default())
+}
+
+#[test]
+fn a_column_is_hidden_or_moved_in_the_applications_table() {
+    let mut a = applications();
+    let at = |a: &App, said: &str| place(a, said).map(|at| at.x);
+    assert!(at(&a, "Size").unwrap() < at(&a, "Company").unwrap());
+    send(&mut a, Msg::Show(Part::Columns, "type"));
+    assert_eq!(at(&a, "Type"), None);
+    for _ in 0..5 {
+        send(&mut a, Msg::Shift(Part::Columns, "company", -1));
+    }
+    assert!(at(&a, "Company").unwrap() < at(&a, "Size").unwrap());
+    // The name column is never one of them.
+    send(&mut a, Msg::Arrange);
+    assert!(!labels(&a, Role::Button).contains(&"Move up: Application".to_owned()));
+    assert!(labels(&a, Role::Button).contains(&"Move up: Company".to_owned()));
+}
+
+#[test]
+fn a_screen_reader_is_read_only_the_columns_that_show() {
+    let mut a = applications();
+    let read = |a: &App| {
+        let nodes = prune_app::access::tree(&a.access_snapshot()).nodes;
+        nodes.iter().filter_map(|(_, n)| n.description().map(str::to_owned)).collect::<Vec<_>>().join("\n")
+    };
+    assert!(read(&a).contains("Company: "));
+    send(&mut a, Msg::Show(Part::Columns, "company"));
+    assert!(!read(&a).contains("Company: "));
+}

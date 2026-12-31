@@ -45,7 +45,7 @@ pub fn row_height(program: &Program) -> f32 {
 }
 
 /// Track widths in pixels, for a pane (the panel's outer width). `version` and `website` are `None` in the narrow grid.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Columns {
     pub select: f32,
     pub name: f32,
@@ -60,15 +60,8 @@ pub struct Columns {
     /// The whole row, padding included. Wider than the pane when the floors do
     /// not fit: the table then scrolls sideways, as 3.x's does.
     pub total: f32,
-}
-
-/// `(floor, fr)` of the flexible tracks, in order.
-fn flexible(wide: bool) -> Vec<(f32, f32)> {
-    let mut tracks = vec![(190.0, 1.0), (112.0, 0.7)];
-    if wide {
-        tracks.push((92.0, 0.6));
-    }
-    tracks
+    /// The columns between the name and the buttons that show, in order.
+    pub order: Vec<&'static str>,
 }
 
 /// A pane's width as the window's (what the media query sees).
@@ -107,30 +100,52 @@ pub fn share(free: f32, tracks: &[(f32, f32)]) -> Vec<f32> {
 }
 
 pub fn columns(pane_width: f32) -> Columns {
+    arranged(pane_width, &["size", "version", "type", "installed", "new", "company", "website"])
+}
+
+/// The same with the columns Edit layout has showing, in its order. Version
+/// and Website still give way in a narrow window.
+pub fn arranged(pane_width: f32, shown: &[&'static str]) -> Columns {
     let wide = is_wide(pane_width);
-    let tracks = flexible(wide);
-    // Fixed tracks: select, size, type, installed, new, action (+ version).
-    let fixed = 30.0 + 72.0 + 52.0 + 74.0 + 46.0 + 164.0 + if wide { 128.0 } else { 0.0 };
-    // select, name, size, [version], kind, installed, new, publisher, [website], action
-    let count = 8 + 2 * usize::from(wide);
-    let gaps = (count as f32 - 1.0) * GAP;
+    let order: Vec<&'static str> =
+        shown.iter().copied().filter(|id| wide || !matches!(*id, "version" | "website")).collect();
+    let has = |id: &str| order.contains(&id);
+    let fixed_width = |id: &str| match id {
+        "size" => 72.0,
+        "version" => 128.0,
+        "type" => 52.0,
+        "installed" => 74.0,
+        "new" => 46.0,
+        _ => 0.0,
+    };
+    // The box and the buttons, and the fixed columns that show.
+    let fixed = 30.0 + 164.0 + order.iter().map(|id| fixed_width(id)).sum::<f32>();
+    // Those two, the name, and the rest.
+    let gaps = (order.len() + 2) as f32 * GAP;
+    let mut tracks = vec![(190.0, 1.0)];
+    tracks.extend(has("company").then_some((112.0, 0.7)));
+    tracks.extend(has("website").then_some((92.0, 0.6)));
     let free = pane_width - PANE_CHROME - 2.0 * ROW_PAD_X - fixed - gaps;
-    let flex = share(free, &tracks);
+    let mut flex = share(free, &tracks).into_iter();
+    let name = flex.next().unwrap_or_default();
+    let publisher = if has("company") { flex.next().unwrap_or_default() } else { 0.0 };
+    let website = has("website").then(|| flex.next().unwrap_or_default());
     // The flexible tracks fill the pane exactly, or sit on their floors (and
     // the row is then wider than the pane).
-    let total = 2.0 * ROW_PAD_X + fixed + gaps + flex.iter().sum::<f32>();
+    let total = 2.0 * ROW_PAD_X + fixed + gaps + name + publisher + website.unwrap_or_default();
     Columns {
         select: 30.0,
-        name: flex[0],
+        name,
         size: 72.0,
-        version: wide.then_some(128.0),
+        version: has("version").then_some(128.0),
         kind: 52.0,
         installed: 74.0,
         new: 46.0,
-        publisher: flex[1],
-        website: wide.then(|| flex[2]),
+        publisher,
+        website,
         action: 164.0,
         total,
+        order,
     }
 }
 

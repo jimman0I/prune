@@ -47,10 +47,23 @@ static DASHBOARD_CARDS: [Piece; 6] = [
     piece("activity", "dashboard.recentActivity.title"),
 ];
 
+/// The Applications table's columns that can go. The name and the buttons
+/// stay.
+static APPLICATION_COLUMNS: [Piece; 7] = [
+    piece("size", "applications.columns.size"),
+    piece("version", "applications.columns.version"),
+    piece("type", "applications.columns.type"),
+    piece("installed", "applications.columns.installed"),
+    piece("new", "applications.columns.new"),
+    piece("company", "applications.columns.company"),
+    piece("website", "applications.columns.website"),
+];
+
 /// What `screen` has of `part`, in Prune's own order.
 pub fn pieces(screen: Screen, part: Part) -> &'static [Piece] {
     match (screen, part) {
         (Screen::Dashboard, Part::Cards) => &DASHBOARD_CARDS,
+        (Screen::Applications, Part::Columns) => &APPLICATION_COLUMNS,
         _ => &[],
     }
 }
