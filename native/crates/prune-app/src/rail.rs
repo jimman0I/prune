@@ -207,6 +207,12 @@ impl Stop {
     }
 }
 
+/// The icon of `screen`'s row.
+pub fn icon_source(screen: Screen) -> &'static str {
+    static ALL: std::sync::LazyLock<[String; 21]> = std::sync::LazyLock::new(icon_sources);
+    &ALL[screen.index()]
+}
+
 /// The icons as SVG documents, in `Screen::ORDER`.
 pub fn icon_sources() -> [String; 21] {
     ICON_BODIES.map(icon_svg)

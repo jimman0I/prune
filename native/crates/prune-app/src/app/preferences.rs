@@ -63,6 +63,9 @@ impl App {
         let work = match effect {
             Effect::Set(key, value) => {
                 self.settings.set_rest(key, value);
+                if matches!(key, crate::bar::ORDER_KEY | crate::bar::HIDDEN_KEY) || key.starts_with("module") {
+                    self.anchor_mark();
+                }
                 if key == crate::density::KEY {
                     crate::density::follow(&self.settings);
                 }

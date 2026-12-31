@@ -1,5 +1,6 @@
 //! The pieces a tab of Settings is made of, without any drawing in them.
 use super::state::{Msg, PickId, Slot};
+use crate::screen::Screen;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
@@ -132,6 +133,8 @@ pub enum Block {
         names: [String; 3],
         rgb: [u8; 3],
     },
+    /// Tabs of the side bar, one to a line.
+    Tabs(Vec<TabLine>),
     /// The small word over a panel.
     Heading(String),
     Name(String),
@@ -179,6 +182,20 @@ pub enum Block {
     },
     /// The button that starts Prune again as administrator.
     Restart,
+}
+
+/// One tab of the side bar.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TabLine {
+    pub screen: Screen,
+    pub name: String,
+    /// In the side bar.
+    pub on: bool,
+    pub flip: Msg,
+    /// Move up and move down, for a tab in the bar; nothing to press at an end.
+    pub moves: Option<[(String, Option<Msg>); 2]>,
+    /// Being dragged.
+    pub held: bool,
 }
 
 /// A card: each block, and the room above it.

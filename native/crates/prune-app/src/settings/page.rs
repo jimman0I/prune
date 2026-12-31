@@ -1,10 +1,11 @@
 //! Settings, drawn from its blocks.
+use iced::mouse::Interaction;
 use iced::widget::pick_list::{self, Handle};
 use iced::widget::{Column, Row, column, container, mouse_area, pick_list as list_box, row, space, text};
 use iced::widget::{overlay, slider, text_input};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Shadow, Vector, font};
 
-use super::blocks::{self, Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Swatch, Tone};
+use super::blocks::{self, Block, Check, Choice, Control, Entry, Look, Panel, Pick, Press, Swatch, TabLine, Tone};
 use super::state::{Msg, SettingsPage, Slot, Tab};
 use super::switch::switch;
 use super::tabs::{Ctx, panels};
@@ -17,7 +18,7 @@ use crate::dashboard::page::{small, small_primary};
 use crate::deep_clean::parts::{self, cross, hairline, radio};
 use crate::reading::reading;
 use crate::screen::{geist, mono};
-use crate::soft::{Face, Look as SoftLook, SoftButton};
+use crate::soft::{Face, Look as SoftLook, SoftButton, mix};
 use crate::theme::Palette;
 use crate::uninstall::view::{danger, label, warning};
 use prune_core::accent::contrast;
@@ -32,6 +33,9 @@ const LIST: f32 = 320.0;
 /// A list that drops down shows this much of itself.
 const MENU: f32 = 288.0;
 
+const GRIP: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>"##;
+const ARROW_UP: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>"##;
+const ARROW_DOWN: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>"##;
 const TICK: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>"##;
 const CROSS: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>"##;
 
@@ -167,6 +171,7 @@ fn draw<'a>(block: Block, s: &'a SettingsPage, c: &Ctx<'a>) -> El<'a> {
             Row::with_children(fields.into_iter().map(one)).spacing(12).wrap().vertical_spacing(12).into()
         }
         Block::Buttons(all) => buttons(all, p),
+        Block::Tabs(lines) => tab_lines(lines, p),
         Block::Swatches { all, .. } => swatches(all, p),
         Block::Channels { names, rgb } => channels(names, rgb, p),
         Block::Warn(w) => warning(w, p),
@@ -276,6 +281,53 @@ fn swatches<'a>(all: Vec<Swatch>, p: &'static Palette) -> El<'a> {
         SoftButton::new(both, look).padding([8.0, 6.0]).selected(s.on).on_press(s.msg).into()
     };
     Row::with_children(all.into_iter().map(one)).spacing(4).wrap().vertical_spacing(4).into()
+}
+
+/// The side bar's tabs. A line with a grip is dragged to another's place.
+fn tab_lines<'a>(lines: Vec<TabLine>, p: &'static Palette) -> El<'a> {
+    let dragging = lines.iter().any(|l| l.held);
+    let look = SoftLook {
+        rest: Face { fill: Color::TRANSPARENT, border: Color::TRANSPARENT, ink: p.text_secondary },
+        hover: Face { fill: p.surface_hover, border: Color::TRANSPARENT, ink: p.text_primary },
+        press: Face { fill: p.surface_strong, border: Color::TRANSPARENT, ink: p.text_primary },
+        selected: None,
+        border_width: 0.0,
+        radius: 8.0,
+    };
+    let one = |line: TabLine| -> El<'a> {
+        let TabLine { screen, name, on, flip, moves, held } = line;
+        let grip: El<'a> = match moves {
+            Some(_) => mouse_area(container(icon(GRIP, 14.0, p.text_muted)).center_x(20).center_y(30))
+                .on_press(Msg::TabGrab(screen))
+                .interaction(if dragging { Interaction::Grabbing } else { Interaction::Grab })
+                .into(),
+            None => space().width(20).into(),
+        };
+        let mark = icon(crate::rail::icon_source(screen), 16.0, p.text_secondary);
+        let word = plain(name, 13.0).color(p.text_primary).width(Length::Fill);
+        let mut all = row![grip, mark, word].spacing(10).align_y(Alignment::Center).width(Length::Fill);
+        for (arrow, (_, msg)) in [ARROW_UP, ARROW_DOWN].into_iter().zip(moves.into_iter().flatten()) {
+            let ink = if msg.is_some() { p.text_secondary } else { mix(p.bg_base, p.text_muted, 0.4) };
+            let face = container(icon(arrow, 14.0, ink)).center_x(28).center_y(28);
+            all = all.push(SoftButton::new(face, look).padding([0.0, 0.0]).on_press_maybe(msg));
+        }
+        all = all.push(switch(on, Some(flip), p));
+        let line = container(all).padding([2.0, 8.0]).style(move |_| container::Style {
+            background: held.then_some(Background::Color(p.surface_hover)),
+            border: Border { radius: 10.0.into(), ..Border::default() },
+            ..container::Style::default()
+        });
+        match dragging {
+            true => mouse_area(line).on_enter(Msg::TabOver(screen)).into(),
+            false => line.into(),
+        }
+    };
+    let all = Column::with_children(lines.into_iter().map(one)).spacing(2);
+    // Let go here, or taken out of the list: the drag is over.
+    match dragging {
+        true => mouse_area(all).on_release(Msg::TabDrop).on_exit(Msg::TabDrop).into(),
+        false => all.into(),
+    }
 }
 
 /// Red, green and blue on sliders; the colour is taken when one is let go.

@@ -1,4 +1,7 @@
 //! What is on each tab, in 3.x's order and words.
+use super::blocks::TabLine;
+use crate::bar::{self, Bar};
+use crate::screen::Screen;
 use prune_core::accent::{self, Accent};
 use prune_core::clean::junk_patterns::is_preselected;
 use prune_core::clean::schedule::{LocalZone, next_run, schedule_of};
@@ -220,7 +223,55 @@ fn appearance(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {
     let heights = [("comfortable", !tight), (density::COMPACT, tight)]
         .map(|(word, on)| Choice::new(c.t(&format!("settings.rows.{word}")), on, Msg::Set(density::KEY, json!(word))));
     look.row(Row { size: 14.0, ..setting(c, "settings.rows", Control::Chips(heights.into())) });
-    vec![look]
+    vec![look, side_bar(s, c)]
+}
+
+/// The side bar: how it looks, its side, and its tabs.
+fn side_bar(s: &SettingsPage, c: &Ctx) -> Panel {
+    let bar = Bar::of(c.settings);
+    let mode = interface::mode(c.settings);
+    let mut p = Panel::default();
+    let looks = [("icons", false), ("names", true)].map(|(word, names)| {
+        let msg = Msg::Set(bar::NAMES_KEY, json!(names));
+        Choice::new(c.t(&format!("settings.sidebarLook.{word}")), bar.names == names, msg)
+    });
+    p.row(Row { size: 14.0, ..setting(c, "settings.sidebarLook", Control::Chips(looks.into())) });
+    let sides = [("left", false), ("right", true)].map(|(word, right)| {
+        let msg = Msg::Set(bar::SIDE_KEY, json!(word));
+        Choice::new(c.t(&format!("settings.sidebarSide.{word}")), bar.right == right, msg)
+    });
+    p.row(Row { size: 14.0, ..setting(c, "settings.sidebarSide", Control::Chips(sides.into())) });
+    let about = vec![(c.t("settings.sidebarTabs.description"), Tone::Quiet)];
+    let title = c.t("settings.sidebarTabs.title");
+    p.row(Row { title, size: 14.0, tone: Tone::Plain, about, control: None });
+
+    let line = |screen: Screen, on: bool| {
+        let flip = match crate::features::setting(screen) {
+            Some(key) => Msg::Set(key, json!(!on)),
+            None => Msg::Set(bar::HIDDEN_KEY, bar.hiding(screen, on)),
+        };
+        let name = c.t(screen.nav_key_in(mode));
+        TabLine { screen, name, on, flip, moves: None, held: s.held == Some(screen) }
+    };
+    let (shown, out): (Vec<Screen>, Vec<Screen>) = bar.arranged().into_iter().partition(|s| bar.shows(*s));
+    let moving = |at: usize, screen: Screen| {
+        let mut line = line(screen, true);
+        let step = |word: &str, by: i8, possible: bool| {
+            let said = format!("{}: {}", c.t(word), line.name);
+            (said, possible.then(|| Msg::Set(bar::ORDER_KEY, bar.moved(screen, by))))
+        };
+        let up = step("settings.sidebarTabs.up", -1, at > 0);
+        let down = step("settings.sidebarTabs.down", 1, at + 1 < shown.len());
+        line.moves = Some([up, down]);
+        line
+    };
+    let inside = shown.iter().enumerate().map(|(at, screen)| moving(at, *screen)).collect();
+    p.put(10.0, Block::Tabs(inside));
+    if !out.is_empty() {
+        p.put(16.0, Block::Heading(c.t("settings.sidebarTabs.hidden")));
+        p.put(8.0, Block::Tabs(out.into_iter().map(|screen| line(screen, false)).collect()));
+    }
+    p
 }
 
 fn general(s: &SettingsPage, c: &Ctx) -> Vec<Panel> {

@@ -96,6 +96,15 @@ fn said(block: &Block, s: &SettingsPage, c: &Ctx, out: &mut Vec<Item<Msg>>) {
             let one = |s: &Swatch| Item::radio(s.word.clone(), s.on, Some(s.msg.clone()));
             out.push(Item::group(name.clone(), all.iter().map(one).collect()));
         }
+        // Dragging is for a pointer; the two buttons do the same.
+        Block::Tabs(lines) => {
+            for line in lines {
+                out.push(Item::check(line.name.clone(), line.on.into(), Some(line.flip.clone())));
+                for (said, msg) in line.moves.iter().flatten() {
+                    out.push(Item::button(said.clone(), msg.clone()));
+                }
+            }
+        }
         // The box above takes any colour; the sliders are for a pointer.
         Block::Channels { .. } => {}
         Block::Rule => {}

@@ -1,5 +1,7 @@
 //! What Settings knows besides the settings themselves: what Windows says about
 //! Prune, what is being typed, and what each button is in the middle of.
+use crate::bar::{self, Bar};
+use crate::screen::Screen;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -177,6 +179,12 @@ pub enum Msg {
     Channel(usize, u8),
     /// The slider was let go.
     ChannelsDone,
+    /// A tab of the side bar is taken by its grip,
+    TabGrab(Screen),
+    /// taken over another tab's line,
+    TabOver(Screen),
+    /// and let go.
+    TabDrop,
     Language(&'static str),
     Units(SizeUnits),
     Tray(bool),
@@ -279,6 +287,8 @@ pub struct SettingsPage {
     pub save_error: Option<String>,
     /// The colour the sliders show before it is taken.
     pub sliding: Option<Rgb>,
+    /// The tab being dragged.
+    pub held: Option<Screen>,
     /// What is in a field, once somebody wrote in it.
     pub typed: HashMap<Slot, String>,
     pub troubles: HashMap<Slot, Trouble>,
@@ -374,6 +384,7 @@ impl SettingsPage {
     }
 
     pub fn left(&mut self) {
+        self.held = None;
         self.open = false;
         self.turn += 1;
         self.unfolded = None;
@@ -456,6 +467,18 @@ impl SettingsPage {
                 out
             }
             Msg::Theme(theme) => vec![Effect::Theme(theme)],
+            Msg::TabGrab(screen) => {
+                self.held = Some(screen);
+                Vec::new()
+            }
+            Msg::TabOver(over) => match self.held {
+                Some(held) if held != over => vec![Effect::Set(bar::ORDER_KEY, Bar::of(settings).placed(held, over))],
+                _ => Vec::new(),
+            },
+            Msg::TabDrop => {
+                self.held = None;
+                Vec::new()
+            }
             Msg::Channel(channel, value) => {
                 let Accent::Custom(now) = Accent::of(settings) else { return Vec::new() };
                 let mut next = self.sliding.unwrap_or(now);
