@@ -169,6 +169,8 @@ impl App {
             Effect::Copy(path) => iced::clipboard::write(path),
             Effect::Properties(subject) => self.open_disk_dialog(Dialog::Properties(*subject)),
             Effect::AskToMove(subject) => self.open_disk_dialog(Dialog::Move(subject)),
+            Effect::ReviewTicks(list, why) => self.open_disk_dialog(Dialog::Ticked(list, why)),
+            Effect::MoveMany(list) => effects::move_many(list).map(Message::DiskMap),
             Effect::MoveIt(subject) => effects::move_it(subject).map(Message::DiskMap),
             Effect::OpenSavedScans(current) => {
                 let number = self.generation();
@@ -237,6 +239,8 @@ impl App {
         match effect {
             Effect::Close => self.close_modal(false),
             Effect::Move(subject) => self.disk_map_update(Msg::MoveIt(subject)),
+            Effect::Untick(path) => self.disk_map_update(Msg::Untick(path)),
+            Effect::MoveTicked => self.disk_map_update(Msg::MoveTicked),
             Effect::Save { number, current, name } => {
                 let kept = effects::keep(number, current, name).map(dialog);
                 // The list shows it once it is written.

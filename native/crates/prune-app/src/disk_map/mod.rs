@@ -10,6 +10,7 @@ pub mod page;
 pub mod scan;
 pub mod state;
 pub mod table;
+pub mod ticks;
 pub mod words;
 
 pub use state::{DiskMap, Effect, Env, Msg};

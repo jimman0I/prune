@@ -12,6 +12,7 @@ use super::state::{DiskMap, Msg, View};
 use super::table::{
     Ctx, FILE_SORTS, Shape, arranged_columns, empty_words, file_sort_word, heading, types_footer, value,
 };
+use super::ticks::Tick;
 use super::words::{day, moment, row_name, signed};
 use super::{page, scan};
 use crate::access::{Item, MAX_ROWS};
@@ -23,6 +24,24 @@ fn sorted(c: &Ctx, column: Column, s: &DiskMap) -> Item<Msg> {
 
 /// Everything under the screen's heading.
 pub fn page(s: &DiskMap, c: &Ctx, shape: Shape) -> Vec<Item<Msg>> {
+    let mut out = above_the_bar(s, c, shape);
+    if !s.ticks.is_empty() {
+        out.push(Item::live(page::ticked_words(s, c)));
+        out.push(Item::button(c.t("diskMap.ticks.clear"), Some(Msg::ClearTicks)));
+        out.push(Item::button(c.t("diskMap.ticks.review"), Some(Msg::ReviewTicks)));
+    }
+    out
+}
+
+/// A row's box, where it has one.
+fn tick(s: &DiskMap, c: &Ctx, path: &str, name: &str) -> Option<Item<Msg>> {
+    let state = s.box_of(path)?;
+    let press = (state != Tick::Inside).then(|| Msg::Tick(path.to_owned()));
+    let on = if state == Tick::No { Toggled::False } else { Toggled::True };
+    Some(Item::check(c.a("diskMap.ticks.tick", name), on, press))
+}
+
+fn above_the_bar(s: &DiskMap, c: &Ctx, shape: Shape) -> Vec<Item<Msg>> {
     let t = |key: &str| c.t(key);
     let mut out: Vec<Item<Msg>> = page::about(s, c).into_iter().map(Item::text).collect();
     if s.stats().is_some_and(|stats| !stats.complete) {
@@ -193,7 +212,7 @@ fn folders(s: &DiskMap, c: &Ctx, shape: Shape) -> Vec<Item<Msg>> {
             .join(", ");
         let size = value(r, Column::Size, c);
         let path = s.path_of(r);
-        let mut items = Vec::new();
+        let mut items: Vec<Item<Msg>> = path.as_deref().and_then(|p| tick(s, c, p, &name)).into_iter().collect();
         match path.clone().filter(|_| s.opens(r)) {
             Some(path) => {
                 let args = [("a", FluentValue::from(name.as_str())), ("b", FluentValue::from(size))];
@@ -226,7 +245,9 @@ fn files(s: &DiskMap, c: &Ctx) -> Vec<Item<Msg>> {
     for f in files.iter().take(MAX_ROWS) {
         let words = format!("{}, {}, {}", f.path, c.size(f.size), day(f.modified));
         let menu = Item::button(c.a("diskMap.rowActionsLabel", f.name.as_str()), Some(Msg::Menu(f.path.clone())));
-        out.push(Item::group(f.name.clone(), vec![Item::text(words), menu]));
+        let mut items: Vec<Item<Msg>> = tick(s, c, &f.path, &f.name).into_iter().collect();
+        items.extend([Item::text(words), menu]);
+        out.push(Item::group(f.name.clone(), items));
     }
     out
 }
@@ -269,6 +290,25 @@ pub fn dialog(d: &Dialog, c: &DialogCtx) -> Vec<Item<dialogs::Msg>> {
             Item::button(t("diskMap.removeModal.label"), Some(Msg::Confirm)),
         ],
         Dialog::Saved(s) => saved(s, c),
+        Dialog::Ticked(list, why) => {
+            let mut out = vec![Item::live(t("diskMap.ticks.title"))];
+            out.push(Item::text(dialogs::ticked_total(list, c)));
+            for (subject, why) in list.iter().zip(why) {
+                let size = prune_core::programs::view::format_bytes(Some(subject.size), c.units);
+                let mut words = format!("{}, {size}, {}", subject.path, dialogs::kind(subject, c.catalog));
+                if let Some(why) = why {
+                    words.push_str(". ");
+                    words.push_str(why);
+                }
+                out.push(Item::text(words));
+                let press = Some(Msg::Untick(subject.path.clone()));
+                out.push(Item::button(t("diskMap.ticks.untick"), press).about(subject.path.clone()));
+            }
+            out.push(Item::text(t("diskMap.ticks.note")));
+            out.push(Item::button(t("diskMap.removeModal.cancel"), Some(Msg::Close)));
+            out.push(Item::button(t("diskMap.removeModal.label"), Some(Msg::Confirm)));
+            out
+        }
     }
 }
 

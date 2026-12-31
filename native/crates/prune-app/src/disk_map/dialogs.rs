@@ -31,6 +31,8 @@ pub enum Dialog {
     Properties(Subject),
     Move(Box<Subject>),
     Saved(Saved),
+    /// Everything ticked, biggest first, and why any of it stayed last time.
+    Ticked(Vec<Subject>, Vec<Option<String>>),
 }
 
 /// The scans kept on this PC.
@@ -69,6 +71,8 @@ pub enum Msg {
     Close,
     /// Move it to Quarantine.
     Confirm,
+    /// Take one off the list being reviewed.
+    Untick(String),
     Listed(u64, Vec<Meta>),
     Name(String),
     Save,
@@ -88,6 +92,8 @@ pub enum Msg {
 pub enum Effect {
     Close,
     Move(Box<Subject>),
+    Untick(String),
+    MoveTicked,
     Save { number: u64, current: Current, name: String },
     Delete { number: u64, id: String },
     Compare { number: u64, ids: [String; 2] },
@@ -187,6 +193,22 @@ impl Dialog {
             Dialog::Properties(_) => Vec::new(),
             Dialog::Move(subject) if msg == Msg::Confirm => vec![Effect::Close, Effect::Move(subject.clone())],
             Dialog::Move(_) => Vec::new(),
+            Dialog::Ticked(list, why) => match msg {
+                Msg::Confirm => vec![Effect::Close, Effect::MoveTicked],
+                Msg::Untick(path) => {
+                    if let Some(at) = list.iter().position(|s| s.path == path) {
+                        list.remove(at);
+                        why.remove(at);
+                    }
+                    let mut effects = vec![Effect::Untick(path)];
+                    if list.is_empty() {
+                        effects.push(Effect::Close);
+                    }
+                    effects
+                }
+                Msg::Close => vec![Effect::Close],
+                _ => Vec::new(),
+            },
             Dialog::Saved(s) => s.update(msg, catalog),
         }
     }
@@ -195,6 +217,7 @@ impl Dialog {
         match self {
             Dialog::Properties(s) => s.name.clone(),
             Dialog::Move(_) => catalog.t("diskMap.removeModal.label", &[]),
+            Dialog::Ticked(..) => catalog.t("diskMap.ticks.title", &[]),
             Dialog::Saved(_) => catalog.t("diskMapV3.saved.title", &[]),
         }
     }
@@ -228,6 +251,7 @@ pub fn view<'a>(d: &'a Dialog, c: Ctx<'a>) -> Element<'a, Msg> {
         Dialog::Properties(s) => (properties(s, &c), NARROW),
         Dialog::Move(s) => (moving(s, &c), NARROW),
         Dialog::Saved(s) => (saved(s, &c), WIDE),
+        Dialog::Ticked(list, why) => (ticked(list, why, &c), WIDE),
     };
     sheet(scroll(container(body).padding(PAD), c.palette), width, 680.0, c.glass)
 }
@@ -276,6 +300,56 @@ fn moving<'a>(s: &'a Subject, c: &Ctx<'a>) -> Element<'a, Msg> {
         heading(t("diskMap.removeModal.heading"), 20.0, c),
         what,
         label(t("diskMap.removeModal.note"), 13.0, p.text_secondary),
+        ends(buttons),
+    ]
+    .spacing(14)
+    .into()
+}
+
+/// How many are on the list, and how big they are together.
+pub fn ticked_total(list: &[Subject], c: &Ctx) -> String {
+    let bytes = list.iter().map(|s| s.size).sum();
+    let args = [
+        ("count", prune_core::i18n::grouped_count(list.len() as u64)),
+        ("size", FluentValue::from(format_bytes(Some(bytes), c.units))),
+    ];
+    c.catalog.t("diskMap.ticks.bar", &args)
+}
+
+fn ticked<'a>(list: &'a [Subject], why: &'a [Option<String>], c: &Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let t = |key: &str| c.catalog.t(key, &[]);
+    let mut rows = column![].spacing(0);
+    for (i, (s, why)) in list.iter().zip(why).enumerate() {
+        if i > 0 {
+            rows = rows.push(hairline(p.border_subtle));
+        }
+        let mut words = column![
+            mono_label(s.path.clone(), 11.5, p.text_primary).wrapping(iced::widget::text::Wrapping::WordOrGlyph)
+        ]
+        .spacing(2);
+        if let Some(why) = why {
+            words = words.push(label(why.clone(), 12.0, p.danger_ink));
+        }
+        let untick = ghost(t("diskMap.ticks.untick"), 12.0, true, Some(Msg::Untick(s.path.clone())), p);
+        let line = row![
+            container(mono_label(format_bytes(Some(s.size), c.units), 12.0, p.text_primary))
+                .width(80)
+                .align_x(Alignment::End),
+            words.width(Length::Fill),
+            untick,
+        ];
+        rows = rows.push(line.spacing(12).padding([8.0, 0.0]).align_y(Alignment::Center));
+    }
+    let buttons = vec![
+        ghost(t("diskMap.removeModal.cancel"), 12.5, true, Some(Msg::Close), p),
+        danger(t("diskMap.removeModal.label"), 12.5, [9.0, 17.0], Some(Msg::Confirm), p),
+    ];
+    column![
+        heading(t("diskMap.ticks.title"), 20.0, c),
+        mono_label(ticked_total(list, c), 12.5, p.text_secondary),
+        rows,
+        label(t("diskMap.ticks.note"), 13.0, p.text_secondary),
         ends(buttons),
     ]
     .spacing(14)

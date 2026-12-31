@@ -3,6 +3,7 @@
 use iced::widget::{button, column, container, responsive, row, space, stack, text, text_input};
 use iced::{Alignment, Background, Border, Element, Length, Padding, font};
 use prune_core::disk::paths::breadcrumbs;
+use prune_core::i18n::FluentValue;
 use prune_core::i18n::grouped_count;
 
 use super::state::{DiskMap, Msg, View};
@@ -15,7 +16,7 @@ use crate::deep_clean::parts;
 use crate::rail::COLLAPSED_WIDTH;
 use crate::reading::reading;
 use crate::screen::geist;
-use crate::uninstall::view::label;
+use crate::uninstall::view::{label, primary};
 
 pub const SEARCH_ID: &str = "disk-map-search";
 pub const PAGE_ID: &str = "disk-map-page";
@@ -30,9 +31,33 @@ pub fn view<'a>(s: &'a DiskMap, c: Ctx<'a>, shape: Shape) -> Element<'a, Msg> {
         let page = container(body(s, c, width, size.width + COLLAPSED_WIDTH >= WIDE, shape))
             .padding(page_padding())
             .width(Length::Fill);
-        parts::scroll(page, c.palette).id(PAGE_ID).height(Length::Fill).into()
+        let scrolled = parts::scroll(page, c.palette).id(PAGE_ID).height(Length::Fill);
+        if s.ticks.is_empty() {
+            return scrolled.into();
+        }
+        column![scrolled, ticked_bar(s, c)].into()
     })
     .into()
+}
+
+/// What the bar says: how many are ticked and how big they are together.
+pub fn ticked_words(s: &DiskMap, c: &Ctx) -> String {
+    let args = [("count", grouped_count(s.ticks.len() as u64)), ("size", FluentValue::from(c.size(s.ticks.bytes())))];
+    c.ta("diskMap.ticks.bar", &args)
+}
+
+/// Always in sight while something is ticked, whatever folder is on the page.
+fn ticked_bar<'a>(s: &'a DiskMap, c: Ctx<'a>) -> Element<'a, Msg> {
+    let p = c.palette;
+    let words = label(ticked_words(s, &c), 13.0, p.text_primary).font(geist(font::Weight::Medium));
+    let clear = ghost(c.t("diskMap.ticks.clear"), 12.5, true, Some(Msg::ClearTicks), p);
+    let review = primary(c.t("diskMap.ticks.review"), Some(Msg::ReviewTicks), p);
+    let line = row![words, space().width(Length::Fill), clear, review].spacing(12).align_y(Alignment::Center);
+    let bar = container(line).padding([10.0, PAGE_PAD_X]).width(Length::Fill).style(move |_| container::Style {
+        background: Some(Background::Color(p.bg_panel)),
+        ..container::Style::default()
+    });
+    column![parts::hairline(p.border_subtle), bar].into()
 }
 
 fn body<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, wide: bool, shape: Shape) -> Element<'a, Msg> {

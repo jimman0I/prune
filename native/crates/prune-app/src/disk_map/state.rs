@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use iced::Point;
 use prune_core::clean::cancel::Cancel;
+use prune_core::clean::path_guard::PathGuard;
 use prune_core::disk::colors::TypeColors;
 use prune_core::disk::compare::{Caveat, Growth};
 use prune_core::disk::edit::{Taken, put_back, take_out};
@@ -24,13 +25,14 @@ use prune_core::disk::view::{
     sort_files, sort_rows,
 };
 use prune_core::disk::{Counts, Mark, Node, Tree};
-use prune_core::i18n::{Catalog, FluentValue};
+use prune_core::i18n::{Catalog, FluentValue, grouped_count};
 use prune_core::programs::icons::IconImage;
 use prune_core::relaunch::RestartOutcome;
 use prune_core::settings::{Settings, SizeUnits};
 use serde_json::Value;
 
 use super::menu::{Action, Menu};
+use super::ticks::{Tick, Ticks};
 use crate::admin_restart::AdminRestart;
 use crate::applications::RowMove;
 use crate::applications::widgets::IconHandle;
@@ -225,6 +227,16 @@ pub enum Msg {
     /// A press on the menu's own edge.
     Nothing,
     Choose(Action),
+    /// A row's box.
+    Tick(String),
+    ClearTicks,
+    /// The bar's own button: everything ticked, to look at.
+    ReviewTicks,
+    /// Taken off the list being reviewed.
+    Untick(String),
+    /// Said yes to moving them all.
+    MoveTicked,
+    MovedMany(Arc<Vec<Moved>>),
     /// Said yes to moving it.
     MoveIt(Box<Subject>),
     Moved(Box<Subject>, Result<String, MoveError>),
@@ -244,8 +256,14 @@ pub enum Msg {
     Restarted(RestartOutcome),
 }
 
+/// One of several that were to be moved, and how that went.
+pub type Moved = (Subject, Result<String, MoveError>);
+
 #[derive(Debug, Clone)]
 pub enum Effect {
+    /// What is ticked, biggest first, and why any of it could not be moved.
+    ReviewTicks(Vec<Subject>, Vec<Option<String>>),
+    MoveMany(Vec<Subject>),
     /// The folders scans skip, now with `path` among them.
     Exclude {
         folders: Vec<String>,
@@ -408,6 +426,9 @@ pub struct DiskMap {
     pub icons: HashMap<String, IconHandle>,
     asked_icons: BTreeSet<String>,
     pub selected: Option<String>,
+    /// Kept from folder to folder and drive to drive.
+    pub ticks: Ticks,
+    guard: PathGuard,
     pub scrolled: f32,
     pub menu: Option<Menu>,
     /// Where the pointer last pressed, in the window: the app keeps it.
@@ -457,6 +478,8 @@ impl Default for DiskMap {
             icons: HashMap::new(),
             asked_icons: BTreeSet::new(),
             selected: None,
+            ticks: Ticks::default(),
+            guard: PathGuard::from_env(),
             scrolled: 0.0,
             menu: None,
             pointer: Point::new(240.0, 240.0),
@@ -470,6 +493,21 @@ impl Default for DiskMap {
 }
 
 /// How a walk of `path` is remembered: letter case and a last `\` do not matter.
+fn is_under(path: &str, root: &str) -> bool {
+    let (path, root) = (key_of(path), key_of(root));
+    path.strip_prefix(&root).is_some_and(|rest| rest.starts_with('\\'))
+}
+
+/// Whether a scan of `root` still has something at `path`.
+fn listed(tree: &Tree, root: &str, path: &str) -> bool {
+    if folder_at(tree, root, path).is_some() {
+        return true;
+    }
+    let Some(node) = parent(path).and_then(|up| folder_at(tree, root, &up)) else { return false };
+    let name = path.rsplit('\\').next().unwrap_or_default().to_lowercase();
+    node.children.iter().flatten().any(|c| c.name.to_lowercase() == name)
+}
+
 fn key_of(path: &str) -> String {
     path.trim_end_matches(['\\', '/']).to_lowercase()
 }
@@ -676,6 +714,40 @@ impl DiskMap {
             counts: row.counts,
             scanned: row.mark != Mark::Unscanned,
         })
+    }
+
+    /// Whether what is at `path` may be ticked: listed by a scan made now, read,
+    /// and not one of the places Prune will not move.
+    pub fn tickable(&self, path: &str) -> bool {
+        if self.old().is_some() || self.guard.reason(path).is_some() {
+            return false;
+        }
+        if self.view == View::Files {
+            return self.figures.files.iter().any(|f| f.path == path);
+        }
+        let row = self.rows.iter().find(|r| self.path_of(r).as_deref() == Some(path));
+        row.is_some_and(|r| matches!(r.mark, Mark::None | Mark::HardLink))
+    }
+
+    /// The box a row has: none where it cannot be ticked.
+    pub fn box_of(&self, path: &str) -> Option<Tick> {
+        match self.ticks.state(path) {
+            Tick::Inside => Some(Tick::Inside),
+            state => self.tickable(path).then_some(state),
+        }
+    }
+
+    /// A new scan: the ticks on what it no longer lists go.
+    fn drop_gone_ticks(&mut self) {
+        let fast = &self.fast;
+        let walks = &self.walks;
+        self.ticks.retain(|subject| {
+            let letter = drive_letter_of(&subject.path);
+            let whole = letter.and_then(|l| fast.get(&l));
+            let walked = walks.values().filter(|p| is_under(&subject.path, &p.root));
+            let Some(scan) = whole.into_iter().chain(walked).find(|p| !p.tree.truncated) else { return true };
+            listed(&scan.tree, &scan.root, &subject.path)
+        });
     }
 
     /// Scans to keep: the live one of this drive, from its root down.
@@ -1049,6 +1121,28 @@ impl DiskMap {
             Msg::Nothing => {}
             Msg::CloseMenu => self.menu = None,
             Msg::Choose(action) => return self.choose(action, env),
+            Msg::Tick(path) => {
+                if self.tickable(&path)
+                    && let Some(subject) = self.subject(&path)
+                {
+                    self.ticks.toggle(subject);
+                }
+            }
+            Msg::ClearTicks => self.ticks.clear(),
+            Msg::ReviewTicks => {
+                if !self.ticks.is_empty() {
+                    let list = self.ticks.list();
+                    let why = list.iter().map(|s| self.ticks.why_not(&s.path).map(str::to_owned)).collect();
+                    return vec![Effect::ReviewTicks(list, why)];
+                }
+            }
+            Msg::Untick(path) => self.ticks.remove(&path),
+            Msg::MoveTicked => {
+                if !self.ticks.is_empty() {
+                    return vec![Effect::MoveMany(self.ticks.list())];
+                }
+            }
+            Msg::MovedMany(results) => return self.moved_many(&results, env),
             Msg::MoveIt(subject) => return vec![Effect::MoveIt(subject)],
             Msg::Moved(subject, result) => return self.moved(*subject, result, env),
             Msg::Restored(batches) => {
@@ -1197,6 +1291,7 @@ impl DiskMap {
         // Where the person was looking when it finished, if that was scanned.
         let here = self.letter().filter(|l| scanned.contains(l)).unwrap_or(first);
         effects.extend(self.go(root_of_drive(here), env));
+        self.drop_gone_ticks();
         effects
     }
 
@@ -1235,6 +1330,7 @@ impl DiskMap {
             saved: None,
         };
         self.walks.insert(key_of(&walk.path), picture);
+        self.drop_gone_ticks();
         effects.extend(self.refresh(env));
         effects
     }
@@ -1269,6 +1365,7 @@ impl DiskMap {
                     undo: vec![batch],
                 };
                 self.selected = None;
+                self.ticks.gone(&subject.path);
                 let mut effects = vec![Effect::Say(said)];
                 effects.extend(self.refresh(env));
                 effects
@@ -1281,6 +1378,49 @@ impl DiskMap {
                 vec![Effect::Say(Said { tone: Tone::Danger, words, detail, undo: Vec::new() })]
             }
         }
+    }
+
+    /// Those that went leave the page and the ticks; the others stay ticked,
+    /// and each is named with why. One Undo brings back all that went.
+    fn moved_many(&mut self, results: &[Moved], env: &Env) -> Vec<Effect> {
+        let mut batches = Vec::new();
+        let mut kept = Vec::new();
+        for (subject, result) in results {
+            match result {
+                Ok(batch) => {
+                    for p in self.fast.values_mut().chain(self.walks.values_mut()) {
+                        if let Some(taken) = take_out(Arc::make_mut(&mut p.tree), &p.root, &subject.path) {
+                            self.taken.push((batch.clone(), taken));
+                        }
+                    }
+                    self.ticks.gone(&subject.path);
+                    batches.push(batch.clone());
+                }
+                Err(MoveError::Protected(why) | MoveError::Failed(why)) => {
+                    let why =
+                        if why.is_empty() { env.catalog.t("diskMap.toasts.moveFailed", &[]) } else { why.clone() };
+                    self.ticks.failed(&subject.path, why.clone());
+                    kept.push((why, subject.path.clone()));
+                }
+            }
+        }
+        let mut effects = Vec::new();
+        if !batches.is_empty() {
+            let count = [("count", grouped_count(batches.len() as u64))];
+            effects.push(Effect::Say(Said {
+                tone: Tone::Success,
+                words: env.catalog.t("diskMap.ticks.moved", &count),
+                detail: Some(env.catalog.t("diskMap.toasts.restoreHint", &[])),
+                undo: batches,
+            }));
+        }
+        // The list being reviewed names every one; the corner only the first few.
+        effects.extend(kept.into_iter().take(3).map(|(words, path)| {
+            Effect::Say(Said { tone: Tone::Warning, words, detail: Some(path), undo: Vec::new() })
+        }));
+        self.selected = None;
+        effects.extend(self.refresh(env));
+        effects
     }
 
     fn export_name(&self, extension: &str, env: &Env) -> String {

@@ -13,9 +13,12 @@ use prune_core::settings::{Settings, SizeUnits};
 
 use super::map::{self, color};
 use super::state::{DiskMap, Msg, TYPE_ROWS, View};
+use super::ticks::Tick;
 use super::words::{day, figure, row_name};
 use crate::applications::view::scrollbar_style;
-use crate::applications::widgets::{ARROW_DOWN, ARROW_UP, IconHandle, icon, mono_label, mono_plain, plain, with_alpha};
+use crate::applications::widgets::{
+    ARROW_DOWN, ARROW_UP, IconHandle, TICK, checkbox, icon, mono_label, mono_plain, plain, with_alpha,
+};
 use crate::layout::{self, Part, Sizing};
 use crate::measure;
 use crate::screen::Screen;
@@ -220,8 +223,8 @@ pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, shape: Shape) ->
         return note(empty_words(s, &c, "diskMap.folderTable.empty"), p);
     }
     let allocated = s.shown().is_some_and(|shown| measures_allocation(shown.node));
-    let columns = arranged_columns(width, allocated, c.folded, &shape.columns);
-    let name = name_width(width, &columns);
+    let columns = arranged_columns(width - BOX_ROOM, allocated, c.folded, &shape.columns);
+    let name = name_width(width - BOX_ROOM, &columns);
 
     let head = |column: Column, width: f32| -> Element<'a, Msg> {
         let mut words = row![mono_plain(heading(column, &c), 11.0)].spacing(4).align_y(Alignment::Center);
@@ -235,7 +238,7 @@ pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, shape: Shape) ->
         let side = if column == Column::Name { Alignment::Start } else { Alignment::End };
         container(words).width(width).align_x(side).into()
     };
-    let mut header = row![head(Column::Name, name)].spacing(GAP).align_y(Alignment::Center);
+    let mut header = row![space().width(24), head(Column::Name, name)].spacing(GAP).align_y(Alignment::Center);
     for (column, width) in &columns {
         header = header.push(head(*column, *width));
     }
@@ -274,6 +277,29 @@ pub fn folder_table<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32, shape: Shape) ->
     panel(column![header, crate::deep_clean::parts::hairline(p.border_subtle), body], p).padding(1).into()
 }
 
+/// The room a row's box takes, and the gap after it.
+pub const BOX_ROOM: f32 = 24.0 + GAP;
+
+/// A row's box: nothing where the thing cannot be ticked, and a dimmed tick
+/// inside a ticked folder.
+pub fn tick_box<'a>(s: &DiskMap, path: Option<&str>, p: &'static Palette) -> Element<'a, Msg> {
+    let state = path.and_then(|path| s.box_of(path).map(|state| (path.to_owned(), state)));
+    match state {
+        Some((path, Tick::Inside)) => {
+            let held =
+                container(icon(TICK, 9.0, p.text_muted)).center_x(15).center_y(15).style(move |_| container::Style {
+                    background: Some(Background::Color(p.surface_strong)),
+                    border: Border { color: p.border_subtle, width: 1.0, radius: 4.0.into() },
+                    ..container::Style::default()
+                });
+            let _ = path;
+            container(held).center_x(24).center_y(20).into()
+        }
+        Some((path, state)) => checkbox(state == Tick::Yes, true, Msg::Tick(path), p),
+        None => space().width(24).into(),
+    }
+}
+
 fn heading_style(status: button::Status, p: &'static Palette) -> button::Style {
     let hot = matches!(status, button::Status::Hovered | button::Status::Pressed);
     button::Style { text_color: if hot { p.text_primary } else { p.text_muted }, ..button::Style::default() }
@@ -300,7 +326,8 @@ fn folder_row<'a>(
     if let Some(tag) = tag {
         name = name.push(mono_label(tag, 11.0, p.text_muted));
     }
-    let mut line = row![container(name).width(name_width).clip(true)].spacing(GAP).align_y(Alignment::Center);
+    let ticked = tick_box(s, path.as_deref(), p);
+    let mut line = row![ticked, container(name).width(name_width).clip(true)].spacing(GAP).align_y(Alignment::Center);
     for (column, width) in columns {
         let (size, ink) = match column {
             Column::Size => (12.0, p.text_primary),
@@ -401,7 +428,7 @@ pub fn files<'a>(s: &'a DiskMap, c: Ctx<'a>, width: f32) -> Element<'a, Msg> {
 
 fn file_row<'a>(s: &'a DiskMap, c: &Ctx<'a>, f: &FileRow, width: f32) -> Element<'a, Msg> {
     let p = c.palette;
-    let names = (width - 16.0 - 86.0 - 84.0 - DOTS_SIZE - 5.0 * 12.0).max(80.0);
+    let names = (width - 16.0 - 24.0 - 86.0 - 84.0 - DOTS_SIZE - 6.0 * 12.0).max(80.0);
     let kind = picture(extension_of(&f.name).and_then(|e| s.icons.get(&e)), p);
     let folder = f.path.strip_suffix(f.name.as_str()).unwrap_or(&f.path);
     let words = column![
@@ -409,6 +436,7 @@ fn file_row<'a>(s: &'a DiskMap, c: &Ctx<'a>, f: &FileRow, width: f32) -> Element
         mono_label(measure::fit(folder, names, 11.0, true), 11.0, p.text_muted),
     ];
     let line = row![
+        tick_box(s, Some(&f.path), p),
         kind,
         container(mono_label(c.size(f.size), 12.0, p.text_primary)).width(86).align_x(Alignment::End),
         container(words).width(names).clip(true),

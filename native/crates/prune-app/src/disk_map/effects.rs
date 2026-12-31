@@ -30,7 +30,7 @@ use prune_core::uninstall::elevate::Elevation;
 
 use super::dialogs::{self, Compared};
 use super::map::Cell;
-use super::state::{Current, DriveInfo, FastAnswer, Figures, GrowthView, Msg, Step, Subject};
+use super::state::{Current, DriveInfo, FastAnswer, Figures, GrowthView, Moved, Msg, Step, Subject};
 use crate::applications::blocking;
 use crate::modal::PANICKED;
 use crate::render::write_png;
@@ -161,6 +161,21 @@ pub fn move_it(subject: Box<Subject>) -> Task<Msg> {
     let path = subject.path.clone();
     let work = move || quarantine(&Store::system(), &PathGuard::from_env(), &path).map(|m| m.batch_dir);
     answered(work, || Err(MoveError::Failed(PANICKED.into()))).map(move |r| Msg::Moved(subject.clone(), r))
+}
+
+/// One after another: one that fails does not stop the rest.
+pub fn move_many(subjects: Vec<Subject>) -> Task<Msg> {
+    let lost = || MoveError::Failed(PANICKED.into());
+    let unmoved: Vec<Moved> = subjects.iter().map(|s| (s.clone(), Err(lost()))).collect();
+    let work = move || {
+        let (store, guard) = (Store::system(), PathGuard::from_env());
+        let one = |s: Subject| {
+            let result = quarantine(&store, &guard, &s.path).map(|m| m.batch_dir);
+            (s, result)
+        };
+        subjects.into_iter().map(one).collect::<Vec<Moved>>()
+    };
+    answered(work, move || unmoved).map(|moved| Msg::MovedMany(Arc::new(moved)))
 }
 
 /// Asks where, then writes there. The answer is the file's name.
