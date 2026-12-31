@@ -7,12 +7,14 @@ use std::sync::Arc;
 use iced::Task;
 use prune_core::clean::cancel::Cancel;
 use prune_core::clean::local_drives::drive_space;
+use prune_core::cloud;
 use prune_core::data_dirs;
 use prune_core::disk::duplicates::{self, Copy as Candidate, Phase};
 use prune_core::disk::exclude::Exclusions;
 use prune_core::local_model::{self, Model, Unfit};
 use prune_core::organizer::{self, Folder, Found, Places};
 use prune_core::organizer_check;
+use prune_core::programs::running::list_processes;
 use prune_core::update_install::over_https;
 use prune_model::Chooser;
 use serde_json::{Map, Value};
@@ -61,6 +63,7 @@ impl App {
         };
         self.organizer.names_from(&names, learned);
         self.organizer.duplicates_screen = Screen::Duplicates.is_on(self.modules());
+        self.organizer.cloud_open = !cloud::open_services().is_empty();
         if self.downloads.is_empty() && self.organizer.root.is_none() {
             return Task::none();
         }
@@ -128,6 +131,18 @@ impl App {
                 let failed = move || check::Msg::Looked(run, Err(PANICKED.into()));
                 answered(work, failed).map(Msg::Check)
             }
+            Effect::PickCloud => answered(prune_core::dialogs::pick_folder, || Ok(None))
+                .map(|r| Msg::Check(check::Msg::CloudPicked(r.ok().flatten()))),
+            Effect::LookCloud(run, root) => {
+                let cancel = self.organizer.check.cancel.clone();
+                let exclusions = Exclusions::from_settings(&self.settings);
+                let work = move || {
+                    let seen = look_in_cloud(&root, &exclusions, &cancel);
+                    check::Msg::Looked(run, Ok(Arc::new(seen)))
+                };
+                let failed = move || check::Msg::Looked(run, Err(PANICKED.into()));
+                answered(work, failed).map(Msg::Check)
+            }
             Effect::Compare(files, run) => return compare(files, run, self.organizer.check.cancel.clone()),
             Effect::MoveAll(folders) => {
                 let work = move || organizer::apply_many(&folders, &data_dirs::organizer_journal_file());
@@ -173,15 +188,31 @@ fn check(root: Option<&Path>) -> Pc {
     Pc { installed: local_model::installed(&models), fits: local_model::fitting(memory, free), folders }
 }
 
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 fn look_at_six(exclusions: &Exclusions, cancel: &Cancel) -> Six {
     let places = Places::system();
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let folders = organizer_check::user_folders();
-    let report = organizer_check::look(&folders, &places, exclusions, now, organizer_check::MAX_FILES, cancel);
+    let report = organizer_check::look(&folders, &places, exclusions, now_secs(), organizer_check::MAX_FILES, cancel);
     let inside = |one: &organizer_check::Looked| organizer::folders(&one.root, &places).unwrap_or_default();
     let subfolders = report.folders.iter().map(inside).collect();
     let can_undo = organizer::can_undo(&data_dirs::organizer_journal_file());
-    Six { report, subfolders, can_undo }
+    Six { report, subfolders, can_undo, cloud: None }
+}
+
+fn look_in_cloud(root: &Path, exclusions: &Exclusions, cancel: &Cancel) -> Six {
+    let places = Places::system();
+    let (known, open) = (cloud::places(), cloud::open_services());
+    let max = organizer_check::MAX_FILES;
+    let (report, service) =
+        organizer_check::look_picked(root, &places, &known, &open, exclusions, now_secs(), max, cancel);
+    let subfolders = vec![organizer::folders_picked(root, &places).unwrap_or_default()];
+    let can_undo = organizer::can_undo(&data_dirs::organizer_journal_file());
+    let processes = list_processes();
+    let running = service.is_none_or(|s| cloud::is_running(s, processes.iter().map(|p| p.name.as_str())));
+    Six { report, subfolders, can_undo, cloud: Some(check::CloudNote { running }) }
 }
 
 fn checked(msg: check::Msg) -> Message {

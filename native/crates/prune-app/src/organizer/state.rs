@@ -76,6 +76,9 @@ pub enum Effect {
     UndoAll,
     ShowDuplicates,
     OpenFolder(PathBuf),
+    /// Ask for a cloud folder.
+    PickCloud,
+    LookCloud(u64, PathBuf),
     ThinkAll {
         model: &'static Model,
         jobs: Vec<Job>,
@@ -125,6 +128,8 @@ pub struct Organizer {
     pub check: Check,
     /// The Duplicates screen is switched on, so there is somewhere to go.
     pub duplicates_screen: bool,
+    /// A cloud service has passed its check, so "Cloud folders" is offered.
+    pub cloud_open: bool,
 }
 
 impl Organizer {

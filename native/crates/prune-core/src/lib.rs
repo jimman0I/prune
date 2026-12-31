@@ -4,6 +4,7 @@ pub mod accent;
 pub mod advice;
 pub mod bug_report;
 pub mod clean;
+pub mod cloud;
 pub mod crash_log;
 pub mod data_dirs;
 pub mod dialogs;

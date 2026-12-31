@@ -1,7 +1,7 @@
 //! Check my folders, on the Organizer screen: one report, one button, every
 //! move there to untick. No folder is read or changed here.
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use accesskit::Role;
@@ -44,7 +44,12 @@ fn seen() -> Arc<Seen> {
         cloud_only: 4,
         truncated: false,
     };
-    Arc::new(Seen { report, subfolders: vec![vec!["Taxes".into()], Vec::new(), Vec::new()], can_undo: false })
+    Arc::new(Seen {
+        report,
+        subfolders: vec![vec!["Taxes".into()], Vec::new(), Vec::new()],
+        can_undo: false,
+        cloud: None,
+    })
 }
 
 fn start(s: &mut Organizer) -> u64 {
@@ -228,4 +233,89 @@ fn the_report_is_read_out_and_simple_keeps_the_list_behind_more_options() {
         said(&a)
     };
     assert!(has(&full, "a.pdf") && has(&full, "d.zip"), "{full:?}");
+}
+
+/// A picked cloud folder, as the look found it.
+fn cloud_seen(running: bool, refused: Option<Refusal>) -> Arc<Seen> {
+    let files: &[&str] = if refused.is_some() { &[] } else { &["a.pdf", "b.png"] };
+    let report = Report { folders: vec![looked(Which::Picked, "X:/Dropbox", refused, files)], ..Report::default() };
+    Arc::new(Seen { report, subfolders: vec![Vec::new()], can_undo: false, cloud: Some(check::CloudNote { running }) })
+}
+
+fn picked(running: bool, refused: Option<Refusal>) -> Organizer {
+    let mut s = Organizer::default();
+    s.names_from(&names, BTreeMap::new());
+    s.cloud_open = true;
+    assert_eq!(say(&mut s, check::Msg::Cloud), [Effect::PickCloud]);
+    let run = match &say(&mut s, check::Msg::CloudPicked(Some("X:/Dropbox".into())))[..] {
+        [Effect::LookCloud(run, root)] if root.as_path() == Path::new("X:/Dropbox") => *run,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(say(&mut s, check::Msg::Looked(run, Ok(cloud_seen(running, refused)))), [], "nothing to compare");
+    s
+}
+
+#[test]
+fn a_cloud_folder_is_only_looked_at_when_it_is_picked() {
+    let mut s = Organizer::default();
+    s.names_from(&names, BTreeMap::new());
+    assert_eq!(say(&mut s, check::Msg::CloudPicked(None)), [], "cancelled");
+    let mut s = picked(true, None);
+    assert_eq!(s.check.moves.len(), 2);
+    say(&mut s, check::Msg::Ask);
+    let effects = say(&mut s, check::Msg::Apply);
+    let want = vec![(PathBuf::from("X:/Dropbox"), vec![go("a.pdf", "Documents"), go("b.png", "Pictures")])];
+    assert_eq!(effects, [Effect::MoveAll(want)]);
+    // Afterwards it is that folder that is looked at again.
+    let done = Done { moved: 2, failed: Vec::new() };
+    let after = say(&mut s, check::Msg::Done(Ok(done)));
+    assert!(matches!(&after[..], [Effect::LookCloud(..)]), "{after:?}");
+    // And Check my folders is back to the six.
+    let run = s.check.run();
+    say(&mut s, check::Msg::Looked(run, Ok(cloud_seen(true, None))));
+    assert!(matches!(&say(&mut s, check::Msg::Start)[..], [Effect::CheckFolders(_), Effect::CheckPc]));
+}
+
+#[test]
+fn the_warning_is_there_before_the_first_move_and_says_when_it_waits() {
+    let mut a = app(true);
+    let _ = a.update(Message::Organizer(Msg::Check(check::Msg::CloudPicked(Some("X:/Dropbox".into())))));
+    let run = a.organizer().check.run();
+    let _ = a.update(Message::Organizer(Msg::Check(check::Msg::Looked(run, Ok(cloud_seen(false, None))))));
+    let words = said(&a);
+    let at = |part: &str| words.iter().position(|w| w.contains(part)).unwrap_or_else(|| panic!("{part}: {words:?}"));
+    assert!(at("move on all your devices") < at("Sort them (2)"));
+    at("its app is not running");
+    // Every file that would move is there to see, in Simple too.
+    at("a.pdf");
+    let _ = a.update(Message::Organizer(Msg::Check(check::Msg::Ask)));
+    assert!(has(&said(&a), "move on all your devices"), "with the question too");
+}
+
+#[test]
+fn a_service_that_has_not_passed_is_named_as_such() {
+    let s = picked(true, Some(Refusal::Untried));
+    assert!(s.check.moves.is_empty());
+    let mut a = app(true);
+    let _ = a.update(Message::Organizer(Msg::Check(check::Msg::CloudPicked(Some("X:/Dropbox".into())))));
+    let run = a.organizer().check.run();
+    let report = cloud_seen(true, Some(Refusal::Untried));
+    let _ = a.update(Message::Organizer(Msg::Check(check::Msg::Looked(run, Ok(report)))));
+    let words = said(&a);
+    assert!(has(&words, "has not been tried"), "{words:?}");
+    assert!(!has(&words, "move on all your devices") && !has(&words, "Sort them"), "{words:?}");
+}
+
+#[test]
+fn the_choice_is_not_offered_until_a_service_has_passed() {
+    assert!(!has(&said(&app(true)), "Cloud folders"));
+}
+
+#[test]
+fn what_stayed_is_named() {
+    let mut s = checked();
+    say(&mut s, check::Msg::Ask);
+    say(&mut s, check::Msg::Apply);
+    say(&mut s, check::Msg::Done(Ok(Done { moved: 2, failed: vec!["b.png".into()] })));
+    assert_eq!(s.check.last.as_ref().map(|(_, d)| d.failed.len()), Some(1));
 }

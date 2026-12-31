@@ -19,6 +19,14 @@ pub struct Seen {
     /// The folders already inside each of them, in the report's order.
     pub subfolders: Vec<Vec<String>>,
     pub can_undo: bool,
+    /// Set for a picked cloud folder.
+    pub cloud: Option<CloudNote>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CloudNote {
+    /// The service's app is running, so the moves are carried over now.
+    pub running: bool,
 }
 
 /// One file and where it would go.
@@ -66,6 +74,9 @@ pub enum Msg {
     ShowDuplicates,
     ShowInstallers,
     AskModel,
+    /// "Cloud folders": ask for one.
+    Cloud,
+    CloudPicked(Option<String>),
     /// The folder and file, and the folder picked for it, if any.
     Suggested(u64, usize, String, Option<String>),
 }
@@ -88,6 +99,8 @@ pub struct Check {
     pub ideas: Option<usize>,
     pub cancel: Cancel,
     run: u64,
+    /// The cloud folder that was picked, if that is what is looked at.
+    picked: Option<PathBuf>,
 }
 
 impl Check {
@@ -117,11 +130,15 @@ impl Check {
 }
 
 impl Organizer {
+    /// Looks at the six folders, or again at the picked one.
     fn check_start(&mut self) -> Vec<Effect> {
         self.check.clear();
         self.check.cancel = Cancel::new();
         self.check.looking = true;
-        vec![Effect::CheckFolders(self.check.run)]
+        match &self.check.picked {
+            Some(root) => vec![Effect::LookCloud(self.check.run, root.clone())],
+            None => vec![Effect::CheckFolders(self.check.run)],
+        }
     }
 
     /// The rows of a report, all ticked: they are what the rules recommend.
@@ -325,7 +342,16 @@ impl Organizer {
             }
             // Everything below waits while files are being looked at or moved.
             _ if self.busy || self.check.looking => {}
+            Msg::Cloud => return vec![Effect::PickCloud],
+            Msg::CloudPicked(path) => {
+                if let Some(path) = path {
+                    self.check.picked = Some(PathBuf::from(path));
+                    self.check.last = None;
+                    return self.check_start();
+                }
+            }
             Msg::Start => {
+                self.check.picked = None;
                 let mut effects = self.check_start();
                 self.check.last = None;
                 effects.push(Effect::CheckPc);

@@ -20,6 +20,8 @@ pub fn news(s: &Organizer, c: &Ctx) -> String {
                 Refusal::NotAFolder => "organizer.notAFolder",
                 Refusal::System => "organizer.system",
                 Refusal::Cloud => "organizer.cloud",
+                Refusal::NotCloud => "organizer.cloudNot",
+                Refusal::Untried => "organizer.cloudUnchecked",
                 Refusal::Project => "organizer.project",
             });
         }

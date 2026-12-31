@@ -77,6 +77,8 @@ fn refused(why: Refusal, c: &Ctx) -> String {
         Refusal::NotAFolder => "organizer.notAFolder",
         Refusal::System => "organizer.system",
         Refusal::Cloud => "organizer.cloud",
+        Refusal::NotCloud => "organizer.cloudNot",
+        Refusal::Untried => "organizer.cloudUnchecked",
         Refusal::Project => "organizer.project",
     })
 }
@@ -122,7 +124,11 @@ fn last_words(s: &Organizer, c: &Ctx) -> Option<String> {
     let key = if *undo { "organizer.restored" } else { "organizer.moved" };
     let mut out = counted(c, key, done.moved);
     if !done.failed.is_empty() {
+        // Named, so that they can be found: the first few of them.
+        let names: Vec<&str> = done.failed.iter().take(5).map(String::as_str).collect();
+        let more = if done.failed.len() > names.len() { ", \u{2026}" } else { "" };
         out = format!("{out} \u{b7} {}", counted(c, "organizer.stayed", done.failed.len()));
+        out = format!("{out} ({}{more})", names.join(", "));
     }
     Some(out)
 }
@@ -173,7 +179,11 @@ fn parts(s: &Organizer, c: &Ctx) -> Vec<Part> {
     let check = &s.check;
     let free = !s.busy && !check.looking;
     let start = free.then_some(Msg::Check(Check::Start));
-    let mut out = vec![Part::Buttons(vec![(c.t("organizer.checkButton"), start, check.seen.is_none())])];
+    let mut choices = vec![(c.t("organizer.checkButton"), start, check.seen.is_none())];
+    if s.cloud_open {
+        choices.push((c.t("organizer.cloudButton"), free.then_some(Msg::Check(Check::Cloud)), false));
+    }
+    let mut out = vec![Part::Buttons(choices)];
     if check.looking {
         out.push(Part::Live(c.t("organizer.checking")));
     }
@@ -193,12 +203,27 @@ fn parts(s: &Organizer, c: &Ctx) -> Vec<Part> {
     };
     let report = &seen.report;
 
+    // Refused, the picked folder has only the reason to say.
+    if seen.cloud.is_some()
+        && let Some(one) = report.folders.first()
+        && let Some(why) = one.refused
+    {
+        out.push(Part::Words(format!("{}. {}", name_of(one), refused(why, c))));
+        return out;
+    }
     let ruled = check.moves.iter().filter(|m| !m.suggested).count();
     let head = match ruled {
         0 => c.t("organizer.checkClean"),
         n => counted(c, "organizer.checkHeadline", n),
     };
     out.push(Part::Head(head));
+    // Said before the first move, and with nothing that can put it away.
+    if let Some(cloud) = seen.cloud {
+        out.push(Part::Words(c.t("organizer.cloudWarning")));
+        if !cloud.running {
+            out.push(Part::Words(c.t("organizer.cloudLater")));
+        }
+    }
     let chosen = check.chosen();
     if check.asking {
         out.push(Part::Words(counted(c, "organizer.checkAsk", chosen)));
@@ -219,6 +244,8 @@ fn parts(s: &Organizer, c: &Ctx) -> Vec<Part> {
             out.push(Part::Buttons(buttons));
         }
     }
+    // A move there happens on every device, so each one is shown, in Simple too.
+    let listed = !c.folded || seen.cloud.is_some();
     let folders = report.folders.iter().enumerate();
     out.push(Part::Card(folders.map(|(at, one)| Entry::new(folder_words(s, at, one, c))).collect()));
     let mut found = Vec::new();
@@ -271,7 +298,7 @@ fn parts(s: &Organizer, c: &Ctx) -> Vec<Part> {
     if !offered && report.folders.iter().any(|f| f.refused.is_none() && !f.loose.is_empty()) {
         model_parts(s, c, &mut out);
     }
-    if !c.folded {
+    if listed {
         for (at, one) in report.folders.iter().enumerate() {
             let here: Vec<usize> = (0..check.moves.len()).filter(|i| check.moves[*i].folder == at).collect();
             if !here.is_empty() {

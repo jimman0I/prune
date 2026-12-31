@@ -4,9 +4,10 @@
 //! refuses here too.
 
 use std::collections::{BTreeMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::clean::cancel::Cancel;
+use crate::cloud::{self, Place, Service};
 use crate::disk::duplicates::Copy as Candidate;
 use crate::disk::exclude::Exclusions;
 use crate::disk::paths::join;
@@ -26,6 +27,8 @@ pub enum Which {
     Pictures,
     Videos,
     Music,
+    /// A cloud folder the person picked.
+    Picked,
 }
 
 impl Which {
@@ -39,7 +42,7 @@ impl Which {
             Which::Videos => Some(Folder::Videos),
             Which::Music => Some(Folder::Music),
             Which::Documents => Some(Folder::Documents),
-            Which::Desktop | Which::Downloads => None,
+            Which::Desktop | Which::Downloads | Which::Picked => None,
         }
     }
 }
@@ -59,7 +62,8 @@ pub fn user_folders() -> Vec<(Which, PathBuf)> {
         Which::Documents => FOLDERID_Documents,
         Which::Pictures => FOLDERID_Pictures,
         Which::Videos => FOLDERID_Videos,
-        Which::Music => FOLDERID_Music,
+        // Never asked for: it is not one of the six.
+        Which::Music | Which::Picked => FOLDERID_Music,
     };
     let path = |which: Which| {
         // SAFETY: the string is ours to free, and is not read after.
@@ -156,6 +160,53 @@ pub fn look(
     report.kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     report.truncated |= cancel.is_cancelled();
     report
+}
+
+/// A cloud folder the person picked: its loose files by name, type and date.
+/// Only a service in `open` is looked into. A file that is only in the cloud
+/// is never opened; the ones on this PC can be compared for duplicates.
+#[allow(clippy::too_many_arguments)]
+pub fn look_picked(
+    root: &Path,
+    places: &Places,
+    known: &[Place],
+    open: &[Service],
+    exclusions: &Exclusions,
+    now: u64,
+    max_files: usize,
+    cancel: &Cancel,
+) -> (Report, Option<Service>) {
+    let service = cloud::service_of(root, known);
+    let refused = match service {
+        None => Some(Refusal::NotCloud),
+        Some(s) if !open.contains(&s) => Some(Refusal::Untried),
+        Some(_) => organizer::refusal_picked(root, places),
+    };
+    let mut walk = Walk {
+        exclusions,
+        cancel,
+        now,
+        max_files,
+        files: 0,
+        kinds: BTreeMap::new(),
+        seen: HashSet::new(),
+        report: Report::default(),
+    };
+    let mut one = Looked { which: Which::Picked, root: root.to_owned(), refused, loose: Vec::new(), total: 0 };
+    if refused.is_none() {
+        walk.folder(&mut one);
+        if walk.report.installers.count > 0 {
+            walk.report.installers.at = Some(root.to_owned());
+        }
+        one.loose = organizer::scan_picked(root, places).unwrap_or_default();
+        one.loose.retain(|f| !exclusions.matches(&join(&root.to_string_lossy(), &f.name)));
+    }
+    let mut report = walk.report;
+    report.folders.push(one);
+    report.kinds = walk.kinds.into_iter().collect();
+    report.kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    report.truncated |= cancel.is_cancelled();
+    (report, service)
 }
 
 /// Where each loose file of one folder would go: nothing in a folder that is

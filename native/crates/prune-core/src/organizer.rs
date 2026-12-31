@@ -71,6 +71,10 @@ pub enum Refusal {
     System,
     /// Synced to the cloud: a move there is a move everywhere.
     Cloud,
+    /// Picked as a cloud folder, and no service keeps it in step.
+    NotCloud,
+    /// A service sorting has not been tried on.
+    Untried,
     /// Moving files would break a program project.
     Project,
 }
@@ -92,8 +96,9 @@ impl Places {
         let inside = ["ProgramFiles", "ProgramFiles(x86)", "ProgramData", "APPDATA", "LOCALAPPDATA"];
         let mut inside: Vec<PathBuf> = inside.iter().filter_map(|n| var(n)).collect();
         inside.extend(crate::system::windows_directory());
-        // Windows says where OneDrive is, whatever its folder was called.
-        let cloud = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"].iter().filter_map(|n| var(n)).collect();
+        // Windows and the services say where their folders are, whatever they
+        // were called.
+        let cloud = crate::cloud::places().into_iter().map(|p| p.path).collect();
         Places { inside, exactly: var("USERPROFILE").into_iter().collect(), cloud }
     }
 }
@@ -112,13 +117,17 @@ fn within(path: &str, folder: &str) -> bool {
     path.strip_prefix(folder).is_some_and(|rest| rest.is_empty() || rest.starts_with(['\\', '/']))
 }
 
-fn synced(name: &str) -> bool {
-    let name = name.to_lowercase();
-    name.starts_with("onedrive")
-        || ["dropbox", "google drive", "my drive", "iclouddrive", "icloud drive"].contains(&name.as_str())
+pub fn refusal(root: &Path, places: &Places) -> Option<Refusal> {
+    refused(root, places, false)
 }
 
-pub fn refusal(root: &Path, places: &Places) -> Option<Refusal> {
+/// The same for a folder the person picked as a cloud folder: being in the
+/// cloud is no reason, being the service's own hidden folder is.
+pub fn refusal_picked(root: &Path, places: &Places) -> Option<Refusal> {
+    refused(root, places, true)
+}
+
+fn refused(root: &Path, places: &Places, picked: bool) -> Option<Refusal> {
     if root.parent().is_none() {
         return Some(Refusal::System);
     }
@@ -138,10 +147,24 @@ pub fn refusal(root: &Path, places: &Places) -> Option<Refusal> {
     if system || text.len() <= 2 {
         return Some(Refusal::System);
     }
-    if places.cloud.iter().any(|p| within(&text, &resolved(p)))
-        || real.components().any(|c| matches!(c, Component::Normal(n) if synced(&n.to_string_lossy())))
-    {
-        return Some(Refusal::Cloud);
+    let synced =
+        |c: Component| matches!(c, Component::Normal(n) if crate::cloud::service_named(&n.to_string_lossy()).is_some());
+    let known = places.cloud.iter().map(|p| resolved(p)).find(|p| within(&text, p));
+    if known.is_some() || real.components().any(synced) {
+        if !picked {
+            return Some(Refusal::Cloud);
+        }
+        // A service keeps its cache and settings in folders that start with a dot.
+        let inside = match &known {
+            Some(root) => text[root.len()..].to_owned(),
+            None => {
+                let after = real.components().skip_while(|c| !synced(*c)).skip(1);
+                after.map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("\\")
+            }
+        };
+        if inside.split(['\\', '/']).any(|part| part.starts_with('.')) {
+            return Some(Refusal::System);
+        }
     }
     let marked = |name: &str| root.join(name).exists();
     // Up to the home folder and no further: a home kept in git does not make
@@ -167,13 +190,27 @@ pub(crate) fn left_out(name: &str) -> bool {
 /// The files directly in `root`: not folders, links, hidden or system files,
 /// nor files that are only in the cloud.
 pub fn scan(root: &Path, places: &Places) -> Result<Vec<Found>, Refusal> {
-    if let Some(why) = refusal(root, places) {
-        return Err(why);
+    match refusal(root, places) {
+        Some(why) => Err(why),
+        None => files_in(root, false),
     }
+}
+
+/// The same for a picked cloud folder, where a file that is only in the cloud
+/// counts too: moving it downloads nothing.
+pub fn scan_picked(root: &Path, places: &Places) -> Result<Vec<Found>, Refusal> {
+    match refusal_picked(root, places) {
+        Some(why) => Err(why),
+        None => files_in(root, true),
+    }
+}
+
+fn files_in(root: &Path, cloud: bool) -> Result<Vec<Found>, Refusal> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(root).map_err(|_| Refusal::NotAFolder)?.flatten() {
         let (Ok(name), Ok(meta)) = (entry.file_name().into_string(), entry.metadata()) else { continue };
-        if !meta.is_file() || left_out(&name) || kept_by_windows(&meta) {
+        let kept = if cloud { left_alone(&meta) } else { kept_by_windows(&meta) };
+        if !meta.is_file() || left_out(&name) || kept {
             continue;
         }
         let modified = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
@@ -186,12 +223,23 @@ pub fn scan(root: &Path, places: &Places) -> Result<Vec<Found>, Refusal> {
 /// The folders directly in `root` that files can go into: not links, hidden or
 /// system ones.
 pub fn folders(root: &Path, places: &Places) -> Result<Vec<String>, Refusal> {
-    if let Some(why) = refusal(root, places) {
-        return Err(why);
+    match refusal(root, places) {
+        Some(why) => Err(why),
+        None => folders_in(root, false),
     }
+}
+
+pub fn folders_picked(root: &Path, places: &Places) -> Result<Vec<String>, Refusal> {
+    match refusal_picked(root, places) {
+        Some(why) => Err(why),
+        None => folders_in(root, true),
+    }
+}
+
+fn folders_in(root: &Path, cloud: bool) -> Result<Vec<String>, Refusal> {
     let entries = std::fs::read_dir(root).map_err(|_| Refusal::NotAFolder)?.flatten();
     let mut out: Vec<String> = entries
-        .filter(|e| e.metadata().is_ok_and(|m| m.is_dir() && !kept_by_windows(&m)))
+        .filter(|e| e.metadata().is_ok_and(|m| m.is_dir() && !if cloud { left_alone(&m) } else { kept_by_windows(&m) }))
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|name| !name.starts_with('.'))
         .collect();
@@ -210,6 +258,19 @@ fn kept_by_windows(meta: &std::fs::Metadata) -> bool {
 #[cfg(not(windows))]
 fn kept_by_windows(_: &std::fs::Metadata) -> bool {
     false
+}
+
+/// A junction or link, or hidden, or Windows' own. A file or folder that is
+/// only in the cloud is none of these.
+#[cfg(windows)]
+fn left_alone(meta: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    meta.file_type().is_symlink() || meta.file_attributes() & (0x2 | 0x4) != 0
+}
+
+#[cfg(not(windows))]
+fn left_alone(meta: &std::fs::Metadata) -> bool {
+    meta.file_type().is_symlink()
 }
 
 pub fn extension(name: &str) -> String {
@@ -418,7 +479,8 @@ fn apply_in(root: &Path, moves: &[Move], journal: &Path, group: u64) -> Result<D
         let dir = root.join(&m.folder);
         // A folder that is a link would take the file somewhere else.
         let usable = match std::fs::symlink_metadata(&dir) {
-            Ok(meta) => meta.is_dir() && !kept_by_windows(&meta),
+            // Cloud folders are a kind of link to Windows, and are moved into.
+            Ok(meta) => meta.is_dir() && !left_alone(&meta),
             Err(_) => true,
         };
         let source = std::fs::symlink_metadata(root.join(&m.name));
