@@ -143,30 +143,30 @@ const ICON_BODIES: [&str; 21] = [
     r#"<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>"#,
     // Deep Clean: a broom.
     r#"<path d="M12 2.5v7.5"/><path d="M8.8 10h6.4l2.8 10.5H6z"/><path d="M7.8 14.2h8.4"/><path d="M12 14.2v6.3"/>"#,
-    // Broken shortcuts: a link that has come apart.
-    r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M11 12h2"/><path d="M8 2v3"/><path d="M16 19v3"/>"#,
-    // Installer: something put into a box.
-    r#"<path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>"#,
+    // Broken shortcuts: a link in two.
+    r#"<path d="M10 6.5l2-2a4.6 4.6 0 0 1 6.5 6.5l-2 2"/><path d="M14 17.5l-2 2A4.6 4.6 0 0 1 5.5 13l2-2"/>"#,
+    // Installer: a package.
+    r#"<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5"/><path d="M12 12v9"/><path d="M8 5.25l8 4.5"/>"#,
     // App updates: round again.
-    r#"<path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9"/><path d="M18.5 2.5v4h-4"/><path d="M20.5 12a8.5 8.5 0 0 1-14.6 5.9"/><path d="M5.5 21.500v-4h4"/>"#,
-    // Games: a controller.
-    r#"<rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4"/><path d="M5 12.5h4"/><path d="M15.5 11.500v.01"/><path d="M18 14v.01"/>"#,
-    // Restore points: a clock turned back.
-    r#"<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4h4"/><path d="M12 7.500v4.500l3 2"/>"#,
-    // Organizer: a folder that files go into.
-    r#"<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 14h8"/><path d="M13 11l3 3-3 3"/>"#,
-    // Scheduled clean: a clock.
-    r#"<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>"#,
-    // Storage watch: a line going up.
-    r#"<path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/>"#,
-    // Storage report: a page with lines.
-    r#"<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>"#,
-    // Similar photos: one picture behind another.
-    r#"<path d="M8 8h12v12H8z"/><path d="M16 8V4H4v12h4"/><path d="M9 18l3-4 2 2 2-3 3 5"/>"#,
-    // Game analyzer: a pulse on a screen.
-    r#"<path d="M3 5h18v12H3z"/><path d="M6 11h3l2-3 2 6 2-3h3"/><path d="M9 21h6"/>"#,
-    // Fresh PC setup: a screen with a tick.
-    r#"<path d="M3 5h18v12H3z"/><path d="M8 11l3 3 5-6"/><path d="M9 21h6"/>"#,
+    r#"<path d="M20 11a8 8 0 0 0-14.3-3.9L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.3 3.9L20 15"/><path d="M20 20v-5h-5"/>"#,
+    // Games: a gamepad.
+    r#"<path d="M7.5 6h9a4.5 4.5 0 0 1 4.4 3.7l1 5.6a2.6 2.6 0 0 1-4.4 2.3L15.5 15.500h-7l-2 2.1a2.6 2.6 0 0 1-4.4-2.3l1-5.6A4.500 4.500 0 0 1 7.5 6z"/><path d="M7.500 8.800v4"/><path d="M5.500 10.800h4"/><path d="M15.500 9.800v.01"/><path d="M17.500 12v.01"/>"#,
+    // Restore points: back to a flag.
+    r#"<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4h4"/><path d="M10 17V7.5h5.5L14 10l1.5 2.5H10"/>"#,
+    // Organizer: a drawer cabinet.
+    r#"<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 12h16"/><path d="M10 7.5h4"/><path d="M10 16.5h4"/>"#,
+    // Scheduled clean: a date and a sparkle.
+    r#"<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M12 12.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>"#,
+    // Storage watch: a line in a frame.
+    r#"<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 15l3.500-4 3 2.500L17 9"/>"#,
+    // Storage report: a page with bars.
+    r#"<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19"/><path d="M9 17v-3"/><path d="M12 17v-6"/><path d="M15 17v-4"/>"#,
+    // Similar photos: two pictures.
+    r#"<rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/><path d="M9 19l3.5-4 2.5 2.5 2-2 3 3"/>"#,
+    // Game analyzer: a pulse under a glass.
+    r#"<circle cx="10.5" cy="10.5" r="7.5"/><path d="M21 21l-5.2-5.2"/><path d="M6.5 11h2l1.5-3 2 6 1.5-3h1"/>"#,
+    // Fresh PC setup: switches to set.
+    r#"<rect x="3" y="3.5" width="18" height="7" rx="3.5"/><circle cx="17" cy="7" r="1.2"/><rect x="3" y="13.5" width="18" height="7" rx="3.5"/><circle cx="7" cy="17" r="1.2"/>"#,
     // More features: a place for one more.
     r#"<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8.5v7"/><path d="M8.5 12h7"/>"#,
     // Settings: a gear.
