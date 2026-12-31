@@ -32,7 +32,7 @@ impl App {
         let map = |items: Vec<crate::access::Item<Msg>>| items.into_iter().map(|i| i.map(&Message::Startup)).collect();
         match &self.startup.menu {
             Some(menu) => (Some(menu.name.clone()), lay(map(access::menu(menu, &c)), &menu.name)),
-            None => (None, lay(map(access::page(&self.startup, &c)), self.screen.key())),
+            None => (None, lay(map(access::page(&self.startup, &c, self.startup_columns())), self.screen.key())),
         }
     }
 

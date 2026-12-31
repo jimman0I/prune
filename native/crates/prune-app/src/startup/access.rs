@@ -8,7 +8,8 @@ use super::add::{self, Add, KINDS, SCOPES};
 use super::careful::reason;
 use super::menu::Menu;
 use super::page::{
-    folded_note, group_enabled, group_label, load_error, no_matches, removals, shown_groups, status_key, total_words,
+    Shown, folded_note, group_enabled, group_label, load_error, no_matches, removals, shown_groups, status_key,
+    total_words,
 };
 use super::picks::mark_words;
 use super::state::{Msg, Startup};
@@ -32,16 +33,17 @@ fn news(s: &Startup, c: &Ctx) -> String {
     }
 }
 
-fn entry(s: &Startup, item: &Entry, c: &Ctx) -> [Item<Msg>; 2] {
+fn entry(s: &Startup, item: &Entry, c: &Ctx, shown: Shown) -> [Item<Msg>; 2] {
     let name = |key: &str| c.ta(key, &[("name", FluentValue::from(item.name.clone()))]);
+    let shows = |id: &str| shown.into_iter().flatten().any(|column| column == id);
     let facts = [
-        Some(c.t(status_key(item))),
+        shows("status").then(|| c.t(status_key(item))),
         s.errors.get(&item.id).cloned(),
         careful(item).map(|why| reason(c.catalog, why)),
         item.note.map(str::to_owned),
-        item.description.clone(),
-        item.publisher.clone(),
-        Some(item.command.clone()),
+        item.description.clone().filter(|_| shows("description")),
+        item.publisher.clone().filter(|_| shows("publisher")),
+        shows("command").then(|| item.command.clone()),
     ];
     let about = facts.into_iter().flatten().filter(|f| !f.is_empty()).collect::<Vec<_>>().join(", ");
     let free = item.note.is_none() && !s.pending.contains_key(&item.id);
@@ -53,7 +55,7 @@ fn entry(s: &Startup, item: &Entry, c: &Ctx) -> [Item<Msg>; 2] {
     ]
 }
 
-pub fn page(s: &Startup, c: &Ctx) -> Vec<Item<Msg>> {
+pub fn page(s: &Startup, c: &Ctx, shown: Shown) -> Vec<Item<Msg>> {
     // Always there, so that a change in them is read as one.
     let mut out = vec![
         Item::text(c.t("startup.subtitle")),
@@ -77,7 +79,7 @@ pub fn page(s: &Startup, c: &Ctx) -> Vec<Item<Msg>> {
         if group.machine {
             words.push(c.t("startup.groupAdminNote"));
         }
-        let rows = group.items.iter().take(room).flat_map(|&i| entry(s, &s.list()[i], c)).collect();
+        let rows = group.items.iter().take(room).flat_map(|&i| entry(s, &s.list()[i], c, shown)).collect();
         room -= group.items.len().min(room);
         out.push(Item::group(words.join(", "), rows));
     }

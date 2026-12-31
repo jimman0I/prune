@@ -1352,6 +1352,11 @@ impl App {
         std::array::from_fn(|_| shown.next())
     }
 
+    pub(super) fn startup_columns(&self) -> crate::startup::page::Shown {
+        let mut shown = crate::layout::shown(&self.settings, Screen::Startup, crate::layout::Part::Columns).into_iter();
+        std::array::from_fn(|_| shown.next())
+    }
+
     /// The saved layout after `msg`, where it changes it.
     fn arranged(&self, msg: crate::guide::Msg) -> Option<Value> {
         use crate::guide::Msg;
@@ -2785,7 +2790,7 @@ impl App {
             let ctx = self.disk_map_ctx();
             crate::duplicates::page::view(&self.duplicates, self.recent_folders(), ctx).map(Message::Duplicates)
         } else if self.screen == Screen::Startup {
-            crate::startup::page::view(&self.startup, self.disk_map_ctx()).map(Message::Startup)
+            crate::startup::page::view(&self.startup, self.disk_map_ctx(), self.startup_columns()).map(Message::Startup)
         } else if self.screen == Screen::BrokenShortcuts {
             crate::broken_links::page::view(&self.broken, self.disk_map_ctx()).map(Message::BrokenLinks)
         } else if self.screen == Screen::Installer {

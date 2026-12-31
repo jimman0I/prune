@@ -59,11 +59,20 @@ static APPLICATION_COLUMNS: [Piece; 7] = [
     piece("website", "applications.columns.website"),
 ];
 
+/// The Startup table's columns that can go. The name and the menu stay.
+static STARTUP_COLUMNS: [Piece; 4] = [
+    piece("command", "startup.columns.command"),
+    piece("description", "startup.columns.description"),
+    piece("publisher", "startup.columns.publisher"),
+    piece("status", "startup.columns.status"),
+];
+
 /// What `screen` has of `part`, in Prune's own order.
 pub fn pieces(screen: Screen, part: Part) -> &'static [Piece] {
     match (screen, part) {
         (Screen::Dashboard, Part::Cards) => &DASHBOARD_CARDS,
         (Screen::Applications, Part::Columns) => &APPLICATION_COLUMNS,
+        (Screen::Startup, Part::Columns) => &STARTUP_COLUMNS,
         _ => &[],
     }
 }

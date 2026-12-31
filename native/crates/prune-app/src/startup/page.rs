@@ -45,32 +45,55 @@ const NOTHING: &str = "\u{2014}";
 
 const DOTS: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>"##;
 
-/// How wide the columns that share the room are.
+/// The columns beside the name that show, in order.
+pub type Shown = [Option<&'static str>; 4];
+
+/// Every column, in Prune's own order.
+pub const EVERY_COLUMN: Shown = [Some("command"), Some("description"), Some("publisher"), Some("status")];
+
+/// How wide the columns are.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Widths {
     pub name: f32,
+    /// 0 where it is hidden.
     pub command: f32,
-    /// `None` where there is no room for it.
+    /// `None` where it is hidden or there is no room for it.
     pub description: Option<f32>,
+    /// 0 where it is hidden.
     pub publisher: f32,
+    /// The columns that show.
+    pub order: Shown,
 }
 
 /// For a table `width` px wide.
 pub fn widths(width: f32, wide: bool) -> Widths {
-    let gaps = if wide { 7.0 } else { 6.0 };
-    let fixed = 2.0 + PAD_LEFT + PAD_RIGHT + TICK_COLUMN + ICON + STATUS + ACTIONS + gaps * GAP;
-    let mut tracks = vec![(0.0, 0.9), (0.0, 1.3), (0.0, 0.8)];
-    if wide {
-        tracks.push((0.0, 0.9));
-    }
-    let shared = share((width - fixed).max(0.0), &tracks);
-    Widths { name: shared[0], command: shared[1], publisher: shared[2], description: shared.get(3).copied() }
+    arranged_widths(width, wide, EVERY_COLUMN)
 }
 
-pub fn view<'a>(s: &'a Startup, c: Ctx<'a>) -> Element<'a, Msg> {
+/// The same with the columns Edit layout has showing, in its order.
+pub fn arranged_widths(width: f32, wide: bool, shown: Shown) -> Widths {
+    let mut showing = shown.into_iter().flatten().filter(|id| wide || *id != "description");
+    let order: Shown = std::array::from_fn(|_| showing.next());
+    let has = |id: &str| order.iter().flatten().any(|shown| *shown == id);
+    // The tick, the icon, the name, the menu, and each column.
+    let gaps = 3.0 + order.iter().flatten().count() as f32;
+    let status = if has("status") { STATUS } else { 0.0 };
+    let fixed = 2.0 + PAD_LEFT + PAD_RIGHT + TICK_COLUMN + ICON + status + ACTIONS + gaps * GAP;
+    let flexible = [("command", 1.3), ("publisher", 0.8), ("description", 0.9)];
+    let mut tracks = vec![(0.0, 0.9)];
+    tracks.extend(flexible.iter().filter(|(id, _)| has(id)).map(|(_, fr)| (0.0, *fr)));
+    let mut shares = share((width - fixed).max(0.0), &tracks).into_iter();
+    let name = shares.next().unwrap_or_default();
+    let mut of = |id: &str| has(id).then(|| shares.next().unwrap_or_default());
+    let command = of("command").unwrap_or_default();
+    let publisher = of("publisher").unwrap_or_default();
+    Widths { name, command, description: of("description"), publisher, order }
+}
+
+pub fn view<'a>(s: &'a Startup, c: Ctx<'a>, shown: Shown) -> Element<'a, Msg> {
     responsive(move |size| {
         let width = size.width - 2.0 * PAGE_PAD_X;
-        let columns = widths(width, size.width + COLLAPSED_WIDTH >= WIDE);
+        let columns = arranged_widths(width, size.width + COLLAPSED_WIDTH >= WIDE, shown);
         let page = container(body(s, c, columns)).padding(page_padding());
         parts::scroll(page.width(Length::Fill), c.palette).id(PAGE_ID).height(Length::Fill).into()
     })
@@ -260,10 +283,17 @@ fn search<'a>(s: &'a Startup, c: &Ctx<'a>) -> Element<'a, Msg> {
 
 /// The heads of the columns that have one, each with its width.
 fn heads(c: &Ctx, w: Widths) -> Vec<(String, f32)> {
-    let mut all = vec![("name", w.name), ("command", w.command)];
-    all.extend(w.description.map(|d| ("description", d)));
-    all.extend([("publisher", w.publisher), ("status", STATUS)]);
-    all.into_iter().map(|(key, width)| (c.t(&format!("startup.columns.{key}")), width)).collect()
+    let width = |id: &str| match id {
+        "command" => w.command,
+        "description" => w.description.unwrap_or_default(),
+        "publisher" => w.publisher,
+        _ => STATUS,
+    };
+    let columns = w.order.into_iter().flatten().map(|id| (id, width(id)));
+    std::iter::once(("name", w.name))
+        .chain(columns)
+        .map(|(key, width)| (c.t(&format!("startup.columns.{key}")), width))
+        .collect()
 }
 
 fn header<'a>(c: &Ctx<'a>, w: Widths) -> Element<'a, Msg> {
@@ -357,7 +387,6 @@ fn entry<'a>(
         container(tick(s, item, p)).width(TICK_COLUMN),
         tile(&item.name, item.publisher.as_deref().unwrap_or_default(), s.icons.get(&item.id)),
         names(s, item, error, note_said, c, w.name),
-        launch_path(item, p, w.command),
     ]
     .spacing(GAP)
     .align_y(Alignment::Center);
@@ -365,14 +394,15 @@ fn entry<'a>(
         let words = measure::fit(words.unwrap_or(NOTHING), width, 11.5, false);
         container(plain(words, 11.5).color(p.text_secondary)).width(width)
     };
-    if let Some(width) = w.description {
-        line = line.push(plain_cell(item.description.as_deref(), width));
+    for column in w.order.into_iter().flatten() {
+        line = match column {
+            "command" => line.push(launch_path(item, p, w.command)),
+            "description" => line.push(plain_cell(item.description.as_deref(), w.description.unwrap_or_default())),
+            "publisher" => line.push(plain_cell(item.publisher.as_deref(), w.publisher)),
+            _ => line.push(container(status(item, c)).width(STATUS)),
+        };
     }
-    let menu = parts::icon_button(DOTS, 14.0, ACTIONS, Some(Msg::Menu(item.id.clone())), p);
-    line = line
-        .push(plain_cell(item.publisher.as_deref(), w.publisher))
-        .push(container(status(item, c)).width(STATUS))
-        .push(menu);
+    line = line.push(parts::icon_button(DOTS, 14.0, ACTIONS, Some(Msg::Menu(item.id.clone())), p));
     let mut lines = column![line];
     if s.paths.contains(&item.id) {
         let path = text(item.command.as_str())

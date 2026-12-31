@@ -135,3 +135,24 @@ fn a_screen_reader_is_read_only_the_columns_that_show() {
     send(&mut a, Msg::Show(Part::Columns, "company"));
     assert!(!read(&a).contains("Company: "));
 }
+
+fn startup() -> App {
+    prune_app::render::startup_app(prune_app::startup::fixture::Shot::Listed, &Options::default())
+}
+
+#[test]
+fn a_column_is_hidden_or_moved_on_startup() {
+    let mut a = startup();
+    let at = |a: &App, said: &str| place(a, said).map(|at| at.x);
+    assert!(at(&a, "Launch path").unwrap() < at(&a, "Publisher").unwrap());
+    send(&mut a, Msg::Show(Part::Columns, "command"));
+    assert_eq!(at(&a, "Launch path"), None);
+    send(&mut a, Msg::Show(Part::Columns, "command"));
+    for _ in 0..3 {
+        send(&mut a, Msg::Shift(Part::Columns, "status", -1));
+    }
+    assert!(at(&a, "Status").unwrap() < at(&a, "Launch path").unwrap());
+    send(&mut a, Msg::Arrange);
+    assert!(!labels(&a, Role::Button).contains(&"Move up: Startup name".to_owned()));
+    assert!(labels(&a, Role::Button).contains(&"Move up: Publisher".to_owned()));
+}
