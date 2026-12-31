@@ -35,13 +35,16 @@ pub fn arch_name(arch: &str) -> &str {
     }
 }
 
+/// This PC's Windows build.
+pub fn windows_build() -> Option<u32> {
+    let key = Key::open(Root::LocalMachine, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")?;
+    key.string("CurrentBuildNumber")?.trim().parse().ok()
+}
+
 pub fn info(version: &str) -> Info {
-    let build = Key::open(Root::LocalMachine, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
-        .and_then(|k| k.string("CurrentBuildNumber"))
-        .and_then(|b| b.trim().parse().ok());
     Info {
         version: version.to_owned(),
-        windows: windows_name(build),
+        windows: windows_name(windows_build()),
         arch: arch_name(std::env::consts::ARCH).to_owned(),
     }
 }

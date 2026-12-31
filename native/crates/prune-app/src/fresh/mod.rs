@@ -5,7 +5,7 @@ pub mod access;
 pub mod page;
 mod words;
 
-use prune_core::fresh_setup::{Extra, Journal, TWEAKS};
+use prune_core::fresh_setup::{Extra, Journal, TWEAKS, Tweak, first_app, needs_admin, recommended_app};
 use prune_core::relaunch::RestartOutcome;
 use prune_core::uninstall::restore_point::Guard;
 
@@ -33,6 +33,14 @@ pub enum Msg {
     },
     Tick(&'static str),
     TickApp(String),
+    /// Tick what Prune would, and nothing else.
+    Recommended,
+    /// The one button of Simple mode: ticks that and shows the list.
+    Quick,
+    Clear,
+    Filter(String),
+    /// Show or hide the deep changes.
+    Deep,
     Review,
     Back,
     Apply {
@@ -73,6 +81,10 @@ pub struct Fresh {
     /// What could not be done, from the last time.
     pub failed: Vec<String>,
     pub restart: AdminRestart,
+    pub filter: String,
+    pub deep: bool,
+    /// Windows 10, where only what 4.0 had is offered.
+    pub older: bool,
 }
 
 fn flip(list: &mut Vec<String>, item: String) {
@@ -93,6 +105,30 @@ impl Fresh {
         }
     }
 
+    /// Whether this PC is offered it.
+    pub fn offered(&self, tweak: &Tweak) -> bool {
+        !(self.older && tweak.new)
+    }
+
+    /// Whether the filter keeps something with these words.
+    pub fn matches(&self, words: &[&str]) -> bool {
+        let wanted = self.filter.trim().to_lowercase();
+        wanted.is_empty() || words.iter().any(|w| w.to_lowercase().contains(&wanted))
+    }
+
+    /// What Recommended would tick: settings, then apps by full name.
+    pub fn advice(&self) -> (Vec<String>, Vec<String>) {
+        let wanted = TWEAKS.iter().filter(|t| t.recommended && self.offered(t));
+        let tweaks = wanted.filter(|t| !self.done.iter().any(|d| d == t.id)).map(|t| t.id.to_owned()).collect();
+        let apps = self.extras.iter().flatten().filter(|e| recommended_app(&e.full_name));
+        (tweaks, apps.map(|e| e.full_name.clone()).collect())
+    }
+
+    /// Whether something ticked can only be done as administrator.
+    pub fn wants_admin(&self) -> bool {
+        self.ticked.iter().any(|t| needs_admin(t))
+    }
+
     /// Ticked, in the order shown.
     fn chosen(&self) -> Vec<String> {
         TWEAKS.iter().filter(|t| self.ticked.iter().any(|i| i == t.id)).map(|t| t.id.to_owned()).collect()
@@ -107,7 +143,8 @@ impl Fresh {
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
         let choosing = self.step == Step::Choose;
         match msg {
-            Msg::Looked { done, extras } => {
+            Msg::Looked { done, mut extras } => {
+                extras.retain(|e| !self.older || first_app(&e.full_name));
                 self.apps.retain(|a| extras.iter().any(|e| e.full_name == *a));
                 self.ticked.retain(|t| !done.contains(t));
                 self.done = done;
@@ -116,6 +153,18 @@ impl Fresh {
             Msg::Tick(id) if choosing && !self.done.iter().any(|d| d == id) => flip(&mut self.ticked, id.to_owned()),
             Msg::TickApp(full_name) if choosing => flip(&mut self.apps, full_name),
             Msg::Tick(_) | Msg::TickApp(_) => {}
+            Msg::Recommended if choosing => (self.ticked, self.apps) = self.advice(),
+            Msg::Quick if choosing => {
+                (self.ticked, self.apps) = self.advice();
+                return self.update(Msg::Review);
+            }
+            Msg::Clear if choosing => {
+                self.ticked.clear();
+                self.apps.clear();
+            }
+            Msg::Recommended | Msg::Quick | Msg::Clear => {}
+            Msg::Filter(words) => self.filter = words,
+            Msg::Deep => self.deep = !self.deep,
             Msg::Review => {
                 if choosing && !(self.ticked.is_empty() && self.apps.is_empty()) {
                     self.step = Step::Review;
@@ -128,7 +177,7 @@ impl Fresh {
                 }
             }
             Msg::Apply { elevated } => {
-                if self.step != Step::Review {
+                if self.step != Step::Review || (!elevated && self.wants_admin()) {
                     return Vec::new();
                 }
                 // A restore point needs administrator rights: without them the

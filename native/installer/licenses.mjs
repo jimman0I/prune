@@ -94,6 +94,8 @@ export function notices(root) {
     if (!existsSync(join(fonts, file))) throw new Error(`${file} is missing.`);
     add(`${name} (OFL-1.1, the font)`, readFileSync(join(fonts, file), 'utf8').replace(/\r\n/g, '\n').trim());
   }
+  add('The registry values of the settings in Fresh PC setup, which follow winutil (MIT)',
+    `Copyright (c) 2022 CT Tech Group LLC\n\n${MIT}`);
   add('SQLite (public domain)', 'The author disclaims copyright to this source code.');
   const icons = join(root, 'crates', 'prune-app', 'assets', 'appicons', 'LICENSES.txt');
   add('The app logos in the Installer', readFileSync(icons, 'utf8').replace(/\r\n/g, '\n').trim());

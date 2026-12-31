@@ -1,6 +1,7 @@
 //! Fresh PC setup in the app: looking, the restore point and every change are
 //! work for a thread; the notes for undoing are kept in the settings.
 use iced::Task;
+use prune_core::bug_report::windows_build;
 use prune_core::fresh_setup::{self, Journal, TWEAKS};
 use prune_core::programs::store;
 use prune_core::relaunch::{RestartOutcome, restart_elevated};
@@ -25,6 +26,7 @@ impl App {
         if let Some(journal) = kept.and_then(|v| serde_json::from_value(v).ok()) {
             self.fresh.journal = journal;
         }
+        self.fresh.older = windows_build().is_some_and(|build| build < 22000);
         self.fresh_effect(Effect::Look)
     }
 
@@ -54,7 +56,7 @@ impl App {
             Effect::Undo { id, mut journal } => {
                 let before = journal.clone();
                 let work = move || {
-                    let failed = fresh_setup::undo("", &id, &mut journal).err().into_iter().collect();
+                    let failed = fresh_setup::undo(&id, &mut journal).err().into_iter().collect();
                     Msg::Done { journal, failed }
                 };
                 answered(work, move || Msg::Done { journal: before, failed: vec![PANICKED.into()] })
@@ -84,7 +86,7 @@ impl App {
 }
 
 fn look() -> Msg {
-    let done = TWEAKS.iter().filter(|t| fresh_setup::is_done("", t.id)).map(|t| t.id.to_owned()).collect();
+    let done = TWEAKS.iter().filter(|t| fresh_setup::is_done(t.id)).map(|t| t.id.to_owned()).collect();
     let packages = store::read_packages();
     let apps: Vec<_> = packages.iter().filter_map(|raw| Some((raw, store::normalize_store_app(raw)?.name))).collect();
     let extras = fresh_setup::extras(
@@ -97,7 +99,7 @@ fn look() -> Msg {
 fn apply(tweaks: &[String], apps: &[(String, String)], mut journal: Journal) -> Msg {
     let mut failed = Vec::new();
     for id in tweaks {
-        if let Err(why) = fresh_setup::apply("", id, &mut journal) {
+        if let Err(why) = fresh_setup::apply(id, &mut journal) {
             failed.push(why);
         }
     }
