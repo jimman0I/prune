@@ -30,9 +30,12 @@ Prune puts the jobs you'd otherwise need several tools for in one window:
 
 - **Applications.** Every installed program, including Store apps, Chocolatey packages, browser extensions and folders nothing registered claims. Runs the program's own uninstaller, then scans for the files, registry keys and scheduled tasks it left behind.
 - **Disk Map.** A treemap of a whole drive, read straight from the NTFS file table, with the largest files, size on disk, search, export, and saved scans to compare later.
-- **Deep Clean.** 129 cleaner rules in 44 categories (browsers, Windows caches, apps), each showing the space it would really free on your PC. Rules for software you don't have are hidden.
+- **Deep Clean.** 142 cleaner rules in 48 categories (browsers, Windows caches, apps), each showing the space it would really free on your PC. Rules for software you don't have are hidden.
 - **Drive health.** Real SMART data from the drive: wear, power-on hours and errors.
 - **Startup, Duplicates, Quarantine.** Turn off what runs at sign-in, find duplicate files, and undo removals.
+
+- **More when you want it.** Twelve optional tabs stay out of the way until you switch them on under **More features**: an Organizer that sorts loose files (Dropbox folders too), an app installer and app updates through winget, Fresh PC setup, restore points, scheduled cleaning, a storage report, similar photos and more.
+- **Make it yours.** Pick the accent colour and the app icon, reorder or switch off tabs, and edit the layout of the Dashboard and the Disk Map.
 
 It's in 40 languages.
 
